@@ -2793,7 +2793,11 @@ function isWheeled(u){const s=u.s;return WHEELED.has(u.kind)||(u.kind==='arty'&&
 // limited by bank angle, and tighten the turn only in the final dive onto a target.
 function isFW(u){return u.kind==='drone'&&(u.fw??(u.fw=['IR','RS'].includes(G.teams[u.team].fac)));}
 function flyFW(u,x,y,dt,terminal){const want=Math.atan2(y-u.y,x-u.x);if(u.hd==null)u.hd=u.ang||0;const cr=u.s.spd*(.75+.25*wxNow().air);if(u.v==null||u.v<cr*.5)u.v=cr*.7;
-  u.v+=(cr-u.v)*Math.min(1,dt*1.2);const dg=Math.hypot(x-u.x,y-u.y),w=terminal?(dg<120?6:4):1.25;if(terminal&&dg<120)u.hd+=angDiff(u.hd,want)*Math.min(1,dt*10);u.hd+=Math.max(-w*dt,Math.min(w*dt,angDiff(u.hd,want)));u.ang=u.hd;
+  u.v+=(cr-u.v)*(1-Math.exp(-1.6*dt));const dg=Math.hypot(x-u.x,y-u.y);
+  const prox=terminal?Math.max(0,Math.min(1,(260-dg)/200)):0;
+  const maxW=1.35+prox*3.8,da=angDiff(u.hd,want),wWant=Math.max(-maxW,Math.min(maxW,da*3.2));
+  u.fwW=(u.fwW||0)+(wWant-(u.fwW||0))*(1-Math.exp(-8*dt));
+  u.hd+=u.fwW*dt;u.ang=u.hd;
   u.x+=Math.cos(u.hd)*u.v*dt;u.y+=Math.sin(u.hd)*u.v*dt;u.x=Math.max(-60,Math.min(MAPW+60,u.x));u.y=Math.max(-60,Math.min(MAPH+60,u.y));u.mv=G.t;u.vt=G.t;}
 // idle fixed-wing drones circle (loiter) around where they were left instead of hanging in the air
 function loiter(u,dt){if(!u.lc||Math.hypot(u.lc.x-u.x,u.lc.y-u.y)>700)u.lc={x:u.x,y:u.y};const R=150,dc=Math.hypot(u.x-u.lc.x,u.y-u.lc.y),a=Math.atan2(u.y-u.lc.y,u.x-u.lc.x)+(dc>R*1.3?0:.55);const rr=dc>R*1.3?R*.6:R;flyFW(u,u.lc.x+Math.cos(a)*rr,u.lc.y+Math.sin(a)*rr,dt,false);}
@@ -2809,7 +2813,8 @@ function stepTo(u,x,y,dt,fin){if(u.s.dom==='air'&&isFW(u)){const t=u.target;let 
     flyFW(u,gx,gy,dt,!!(t&&!t.dead&&Math.hypot(t.x-u.x,t.y-u.y)<260));return;}
   const M=MOVE[u.s.cls]||[4,80],d=u.s.dom,dist2=Math.hypot(x-u.x,y-u.y),foot=M[0]>=8;
   let want=Math.atan2(y-u.y,x-u.x);
-  if((u.avT||0)>G.t&&dist2>65)want+=u.avO||0;
+  // Smoothly decayed obstacle avoidance bias (eliminates abrupt 0.32s zig-zag snapping around corners)
+  if(u.avO){if(dist2<=55)u.avO*=Math.exp(-10*dt);else{want+=u.avO;if(!((u.avT||0)>G.t))u.avO*=Math.exp(-4.5*dt);}if(Math.abs(u.avO)<.005)u.avO=0;}
   // Helper: check if a ground probe hits terrain OR any standing building's real collision box (+padding)
   const bldClear=(qx,qy)=>{
     if(!passXY(d,qx,qy))return false;
@@ -2821,15 +2826,15 @@ function stepTo(u,x,y,dt,fin){if(u.s.dom==='air'&&isFW(u)){const t=u.target;let 
   let obsSlow=1;
   if(d==='ground'&&dist2>18){
     const pb=P_B;bocc();P_B=true;
-    const probe=u.r+Math.min(36,Math.max(12,(u.v||u.s.spd*.5)*.45));
+    const probe=u.r+Math.min(38,Math.max(12,(u.v||u.s.spd*.5)*.45));
     const fx=u.x+Math.cos(want)*probe,fy=u.y+Math.sin(want)*probe;
     if(!bldClear(fx,fy)){
-      const bias=(u.id&1)?1:-1;let steered=false;
-      for(const da of [.58*bias,-.58*bias,1.08*bias,-1.08*bias,1.55*bias,-1.55*bias]){
+      const bias=(u.avO&&Math.abs(u.avO)>.05)?Math.sign(u.avO):((u.id&1)?1:-1);let steered=false;
+      for(const da of [.52*bias,-.52*bias,.98*bias,-.98*bias,1.48*bias,-1.48*bias]){
         const ca=Math.cos(want+da),sa=Math.sin(want+da);
         if(bldClear(u.x+ca*probe*1.1,u.y+sa*probe*1.1)&&bldClear(u.x+ca*probe*.55,u.y+sa*probe*.55)){
-          want+=da;u.avO=da*.65;u.avT=G.t+.32;obsSlow=.85;steered=true;break;}}
-      if(!steered)obsSlow=.55;
+          const targetBias=da*.65;u.avO=(u.avO||0)+(targetBias-(u.avO||0))*(1-Math.exp(-10*dt));u.avT=G.t+.22;want+=da*.65;obsSlow=.88;steered=true;break;}}
+      if(!steered)obsSlow=.62;
     }
     P_B=pb;
   }
@@ -2858,25 +2863,38 @@ function stepTo(u,x,y,dt,fin){if(u.s.dom==='air'&&isFW(u)){const t=u.target;let 
           latSteer-=weight*1.15;
         }else{
           const dir=Math.abs(side)>.12?(side>0?-1:1):((u.id&1)?1:-1);
-          latSteer+=dir*weight*(foot?.85:1.25);
-          if((o.v||0)<=4&&!foot&&dd<minSep*1.1){u.avO=dir*.75;u.avT=Math.max(u.avT||0,G.t+.45);}
+          latSteer+=dir*weight*(foot?.85:1.15);
+          if((o.v||0)<=4&&!foot&&dd<minSep*1.1){const tb=dir*.68;u.avO=(u.avO||0)+(tb-(u.avO||0))*(1-Math.exp(-8*dt));u.avT=Math.max(u.avT||0,G.t+.35);}
         }
         hits++;if(hits>=4)break;
       }
     }
-    if(latSteer)want+=Math.max(-1.05,Math.min(1.05,latSteer));
+    if(latSteer)want+=Math.max(-.95,Math.min(.95,latSteer));
   }
   if(u.hd==null||(foot&&G.t-(u.vt??-9)>.3))u.hd=u.ang;if(u.v==null)u.v=0;const err0=angDiff(u.hd,want);const whl=d==='ground'&&!foot&&isWheeled(u);
-  let tr=M[0]*dt*(u.retreat?1.55:1);if(whl){const nimble=u.kind==='harv'||u.kind==='dozer';tr*=nimble?Math.min(1.4,.75+u.v/Math.max(20,u.s.spd*.45)):Math.min(1.3,.32+u.v/Math.max(20,u.s.spd*.45));if(u.v<5&&Math.abs(err0)>.55)u.v=Math.max(u.v,nimble?4:7);}
-  const err=Math.abs(err0)<.015?err0:err0;u.hd+=Math.max(-tr,Math.min(tr,err));
-  const ae=Math.abs(angDiff(u.hd,want));let f=foot?(ae<1.25?1:.45):(ae>1.8?.05:Math.max(.26,Math.cos(Math.min(ae,1.38))));
-  if(whl){const nimble=u.kind==='harv'||u.kind==='dozer';f=nimble?(ae>1.05?.08:Math.max(.24,Math.cos(Math.min(ae,1.32)))):(ae>1.4?.14:Math.max(.34,Math.cos(Math.min(ae,1.22))));}let sl=1;if(d==='ground'){const ca=Math.cos(u.hd),sa=Math.sin(u.hd),g0=groundH(u.x,u.y),g1=groundH(u.x+ca*14,u.y+sa*14),gr=(g1-g0)/14;sl=Math.max(.45,Math.min(1.15,1-gr*(foot?.9:1.6)));}
-  const wx=wxNow();const UP=G.teams[u.team].upg;let top=u.s.spd*f*sl*obsSlow*(u.drg?.6:1)*(G.fln&&d==='ground'?floodSlow(u):1)*(G.bfFN&&d==='ground'?fireSlow(u):1)*(G.rubN&&d==='ground'?rubSlow(u):1)*(d==='ground'&&G.wood?woodSlow(u):1)*upgK(G.teams[u.team],u.kind,'spd')*(d==='ground'?wx.spd*roadK(u,whl,foot)*ssnK(u,whl,foot):d==='air'?(.75+.25*wx.air):1)*((u.supp||0)>.5?.6:1)*(u.crit?critSpd(u):1)*(u.dgS||1)*(isVeh(u.s)&&auraNear(u,'raid')?1.2:1)*((G.teams[u.team].raidT||0)>G.t&&u.s.armor==='heavy'?1.35:1)*(G.smokes&&G.smokes.some(S=>S.t>G.t&&S.team===u.team&&Math.hypot(u.x-S.x,u.y-S.y)<S.r)?1.25:1)*(d==='ground'&&u.s.armor!=='heavy'&&G.t-(u.lastFire||-9)<3&&(DOCT[G.teams[u.team].fac]||{}).hitrun?1.25:1);if(u.order&&u.order.cap)top=Math.min(top,u.order.cap*f);if(trafficCap<top)top=trafficCap;if(fin){const brake=M[1]*1.4;top=Math.min(top,Math.sqrt(2*brake*Math.max(0,dist2-2))+4);}
+  let maxRate=M[0]*(u.retreat?1.55:1);
+  if(whl){const nimble=u.kind==='harv'||u.kind==='dozer';maxRate*=nimble?Math.min(1.4,.75+u.v/Math.max(20,u.s.spd*.45)):Math.min(1.3,.32+u.v/Math.max(20,u.s.spd*.45));if(u.v<5&&Math.abs(err0)>.55)u.v=Math.max(u.v,nimble?4:7);}
+  // Smooth angular velocity with inertia (eliminates bang-bang heading start/stop jerks)
+  const wTarget=Math.max(-maxRate,Math.min(maxRate,err0*(foot?14:6.5)));
+  const wAlpha=1-Math.exp(-(foot?24:11)*dt);
+  u.w=(u.w||0)+(wTarget-(u.w||0))*wAlpha;
+  let stepAng=u.w*dt;
+  if(Math.abs(stepAng)>Math.abs(err0)&&Math.sign(stepAng)===Math.sign(err0)){stepAng=err0;u.w=0;}
+  u.hd+=stepAng;
+  const ae=Math.abs(angDiff(u.hd,want));let f=foot?(ae<1.25?1:.45):(ae>1.8?.06:Math.max(.26,Math.cos(Math.min(ae,1.38))));
+  if(whl){const nimble=u.kind==='harv'||u.kind==='dozer';f=nimble?(ae>1.05?.10:Math.max(.26,Math.cos(Math.min(ae,1.32)))):(ae>1.4?.16:Math.max(.34,Math.cos(Math.min(ae,1.22))));}let sl=1;if(d==='ground'){const ca=Math.cos(u.hd),sa=Math.sin(u.hd),g0=groundH(u.x,u.y),g1=groundH(u.x+ca*14,u.y+sa*14),gr=(g1-g0)/14;sl=Math.max(.45,Math.min(1.15,1-gr*(foot?.9:1.6)));}
+  const wx=wxNow();const hasSmoke=G.smokes&&G.smokes.length>0;
+  let inSmoke=false;if(hasSmoke)for(let si=0;si<G.smokes.length;si++){const S=G.smokes[si];if(S.t>G.t&&S.team===u.team&&Math.hypot(u.x-S.x,u.y-S.y)<S.r){inSmoke=true;break;}}
+  let top=u.s.spd*f*sl*obsSlow*(u.drg?.6:1)*(G.fln&&d==='ground'?floodSlow(u):1)*(G.bfFN&&d==='ground'?fireSlow(u):1)*(G.rubN&&d==='ground'?rubSlow(u):1)*(d==='ground'&&G.wood?woodSlow(u):1)*upgK(G.teams[u.team],u.kind,'spd')*(d==='ground'?wx.spd*roadK(u,whl,foot)*ssnK(u,whl,foot):d==='air'?(.75+.25*wx.air):1)*((u.supp||0)>.5?.6:1)*(u.crit?critSpd(u):1)*(u.dgS||1)*(isVeh(u.s)&&auraNear(u,'raid')?1.2:1)*((G.teams[u.team].raidT||0)>G.t&&u.s.armor==='heavy'?1.35:1)*(inSmoke?1.25:1)*(d==='ground'&&u.s.armor!=='heavy'&&G.t-(u.lastFire||-9)<3&&(DOCT[G.teams[u.team].fac]||{}).hitrun?1.25:1);if(u.order&&u.order.cap)top=Math.min(top,u.order.cap*f);if(trafficCap<top)top=trafficCap;
+  if(fin){const brake=M[1]*1.5;top=Math.min(top,Math.sqrt(2*brake*Math.max(0,dist2-1)));}
   if(u.retreat)top*=1.18;if(u.insT>G.t)top*=1.15;
-  const acc=(u.v<top?M[1]:M[1]*2.2)*dt;u.v+=Math.max(-acc,Math.min(acc,top-u.v));u.vt=G.t;
-  const st=Math.min(u.v*dt,dist2+.5);const nx=u.x+Math.cos(u.hd)*st,ny=u.y+Math.sin(u.hd)*st;u.ang=u.hd;
+  // Smooth acceleration/deceleration curve
+  const rate=u.v<top?M[1]:M[1]*2.2;
+  const dv=top-u.v,acc=rate*dt;
+  u.v+=Math.abs(dv)<acc?dv:Math.sign(dv)*acc;u.vt=G.t;
+  const st=Math.min(u.v*dt,dist2+.25);const nx=u.x+Math.cos(u.hd)*st,ny=u.y+Math.sin(u.hd)*st;u.ang=u.hd;
   {const ph=P_H;P_H=!!(G.rubN&&d==='ground'&&rubHeavy(u)&&!rubAt(u.x,u.y));   // a heavy vehicle can't climb onto rubble (one already on it may drive off)
-  if(passXY(d,nx,ny)){u.x=nx;u.y=ny;}else if(passXY(d,nx,u.y)){u.x=nx;u.v*=.94;}else if(passXY(d,u.x,ny)){u.y=ny;u.v*=.94;}else{u.v*=.35;u.hd+=1.2*dt*Math.sign(err||((u.id&1)?1:-1));}P_H=ph;}
+  if(passXY(d,nx,ny)){u.x=nx;u.y=ny;}else if(passXY(d,nx,u.y)){u.x=nx;u.v*=.95;}else if(passXY(d,u.x,ny)){u.y=ny;u.v*=.95;}else{u.v*=.82;u.hd+=1.1*dt*Math.sign(err0||((u.id&1)?1:-1));}P_H=ph;}
   if(st>.01)u.mv=G.t;}
 // A move that stops making progress ends instead of pushing forever: close to the spot (crowded by other units or a
 // building) it counts as arrived; further away the unit re-plans its route, then gives up after a while.
@@ -3055,7 +3073,7 @@ function fire(src,t,dmg,wpn,splash){if(src.s&&src.s.missile&&!src.isB){bmLaunch(
   if(wpn==='gun'||wpn==='tower'||wpn==='snipe'||wpn==='flak'){applyDmg(t,dmg,wpn,src.team,src);FXE('tr',[ox|0,oy|0,h|0,(t.x+rnd(-4,4))|0,(t.y+rnd(-4,4))|0,tgtH(t)|0,wpn==='flak'?1:0]);return;}
   if(src.kind==='heli')FXE('salvo',[ox|0,oy|0,h|0,t.x|0,t.y|0,+ang.toFixed(2)]);
   const d=Math.hypot(t.x-ox,t.y-oy),spd=wpn==='torp'?170:wpn==='shell'?280:wpn==='at'||wpn==='missile'?430:wpn==='bomb'?380:640;
-  const p={x:ox,y:oy,tx:t.x,ty:t.y,tgt:t,p:0,len:Math.max(d,1),spd,dmg,wpn,splash:splash||0,team:src.team,src};G.proj.push(p);mwJam(p,t);
+  const p={x:ox,y:oy,sx:ox,sy:oy,tx:t.x,ty:t.y,tgt:t,p:0,len:Math.max(d,1),spd,dmg,wpn,splash:splash||0,team:src.team,src};G.proj.push(p);mwJam(p,t);
   FXE('pj',[ox|0,oy|0,h|0,p.tx|0,p.ty|0,tgtH(t)|0,spd,wpn,src.s.rocket?1:0]);}
 function srcH(e){if(e.isB)return BH[e.kind]*.8+6;if(e.s.dom==='air')return e.landed?4:(e.s.alt==='high'?110:55);return e.s.dom==='naval'?10:8;}
 function tgtH(e){if(e.oil)return 16;return e.isB?BH[e.kind]*.5:e.s.dom==='air'?(e.landed?4:(e.s.alt==='high'?110:55)):6;}
@@ -3206,8 +3224,8 @@ function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G
     if(d>R&&u.st>=2&&!o){u.target=null;return;}/* Hold / Guerrilla: fire only at what is in range, never chase */
     if(u.st===3&&!o&&d>R*.6&&!(u.lastHit>G.t-1.5)){u.target=null;return;}/* Guerrilla never keeps a target beyond its close range (one set before the stance changed, or by an aid/AI path) unless it was just hit */
     if(d>R){if(o&&o.type==='move'){u.target=null;navTo(u,o.x,o.y,dt,true);return;}navTo(u,t.x,t.y,dt);return;}
-    if(!['tank','arty','aa','ship','boat'].includes(s.cls))u.ang=Math.atan2(t.y-u.y,t.x-u.x);
-    else if(['tank','arty','aa'].includes(s.cls)){const ta=Math.atan2(t.y-u.y,t.x-u.x),da=angDiff(u.ang,ta),rt=1.45*dt;u.ang+=Math.max(-rt,Math.min(rt,da));}
+    if(!['tank','arty','aa','ship','boat'].includes(s.cls)){const ta=Math.atan2(t.y-u.y,t.x-u.x);u.ang=lerpA(u.ang,ta,1-Math.exp(-12*dt));u.hd=u.ang;}
+    else if(['tank','arty','aa'].includes(s.cls)){const ta=Math.atan2(t.y-u.y,t.x-u.x),da=angDiff(u.ang,ta),rt=1.55*dt;u.ang+=Math.max(-rt,Math.min(rt,da));u.hd=u.ang;}
     if(s.minr&&d<s.minr){if(s.dom!=='naval')stepTo(u,u.x*2-t.x,u.y*2-t.y,dt);return;}
     if(s.wpn==='boom'){explode(u.x,u.y,s.splash*upgK(T,u.kind,'splash'),s.dmg*dmgOut(u),u.team,'boom',null,u);u.dead=true;G.byId.delete(u.id);FXE('die',[u.id,u.x|0,u.y|0,KINDS.indexOf(u.kind),0,u.team]);return;}
     if(u.cd<=0&&Math.abs(angDiff(u.tang,Math.atan2(t.y-u.y,t.x-u.x)))<.35){fire(u,t,s.dmg*dmgOut(u),s.wpn,(s.splash||0)*upgK(T,u.kind,'splash'));u.cd=s.rof*rofMult(u);}return;}
@@ -4098,7 +4116,7 @@ function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order al
   // expired smoke screens and shields are dropped once a second (they were kept for the whole match and scanned every frame)
   if(!(G.prT>G.t)){G.prT=G.t+1;for(const k of ['smokes','shields'])if(Array.isArray(G[k])&&G[k].length){let j=0;const A=G[k];for(const S of A)if(S.t>G.t)A[j++]=S;A.length=j;}}
   for(const tm of G.timers){tm.t-=dt;if(tm.t<=0){tm.done=true;tm.fn();}}{let j=0;for(const t of G.timers)if(!t.done)G.timers[j++]=t;G.timers.length=j;}
-  const n=G.ents.length,rv=G.upN&1;for(let k=0;k<n;k++){const e=G.ents[rv?n-1-k:k];if(e.dead)continue;if(e.isB)updBld(e,dt);else{if(e.kind!=='jet'){e.va=lerpA(e.va,e.ang,dt*7);const tt=e.target&&!e.target.dead?Math.atan2(e.target.y-e.y,e.target.x-e.x):(e.order&&e.order.target&&!e.order.target.dead?Math.atan2(e.order.target.y-e.y,e.order.target.x-e.x):e.va);e.tang=lerpA(e.tang,tt,dt*(e.crit&2?1.4:8));}updUnit(e,dt);if(e.v&&e.vt!==G.t){const M=MOVE[e.s.cls]||[4,80];e.v=Math.max(0,e.v-M[1]*2.5*dt);if(e.v>1&&e.s.dom!=='air'&&e.kind!=='jet'){const nx=e.x+Math.cos(e.hd)*e.v*dt,ny=e.y+Math.sin(e.hd)*e.v*dt;if(passXY(e.s.dom,nx,ny)){e.x=nx;e.y=ny;e.mv=G.t;}}}}}
+  const n=G.ents.length,rv=G.upN&1;const vaK=1-Math.exp(-14*dt),tgK=1-Math.exp(-11*dt),tgSlowK=1-Math.exp(-2.2*dt);for(let k=0;k<n;k++){const e=G.ents[rv?n-1-k:k];if(e.dead)continue;if(e.isB)updBld(e,dt);else{if(e.kind!=='jet'){e.va=lerpA(e.va,e.ang,vaK);const tt=e.target&&!e.target.dead?Math.atan2(e.target.y-e.y,e.target.x-e.x):(e.order&&e.order.target&&!e.order.target.dead?Math.atan2(e.order.target.y-e.y,e.order.target.x-e.x):e.va);e.tang=lerpA(e.tang,tt,(e.crit&2)?tgSlowK:tgK);}updUnit(e,dt);if(e.v&&e.vt!==G.t){const M=MOVE[e.s.cls]||[4,80];e.v=Math.max(0,e.v-M[1]*2.2*dt);if(e.w)e.w*=Math.exp(-10*dt);if(e.v>0.5&&e.s.dom!=='air'&&e.kind!=='jet'){const nx=e.x+Math.cos(e.hd)*e.v*dt,ny=e.y+Math.sin(e.hd)*e.v*dt;if(passXY(e.s.dom,nx,ny)){e.x=nx;e.y=ny;e.mv=G.t;}}}}}
   updProj(dt);updStrikes(dt);separate();updOil(dt);tbTick(dt);battlePower(dt);updSupply(dt);bfTick(dt);
   {const E=G.ents;let j=0;for(let i=0;i<E.length;i++){const e=E[i];if(!e.dead&&!e.inTun)E[j++]=e;}E.length=j;}
   for(const T of G.teams)T.clr=false;/* no cleric morale in battles any more (integrate1) */
@@ -4119,16 +4137,16 @@ function bridgeLanes(U){const B=G.map.bridges;if(!B||!B.length)return;
 function separate(){const groups=SEP_G;groups.ground.length=groups.naval.length=groups.air.length=0;let bn=0,bsum=0;for(const e of G.ents){if(e.dead)continue;if(e.isB){bn++;bsum+=e.id;continue;}if(!e.landed&&e.kind!=='jet')groups[e.s.dom].push(e);}const BC=160,BW=Math.ceil(MAPW/BC)+2,BG=G.bg||(G.bg=new Map());
   // buildings don't move: their grid is rebuilt only when the set of buildings changes (it was rebuilt every tick)
   const bsig=bn*1e7+bsum+BW;if(G.bgSig!==bsig){G.bgSig=bsig;for(const L of BG.values())L.length=0;for(const b of G.ents){if(!b.isB||b.dead)continue;const r=b.size/2+20,x0=Math.floor((b.x-r)/BC)+1,x1=Math.floor((b.x+r)/BC)+1,y0=Math.floor((b.y-r)/BC)+1,y1=Math.floor((b.y+r)/BC)+1;for(let yy=y0;yy<=y1;yy++)for(let xx=x0;xx<=x1;xx++){const k=xx+yy*BW,L=BG.get(k);if(L)L.push(b);else BG.set(k,[b]);}}}
-  for(const dom in groups){const U=groups[dom],k=dom==='air'?.3:.5;for(let i=0;i<U.length;i++){const a=U[i];a.px=a.x;a.py=a.y;}
+  for(const dom in groups){const U=groups[dom],k=dom==='air'?.18:.28;for(let i=0;i<U.length;i++){const a=U[i];a.px=a.x;a.py=a.y;}
     // unit grid as flat arrays (counting sort by 64-unit cell; units keep their list order inside a cell, so the pairs are visited in the same order as the old Map-of-lists grid)
     const SC=64,SW=Math.ceil(MAPW/SC)+2,SH=Math.ceil(MAPH/SC)+3,NC=SW*SH,n=U.length;let SS=SEP_S;if(SS.nc!==NC){SS.nc=NC;SS.st=new Int32Array(NC+1);}if(SS.cap<n){SS.cap=n+256;SS.ord=new Int32Array(SS.cap);SS.cel=new Int32Array(SS.cap);}
     const st=SS.st,ord=SS.ord,cel=SS.cel;st.fill(0);
     for(let i=0;i<n;i++){const a=U[i];a.si=i;let cx=Math.floor(a.x/SC)+1,cy=Math.floor(a.y/SC)+1;cx=cx<0?0:cx>=SW?SW-1:cx;cy=cy<0?0:cy>=SH?SH-1:cy;const c=cx+cy*SW;cel[i]=c;st[c+1]++;}
     for(let c=0;c<NC;c++)st[c+1]+=st[c];
     {const fill=SS.fill&&SS.fill.length===NC?SS.fill:(SS.fill=new Int32Array(NC));fill.set(st.subarray(0,NC));for(let i=0;i<n;i++)ord[fill[cel[i]]++]=i;}
-    for(let i=0;i<n;i++){const a=U[i];const cx=Math.floor(a.x/SC)+1,cy=Math.floor(a.y/SC)+1;for(let yy=cy-1;yy<=cy+1;yy++){if(yy<0||yy>=SH)continue;for(let xx=cx-1;xx<=cx+1;xx++){if(xx<0||xx>=SW)continue;const c=xx+yy*SW;for(let q=st[c],qe=st[c+1];q<qe;q++){const j=ord[q];if(j<=i)continue;const b=U[j];const dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<m){let ma=massOf(a),mb=massOf(b);const ov=m-d,soft=dom==='ground'&&ma<2&&mb<2;if(dom==='ground'&&!a.order!==!b.order&&a.team===b.team){if(a.order)mb*=.15;else ma*=.15;}/* a unit standing still makes way for a comrade on the move (parked tanks used to plug a street or a bridge exit) */if(soft&&ov<=.7)continue;/* foot soldiers: tiny overlaps are left alone and bigger ones are eased out over a few ticks, so crowds settle instead of vibrating */const p=soft?(ov-.7)*.7:ov*k*2,nx=dx/d,ny=dy/d,wa=mb/(ma+mb),wb=ma/(ma+mb);a.x-=nx*p*wa;a.y-=ny*p*wa;b.x+=nx*p*wb;b.y+=ny*p*wb;
+    for(let i=0;i<n;i++){const a=U[i];const cx=Math.floor(a.x/SC)+1,cy=Math.floor(a.y/SC)+1;for(let yy=cy-1;yy<=cy+1;yy++){if(yy<0||yy>=SH)continue;for(let xx=cx-1;xx<=cx+1;xx++){if(xx<0||xx>=SW)continue;const c=xx+yy*SW;for(let q=st[c],qe=st[c+1];q<qe;q++){const j=ord[q];if(j<=i)continue;const b=U[j];const dx=b.x-a.x,dy=b.y-a.y,m=a.r+b.r;if(Math.abs(dx)>m||Math.abs(dy)>m)continue;const d=Math.sqrt(dx*dx+dy*dy)||.01;if(d<m){let ma=massOf(a),mb=massOf(b);const ov=m-d,soft=dom==='ground'&&ma<2&&mb<2;if(dom==='ground'&&!a.order!==!b.order&&a.team===b.team){if(a.order)mb*=.15;else ma*=.15;}/* a unit standing still makes way for a comrade on the move (parked tanks used to plug a street or a bridge exit) */if(soft&&ov<=.9)continue;/* damped smooth separation prevents single-tick rigid snap jitter in crowds and convoys */const p=Math.min(3.2,soft?(ov-.9)*.38:ov*k*1.35),nx=dx/d,ny=dy/d,wa=mb/(ma+mb),wb=ma/(ma+mb);a.x-=nx*p*wa;a.y-=ny*p*wa;b.x+=nx*p*wb;b.y+=ny*p*wb;
           if(dom==='ground'&&(ma>=10||mb>=10)&&!ally(a.team,b.team)){const V=ma>=10?a:b,I=V===a?b:a;if(massOf(I)<2&&(V.v||0)>22&&!I.dead&&!I.inTun)applyDmg(I,I.max*3,'boom',V.team,V,0);}}}}}
-      if(dom==='ground')for(const b of (BG.get(Math.floor(a.x/BC)+1+(Math.floor(a.y/BC)+1)*BW)||SEP_E)){const h=b.size/2+a.r,dx=a.x-b.x,dy=a.y-b.y;if(Math.abs(dx)<h&&Math.abs(dy)<h){const px=h-Math.abs(dx),py=h-Math.abs(dy);if(px<py)a.x+=Math.sign(dx||1)*px;else a.y+=Math.sign(dy||1)*py;}}}
+      if(dom==='ground')for(const b of (BG.get(Math.floor(a.x/BC)+1+(Math.floor(a.y/BC)+1)*BW)||SEP_E)){const h=b.size/2+a.r,dx=a.x-b.x,dy=a.y-b.y;if(Math.abs(dx)<h&&Math.abs(dy)<h){const px=h-Math.abs(dx),py=h-Math.abs(dy);if(px<py)a.x+=Math.sign(dx||1)*Math.min(px,3.5);else a.y+=Math.sign(dy||1)*Math.min(py,3.5);}}}
     if(dom!=='air')for(const a of U){if(!passXY(dom,a.x,a.y)){/* keep the part of the push that is still on passable ground (slide along the edge) instead of throwing the whole push away */const nx=a.x,ny=a.y;if(passXY(dom,nx,a.py)){a.y=a.py;}else if(passXY(dom,a.px,ny)){a.x=a.px;}else{a.x=a.px;a.y=a.py;}}}
     if(dom==='ground')bridgeLanes(U);}
   for(const e of G.ents){if(e.kind==='jet')continue;e.x=Math.max(10,Math.min(MAPW-10,e.x));e.y=Math.max(10,Math.min(MAPH-10,e.y));}}
@@ -6163,13 +6181,13 @@ const __API=(function BRIDGE(W) {
   const weapons = Object.keys(VS), wIdx = new Map(weapons.map((k, i) => [k, i]));
   const OIL_ID = 1000000;   // derricks / capturable buildings are not sim entities: they get ids OIL_ID + index
   let ent = new Float32Array(ES * 1024), proj = new Float32Array(PS * 256), n = 0, m = 0;
-  let EV = [], Q = [], seen = new Map(), stepT = 0, fogs = [], lastStepMs = 0;
+  let EV = [], Q = [], seen = new Map(), seenAlt = new Map(), stepT = 0, fogs = [], lastStepMs = 0;
   // every effect / sound the sim triggers (FXE in src/03-sim.js calls fxPlay when it exists)
   W.fx = (type, args) => { EV.push([type, ...args]); };
   const teamBit = e => { let v = 0; const N = G.teams.length; for (let t = 0; t < N; t++) if (e.team === t || (e.vs && e.vs[t]) || (e.team >= 0 && ally(e.team, t))) v |= 1 << t; return v; };
   const fill = () => {
     const E = G.ents, need = (E.length + G.oil.length) * ES; if (ent.length < need) ent = new Float32Array(need * 2);
-    const a = ent, t = G.t; let j = 0; const now = new Map();
+    const a = ent, t = G.t; let j = 0; const now = seenAlt; now.clear();
     for (let i = 0; i < E.length; i++) {
       const e = E[i]; if (e.dead || e.inTun) continue; const s = e.s || {}, o = j * ES, air = !e.isB && s.dom === 'air';
       let f = 0, st = 0;
@@ -6203,7 +6221,7 @@ const __API=(function BRIDGE(W) {
       a[o + 6] = 0; a[o + 7] = 0; a[o + 8] = q.max > 0 ? Math.max(0, q.hp / q.max) : 1; a[o + 9] = f; a[o + 10] = -1; a[o + 11] = 0; a[o + 12] = q.dead ? 9 : 0; a[o + 13] = q.dead ? 0 : 1;
       a[o + 14] = (1 << G.teams.length) - 1; a[o + 15] = 36; a[o + 16] = 0; a[o + 17] = q.max || 0; j++;
     }
-    n = j; seen = now;
+    n = j; seenAlt = seen; seen = now;
     const P = G.proj; if (proj.length < P.length * PS) proj = new Float32Array(P.length * PS * 2);
     for (let i = 0; i < P.length; i++) {
       const p = P[i], o = i * PS, d0 = Math.hypot((p.tx - (p.sx ?? p.x)), (p.ty - (p.sy ?? p.y))) || 1, d1 = Math.hypot(p.tx - p.x, p.ty - p.y);
@@ -6211,16 +6229,23 @@ const __API=(function BRIDGE(W) {
     }
     m = P.length;
   };
-  const teamRows = () => G.teams.filter(T => !T.reb).map((T, i) => {
-    let pw = { make: 0, use: 0 }, pop = 0, units = 0, blds = 0; try { pw = pwrOf(i); pop = popUsed(i, true); } catch (_) {}
-    for (const e of G.ents) if (!e.dead && e.team === i) { if (e.isB) blds++; else units++; }
-    const powers = []; try { for (const k in (T.pw || {})) { const p = T.pw[k]; powers.push({ k, name: powInfo(k, T.fac).name, lv: p.lv || 1, ready: !(p.cd > 0), left: Math.max(0, Math.round(p.cd || 0)) }); } } catch (_) {}
-    let research = null; try { for (const c in (T.rq || {})) if (T.rq[c]) research = { key: T.rq[c].key, left: Math.round(T.rq[c].t) }; } catch (_) {}
+  const teamRows = () => {
+    const NT = G.teams.length, uCnt = new Int32Array(NT), bCnt = new Int32Array(NT);
+    const E = G.ents;
+    for (let i = 0; i < E.length; i++) { const e = E[i]; if (!e.dead && e.team >= 0 && e.team < NT) { if (e.isB) bCnt[e.team]++; else uCnt[e.team]++; } }
     let cap = 0; try { cap = popCap(); } catch (_) {} if (!isFinite(cap)) cap = 0;
-    return { nation: T.fac, name: (FACTIONS[T.fac] || {}).name || T.fac, color: T.color, team: T.tm, ai: !!T.ai, out: !!T.out, credits: Math.round(T.credits), power_make: pw.make, power_use: pw.use, pop, cap,
-      rank: T.rank | 0, spent: T.spent | 0, gxp: Math.round(T.gxp || 0), upg: Object.keys(T.upg || {}), research, charge: Math.round(T.charge || 0), charge_max: (T.sup && T.sup.charge) || 0, powers, leader: T.ld ? { on: 1 } : null,
-      units, blds, kills: T.kills | 0, lost: T.lost | 0, tun: (T.tun || []).length };
-  });
+    const out = [];
+    for (let ti = 0; ti < NT; ti++) {
+      const T = G.teams[ti]; if (T.reb) continue;
+      let pw = { make: 0, use: 0 }, pop = 0; try { pw = pwrOf(ti); pop = popUsed(ti, true); } catch (_) {}
+      const powers = []; try { for (const k in (T.pw || {})) { const p = T.pw[k]; powers.push({ k, name: powInfo(k, T.fac).name, lv: p.lv || 1, ready: !(p.cd > 0), left: Math.max(0, Math.round(p.cd || 0)) }); } } catch (_) {}
+      let research = null; try { for (const c in (T.rq || {})) if (T.rq[c]) research = { key: T.rq[c].key, left: Math.round(T.rq[c].t) }; } catch (_) {}
+      out.push({ nation: T.fac, name: (FACTIONS[T.fac] || {}).name || T.fac, color: T.color, team: T.tm, ai: !!T.ai, out: !!T.out, credits: Math.round(T.credits), power_make: pw.make, power_use: pw.use, pop, cap,
+        rank: T.rank | 0, spent: T.spent | 0, gxp: Math.round(T.gxp || 0), upg: Object.keys(T.upg || {}), research, charge: Math.round(T.charge || 0), charge_max: (T.sup && T.sup.charge) || 0, powers, leader: T.ld ? { on: 1 } : null,
+        units: uCnt[ti], blds: bCnt[ti], kills: T.kills | 0, lost: T.lost | 0, tun: (T.tun || []).length });
+    }
+    return out;
+  };
   const prodRows = () => { const o = []; for (const e of G.ents) { if (!e.isB || e.dead || !((e.q && e.q.length) || e.rally)) continue; const T = G.teams[e.team];
       o.push([e.id, (e.q || []).map(it => { let tot = 0; try { tot = prodTime(T, stats(T.fac, it.kind)); } catch (_) {} return [it.kind, +(+it.t || 0).toFixed(2), +tot.toFixed(2)]; }), e.rally ? Math.round(e.rally.x) : -1, e.rally ? Math.round(e.rally.y) : -1]); } return o; };
   const api = {
