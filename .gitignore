@@ -1,4 +1,7 @@
+orch/out/
 *.log
+.claude/worktrees/
+orch/three/node_modules/
+server/gen/
 __pycache__/
-.DS_Store
-Thumbs.db
+orch/shots/smooth-inf/*-frames/
