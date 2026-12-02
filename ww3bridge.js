@@ -2,7 +2,7 @@
 // cores. Godot sends orders + "step k" and gets one transferred ArrayBuffer snapshot + events per step. Plain Worker,
 // transferable buffers: no SharedArrayBuffer, so no COOP/COEP headers (works on GitHub Pages). Contract: godot/bridge/README.md
 window.WW3W = (function () {
-  var w = null, boot = null, init = null, Q = [], cur = null, orders = [], pending = 0, lines = '{}', fog = null, hash = '', snap = '', ans = {}, asked = {}, reqLast = {}, st0 = 0;
+  var w = null, boot = null, init = null, Q = [], cur = null, orders = [], pending = 0, lines = '{}', fog = null, hash = '', snap = '', ans = {}, asked = {}, reqLast = {}, st0 = 0, fogTick = 0;
   var st = { steps: 0, bytes: 0, wms: 0, mainMs: 0 };
   function onmsg(e) {
     var t0 = performance.now(), m = e.data;
@@ -20,14 +20,15 @@ window.WW3W = (function () {
     booted: function () { return boot ? 1 : 0; },
     tables: function () { return boot ? boot.tables : '{}'; },
     rules: function (fac) { return boot && boot.rules[fac] ? boot.rules[fac] : '{}'; },
-    newGame: function (json) { init = null; orders = []; ans = {}; asked = {}; w.postMessage({ c: 'new', o: json }); },
+    newGame: function (json) { init = null; orders = []; ans = {}; asked = {}; fogTick = 0; w.postMessage({ c: 'new', o: json }); },
     ready: function () { return init ? 1 : 0; },
     initInfo: function () { return init ? init.r : '{}'; },
     mapMeta: function () { return init ? init.meta : '{}'; },
     mapBuf: function (k) { return new Uint8Array(init && init.bufs[k] ? init.bufs[k] : 0); },
     order: function (team, json) { orders.push([team, json]); },
     // asks the worker for k ticks (with the orders queued so far); 0 = the worker is more than 6 steps behind, try next frame
-    step: function (k, fogTeam, wantHash) { if (!init || pending >= 6) return 0; pending++; w.postMessage({ c: 'step', k: k, orders: orders, fog: fogTeam == null ? -1 : fogTeam, hash: wantHash ? 1 : 0 }); orders = []; return 1; },
+    // Fog grid only needs ~4 Hz (every 8th step) instead of 30 Hz, saving 87% of worker fog work & buffer copies
+    step: function (k, fogTeam, wantHash) { if (!init || pending >= 6) return 0; pending++; var ft = (fogTeam == null || fogTeam < 0) ? -1 : ((fogTick++ % 8 === 0) ? fogTeam : -1); w.postMessage({ c: 'step', k: k, orders: orders, fog: ft, hash: wantHash ? 1 : 0 }); orders = []; return 1; },
     pending: function () { return pending; },
     // next finished step: its JSON (events, teams, clock) or '' when none arrived; entBuf/projBuf then belong to it
     poll: function () { if (!Q.length) return ''; cur = Q.shift(); return cur.js; },

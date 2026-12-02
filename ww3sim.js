@@ -6415,9 +6415,9 @@ if(typeof WorkerGlobalScope!=='undefined'&&typeof self!=='undefined'&&self insta
       var js=W.step(m.k),ent2=W.entBuf().buffer,pj=W.projBuf().buffer,o={c:'step',js:js,ent:ent2,proj:pj},tr2=[ent2,pj];
       var v=W.lgv();if(v!==lgv){lgv=v;o.lines=W.lines();}
       if(m.fog>=0){o.fog=W.fog(m.fog).buffer;tr2.push(o.fog);}if(m.hash)o.hash=W.hash();
-      stepCnt++;if(m.snap||(stepCnt%90===0))o.snap=W.saveSnap();
+      stepCnt++;if(m.snap)o.snap=W.saveSnap();
       o.wms=performance.now()-t0;self.postMessage(o,tr2);}
-    else if(m.c==='range'){W.rangeCmd(m.o);var ent3=W.entBuf().buffer,pj3=W.projBuf().buffer;self.postMessage({c:'sync',js:W.step(0),ent:ent3,proj:pj3,snap:W.saveSnap()},[ent3,pj3]);}
+    else if(m.c==='range'){W.rangeCmd(m.o);var ent3=W.entBuf().buffer,pj3=W.projBuf().buffer;self.postMessage({c:'sync',js:W.step(0),ent:ent3,proj:pj3},[ent3,pj3]);}
     else if(m.c==='snap'){self.postMessage({c:'snap',snap:W.saveSnap()});}
     else if(m.c==='load'){var ok=W.loadSnap(m.snap);var ent4=W.entBuf().buffer,pj4=W.projBuf().buffer;self.postMessage({c:'sync',ok:ok,js:W.step(0),ent:ent4,proj:pj4,lines:W.lines(),hash:W.hash(),snap:m.snap},[ent4,pj4]);}
     else if(m.c==='ask'){var a=m.a,val=m.q==='valid'?W.validSpot(a[0],a[1],a[2],a[3]):m.q==='req'?W.reqMet(a[0],a[1]):m.q==='inside'?W.inside(a[0]):m.q==='ev'?JSON.stringify(W.ev(a[0])):null;self.postMessage({c:'ans',key:m.key,v:val});}
