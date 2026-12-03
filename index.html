@@ -9174,15 +9174,23 @@ function radioScan(){
    repairs it 6x faster), blown bridges and enemy checkpoints close a road: the stretch behind them is cut (drawn dashed).
    Everything here is deterministic (no random numbers); the host computes, clients get G.lgd in teamGlobals and recompute the rest.
    State: G.lg (static graph, rebuilt from the map) and G.lgd (dynamic: built roads rb, craters cr, jobs job, blast damage dm). */
-const LG_REACH=1500,LG_ROADW=120;
+const LG_REACH=1500,LG_ROADW=120,LG_SEC=550;
 const LG_COST=.09,LG_SPD=60,LG_CRATER_T=150,LG_CRATER_HP=240;
+// slice a road polyline by arc length [s0,s1] so long roads become ~LG_SEC capturable sections instead of one map-wide edge
+function lgSlice(pts,cum,s0,s1){const o=[],at=s=>{let m=1;while(m<cum.length-1&&cum[m]<s)m++;const d=cum[m]-cum[m-1],f=d>0?Math.max(0,Math.min(1,(s-cum[m-1])/d)):0;return[pts[m-1][0]+(pts[m][0]-pts[m-1][0])*f,pts[m-1][1]+(pts[m][1]-pts[m-1][1])*f];};
+  o.push(s0<=0?pts[0]:at(s0));for(let i=1;i<pts.length-1;i++)if(cum[i]>s0+1&&cum[i]<s1-1)o.push(pts[i]);o.push(s1>=cum[cum.length-1]?pts[pts.length-1]:at(s1));return o;}
 function lgInit(){const M=G.map,L=G.lg={N:[],E:[],reach:null,trade:null,sig:'',ref:null,cov:null,bead:null};G.lgd={v:0,rb:[],cr:{},job:[],dm:{},id:1,mn:[],ck:[],bd:{},pt:[],bv:0};
   BASES.forEach((b,i)=>L.N.push({x:b[0],y:b[1],b:i,t:-1}));
   for(const c of (M.cities||[]))L.N.push({x:c.x,y:c.y,b:-1,t:-1});   // road junctions (old town centres): neutral
-  const nodeAt=p=>{let b=-1,bd=300;L.N.forEach((n,i)=>{const d=Math.hypot(n.x-p[0],n.y-p[1]);if(d<bd){bd=d;b=i;}});return b;};
+  const nodeAt=(p,lim)=>{let b=-1,bd=300;const n=lim==null?L.N.length:lim;for(let i=0;i<n;i++){const nd=L.N[i],d=Math.hypot(nd.x-p[0],nd.y-p[1]);if(d<bd){bd=d;b=i;}}return b;};
   // Battle maps carry hand-laid roads (M.roads, map-kit units x WK) and no town road net: those roads are the graph; an end that meets no base or crossroad makes a node of its own
-  let RN=M.roadNet||[];if(!RN.length&&M.roads&&M.roads.length){RN=M.roads.map(r=>r.map(q=>[q[0]*WK,q[1]*WK]));const nd0=nodeAt;for(const rp of RN)for(const q of [rp[0],rp[rp.length-1]])if(nd0(q)<0)L.N.push({x:q[0],y:q[1],b:-1,t:-1});}
-  for(const rp of RN){if(!rp||rp.length<2)continue;const a=nodeAt(rp[0]),b=nodeAt(rp[rp.length-1]);if(a<0||b<0||a===b)continue;L.E.push(lgEdge(a,b,rp,-1));}
+  let RN=M.roadNet||[];if(!RN.length&&M.roads&&M.roads.length){RN=M.roads.map(r=>r.map(q=>[q[0]*WK,q[1]*WK]));for(const rp of RN)for(const q of [rp[0],rp[rp.length-1]])if(nodeAt(q)<0)L.N.push({x:q[0],y:q[1],b:-1,t:-1});}
+  const nEnd=L.N.length;
+  for(const rp of RN){if(!rp||rp.length<2)continue;const a=nodeAt(rp[0],nEnd),b=nodeAt(rp[rp.length-1],nEnd);if(a<0||b<0||a===b)continue;
+    const cum=[0];for(let i=1;i<rp.length;i++)cum.push(cum[i-1]+Math.hypot(rp[i][0]-rp[i-1][0],rp[i][1]-rp[i-1][1]));
+    const len=cum[cum.length-1],k=Math.max(1,Math.round(len/LG_SEC));
+    if(k<=1){L.E.push(lgEdge(a,b,rp,-1));continue;}
+    let prev=a;for(let j=1;j<=k;j++){const sub=lgSlice(rp,cum,len*(j-1)/k,len*j/k);let next=b;if(j<k){const p=sub[sub.length-1];L.N.push({x:p[0],y:p[1],b:-1,t:-1});next=L.N.length-1;}L.E.push(lgEdge(prev,next,sub,-1));prev=next;}}
   L.n0=L.E.length;L.nS=L.N.length;L.nB0=(M.bridges||[]).length;L.bvA=0;L.en={};L.dsig='';L.dl=[];}
 function lgEdge(a,b,pts,team){const cum=[0];let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(let i=0;i<pts.length;i++){if(i)cum.push(cum[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));x0=Math.min(x0,pts[i][0]);y0=Math.min(y0,pts[i][1]);x1=Math.max(x1,pts[i][0]);y1=Math.max(y1,pts[i][1]);}return{a,b,pts,cum,len:cum[cum.length-1],team,bb:[x0,y0,x1,y1]};}
 // stamp a polyline into the road mask (same footprint as the map's roads) so units drive faster on it and the ground shows gravel
@@ -9284,8 +9292,8 @@ function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);if(L.r
    Host only, once a second, no RNG; clients get D.rc in the lg pack. */
 const LG_RCT=10;
 function lgRcFoe(i,k){const D=G.lgd,q=D&&D.rc&&D.rc[i];return !!(q&&q.o>=0&&q.o<G.teams.length&&!ally(q.o,k));}
-// who holds section i right now: explicit owner, else the side whose HQ/depot reach covers it, else -1
-function lgRcOwner(i){const D=G.lgd,q=D.rc&&D.rc[i];if(q&&q.o>=0)return q.o;const C=G.lg.cov;if(C)for(let k=0;k<C.length;k++){const c=C[k]&&C[k][i];if(c&&c.v.length&&!G.teams[k].reb)return k;}return -1;}
+// who holds section i right now: explicit owner, else the sole side whose HQ/depot reach covers the whole section, else -1
+function lgRcOwner(i){const D=G.lgd,q=D.rc&&D.rc[i];if(q&&q.o>=0)return q.o;const L=G.lg,C=L.cov,e=L.E[i];if(C&&e){let o=-1,full=false;for(let k=0;k<C.length;k++){const c=C[k]&&C[k][i];if(!c||!c.v.length||G.teams[k].reb)continue;if(o>=0&&!ally(o,k))return -1;o=k;if(c.v.some(v=>v[0]<=2&&v[1]>=e.len-2))full=true;}return full?o:-1;}return -1;}
 function lgRoadCap(st){if(MODE==='client')return;const L=G.lg,D=G.lgd;if(!L||!D||!L.E.length)return;lgFix(D);L.rcA=(L.rcA||0)+st;if(L.rcA<1)return;const dt=L.rcA;L.rcA=0;
   const Nt=G.teams.length,NE=L.E.length;if(!L.rcN||L.rcN.length!==NE*Nt)L.rcN=new Int16Array(NE*Nt);const N=L.rcN;N.fill(0);let any=false;
   for(const u of G.ents){if(u.dead||u.isB||u.inTun||u.team==null||u.team<0||u.team>=Nt||!u.s||u.s.dom!=='ground'||G.teams[u.team].reb||G.teams[u.team].out)continue;
@@ -9300,7 +9308,7 @@ function lgRoadCap(st){if(MODE==='client')return;const L=G.lg,D=G.lgd;if(!L||!D|
     if(q.c!==a&&q.c>=0&&!ally(q.c,a)){q.p=Math.max(0,q.p-.25*dt);if(q.p<=0)q.c=a;continue;}
     q.c=a;q.p+=dt/LG_RCT*(1+.5*(Math.min(na,6)-1));
     if(q.p>=1){const prev=own;q.o=a;q.p=0;q.c=-1;ch=true;D.v++;log(a,'Road captured.','g');if(prev>=0&&!ally(prev,a))log(prev,'Road lost.','bad');}}
-  if(ch){L.cvs=null;}}
+  if(ch){L.cvs=null;if(L.reach&&L.cov)lgCover();}}
 // ---- building roads (to a forward depot: lgRoadTo) ----
 function lgPoint(job,s){const P=job.pts;let acc=0;for(let i=1;i<P.length;i++){const L=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc+L>=s){const f=L?(s-acc)/L:0;return[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f];}acc+=L;}return P[P.length-1];}
 function dozeRoad(u,dt){const o=u.order;if(!o||o.type!=='road')return false;const D=G.lgd,job=D&&D.job.find(j=>j.id===o.job);if(!job||job.done){u.order=null;return false;}
