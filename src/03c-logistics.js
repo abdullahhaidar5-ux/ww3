@@ -7,7 +7,7 @@
    repairs it 6x faster), blown bridges and enemy checkpoints close a road: the stretch behind them is cut (drawn dashed).
    Everything here is deterministic (no random numbers); the host computes, clients get G.lgd in teamGlobals and recompute the rest.
    State: G.lg (static graph, rebuilt from the map) and G.lgd (dynamic: built roads rb, craters cr, jobs job, blast damage dm). */
-const LG_REACH=1500,LG_ROADW=120,LG_SEC=550;
+const LG_REACH=1500,LG_ROADW=120,LG_SEC=1100;
 const LG_COST=.09,LG_SPD=60,LG_CRATER_T=150,LG_CRATER_HP=240;
 // slice a road polyline by arc length [s0,s1] so long roads become ~LG_SEC capturable sections instead of one map-wide edge
 function lgSlice(pts,cum,s0,s1){const o=[],at=s=>{let m=1;while(m<cum.length-1&&cum[m]<s)m++;const d=cum[m]-cum[m-1],f=d>0?Math.max(0,Math.min(1,(s-cum[m-1])/d)):0;return[pts[m-1][0]+(pts[m][0]-pts[m-1][0])*f,pts[m-1][1]+(pts[m][1]-pts[m-1][1])*f];};
@@ -21,7 +21,7 @@ function lgInit(){const M=G.map,L=G.lg={N:[],E:[],reach:null,trade:null,sig:'',r
   const nEnd=L.N.length;
   for(const rp of RN){if(!rp||rp.length<2)continue;const a=nodeAt(rp[0],nEnd),b=nodeAt(rp[rp.length-1],nEnd);if(a<0||b<0||a===b)continue;
     const cum=[0];for(let i=1;i<rp.length;i++)cum.push(cum[i-1]+Math.hypot(rp[i][0]-rp[i-1][0],rp[i][1]-rp[i-1][1]));
-    const len=cum[cum.length-1],k=Math.max(1,Math.round(len/LG_SEC));
+    const len=cum[cum.length-1],k=len>LG_SEC?Math.max(2,Math.round(len/LG_SEC)):1;
     if(k<=1){L.E.push(lgEdge(a,b,rp,-1));continue;}
     let prev=a;for(let j=1;j<=k;j++){const sub=lgSlice(rp,cum,len*(j-1)/k,len*j/k);let next=b;if(j<k){const p=sub[sub.length-1];L.N.push({x:p[0],y:p[1],b:-1,t:-1});next=L.N.length-1;}L.E.push(lgEdge(prev,next,sub,-1));prev=next;}}
   L.n0=L.E.length;L.nS=L.N.length;L.nB0=(M.bridges||[]).length;L.bvA=0;L.en={};L.dsig='';L.dl=[];}
