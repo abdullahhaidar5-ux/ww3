@@ -61,8 +61,8 @@ function initGfx(){const PH=typeof gfxPhone==='function'&&gfxPhone();
         vec2 uv=vd.xz/(vd.y+.18)*1.6+vec2(t*.004,0.);float cl=n(uv)*.5+n(uv*2.1)*.3+n(uv*4.7)*.2;cl=smoothstep(.5,.78,cl)*smoothstep(.0,.25,y);c=mix(c,mix(vec3(.97,.96,.93),hor,.3)*(.45+.55*smoothstep(.1,.45,zen.b)),cl*.85);c=mix(c,hor*.92,smoothstep(.12,0.,y));
         gl_FragColor=vec4(pow(c,vec3(2.2))*1.6,1.);}`}));SKY.renderOrder=-10;SKY.frustumCulled=false;SCN.add(SKY);
   CAM=new THREE.PerspectiveCamera(38,1,40,9000);
-  HEMI=new THREE.HemisphereLight(lin('#b4cbef'),lin('#4d3f2c'),1.0*LUX);SCN.add(HEMI);
-  SUN=new THREE.DirectionalLight(lin('#ffe2bd'),2.7*LUX);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
+  HEMI=new THREE.HemisphereLight(lin('#b4cbef'),lin('#4d3f2c'),1.15*LUX);SCN.add(HEMI);
+  SUN=new THREE.DirectionalLight(lin('#ffe2bd'),3.0*LUX);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
   SCN.add(SUN);SCN.add(SUN.target);
   initFX();initPost();
 }
@@ -749,11 +749,11 @@ function makeGhost(kind){mats();const T=G.teams[ME],o=new THREE.Group();const g=
 // Each sets the sun (colour, strength, angle -> shadow length), the sky/ground ambient, the distance haze, the sky dome,
 // the water, and the final colour grade (gr = tint, sat = saturation). fx scales muzzle-flash/explosion light,
 // lamp lights street lamps, win lights city windows. Purely visual: nothing here touches the simulation.
-const WX=[{n:'Clear day',sun:'#ffeccc',si:3.1,off:[-900,860,-620],sky:'#a9c4ec',gnd:'#9c8058',hi:1.7,fog:'#c4ae86',fn:1800,ff:6200,expo:1.22,cl:.6,sr:2,hor:[.86,.78,.64],zen:[.30,.50,.80],gr:[1,1,1],sat:1,wl:[1,1,1],ws:[.6,.72,.8],fx:1,lamp:.55,win:0,amb:[1,1,1]},
-  {n:'Golden hour',sun:'#ffc283',si:3.0,off:[-1150,470,-520],sky:'#9fb2d4',gnd:'#7a5a3c',hi:1.12,fog:'#c09a72',fn:1700,ff:6000,expo:1.04,cl:.7,sr:2,hor:[.98,.74,.48],zen:[.36,.48,.72],gr:[1.05,1,.9],sat:1.08,wl:[1,.9,.78],ws:[.85,.68,.5],fx:1.1,lamp:.6,win:0,amb:[1.03,.95,.86]},
-  {n:'Overcast',sun:'#e4e9ef',si:1.15,off:[-450,1150,-300],sky:'#b7bfc8',gnd:'#625d51',hi:1.6,fog:'#a2a7a9',fn:1300,ff:5200,expo:.98,cl:0,sr:6,hor:[.7,.72,.74],zen:[.52,.56,.62],gr:[.97,.99,1.03],sat:.82,wl:[.78,.82,.86],ws:[.62,.66,.7],fx:1.15,lamp:.6,win:0,amb:[.9,.92,.95]},
-  {n:'Dusk',sun:'#ffa868',si:2.5,off:[-1320,290,-560],sky:'#6a7aa8',gnd:'#40352f',hi:.95,fog:'#6c5a68',fn:1400,ff:5400,expo:1.08,cl:.4,sr:3,hor:[.95,.5,.32],zen:[.13,.18,.36],gr:[1,.95,.98],sat:.92,wl:[.5,.42,.5],ws:[.75,.45,.38],fx:2.1,lamp:1.6,win:1,amb:[.5,.48,.55]},
-  {n:'Night',sun:'#9db4e8',si:.5,off:[-900,700,-500],sky:'#1a2644',gnd:'#14161e',hi:.45,fog:'#0b1020',fn:900,ff:4200,expo:1.2,cl:.2,sr:4,hor:[.07,.09,.16],zen:[.01,.02,.06],gr:[.9,.96,1.1],sat:.75,wl:[.2,.25,.4],ws:[.1,.15,.3],fx:2.6,lamp:2.2,win:1,amb:[.45,.5,.7]}];
+const WX=[{n:'Clear day',sun:'#ffeccc',si:3.35,off:[-900,860,-620],sky:'#a9c4ec',gnd:'#9c8058',hi:1.85,fog:'#c4ae86',fn:1800,ff:6200,expo:1.3,cl:.6,sr:2,hor:[.86,.78,.64],zen:[.30,.50,.80],gr:[1,1,1],sat:1,wl:[1,1,1],ws:[.6,.72,.8],fx:1,lamp:.55,win:0,amb:[1,1,1]},
+  {n:'Golden hour',sun:'#ffc283',si:3.25,off:[-1150,470,-520],sky:'#9fb2d4',gnd:'#7a5a3c',hi:1.28,fog:'#c09a72',fn:1700,ff:6000,expo:1.12,cl:.7,sr:2,hor:[.98,.74,.48],zen:[.36,.48,.72],gr:[1.05,1,.9],sat:1.08,wl:[1,.9,.78],ws:[.85,.68,.5],fx:1.1,lamp:.6,win:0,amb:[1.03,.95,.86]},
+  {n:'Overcast',sun:'#e4e9ef',si:1.3,off:[-450,1150,-300],sky:'#b7bfc8',gnd:'#625d51',hi:1.78,fog:'#a2a7a9',fn:1300,ff:5200,expo:1.06,cl:0,sr:6,hor:[.7,.72,.74],zen:[.52,.56,.62],gr:[.97,.99,1.03],sat:.82,wl:[.78,.82,.86],ws:[.62,.66,.7],fx:1.15,lamp:.6,win:0,amb:[.9,.92,.95]},
+  {n:'Dusk',sun:'#ffa868',si:2.75,off:[-1320,290,-560],sky:'#6a7aa8',gnd:'#40352f',hi:1.1,fog:'#6c5a68',fn:1400,ff:5400,expo:1.16,cl:.4,sr:3,hor:[.95,.5,.32],zen:[.13,.18,.36],gr:[1,.95,.98],sat:.92,wl:[.5,.42,.5],ws:[.75,.45,.38],fx:2.1,lamp:1.6,win:1,amb:[.5,.48,.55]},
+  {n:'Night',sun:'#9db4e8',si:.6,off:[-900,700,-500],sky:'#1a2644',gnd:'#14161e',hi:.55,fog:'#0b1020',fn:900,ff:4200,expo:1.28,cl:.2,sr:4,hor:[.07,.09,.16],zen:[.01,.02,.06],gr:[.9,.96,1.1],sat:.75,wl:[.2,.25,.4],ws:[.1,.15,.3],fx:2.6,lamp:2.2,win:1,amb:[.45,.5,.7]}];
 let WXT=-1,WXI=0,WXG=null,WXFX=1;const WETG={value:0}/* rain/storm wetness 0..1: the ground shader darkens and glosses by it (view only) */,WXCITY={value:0},WXAMB={value:new THREE.Vector3(1,1,1)};
 // "Random" is decided by the battle's seed, so it stays the same for the whole battle (and would match on every
 // machine of a multiplayer game if the condition is ever sent with the match start).
