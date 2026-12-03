@@ -16367,11 +16367,14 @@ function drawLogiWorld(c){if(!G||!G.lg||!G.lgd||G.over)return;
     c.setLineDash([]);if(done.length>1){c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=6;lgStroke(c,done);c.strokeStyle='#d9c27a';c.lineWidth=3;lgStroke(c,done);}
     if(todo.length>1){c.setLineDash([6,8]);c.strokeStyle='#f0d060';c.lineWidth=2;lgStroke(c,todo);c.setLineDash([]);}
     const fp=lgPoint(j,j.prog),p=toScreen(fp[0],groundH(fp[0],fp[1])+60,fp[1]);if(p.z<=1){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-38,p.y-16,76,16);c.fillStyle='#f0d060';c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.fillText('ROAD '+Math.round(100*j.prog/Math.max(1,j.len))+'%',p.x,p.y-4);}}
-  // capture rings on road sections units are taking (view only)
-  if(D.rc)for(const k in D.rc){const q=D.rc[k];if(!(q.p>0)||q.c<0)continue;const e=L.E[k];if(!e)continue;const m=lgPoint(e,e.len/2);
-    if(!inView(m[0],m[1],.2))continue;const p=toScreen(m[0],groundH(m[0],m[1])+30,m[1]);if(p.z>1)continue;
-    c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.55)';c.beginPath();c.arc(p.x,p.y,13,0,6.2832);c.stroke();
-    c.lineWidth=3;c.strokeStyle=lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe');c.beginPath();c.arc(p.x,p.y,13,-1.5708,-1.5708+6.2832*Math.min(1,q.p));c.stroke();}
+  // capturable road checkpoint rings & badges on every road section (view only)
+  {const ps=lgRcPosts();for(const p of ps){if(!inView(p.mx,p.my,.2))continue;const q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,own=lgRcOwner(p.ei),cls=lgTeamCls(own),col=lgRoadCol(LG_CLS[cls]);
+    if(typeof ringOn==='function'){c.lineWidth=cap?2.2:1.5;c.setLineDash(cap?[]:[6,5]);ringOn(c,p.mx,p.my,55,cap?lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe'):col,cls===0?'rgba(77,220,106,.08)':cls===1?'rgba(255,90,74,.10)':'rgba(201,206,210,.08)');c.setLineDash([]);}
+    const sp=toScreen(p.x,p.h+34,p.y);if(sp.z>1)continue;
+    if(cap){const cc=lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe');c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();c.arc(sp.x,sp.y,14,0,6.2832);c.stroke();
+      c.lineWidth=3;c.strokeStyle=cc;c.beginPath();c.arc(sp.x,sp.y,14,-1.5708,-1.5708+6.2832*Math.min(1,q.p));c.stroke();
+      lgTag(c,p.x,p.y,54,'CAPTURING '+Math.round(100*Math.min(1,q.p))+'%',cc);}
+    else if(cls!==0||lgWanted()){lgTag(c,p.x,p.y,36,cls===0?'⚑ ROAD HELD':cls===1?'⚑ ENEMY POST':'⚑ CAPTURE ROAD',col);}}}
   try{drawLogi2(c);}catch(e){}
   c.restore();}
 function drawLogiMini(c,sx,sy){if(!G||!G.lg||!G.lgd)return;c.save();c.lineCap='round';
@@ -16390,9 +16393,36 @@ function lgUiTick(){lgUiInit();if(G&&G.lgM&&!(G.sel||[]).some(u=>!u.dead&&u.team
   /* smoothaudit: the minimap's place is read twice a second, not every frame (each read forced the browser to lay out the page again after the HUD's DOM changes) */
   if(show){const nw=performance.now();if(nw-(LGU.rt||0)<500&&innerWidth===LGU.iw&&innerHeight===LGU.ih)return;LGU.rt=nw;LGU.iw=innerWidth;LGU.ih=innerHeight;const mmEl=document.getElementById('mm');if(mmEl){const r=mmEl.getBoundingClientRect();if(r.width){const y=Math.max(8,innerHeight-r.top+6);LGU.btn.style.bottom=y+'px';LGU.btn.style.right=Math.max(8,innerWidth-r.right)+'px';}}}}
 /* ---------- LOGISTICS stage 5b-9 interface (orch/logistics3): engineer jobs, airlift, depot panel, bridges, ports ---------- */
-const BRGRP=new WeakMap(),LGG={g:null,bv:-1,n:-1};
+const BRGRP=new WeakMap(),LGG={g:null,bv:-1,n:-1,pg:null,pn:-1,ps:[],rcG:null,rcN:-1,rcV:-1,rcMe:-1,rcGrp:null,rcCol:null,rcTrim:null,rcDry:[]};
 function lgDepCut(e){return MODE==='client'?!!(G.lgDc&&G.lgDc.has(e.id)):!!e.lcut;}
 function lgBlkd(e){return MODE==='client'?!!(G.lgPb&&G.lgPb.has(e.id)):!!e.blk;}
+// midpoint roadside checkpoint positions for each static road section (cached per match; view only)
+function lgRcPosts(){const L=G&&G.lg;if(!L||!L.E)return [];const n=L.n0||0;if(LGG.pg===G&&LGG.pn===n)return LGG.ps;
+  LGG.pg=G;LGG.pn=n;const out=[],M=G.map;
+  for(let i=0;i<n;i++){const e=L.E[i];if(!e||e.a===e.b||e.len<80)continue;const m=lgPoint(e,e.len/2),pr=lgProj(e,m[0],m[1]),a=pr.a,nx=-Math.sin(a),ny=Math.cos(a);
+    let bx=m[0]+nx*34,by=m[1]+ny*34;if(M&&M.isWater&&M.isWater(bx,by)){bx=m[0]-nx*34;by=m[1]-ny*34;}
+    const water=!!(M&&M.isWater&&(M.isWater(m[0],m[1])||M.isWater(bx,by)));if(water){bx=m[0];by=m[1];}
+    out.push({ei:i,mx:m[0],my:m[1],x:bx,y:by,a,h:groundH(bx,by),water});}
+  LGG.ps=out;return out;}
+// instanced 3D roadside checkpoint buildings + team-colored flags for every road section (5 draw calls total)
+function lgRcGfx(){const L=G&&G.lg;if(!L||typeof THREE==='undefined'||typeof WORLD==='undefined'||!WORLD)return;const n=L.n0||0;
+  if(LGG.rcG!==G||LGG.rcN!==n){LGG.rcG=G;LGG.rcN=n;LGG.rcV=-1;if(LGG.rcGrp&&LGG.rcGrp.parent)LGG.rcGrp.parent.remove(LGG.rcGrp);
+    LGG.rcGrp=null;LGG.rcCol=null;LGG.rcTrim=null;LGG.rcDry=[];const dry=lgRcPosts().filter(p=>!p.water);if(!dry.length)return;
+    const grp=new THREE.Group(),k=dry.length,dum=new THREE.Object3D();
+    const mk=(geo,mat,sh)=>{const im=new THREE.InstancedMesh(geo,mat,k);im.castShadow=!!sh;im.receiveShadow=!!sh;im.frustumCulled=false;grp.add(im);return im;};
+    const base=mk(new THREE.BoxGeometry(20,4,18),new THREE.MeshStandardMaterial({color:lin('#8d7e61'),roughness:.95}),1);
+    const body=mk(new THREE.BoxGeometry(15,11,13),new THREE.MeshStandardMaterial({color:lin('#b4ada0'),roughness:.88}),1);
+    const roof=mk(new THREE.BoxGeometry(20,2.2,18),new THREE.MeshStandardMaterial({color:lin('#3a4248'),roughness:.75}),1);
+    const pole=mk(new THREE.CylinderGeometry(.65,.75,28,6),new THREE.MeshStandardMaterial({color:lin('#9aa2a8'),roughness:.55,metalness:.35}),0);
+    const trim=mk(new THREE.BoxGeometry(20.6,2.2,18.6),new THREE.MeshBasicMaterial({color:0xffffff}),0);
+    const flag=mk(new THREE.BoxGeometry(14,7.5,1.2),new THREE.MeshBasicMaterial({color:0xffffff}),0);
+    const put=(im,idx,p,lx,ly,lz)=>{const ca=Math.cos(p.a),sa=Math.sin(p.a);dum.position.set(p.x+lx*ca-lz*sa,p.h+ly,p.y+lx*sa+lz*ca);dum.rotation.set(0,-p.a,0);dum.updateMatrix();im.setMatrixAt(idx,dum.matrix);};
+    for(let i=0;i<k;i++){const p=dry[i];put(base,i,p,0,2,0);put(body,i,p,0,7.5,0);put(roof,i,p,0,14,0);put(trim,i,p,0,13.6,0);put(pole,i,p,0,20,0);put(flag,i,p,7,29.5,0);}
+    for(const im of [base,body,roof,pole,trim,flag])im.instanceMatrix.needsUpdate=true;
+    WORLD.add(grp);LGG.rcGrp=grp;LGG.rcCol=flag;LGG.rcTrim=trim;LGG.rcDry=dry;}
+  const v=(G.lgv|0);if(!LGG.rcCol||!LGG.rcDry.length||(LGG.rcV===v&&LGG.rcMe===ME))return;LGG.rcV=v;LGG.rcMe=ME;
+  const col=new THREE.Color();for(let i=0;i<LGG.rcDry.length;i++){const c=lgRoadCol(LG_CLS[lgTeamCls(lgRcOwner(LGG.rcDry[i].ei))]);col.set(c);LGG.rcCol.setColorAt(i,col);LGG.rcTrim.setColorAt(i,col);}
+  if(LGG.rcCol.instanceColor)LGG.rcCol.instanceColor.needsUpdate=true;if(LGG.rcTrim.instanceColor)LGG.rcTrim.instanceColor.needsUpdate=true;}
 // 3D: hide the deck of a blown bridge (the piers stay standing), build / show pontoon bridges
 function lgPontMesh(b){const g=new THREE.Group();g.position.set(b.x,0,b.y);g.rotation.y=-Math.atan2(b.n[1],b.n[0]);const L=b.h*2+30;
   const fm=new THREE.MeshStandardMaterial({color:lin('#3d4430'),roughness:.8}),dm=new THREE.MeshStandardMaterial({color:lin('#6b5d48'),roughness:.95});
@@ -16401,7 +16431,7 @@ function lgPontMesh(b){const g=new THREE.Group();g.position.set(b.x,0,b.y);g.rot
   for(const z of [-11,11]){const tr=new THREE.Mesh(new THREE.BoxGeometry(L,.3,7),dm2);tr.position.set(0,4.85,z);g.add(tr);}
   for(const z of [-23,23]){const r=new THREE.Mesh(new THREE.BoxGeometry(L,.8,.8),fm);r.position.set(0,6.6,z);g.add(r);for(let s=-L/2+4;s<L/2;s+=26){const p=new THREE.Mesh(new THREE.BoxGeometry(.8,3,.8),fm);p.position.set(s,5.2,z);g.add(p);}}
   return g;}
-function lgGfx(){const D=G.lgd,B=G.map&&G.map.bridges;if(!D||!B||typeof THREE==='undefined'||typeof WORLD==='undefined'||!WORLD)return;if(LGG.g===G&&LGG.bv===D.bv&&LGG.n===B.length)return;LGG.g=G;LGG.bv=D.bv;LGG.n=B.length;
+function lgGfx(){const D=G.lgd,B=G.map&&G.map.bridges;if(!D||!B||typeof THREE==='undefined'||typeof WORLD==='undefined'||!WORLD)return;lgRcGfx();if(LGG.g===G&&LGG.bv===D.bv&&LGG.n===B.length)return;LGG.g=G;LGG.bv=D.bv;LGG.n=B.length;
   for(const b of B){let grp=BRGRP.get(b);if(!grp&&b.pont){try{grp=lgPontMesh(b);BRGRP.set(b,grp);WORLD.add(grp);}catch(e){}}if(!grp)continue;
     if(b.pont){grp.visible=!b.dead;continue;}for(const c of grp.children)if(c.position.y>-5)c.visible=!b.dead;}}
 function lgTag(c,x,y,h,txt,col,bg){const p=toScreen(x,groundH(x,y)+h,y);if(p.z>1)return;c.font='bold 11px system-ui,sans-serif';c.textAlign='center';const w=c.measureText(txt).width+12;c.fillStyle=bg||'rgba(0,0,0,.78)';c.fillRect(p.x-w/2,p.y-12,w,16);c.fillStyle=col;c.fillText(txt,p.x,p.y);}
@@ -16417,6 +16447,7 @@ function drawLogi2(c){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;lgGfx();
     if(!mine||e.built<1)continue;if(lgDepCut(e))lgTag(c,e.x,e.y,64,'CUT OFF','#ff6a55');else if(lgWanted())lgTag(c,e.x,e.y,64,'ON NETWORK','#7ee88f');}
   if(MODE!=='client')for(const u of G.ents)if(u.alq&&!u.dead&&ally(u.team,ME)&&inView(u.x,u.y,.1))lgTag(c,u.x,u.y,unitH(u)+30,'AIRLIFT','#7ee88f');}
 function drawLogiMini2(c,sx,sy){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;
+  for(const p of lgRcPosts()){const x=p.mx*sx,y=p.my*sy;c.fillStyle='rgba(0,0,0,.8)';c.fillRect(x-2.6,y-2.6,5.2,5.2);c.fillStyle=lgRoadCol(LG_CLS[lgTeamCls(lgRcOwner(p.ei))]);c.fillRect(x-1.7,y-1.7,3.4,3.4);}
   for(const b of B)if(b.dead){c.strokeStyle='#ff4a3a';c.lineWidth=2;const x=b.x*sx,y=b.y*sy;c.beginPath();c.moveTo(x-4,y-4);c.lineTo(x+4,y+4);c.moveTo(x+4,y-4);c.lineTo(x-4,y+4);c.stroke();}
   for(const q of D.ck){c.fillStyle=ally(q.team,ME)?'#7ee88f':'#ff6a55';c.fillRect(q.x*sx-2,q.y*sy-2,4,4);}
   for(const m of D.mn)if(ally(m.team,ME)){c.fillStyle='#ffb04a';c.fillRect(m.x*sx-1.5,m.y*sy-1.5,3,3);}
