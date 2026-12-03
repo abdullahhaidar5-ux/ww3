@@ -1,0 +1,48 @@
+game servers running locally at http://127.0.0.1:43497
+[4s] both pages loaded (menu model downloads done after 3s / 3s)
+[4s] host lobby open, code rpxfvq
+[6s] client's game list (from the server) shows game RPXFVQ: {"role":"server","n":1,"id":"vf567430e4b29","ok":true}
+[6s] client joining
+[6s] client connected via ws: "Joined. 2 players in the lobby. Waiting for the leader to start the battle…"
+[24s] battle: US vs RU on bm_splitridge; client is slot 1
+[94s] both pages finished loading
+[94s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[95s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[123s] client order: 2/2 of the client's units moved on the host
+[159s] check @1.0 min t=60s: host 18 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2075 client 2075
+[250s] check @2.5 min t=150s: host 29 entities, client side sees 14 (own 13); client has 14 (own 13); missing 0, extra 0, off-position 0, mismatched 0; credits host 3090 client 3090
+[367s] check @4.0 min t=240s: host 41 entities, client side sees 21 (own 18); client has 21 (own 18); missing 0, extra 0, off-position 0, mismatched 0; credits host 5545 client 5545
+[388s] traffic host->client 1867 KB in 2688 messages, client->host 62 KB in 342; client lag max 0.40 game-s; 7 ms per 0.1 s step
+[388s] 24 live checks, 0 out of tolerance; up to 5 enemy entities were in the client's view at once
+[388s] relay traffic per player: host->player 663 frames (709 records), 466 KB raw / 123 KB compressed per game-minute; player->host 62 frames, 1.0 KB compressed per minute (orch/out/srv-traffic.json)
+peak memory (node + browser, summed RSS): 4409 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+
+MPSYNC PASS (through the game servers) (388s) — screenshots orch/out/srv-mp-host.png, orch/out/srv-mp-client.png (this run: orch/out/runs/20261203-094228-mpsync-srv/)
+game servers running locally at http://127.0.0.1:42677
+[6s] both pages loaded (menu model downloads done after 2s / 2s)
+[6s] host lobby open, code a4qvnt
+[6s] client's game list (from the server) shows game A4QVNT: {"role":"server","n":1,"id":"v552f8fcdf939","ok":true}
+[6s] client joining
+[7s] client connected via ws: "Joined. 2 players in the lobby. Waiting for the leader to start the battle…"
+[22s] battle: US vs RU on bm_splitridge; client is slot 1
+[90s] both pages finished loading
+[90s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[90s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[115s] client order: 2/2 of the client's units moved on the host
+[151s] check @1.0 min t=60s: host 18 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2075 client 2075
+[156s] --reconnect: the client's connection to the server is cut; it must reconnect
+[157s] --reconnect: after 0.6 s the client is reconnected via ws
+[158s] right after reconnecting t=66s: host 19 entities, client side sees 10 (own 10); client has 10 (own 10); missing 0, extra 0, off-position 0, mismatched 0; credits host 1560 client 1560
+[244s] check @2.5 min t=151s: host 31 entities, client side sees 14 (own 13); client has 15 (own 13); missing 0, extra 0, off-position 0, mismatched 0; credits host 3090 client 3090
+[362s] check @4.0 min t=241s: host 36 entities, client side sees 16 (own 16); client has 17 (own 16); missing 0, extra 0, off-position 0, mismatched 0; credits host 5065 client 5065
+[385s] traffic host->client 1844 KB in 2695 messages, client->host 64 KB in 346; client lag max 0.20 game-s; 6 ms per 0.1 s step
+[385s] 24 live checks, 0 out of tolerance; up to 5 enemy entities were in the client's view at once
+[385s] --reconnect: at t=241s the client's side is still the player's
+[385s] relay traffic per player: host->player 663 frames (710 records), 459 KB raw / 125 KB compressed per game-minute; player->host 63 frames, 1.0 KB compressed per minute (orch/out/srv-traffic.json)
+peak memory (node + browser, summed RSS): 4357 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+
+MPSYNC PASS (through the game servers) (386s) — screenshots orch/out/srv-mp-host.png, orch/out/srv-mp-client.png (this run: orch/out/runs/20261203-094859-mpsync-srv/)
