@@ -7,12 +7,15 @@ const RADGAP={base:25,air:45,armL:40,armR:40,msl:8,lost:25,town_lost:10,town_tak
 const RADS={last:{},any:-99,nat:''};
 const VOHB={};
 function vohLoad(fac){if(!AU.ctx||!VOH[fac]||VOHB[fac])return;VOHB[fac]='loading';fetch('vo/'+(VO_SHEET[fac]||fac)+'_h.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOHB[fac]=buf;}).catch(e=>{VOHB[fac]='fail';});}
-/* plays one clip of the nation's radio sheet; key = event/hero line key; returns true if a clip was started */
+/* plays one clip of the nation's radio sheet via the unified voice queue; never cuts off or talks over active speech */
 function vohPlay(fac,key,over){const buf=VOHB[fac],M=VOH[fac];if(!buf||typeof buf==='string'||!M||!M[key]||!auOn())return false;
-  const ent=M[key].find(a=>a&&a.length);if(!ent)return false;const c=AU.ctx;if(AU.voEnd&&c.currentTime<AU.voEnd-.05&&!over)return false;
-  const [o,d]=ent[Math.floor(Math.random()*ent.length)],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+d-.05));g.gain.linearRampToValueAtTime(0,t0+d);AU.voEnd=t0+d;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
+  const ent=M[key].find(a=>a&&a.length);if(!ent)return false;
+  const prio=over?3:(key==='hsel'||key==='hmove'||key==='hatk')?1:2;
+  const [o,d]=ent[Math.floor(Math.random()*ent.length)];
+  const play=()=>{const b=VOHB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;
+    const vol=Math.max(0,Math.min(1.45,SET.vo/100*1.2));
+    return typeof voPlayBuf==='function'?voPlayBuf(b,o,d,vol,1,{radio:true}):false;};
+  return typeof voEnqueue==='function'?voEnqueue({prio,tag:'rad:'+key,ttl:prio>=2?5500:2600,play}):play();}
 /* ===== Commander's radio feed (idea 10, 2026-11-11): the ONE short text feed of the battle (#log, top left). Every report that reaches
    pushLog() - spoken or not - becomes one line here: a kind icon, the English text, and (for a spoken callout) the nation's own wording in
    small print. At most 3 lines, each fades after ~6 s. A line that knows where it happened (log(team,msg,kind,x,y) from the sim, or the
@@ -39,8 +42,7 @@ function radioCall(key){if(!G||!G.teams[ME])return false;const fac=G.teams[ME].f
   if(now-(RADS.last[key]||-99)<gap)return true;if(key!=='hab'&&key!=='hero'&&now-RADS.any<5)return true;   // never spammy
   RADS.last[key]=now;if(key!=='hab'&&key!=='hero')RADS.any=now;
   if(typeof SET!=='undefined'&&SET.subs===false)return AU.voiceOn&&!!VOHB[fac];
-  RADS.nat=(RADT[fac]&&RADT[fac][key])||'';if(!AU.voiceOn)return true;vohLoad(fac);const ok=vohPlay(fac,key,key==='hab'||key==='msl');
-  if(ok){try{duck();}catch(e){}if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}}return ok;}
+  RADS.nat=(RADT[fac]&&RADT[fac][key])||'';if(!AU.voiceOn)return true;vohLoad(fac);return vohPlay(fac,key,key==='hab'||key==='msl');}
 /* hero squad lines: when a hero squad is among the selected units, select / move / attack use its own 3 lines */
 function heroSpeak(fac,kind){if(!G||!G.sel||!VOH[fac])return false;const h=G.sel.find(u=>!u.isB&&u.kind==='champ'&&u.team===ME&&!u.dead);if(!h)return false;
   const key=['hsel','hmove','hatk'][kind];return !!key&&vohPlay(fac,key,false);}

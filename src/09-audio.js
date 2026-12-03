@@ -55,9 +55,10 @@ function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!A
     try{if(c.addEventListener)c.addEventListener('statechange',audioState);else c.onstatechange=audioState;}catch(e){}
     AU.master=c.createGain();AU.master.gain.value=.68;const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.25;AU.master.connect(comp);// final stage (sound mix): the battle mix, the voice bus and the UI bus meet here; a fast limiter then a soft clip, so nothing ever clips however big the fight
     AU.out=c.createGain();AU.lim=c.createDynamicsCompressor();AU.lim.threshold.value=-3;AU.lim.knee.value=0;AU.lim.ratio.value=20;AU.lim.attack.value=.001;AU.lim.release.value=.09;{const n=2049,cv=new Float32Array(n),k=.82,r=.17;for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);cv[i]=(a<=k?a:k+r*Math.tanh((a-k)/r))*(x<0?-1:1);}const ws=c.createWaveShaper();ws.curve=cv;try{ws.oversample='2x';}catch(e){}AU.out.connect(AU.lim);AU.lim.connect(ws);ws.connect(c.destination);}comp.connect(AU.out);
-    // voices: own bus, evened out a little so quiet and shouted lines both carry over the guns; UI clicks: dry, never ducked
-    AU.vox=c.createGain();AU.vox.gain.value=.92;{const vc=c.createDynamicsCompressor();vc.threshold.value=-12;vc.knee.value=6;vc.ratio.value=3.5;vc.attack.value=.003;vc.release.value=.12;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2600;pr.Q.value=.9;pr.gain.value=2.5;AU.vox.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
+    // voices: own bus with high-pass cleanup, warm presence shaping, smooth leveling and a subtle ambient tail so voices sit naturally over the battlefield; UI clicks: dry, never ducked
+    AU.vox=c.createGain();AU.vox.gain.value=.92;{const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=105;hp.Q.value=.7;const wm=c.createBiquadFilter();wm.type='lowshelf';wm.frequency.value=240;wm.gain.value=1.2;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2450;pr.Q.value=.9;pr.gain.value=2.4;const vc=c.createDynamicsCompressor();vc.threshold.value=-14;vc.knee.value=8;vc.ratio.value=3.2;vc.attack.value=.004;vc.release.value=.14;AU.vox.connect(hp);hp.connect(wm);wm.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
     AU.rev=c.createConvolver();AU.rev.buffer=impulse(c,1.8,3.2);AU.revIn=c.createGain();AU.revIn.gain.value=.55;AU.revIn.connect(AU.rev);AU.rev.connect(AU.master);
+    AU.voxRev=c.createGain();AU.voxRev.gain.value=.045;AU.vox.connect(AU.voxRev);AU.voxRev.connect(AU.revIn);
     AU.sfxD=c.createGain();AU.sfxD.connect(AU.master);AU.musD=c.createGain();AU.musD.connect(AU.master);AU.sfx=c.createGain();AU.sfx.connect(AU.sfxD);AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.35;AU.sfx.connect(AU.sfxRev);AU.sfxRev.connect(AU.revIn);
     AU.mus=c.createGain();AU.mus.gain.value=.19;{const lo=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;const mid=c.createBiquadFilter();mid.type='peaking';mid.frequency.value=420;mid.Q.value=.8;mid.gain.value=-2.5;const hi=c.createBiquadFilter();hi.type='highshelf';hi.frequency.value=7000;hi.gain.value=2.5;const gl=c.createDynamicsCompressor();gl.threshold.value=-18;gl.ratio.value=2.5;gl.attack.value=.02;gl.release.value=.3;AU.mus.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(gl);gl.connect(AU.musD);}AU.musRev=c.createGain();AU.musRev.gain.value=.08;AU.mus.connect(AU.musRev);AU.musRev.connect(AU.revIn);AU.musBus=AU.mus;
     const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
@@ -149,8 +150,10 @@ function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=
   else if(green){b=c.createBuffer(2,c.sampleRate*.9,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(const [t,a] of [[.012,1],[.085+ch*.02,.8],[.17-ch*.03,.5],[.29,.3]])for(let i=0;i<c.sampleRate*.02;i++)d[(t*c.sampleRate|0)+i]+=(Math.random()*2-1)*a*(1-i/(c.sampleRate*.02));for(let i=0;i<d.length;i++)d[i]+=(Math.random()*2-1)*Math.pow(1-i/d.length,5)*.2;}AU.thIn.gain.value=.5;}
   else{b=impulse(c,1.5,4.5);AU.thIn.gain.value=.3;}
   AU.thRev.buffer=b;}
-// voices duck music and effects briefly
-function duck(){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.3,Math.min(6,(AU.voEnd||0)-t+.2));try{AU.musD.gain.setTargetAtTime(.55,t,.05);AU.sfxD.gain.setTargetAtTime(.72-.26*Math.min(1,AU.heat||0),t,.05);clearTimeout(SFX.dk);SFX.dk=setTimeout(()=>{try{const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.4);AU.sfxD.gain.setTargetAtTime(1,u,.4);}catch(e){}},hold*1000);}catch(e){}}
+// voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
+function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.1,Math.min(6,durSec!=null?durSec+.18:Math.max(1.3,(AU.voEnd||0)-t+.2)));
+  try{AU.musD.gain.setTargetAtTime(.52,t,.06);AU.sfxD.gain.setTargetAtTime(.72-.24*Math.min(1,AU.heat||0),t,.06);clearTimeout(SFX.dk);
+    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.32);AU.sfxD.gain.setTargetAtTime(1,u,.32);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
     sfxGet('sfx/'+k+'.mp3').then(ab=>decodeAB(c,ab)).then(b=>{if(AU.ctx!==c)return;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.loop=true;gn.gain.value=0;s.connect(gn);gn.connect(AU.sfx);s.start(0,Math.random()*b.duration);SFX.loops[k]={gn};}).catch(e=>{SFX.loops['_'+k]=0;audioErr('sfx '+k,e);});return;}
@@ -318,33 +321,77 @@ for(const T of [VO_MAP,VOR,VOH,RADT]){if(T.EU){if(!T.FR)T.FR=T.EU;if(!T.DE)T.DE=
 // Role voices (2026-11-03): every unit type speaks its own lines. Unit kind -> voice role; clips live in vo/CODE_r.mp3 (VOR above).
 const VO_ROLE={inf:'inf',at:'at',atk:'at',atgm:'at',tank:'tank',hero:'elite',saka:'elite',guer:'elite',recon:'elite',hacker:'elite',aa:'veh',arty:'veh',mortar:'veh',idome:'veh',ew:'veh',krb:'veh',bmt:'veh',tb2:'elite',fpvt:'at',cbr:'veh',jeep:'veh',raidlead:'veh',heli:'pilot',jet:'pilot',airlift:'pilot',drone:'pilot',boat:'navy',ship:'navy',lander:'navy',dozer:'eng',harv:'eng',sapper:'eng',medic:'eng',cleric:'leader',officer:'leader',commissar:'leader'};
 const VORB={},VORP={},VORL={};
+const VOQ={q:[],t:null,sp:false,spEnd:0,seq:0,gap:.13};
+function voBusy(){const c=AU.ctx;if(c&&AU.voEnd&&c.currentTime<AU.voEnd+.02)return true;if(VOQ.sp&&performance.now()<VOQ.spEnd)return true;try{if(window.speechSynthesis&&speechSynthesis.speaking)return true;}catch(_){}return false;}
+function voRadioClick(t,isEnd){const c=AU.ctx;if(!c||!AU.sfxOn||!AU.vox||!AU.noise)return;
+  try{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;s.loop=true;
+    f.type='bandpass';f.frequency.value=isEnd?1650:2150;f.Q.value=isEnd?2.2:2.8;
+    const dur=isEnd?.024:.016,lv=Math.min(.045,(SET.vo/100)*.032);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lv,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f);f.connect(g);g.connect(AU.vox);s.start(t,Math.random()*1.5);s.stop(t+dur+.01);
+    s.onended=()=>{try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};}catch(_){}}
+function voPump(){clearTimeout(VOQ.t);VOQ.t=null;if(!VOQ.q.length||!AU.voiceOn)return;
+  const nowMs=performance.now();
+  while(VOQ.q.length&&nowMs>VOQ.q[0].exp)VOQ.q.shift();
+  if(!VOQ.q.length)return;
+  if(voBusy()){const c=AU.ctx,wMs=Math.max(70,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));return;}
+  const it=VOQ.q.shift();let ok=false;try{ok=!!it.play();}catch(_){ok=false;}
+  if(!ok&&VOQ.q.length)VOQ.t=setTimeout(voPump,40);}
+function voEnqueue(item){if(!AU.voiceOn||!item||typeof item.play!=='function')return false;
+  if(!voBusy()&&!VOQ.q.length)return !!item.play();
+  const nowMs=performance.now(),prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600));
+  if(tag&&VOQ.q.some(x=>x.tag===tag))return true;
+  if(prio===1){const ix=VOQ.q.findIndex(x=>x.prio===1);if(ix>=0)VOQ.q.splice(ix,1);}
+  VOQ.q.push({prio,tag,exp,seq:++VOQ.seq,play:item.play});
+  VOQ.q.sort((a,b)=>(b.prio-a.prio)||(a.seq-b.seq));
+  if(VOQ.q.length>3)VOQ.q.length=3;
+  if(!VOQ.t){const c=AU.ctx,wMs=Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}
+  return true;}
+function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf==='string'||!auOn())return false;
+  const rt=rate||1,safeD=Math.min(d,Math.max(.04,buf.duration-o));if(!(safeD>.03))return false;
+  const dur=safeD/rt,t0=c.currentTime+.02,fi=Math.min(.014,dur*.15),fo=Math.min(.024,dur*.2);
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rt;
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);
+  g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+dur-fo));g.gain.linearRampToValueAtTime(.0001,t0+dur);
+  src.connect(g);g.connect(AU.vox||c.destination);
+  if(opts&&opts.radio){voRadioClick(Math.max(c.currentTime,t0-.014),false);voRadioClick(t0+dur+.004,true);}
+  AU.voEnd=t0+dur;duck(dur);
+  src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  try{src.start(t0,o,safeD);}catch(_){return false;}
+  return true;}
+function voSpeakTTS(text,lang,voice,rate,pitch,vol){try{if(!window.speechSynthesis||!text)return false;
+  if(speechSynthesis.paused)speechSynthesis.resume();
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang||'en-US';if(voice)u.voice=voice;
+  u.rate=rate||1;u.pitch=pitch||.8;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100));
+  const estMs=Math.max(1200,Math.min(6000,700+text.length*75));
+  VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
+  const done=()=>{VOQ.sp=false;VOQ.spEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  u.onstart=()=>{VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;duck(estMs/1000);};
+  u.onend=done;u.onerror=done;
+  speechSynthesis.speak(u);duck(estMs/1000);return true;}catch(_){VOQ.sp=false;return false;}}
 function voRLoad(fac){if(!AU.ctx||!VOR[fac]||VORB[fac])return;VORB[fac]='loading';fetch('vo/'+(VO_SHEET[fac]||fac)+'_r.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VORB[fac]=buf;}).catch(e=>{VORB[fac]='fail';});}
 function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!auOn()||!G||!G.sel)return false;const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
-  const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;const c=AU.ctx;if(AU.voEnd&&c.currentTime<AU.voEnd-.05)return true;
-  const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+d-.05));g.gain.linearRampToValueAtTime(0,t0+d);AU.voEnd=t0+d;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
+  const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;
+  const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j];
+  const play=()=>{const b=VORB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),1,{radio:true});};
+  return voEnqueue({prio:1,tag:'ord:'+kind,ttl:2500,play});}
 function voLoad(fac){if(!AU.ctx||!VO_MAP[fac])return null;if(VOB[fac]==='fail'&&(VOT[fac]||0)<2)delete VOB[fac];if(VOB[fac])return VOP[fac]||null;VOB[fac]='loading';VOT[fac]=(VOT[fac]||0)+1;
   return VOP[fac]=fetch(window.VO_INLINE&&VO_INLINE[fac]?'data:audio/mpeg;base64,'+VO_INLINE[fac]:'vo/'+(VO_OWN[fac]?fac:(VO_SHEET[fac]||fac))+'.mp3?v=19').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOB[fac]=buf;return buf;}).catch(e=>{VOB[fac]='fail';audioErr('voice '+fac,e);return null;});}
 function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==='string'||!M||!auOn())return false;let set=(M.l[kind]&&M.l[kind].length)?M.l[kind]:kind<5?M.l[0]:null;if(!set)return false;const cr=M.c&&M.c[kind];if(cr&&cr.length&&Math.random()<(kind===2?.5:.38))set=cr;if(!set||!set.length)return false;
-  const c=AU.ctx;// one line at a time: a new line never talks over (and seems to cut off) the one still playing
-  if(AU.voEnd&&c.currentTime<AU.voEnd-.05)return true;
-  const [o,d]=set[Math.floor(Math.random()*set.length)],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=VO_PITCH;const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02,dur=d/VO_PITCH;
-  // soft edges so a clip never starts or stops with a click
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+dur-.05));g.gain.linearRampToValueAtTime(0,t0+dur);AU.voEnd=t0+dur;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
-function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(now-AU.lastVoice<1300)return;AU.lastVoice=now;duck();{const fac=G.teams[ME].fac;voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind)){duck();if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}return;}}if(!window.speechSynthesis)return;
+  const [o,d]=set[Math.floor(Math.random()*set.length)],prio=kind===4?3:kind>=3?2:1;
+  const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),VO_PITCH,{radio:true});};
+  return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,play});}
+function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
+  {const fac=G.teams[ME].fac;voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;}
+  if(!window.speechSynthesis)return;
   const L=G.teams[ME].F.lang,base=L.split('-')[0];const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();let voice=pickVoice(vs,L),lines=(voice&&PHR_FAC[G.teams[ME].fac])||PHR[base]||PHR.en,lang=L;
   if(!voice&&PHR_ALT[base]){const A=PHR_ALT[base];for(const b of A.v){const v=pickVoice(vs,b==='es'?'es-CU':b);if(v){voice=v;lang=v.lang;if(A.lines&&!(A.keep&&A.keep.includes(b)))lines=A.lines;break;}}}
   if(!voice){// nothing in the nation's language: English line with the best English voice, else any non-female voice, else the device default (pitched down)
     const en=vs.filter(x=>/^en/i.test((x.lang||'').replace('_','-')));voice=pickVoice(vs,'en-US')||en.find(x=>voiceMale(x)>=0)||vs.find(x=>voiceMale(x)>=0)||en[0]||null;lines=PHR.en;lang=voice&&voice.lang?voice.lang:'en-US';}
-  const beep=()=>{if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}};
+  const beep=()=>{if(AU.ctx&&AU.sfxOn)voRadioClick(AU.ctx.currentTime,false);};
   let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[G.teams[ME].fac];if(lines===PHR.en)set=[['Taking fire!','We are under fire!'],['Man down!','We lost one!'],['Construction complete.','Structure is operational.']][kind-5];else if(X&&!(PHR_ALT[base]&&lines===PHR_ALT[base].lines))set=X[kind-5];else{beep();return;}}{const fac=G.teams[ME].fac,C=lines===PHR.en?(fac==='US'?FCRY.US:FCRY_EN[fac]):(PHR_ALT[base]&&lines===PHR_ALT[base].lines)?FCRY_ALT[fac]:FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
-  const u=new SpeechSynthesisUtterance(set[Math.floor(Math.random()*set.length)]);u.lang=lang;if(voice)u.voice=voice;u.rate=kind===2||kind===4?1.12:1.04;u.pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04;u.volume=Math.min(1,u.volume*1.1);u.volume=Math.max(0,Math.min(1,SET.vo/100));
-  // duck the music while a unit talks; cancel only if something is still speaking (cancel+speak back to back drops speech in Chrome)
-  u.onstart=()=>{if(AU.ctx&&AU.musicOn)AU.musBus.gain.setTargetAtTime(musBase()*.45,AU.ctx.currentTime,.05);};u.onend=u.onerror=()=>{if(AU.ctx&&AU.musicOn)AU.musBus.gain.setTargetAtTime(musBase(),AU.ctx.currentTime,.25);};
-  try{const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();if(busy)setTimeout(()=>{try{speechSynthesis.speak(u);}catch(e){}},60);else speechSynthesis.speak(u);}catch(e){}
-  if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}}
+  const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100)),prio=kind===4?3:kind>=3?2:1;
+  voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,lang,voice,rate,pitch,vol)});}
 
 /* ---------- anthems ---------- */
 // the national anthem excerpts (one small file per nation, fetched only for that nation)

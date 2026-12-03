@@ -12511,14 +12511,19 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
    View only: FOGC.x remembers what has been seen (painted every 5th refresh, ~1.6x the old cost at most); FOGC.b is the live mask that becomes the fog texture. Fog alpha: 255 = black, FOG_SEEN = grey. */
 const FOG_SEEN=140;
 /* Superweapon warning + countdown for everybody (Generals style, view only): one line per Strike Center in the match, red for an enemy's, green for yours or an ally's. Reads sim state, keeps none. */
-let SWB={el:null,t:-9,h:''};
-function swBanner(){if(!G||!G.battle||G.over){if(SWB.el&&SWB.el.style.display!=='none')SWB.el.style.display='none';return;}
+let SWB={el:null,t:-9,h:'',top:-1};
+function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=='undefined'&&document.body&&document.body.classList.contains('inMenu'))){if(SWB.el&&SWB.el.style.display!=='none')SWB.el.style.display='none';return;}
   const now=performance.now();if(now-SWB.t<400)return;SWB.t=now;const L=[];
   for(const T of G.teams){if(T.reb||T.dummy||T.out||!T.sup)continue;if(!G.ents.some(e=>e.isB&&e.team===T.id&&e.kind==='uplink'&&e.built>=1&&!e.dead))continue;
     const mine=T.id===ME||ally(T.id,ME),left=Math.max(0,Math.ceil(T.sup.charge-T.charge)),txt=left>0?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'READY';
-    L.push(`<div style="color:${mine?'#9fe3a0':'#ff8a7a'};font-weight:${left>0?500:800}">${mine?'':'\u26A0 '}${T.F.name} \u00b7 ${T.sup.name} \u00b7 ${txt}</div>`);}
-  const h=L.join('');if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:30;pointer-events:none;text-align:center;font:600 14px system-ui,sans-serif;letter-spacing:.06em;padding:6px 16px;border-radius:6px;background:rgba(10,14,20,.72);text-shadow:0 1px 2px #000;display:none';document.body.appendChild(d);SWB.el=d;}
-  if(h!==SWB.h){SWB.h=h;SWB.el.innerHTML=h;}SWB.el.style.display=h?'block':'none';}
+    L.push(`<div style="color:${mine?'#9fe3a0':'#ff8a7a'};font-weight:${left>0?500:800};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${mine?'':'\u26A0 '}${T.F.name} \u00b7 ${T.sup.name} \u00b7 ${txt}</div>`);}
+  const h=L.join('');if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:76px;left:50%;transform:translateX(-50%);z-index:54;pointer-events:none;text-align:center;display:none;flex-direction:column;align-items:center;gap:2px;max-width:min(680px,calc(100vw - 260px));font:600 13px/1.35 system-ui,sans-serif;letter-spacing:.04em;padding:5px 14px;border-radius:6px;background:rgba(10,14,20,.78);border:1px solid rgba(255,255,255,.12);text-shadow:0 1px 2px #000';document.body.appendChild(d);SWB.el=d;}
+  if(h!==SWB.h){SWB.h=h;SWB.el.innerHTML=h;}
+  if(h){const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar');let topPx=44;
+    if(hb&&!hb.hidden){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+6));}
+    if(cq&&cq.innerHTML&&cq.style.visibility!=='hidden'){const r=cq.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+6));}
+    if(SWB.top!==topPx){SWB.top=topPx;SWB.el.style.top=topPx+'px';}}
+  SWB.el.style.display=h?'flex':'none';}
 let _fogSeenStamp=null,_fogLiveStamp=null;const _fogHs=[];
 function _fogStamps(){if(_fogSeenStamp)return;const mk=(r0,rgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const q=cv.getContext('2d'),g=q.createRadialGradient(64,64,64*r0,64,64,64);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=g;q.fillRect(0,0,128,128);return cv;};_fogSeenStamp=mk(.6,FOG_SEEN+','+FOG_SEEN+','+FOG_SEEN);_fogLiveStamp=mk(.5,'0,0,0');}
 function updateFog(){const c=FOGC.b.getContext('2d'),W=FOGC.width,H=FOGC.height,sx=W/MAPW,sy=H/MAPH;c.globalCompositeOperation='source-over';
@@ -13818,7 +13823,7 @@ function pushLog(m,k,x,y){if(!G)return;try{if(annFromLog(m,k))return;}catch(e){}
     if(!m){if(nat&&RADF.last&&RADF.last.isConnected&&!RADF.last.querySelector('small')&&performance.now()-RADF.last._t<400){const sm=document.createElement('small');sm.textContent=nat;RADF.last.append(sm);}return;}
     if(!ok)try{const sp={base:4,lost:6,hero:3}[rk];if(sp)speak(sp);}catch(e){}
     try{tkFeed(m,k);}catch(e){}}
-  else{try{tkFeed(m,k);}catch(e){}if(k&&k.length===2&&k[0]==='v'){try{speak(+k[1]);}catch(e){}return;}try{if(/ ready\.$/.test(m))speak(3);else if(/under attack/i.test(m))speak(4);}catch(e){}}
+  else{try{tkFeed(m,k);}catch(e){}if(k&&k.length===2&&k[0]==='v'){try{speak(+k[1]);}catch(e){}return;}if(!(typeof ANNS!=='undefined'&&ANNS.said))try{if(/ ready\.$/.test(m))speak(3);else if(/under attack/i.test(m))speak(4);}catch(e){}}
   G.msgs.unshift({m,k});G.msgs.length=Math.min(G.msgs.length,5);try{radFeed(m,k,x,y,nat);}catch(e){}}
 function rivals(){return G.teams.filter(T=>!T.reb&&!ally(T.id,ME)).map(T=>T.F.name);}
 function vsText(){const r=rivals();return r.length<=2?r.join(' and '):`${r.length} rivals`;}
@@ -14066,7 +14071,6 @@ function qpUpdate(){const T=G&&G.teams[ME];if(!T)return;const ks=Object.keys(POW
     const locked=k==='bb'&&G.t<300,poor=!!P.cash&&T.credits<P.cash,pulse=cd<=0&&QPRDY[k]>0&&now-QPRDY[k]<2000;return{k,P,cd,tot,locked,poor,pulse};}).filter(o=>!(o.cd>0||o.locked));   /* ready power buttons appear in the top-left corner */
   col.hidden=!info.length;
   QPEL.hidden=!info.length&&!(document.getElementById('qpStrike')&&!document.getElementById('qpStrike').hidden);
-  const sig=info.map(o=>o.k+(G.aim===o.k?'*':'')+(o.cd>0?Math.ceil(o.cd):'')+(o.pulse?'p':'')+(o.poor?'$':'')+(o.locked?'L':'')).join();if(sig===QPSIG)return;QPSIG=sig;col.innerHTML='';
   if(!document.getElementById('qpcss')){const st=document.createElement('style');st.id='qpcss';st.textContent='@keyframes qpp{0%,100%{box-shadow:0 0 0 0 rgba(120,255,140,0)}50%{box-shadow:0 0 12px 4px rgba(120,255,140,.9)}}'
     +'#qpow{position:fixed;z-index:90;left:max(14px,env(safe-area-inset-left,0px));top:max(14px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none;max-height:calc(100vh - var(--barh,180px) - 36px)}#qpow[hidden],#qpow .qcol[hidden],#qpow .qstr[hidden]{display:none!important}#qpow .qtab{display:none!important}#qpow.off .qcol:not([hidden]),#qpow.off .qstr:not([hidden]){display:flex!important}#qpow .qcol button,#qpStrike{animation:qpIn .35s cubic-bezier(.2,.9,.3,1.2)}@keyframes qpIn{from{opacity:0;box-shadow:0 0 18px 6px rgba(255,210,80,.9)}}'
     +'#qpow .qcol{display:flex;flex-direction:column;flex-wrap:wrap;gap:6px;max-height:inherit;align-content:flex-start}#qpow.off .qcol{display:none}'
@@ -14077,7 +14081,8 @@ function qpUpdate(){const T=G&&G.teams[ME];if(!T)return;const ks=Object.keys(POW
     +'#qpow .qc{position:absolute;left:0;right:0;bottom:2px;text-align:center;font:800 11px/12px sans-serif;color:#fff;text-shadow:0 1px 2px #000;pointer-events:none;z-index:2}'
     +'#qpow .qcol button.rdy{border-color:#7dff8c}#qpow .qcol button.arm{border-color:#ea5a40;background:linear-gradient(160deg,#7a2a1c,#4a1a12)}#qpow .qcol button:disabled,#qpow .qcol button.poor{filter:grayscale(.8);opacity:.7;cursor:default}#qpow .qc.bad{color:#ff9a8a}'
     +'#qptip{position:fixed;z-index:95;transform:translateY(-50%);max-width:min(260px,60vw);padding:6px 10px;background:rgba(14,18,13,.96);border:1px solid #9fc27f;border-radius:6px;color:#e8f5d8;font:12px/1.35 sans-serif;pointer-events:none}#qptip[hidden]{display:none}#qptip b{display:block;font-size:13px}'
-    +'@media(max-width:760px),(max-height:520px){#qpow .qcol button{width:48px;height:48px}#qpow .qcol button svg{width:26px;height:26px}#qpow .qcol{gap:5px}}';document.head.append(st);}
+    +'@media(max-width:760px),(max-height:520px){#qpow .qcol button,#qpStrike{width:48px;height:48px}#qpow .qcol button svg,#qpStrike svg{width:26px;height:26px}#qpow .qcol,#qpow .qstr{gap:5px}}';document.head.append(st);}
+  const sig=info.map(o=>o.k+(G.aim===o.k?'*':'')+(o.cd>0?Math.ceil(o.cd):'')+(o.pulse?'p':'')+(o.poor?'$':'')+(o.locked?'L':'')).join();if(sig===QPSIG)return;QPSIG=sig;col.innerHTML='';
   info.forEach(({k,P,cd,tot,locked,poor,pulse})=>{const hk=POW_KEY[k],b=document.createElement('button'),off=cd>0||locked;b.type='button';b.setAttribute('aria-label',P.name);
     b.className=(G.aim===k?'arm ':'')+(!off&&!poor?'rdy ':'')+(poor?'poor':'');if(pulse)b.style.animation='qpp .5s 3';
     const f=document.createElement('div');f.className='qf';f.style.height=(cd>0?Math.min(100,100*cd/tot):0)+'%';f.style.background=cd>0?'conic-gradient(rgba(0,0,0,.68) '+Math.round(360*Math.min(1,cd/tot))+'deg,transparent 0)':'none';b.append(f);
@@ -14146,12 +14151,13 @@ function renderAllies(){const el=$('allyBox');if(!el||!G)return;const T=G.teams[
       for(const v of [250,1000,'½']){const b=document.createElement('button');b.textContent=v==='½'?'Half':'+$'+v;b.dataset.v=v;b.title=v==='½'?'Send half of your money (10% fee, arrives after 4 s)':`Send $${v} (10% fee, arrives after 4 s)`;b.onpointerdown=ev=>{ev.preventDefault();const amt=v==='½'?Math.floor(G.teams[ME].credits/2):v;doAct({t:'give',to:O.id,amt});};r.append(b);}el.append(r);}}
   for(const sm of el.querySelectorAll('small[data-c]')){const O=G.teams[+sm.dataset.c];sm.textContent='$'+Math.floor(O.credits);}
   for(const b of el.querySelectorAll('button'))b.disabled=b.dataset.v==='½'?T.credits<100:T.credits<+b.dataset.v;}
-// Sanctions banner: shown to the sanctioned player with the cut and a countdown (T.sanc = sim time it ends; clients get it from the snapshot)
-function mournBanner(T){let el=$('mournB');const left=(T.mart||0)>G.t?Math.ceil(T.mart-G.t):0;if(!left){if(el)el.hidden=true;return;}if(!el){el=document.createElement('div');el.id='mournB';el.style.cssText='position:fixed;z-index:7;left:50%;top:62px;transform:translateX(-50%);padding:5px 14px;background:rgba(20,20,24,.92);color:#fff;font:700 14px system-ui,sans-serif;border:1px solid #bbb;border-radius:4px;pointer-events:none;text-align:center;max-width:94vw';document.body.append(el);}el.hidden=false;const t='Mourning: '+left+' s · no fear · +15% damage';if(el.textContent!==t)el.textContent=t;}
+// Sanctions & Mourning banners: stack cleanly below #hudBar / #cqBn / #swBanner so top-center HUD never overlaps
+function topHudBottom(){let y=44;for(const id of ['hudBar','cqBn','swBanner']){const n=document.getElementById(id);if(n&&!n.hidden&&n.style.display!=='none'&&n.style.visibility!=='hidden'){const r=n.getBoundingClientRect();if(r.height>0)y=Math.max(y,Math.ceil(r.bottom+6));}}return y;}
+function mournBanner(T){let el=$('mournB');const left=(T.mart||0)>G.t?Math.ceil(T.mart-G.t):0;if(!left){if(el)el.hidden=true;return;}if(!el){el=document.createElement('div');el.id='mournB';el.style.cssText='position:fixed;z-index:53;left:50%;top:114px;transform:translateX(-50%);padding:5px 14px;background:rgba(20,20,24,.92);color:#fff;font:700 13px system-ui,sans-serif;border:1px solid #bbb;border-radius:6px;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px))';document.body.append(el);}el.hidden=false;let y=topHudBottom();const sb=$('sancB');if(sb&&!sb.hidden){const r=sb.getBoundingClientRect();if(r.height>0)y=Math.max(y,Math.ceil(r.bottom+6));}el.style.top=y+'px';const t='Mourning: '+left+' s · no fear · +15% damage';if(el.textContent!==t)el.textContent=t;}
 function sancBanner(T){let el=$('sancB');const left=T.sanc>G.t?Math.ceil(T.sanc-G.t):0;
   if(!left){if(el)el.hidden=true;return;}
-  if(!el){el=document.createElement('div');el.id='sancB';el.style.cssText='position:fixed;z-index:7;left:50%;top:30px;transform:translateX(-50%);padding:5px 14px;background:rgba(150,16,20,.92);color:#fff;font:700 14px system-ui,sans-serif;border:1px solid #ff8a80;border-radius:4px;pointer-events:none;text-align:center;max-width:94vw';document.body.append(el);}
-  el.hidden=false;const t='SANCTIONED · income −'+(T.upg.smug?8:20)+'% · '+left+' s'+(T.upg.smug?' · smuggling routes open':'');if(el.textContent!==t)el.textContent=t;}
+  if(!el){el=document.createElement('div');el.id='sancB';el.style.cssText='position:fixed;z-index:53;left:50%;top:114px;transform:translateX(-50%);padding:5px 14px;background:rgba(150,16,20,.92);color:#fff;font:700 13px system-ui,sans-serif;border:1px solid #ff8a80;border-radius:6px;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px))';document.body.append(el);}
+  el.hidden=false;el.style.top=topHudBottom()+'px';const t='SANCTIONED · income −'+(T.upg.smug?8:20)+'% · '+left+' s'+(T.upg.smug?' · smuggling routes open':'');if(el.textContent!==t)el.textContent=t;}
 // Cancel (Abdullah 2026-10-31): one button + Backspace/Delete. Placing a building -> stop placing; a production building with a queue
 // -> remove its last item (refunded; Shift = 5); a builder / unfinished building -> cancel it (refunded).
 function cancelInfo(){if(!G||G.over)return null;if(G.place)return{k:'place',tip:'Stop placing the building'};const T=G.teams[ME];
@@ -14197,7 +14203,7 @@ function updateUI(){if(!G)return;try{idTick();}catch(e){}qpUpdate();renderSquads
   const up=done(ME,'uplink'),f=T.charge/T.sup.charge,rem=Math.max(0,Math.ceil(T.sup.charge-T.charge));$('supname').textContent=T.sup.name;$('side').classList.toggle('hasUp',!!up);$('supbar').style.width=(up?f*100:0)+'%';
   $('supt').textContent=!up?'needs Strike Center':f>=1?'READY':`${Math.floor(rem/60)}:${String(rem%60).padStart(2,'0')}`;$('supbtn').disabled=!(up&&f>=1);
   const nx=RANKS[T.rank]||null,pr=RANKS[T.rank-1];$('rankname').textContent=`General rank ${T.rank}`+(pts>0?` · ${pts} point${pts>1?'s':''} to spend`:'');$('rankbar').style.width=(nx?Math.min(1,(T.gxp-pr)/(nx-pr))*100:100)+'%';$('rankt').textContent=nx?`${Math.floor(T.gxp)}/${nx} XP`:'Max rank';
-  const md=$('mode'),mdSet=v=>{if(TOUCHUI)md.dataset.d=v;else md.textContent=v;};if(G.place){md.hidden=false;mdSet(`Place ${STRUCT[G.place].name}`+(STRUCT[G.place].shore?' on the shore':'')+' · a Construction Vehicle will drive here and build it'+' · left-click to place (Shift: several) · right-click or Esc cancels');}else if(G.aim){md.hidden=false;mdSet(`Right-click a target for ${G.aim==='sup'?T.sup.name:G.aim==='ldrA'?LDS.dl.a.n:powInfo(G.aim,G.teams[ME].fac).name} · left-click or Esc cancels`);}else if(G.amove){md.hidden=false;mdSet('Attack-move: right-click a destination (left-click cancels)');}else if(G.defm){md.hidden=false;mdSet('Defend area: right-click the spot to hold (left-click cancels)');}else md.hidden=true;if(TOUCHUI)touchHud(md);
+  const md=$('mode'),mdSet=v=>{if(TOUCHUI)md.dataset.d=v;else md.textContent=v;};if(G.place){md.hidden=false;mdSet(`Place ${STRUCT[G.place].name}`+(STRUCT[G.place].shore?' on the shore':'')+' · a Construction Vehicle will drive here and build it'+' · left-click to place (Shift: several) · right-click or Esc cancels');}else if(G.aim){md.hidden=false;mdSet(`Left-click a target for ${G.aim==='sup'?T.sup.name:G.aim==='ldrA'?LDS.dl.a.n:powInfo(G.aim,G.teams[ME].fac).name} · right-click or Esc cancels`);}else if(G.amove){md.hidden=false;mdSet('Attack-move: right-click a destination (left-click cancels)');}else if(G.defm){md.hidden=false;mdSet('Defend area: right-click the spot to hold (left-click cancels)');}else md.hidden=true;if(TOUCHUI)touchHud(md);
   const s=G.sel.filter(e=>!e.dead);const el=$('info');el.innerHTML='';const b=document.createElement('b'),sp=document.createElement('span'),tip=document.createElement('span');tip.className='tip';
   if(s.length===1){const e=s[0];b.textContent=e.s.name+(e.s.fake&&e.team===ME?' (decoy)':'')+(e.rank?` · ${VET[e.rank]}`:'');sp.textContent=` ${Math.ceil(e.hp)} / ${e.max} HP`+(e.isB&&e.built<1?` · building ${Math.floor(e.built*100)}%`:'')+((e.dis>G.t||e.disv)?(G.teams[e.team]&&G.teams[e.team].blk&&['sam','turret','coast','uplink'].includes(e.kind)?' · NO POWER':' · HACKED'):'')+(e.kind==='jet'?` · ${e.landed?'parked':'airborne'}`:'');
     tip.textContent=e.kind==='spy'?'Plain clothes, no weapon. Hidden from the enemy until it acts or is spotted (the eye above it means: hidden). Pick a job in the card above, then click a target.':e.s.fake&&e.team===ME?'A fake: looks, moves and shows up like the real thing, but has no gun and dies in one hit. Enemies right next to it see through it.':e.kind==='hacker'?'Right-click an enemy building to disable it. Idle hackers earn cash.':e.s.demo?'Stealthed. Right-click an enemy building to plant explosives.':e.kind==='hero'?'Stealthed until it fires. Snipes infantry from long range.':e.kind==='jet'?'Click a target to strike. Jets return to the airfield to rearm.':e.kind==='harv'?'Right-click a supply field to send it there.':e.kind==='dozer'?'Builds everything: pick a building under Build, then click the map. Right-click an unfinished building to help. Repairs buildings it stands next to.':e.isB&&isTun(e)&&e.team===ME?`Units inside: ${MODE==='client'?(T.tunN|0):T.tun.length} of 12. Select units and right-click a tunnel to send them in; they heal inside and can come out of any tunnel. With the tunnel selected, ${TOUCHUI?'tap':'right-click'} the ground to bring them out there.`:e.isB&&e.kind==='garrison'&&e.team===ME?`Troops inside fire from the ${e.s&&e.s.dugout?'dugout':'windows'}. ${TOUCHUI?'Tap':'Right-click'} the ground to bring them out and send them there; ${TOUCHUI?'tap':'right-click'} an enemy to focus fire.`:!e.isB&&e.s&&e.s.cap&&e.team===ME?(TOUCHUI?'Select infantry and tap this to board. With it selected, tap it again to unload here.':'Select infantry and right-click this to board. With it selected, right-click it to unload here, or Alt+right-click a spot to drive there and unload.'):e.isB&&e.nd&&e.built<1?(e.stall?'Waiting for a Construction Vehicle to arrive and build it.':'A Construction Vehicle is building this.'):e.isB&&e.team===ME&&CATS.includes(e.kind)?'Click the ground to set the rally point.':'';}
@@ -14230,7 +14236,7 @@ function updateUI(){if(!G)return;try{idTick();}catch(e){}qpUpdate();renderSquads
   if(s.length===1&&s[0].isB&&isTun(s[0])&&s[0].team===ME&&s[0].built>=1){const FT=s[0].kind==='fort',n=FT?(MODE==='client'?(T.fortN|0):fortN(ME)):(MODE==='client'?(T.tunN|0):T.tun.length),K=FT?(MODE==='client'?(T.fortK||{}):fortKinds(ME)):(MODE==='client'?(T.tunK||{}):tunKinds(T));const d=document.createElement('div');d.className='tunlist';d.innerHTML='<b>'+(FT?'Inside the Mountain Fortress: '+n+' / '+FORT_CAP:'In the tunnel network: '+n+' / '+tunCap(ME))+'</b>'+(n?'<br>'+Object.entries(K).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' × '+((()=>{try{return stats(T.fac,k).name}catch(_){return k}})())).join('<br>'):'<br>Empty. '+(TOUCHUI?'Tap':leftOrders()?'Click':'Right-click')+(FT?' the fortress':' a tunnel')+' with units selected to send them in.'+(FT?' Units inside heal and only leave through the fortress.':''));el.append(d);}
   if(s.length===1&&s[0].isB&&isTun(s[0])&&s[0].team===ME&&s[0].built>=1&&(s[0].kind==='fort'?(MODE==='client'?T.fortN:fortN(ME)):(MODE==='client'?T.tunN:T.tun.length))){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Bring units out here';const tid=s[0].id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'unl',tid});};el.append(ub);}
   const net=$('net');if(MODE!=='single'){net.hidden=false;net.innerHTML=`<b>●</b> Online · vs ${vsText()}`;}else net.hidden=true;}
-$('supbtn').onclick=()=>{G.place=null;G.aim='sup';};
+$('supbtn').onclick=()=>{G.place=null;G.aim='sup';updateUI();};
 
 
 /* ---------- squads: group units so they move together ---------- */
@@ -14424,13 +14430,11 @@ function cursorTick(force){const now=performance.now();if(!force&&now-CURST.t<50
 setInterval(()=>cursorTick(false),50);
 function defendAt(w){const sh0=MODK.shift;const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead).map(u=>u.id);G.defm=false;if(!ids.length)return;doAct({t:'def',ids,x:w.x,y:w.y});speak(1);mark({x:w.x,y:w.y,r:300,t:0,d:1.1,c:0x6fb2ff});pushLog('Units moving to defend the area.');ordDone(sh0);}
 function rightPress(e){const w=screenToWorld(mouse.x,mouse.y);if(!w)return false;rDown=performance.now();if(G.defm){defendAt(w);return false;}
-  if(G.aim){placeOrAim(w,false);return false;}   /* generals' powers and the Strike LAUNCH fire on RIGHT-click (Abdullah 2026-11-15 00:26 "Make road jobs and launch right click", 00:28 powers "make this right click"); left-click cancels */
   if(G.place||G.aim){G.place=null;G.aim=null;return false;}
   if(G.amove){const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&u.kind!=='harv'&&u.kind!=='dozer').map(u=>u.id);doAct({t:'go',ids,x:w.x,y:w.y,mode:'amove',...fmGoX()});speak(2);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:0xea5a40});G.amove=false;ordDone(MODK.shift);return false;}
   return true;}
 function orderClick(sh){if(!G||G.over)return;G.qShift=!!sh;const w=screenToWorld(mouse.x,mouse.y);if(!w)return;
-  if(G.aim){placeOrAim(w,!!sh);return;}   /* generals' powers, the Strike LAUNCH and road jobs fire on RIGHT-click (Abdullah 2026-11-15 00:26 / 00:28) */
-  if(G.place){G.place=null;updateUI();return;}if(G.defm){defendAt(w);return;}
+  if(G.place||G.aim){G.place=null;G.aim=null;updateUI();return;}if(G.defm){defendAt(w);return;}
   const units=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);
   if(G.amove&&units.length){const ids=units.filter(u=>u.kind!=='harv'&&u.kind!=='dozer').map(u=>u.id);doAct({t:'go',ids,x:w.x,y:w.y,mode:'amove',...fmGoX()});speak(2);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:0xea5a40});G.amove=false;ordDone(sh);return;}
   G.amove=false;const bsel=!units.length&&G.sel.some(b=>b.isB&&b.team===ME);if(!units.length&&!bsel)return;
@@ -14495,9 +14499,8 @@ function rightClickAct(sh){if(exitClick())return;if(rightOrders())orderClick(sh)
 function lineOrder(r){const w1=screenToWorld(mouse.x,mouse.y);const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead).map(u=>u.id);if(!w1||!ids.length)return;doAct({t:'line',ids,x:r.w0.x,y:r.w0.y,x2:w1.x,y2:w1.y,mode:r.am?'amove':'move'});G.amove=false;speak(1);ordMark(r.am?'lna':'ln',r.w0.x,r.w0.y,null,{x2:w1.x,y2:w1.y});ordDone(MODK.shift);updateUI();}
 let mpan=null,RDRAG=null;cv.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault();});cv.addEventListener('pointerdown',e=>{if(!G||G.over)return;LASTPT=e.pointerType||'mouse';hintDev(LASTPT);if(LASTPT==='touch'){if(!TOUCHUI)touchUI();PICKMIN=18;if(touchDown(e))return;}else if(LASTPT==='mouse')PICKMIN=10;mpos(e);if(e.button===1&&SET.mpan){e.preventDefault();mpan={x:e.clientX,y:e.clientY,id:e.pointerId};try{cv.setPointerCapture(e.pointerId);}catch(_){}return;}if(e.button===2){e.preventDefault();const own=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);const w0=screenToWorld(mouse.x,mouse.y);if(LASTPT==='mouse'){let mode=own.length?SET.mRDU:SET.mRDN;if(mode==='line'&&!(own.length>=(rightOrders()?2:1)&&w0&&!G.place&&!G.aim&&!G.defm))mode='none';try{cv.setPointerCapture(e.pointerId);}catch(_){}if(mode==='box'){drag={x0:mouse.x,y0:mouse.y,box:false,shift:e.shiftKey,id:e.pointerId,pt:'mouse',rb:1};return;}RDRAG={x0:mouse.x,y0:mouse.y,w0,id:e.pointerId,shift:e.shiftKey,am:G.amove,moved:false,gen:1,mode,line:mode==='line'};return;}if(own.length>=2&&w0&&!G.place&&!G.aim&&!G.defm){RDRAG={x0:mouse.x,y0:mouse.y,w0,id:e.pointerId,shift:e.shiftKey,am:G.amove,moved:false};try{cv.setPointerCapture(e.pointerId);}catch(_){}}else orderClick(e.shiftKey);return;}if(e.button!==0){e.preventDefault();return;}
   const w=screenToWorld(mouse.x,mouse.y);if(!w)return;
-  if(G.aim&&LASTPT!=='touch'&&!leftOrders()){G.aim=null;updateUI();return;}   /* powers / Strike: left-click cancels, right-click fires (00:26 / 00:28) */
-  if(G.place||G.aim){placeOrAim(w,e.shiftKey);return;}   /* buildings, generals' powers and the Strike are deployed with LEFT-click (Abdullah 2026-11-14 21:01 / 21:17); right-click cancels */   /* buildings are placed with LEFT-click (Abdullah 2026-11-14 21:01 "Make left click build"); right-click cancels */
-  if((G.aim||G.amove||G.defm)&&!leftOrders()){G.place=null;G.aim=null;G.amove=false;G.defm=false;updateUI();return;}   /* Generals: every map action is a RIGHT-click; left-click cancels it (Abdullah 2026-11-14 19:34). The 'Classic left-click' mouse scheme (Settings > Mouse) gives orders with left-click, so there F/G targets are left-clicks too */
+  if(G.place||G.aim){placeOrAim(w,e.shiftKey);return;}   /* buildings, generals' powers and the Strike deploy on LEFT-click; right-click or Esc cancels */
+  if((G.amove||G.defm)&&!leftOrders()){G.place=null;G.amove=false;G.defm=false;updateUI();return;}   /* Attack / Guard targets are given with RIGHT-click; left-click cancels (Classic left-click scheme uses left-click) */
   if(0){G.amove=false;G.defm=false;updateUI();return;}   /* Attack / Guard targets are given with RIGHT-click; left-click cancels (Abdullah 2026-11-14 19:30) */
   if(!rightPress(e))return;try{cv.setPointerCapture(e.pointerId);}catch(_){}
   drag={x0:mouse.x,y0:mouse.y,box:false,shift:e.shiftKey,ctrl:e.ctrlKey||e.metaKey,alt:e.altKey,id:e.pointerId,pt:e.pointerType||'mouse'};});
@@ -14605,7 +14608,7 @@ body.touchui #hint{font-size:12px;color:#c9d4ce;background:rgba(8,11,10,.55);pad
 const HINT_TOUCH='Tap: select · tap ground: move · tap enemy: attack · drag: scroll · pinch: zoom · two fingers up/down: tilt';/* one short line on phones (Abdullah 2026-10-29: the long hint covered the battlefield); the full guide is in ☰ > Touch controls */
 function touchUI(){TOUCHUI=true;HINTDEV='touch';document.body.classList.add('touchui');setHint();try{updateUI();}catch(e){}}
 // on touch: the banner says how to place, and tapping it cancels; the long hint steps aside after the opening
-function touchHud(md){if(!md.hidden){const t=G.place?`Place ${STRUCT[G.place].name}${STRUCT[G.place].shore?' on the shore':''}: tap a spot (drag scrolls), then ✓ Build`:G.aim?(md.dataset.d||'').replace(/^Choose a target/,'Tap a target')+', then ✓ Fire':(md.dataset.d||'').replace(/click/g,'tap');
+function touchHud(md){if(!md.hidden){const t=G.place?`Place ${STRUCT[G.place].name}${STRUCT[G.place].shore?' on the shore':''}: tap a spot (drag scrolls), then ✓ Build`:G.aim?(md.dataset.d||'').replace(/^(Choose|Left-click|Right-click) a target/,'Tap a target').replace(/ · right-click or Esc cancels/,'' )+', then ✓ Fire':(md.dataset.d||'').replace(/click/g,'tap');
     if(md.dataset.t!==t){md.dataset.t=t;md.innerHTML='<span></span><button class="mcx" type="button">✕ Cancel</button>';md.firstChild.textContent=t;}}else md.dataset.t='';
   const h=$('hint');if(h)h.hidden=!md.hidden||G.t>40;}
 $('mode').onclick=e=>{if(!G||!e.target.closest('.mcx'))return;G.place=null;G.aim=null;G.amove=false;G.defm=false;updateUI();};
@@ -16275,19 +16278,16 @@ function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';}const me=G.t
   return null;}
 function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn');if(o&&o.dataset.h){o.dataset.h='';o.innerHTML='';}return;}
   if(G.over){const o=$('cqBn');if(o&&o.dataset.h){o.dataset.h='';o.innerHTML='';}return;}let b=$('cqBn');
-  if(!b){if(!$('goalCss')){const st=document.createElement('style');st.id='goalCss';st.textContent=`#cqBn{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;text-align:center;max-width:calc(100vw - 420px);color:#e6e1cc;font:500 13px/1.5 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6)}
-#cqBn .gl{display:inline-block;padding:2px 20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;border-radius:3px;background:linear-gradient(90deg,rgba(10,13,10,0),rgba(10,13,10,.62) 18%,rgba(10,13,10,.62) 82%,rgba(10,13,10,0))}
-#cqBn b{font-weight:600;letter-spacing:.12em;text-transform:uppercase;font-size:11px;color:#d9c48a}#cqBn i{font-style:normal;opacity:.45;margin:0 8px}#cqBn .gn{color:#f3dc8c}#cqBn .gs{color:#ffd77a}#cqBn .gk{color:#9fd36b}#cqBn .gb{opacity:.8}
-#cqBn .gl.fl{animation:goalFl 1.3s ease-out}@keyframes goalFl{0%{background-color:rgba(243,220,140,.45);color:#fff}100%{background-color:rgba(243,220,140,0)}}
+  if(!b){if(!$('goalCss')){const st=document.createElement('style');st.id='goalCss';st.textContent=`#cqBn{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px));color:#e6e1cc;font:500 13px/1.4 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:4px}
+#cqBn .gl{display:inline-block;padding:3px 16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;border-radius:6px;background:rgba(10,14,12,.72);border:1px solid rgba(255,255,255,.12)}
+#cqBn b{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:11px;color:#d9c48a}#cqBn i{font-style:normal;opacity:.45;margin:0 8px}#cqBn .gn{color:#f3dc8c}#cqBn .gs{color:#ffd77a}#cqBn .gk{color:#9fd36b}#cqBn .gb{opacity:.8}
+#cqBn .gl.fl{animation:goalFl 1.3s ease-out}@keyframes goalFl{0%{background-color:rgba(243,220,140,.45);color:#fff}100%{background-color:rgba(10,14,12,.72)}}
 #cqBn .sl{font-size:11.5px;margin-top:1px}`;document.head.appendChild(st);}
     b=document.createElement('div');b.id='cqBn';document.body.appendChild(b);}
   const g=goalText();if(!g){if(b.dataset.h){b.dataset.h='';b.innerHTML='';}return;}
   if(g.k!==GOAL.key){if(GOAL.key&&GOAL.key[0]===g.k[0])GOAL.fl=performance.now();GOAL.key=g.k;}
   let h=`<div class="gl${performance.now()-GOAL.fl<1300?' fl':''}">${g.h}</div>`;
   if(G.battle){const pw=pwView(),pc=pw.low?'#ff6a55':'#7fe08a',fr=Math.min(1,pw.make/Math.max(1,pw.use,pw.make));h+=`<div id="pwMeter" style="margin-top:3px;display:inline-flex;align-items:center;gap:8px;font:700 12px system-ui,sans-serif;color:${pc};background:rgba(8,12,10,.72);border:1px solid ${pc};border-radius:6px;padding:2px 10px"><span>&#9889; POWER ${pw.make} produced &middot; ${pw.use} used</span><span style="display:inline-block;width:70px;height:7px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(fr*100)}%;background:${pc}"></i></span>${pw.low?'<span>LOW POWER - build a Generator</span>':''}</div>`;}
-  if(!G.camp){const tm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
-   for(const T of G.teams){if(T.reb||T.out||!T.sup)continue;const sec=strikeSecs(T);if(sec<0)continue;const mine=ally(T.id,ME);
-     h+=`<div class="sl" style="color:${mine?'#bfe8c4':'#ffb4a8'}">${T.F.name} ${UPLINK[T.fac]?UPLINK[T.fac][0]:'missile strike'}: ${sec<=0.5?'READY':'ready in '+tm(sec)}</div>`;}}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
 function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return (1-f/100)*T.sup.charge/.5;}
 setInterval(()=>{try{if(G&&!G.camp)cqBanner();}catch(e){}},400);
@@ -16371,12 +16371,7 @@ function drawLogiMini(c,sx,sy){if(!G||!G.lg||!G.lgd)return;c.save();c.lineCap='r
   c.restore();}
 /* the one-line Battle banner at the top: what wins, and when each side's missile strike is ready */
 function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return Math.max((1-f/100)*T.sup.charge,0);}
-function battleBanner(){if(!G||!G.battle)return;let b=$('cqBn');if(!b){b=document.createElement('div');b.id='cqBn';b.style.cssText='position:fixed;top:42px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;text-align:center;font:600 14px/1.3 system-ui,sans-serif;color:#f4e9c2;text-shadow:0 1px 3px #000;max-width:calc(100vw - 150px)';document.body.appendChild(b);}
-  let h=`<div style="font:700 12px system-ui,sans-serif;letter-spacing:.2em;opacity:.8">BATTLE <span style="font-weight:400;letter-spacing:0">&middot; destroy every enemy building</span></div>`;
-  const tm=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
-  for(const T of G.teams){if(T.reb||T.out||!T.sup)continue;const sec=strikeSecs(T);if(sec<0)continue;const mine=ally(T.id,ME);
-    h+=`<div style="font-size:12px;margin-top:2px;color:${mine?'#bfe8c4':'#ffb4a8'}">${T.F.name} ${UPLINK[T.fac]?UPLINK[T.fac][0]:'missile strike'}: ${sec<=0.5?'READY':'ready in '+tm(sec)}</div>`;}
-  if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}}
+function battleBanner(){if(!G||!G.battle)return;if(typeof cqBanner==='function'){cqBanner();return;}}
 function lgUiInit(){if(LGU.btn||typeof document==='undefined')return;const b=document.createElement('button');b.id='lgBtn';b.textContent='Supply lines (L)';b.title='Show or hide the supply lines on the ground: green = yours (units on them refill ammo), red = the enemy\'s, gray = nobody\'s, dashed = cut off by a crater, a blown bridge or a checkpoint. L key.';
   b.style.cssText='position:fixed;right:8px;bottom:222px;z-index:55;padding:5px 9px;font:600 12px system-ui,sans-serif;color:#e8f2e8;background:rgba(10,16,12,.86);border:1px solid #4a6a52;border-radius:6px;cursor:pointer;display:none';
   b.onclick=()=>lgToggle();document.body.appendChild(b);LGU.btn=b;}
@@ -16458,7 +16453,7 @@ function tactKey(){const own=tactOwn();if(!own.length)return;const d=own.filter(
   if(d.length&&!own.some(digCan))tactWall('trench');else tactDig();}
 function tactDig(){const ids=tactOwn().filter(digCan).map(u=>u.id);if(!ids.length)return;doAct({t:'dig',ids});speak(1);sfxUI(500);}
 function tactFix(){const ids=tactOwn().filter(u=>u.kind==='dozer').map(u=>u.id);if(!ids.length)return;doAct({t:'fix',ids});speak(1);sfxUI(500);}
-function wallHintEl(){let h=document.getElementById('wallHint');if(!h){h=document.createElement('div');h.id='wallHint';h.style.cssText='position:fixed;z-index:8;left:50%;top:70px;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:rgba(24,32,28,.94);border:1px solid #d9b97a;color:#f0e3c4;font:600 14px system-ui,sans-serif;pointer-events:none;text-align:center';h.hidden=true;document.body.append(h);}return h;}
+function wallHintEl(){let h=document.getElementById('wallHint');if(!h){h=document.createElement('div');h.id='wallHint';h.style.cssText='position:fixed;z-index:54;left:50%;top:114px;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:rgba(24,32,28,.94);border:1px solid #d9b97a;color:#f0e3c4;font:600 14px system-ui,sans-serif;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px))';h.hidden=true;document.body.append(h);}return h;}
 function tactRow(el,s){
   const h=wallHintEl();
   if(G.wallM&&!tactBuilders().length){G.wallM=null;G.wallP=null;}
@@ -17420,7 +17415,7 @@ function hudAlert(m,k){if(!G||!m||(k!=='bad'&&k!=='w'))return;if(HUDS.g!==G){HUD
   const last=HUDS.al[0];if(last&&last.m===m&&G.t-last.t<2)return;HUDS.al.unshift({m,k,t:G.t});if(HUDS.al.length>30)HUDS.al.length=30;if(!HUDS.open)HUDS.unread=Math.min(99,HUDS.unread+1);HUDS.t=0;}
 function hudBuild(){let b=document.getElementById('hudBar');if(b)return b;b=document.createElement('div');b.id='hudBar';
   b.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:56;display:flex;gap:6px;align-items:center;padding:4px 8px;background:rgba(8,12,10,.78);border:1px solid rgba(255,255,255,.14);border-radius:8px;font:600 14px/1.2 system-ui,sans-serif;color:#f4e9c2;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:calc(100vw - 150px)';
-  const st=document.createElement('style');st.textContent='#hudBar .hs{padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07)}#hudBar button{font:600 13px system-ui,sans-serif;color:#cfd8c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:2px 8px;cursor:pointer}#hudBar button.on{background:rgba(111,178,255,.28);color:#fff;border-color:#6fb2ff}#hudBar #hudAl.hot{background:rgba(234,90,64,.35);border-color:#ea5a40;color:#fff}#hudFeed{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:57;width:min(520px,calc(100vw - 160px));background:rgba(8,12,10,.92);border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:6px 10px;font:500 14px/1.35 system-ui,sans-serif;color:#eee;max-height:260px;overflow:auto}#hudFeed div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.07)}#hudFeed .bad{color:#ff9a8a}#hudFeed .w{color:#f0d27a}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#hudBar .hs{padding:2px 8px;border-radius:5px;background:rgba(255,255,255,.07)}#hudBar button{font:600 13px system-ui,sans-serif;color:#cfd8c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:2px 8px;cursor:pointer}#hudBar button.on{background:rgba(111,178,255,.28);color:#fff;border-color:#6fb2ff}#hudBar #hudAl.hot{background:rgba(234,90,64,.35);border-color:#ea5a40;color:#fff}#hudFeed{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:58;width:min(520px,calc(100vw - 160px));background:rgba(8,12,10,.96);border:1px solid rgba(255,255,255,.22);box-shadow:0 6px 20px rgba(0,0,0,.65);border-radius:8px;padding:6px 10px;font:500 14px/1.35 system-ui,sans-serif;color:#eee;max-height:260px;overflow:auto}#hudFeed div{padding:2px 0;border-bottom:1px solid rgba(255,255,255,.07)}#hudFeed .bad{color:#ff9a8a}#hudFeed .w{color:#f0d27a}';document.head.appendChild(st);
   b.innerHTML='<span class="hs" id="hudM"></span><span class="hs" id="hudS"></span><button id="hudAl" title="Alerts: missile strikes, cut supply lines, sonar contacts and other warnings. Click to read the last ones.">&#9888; 0</button> <button id="hudHelp" title="Show or hide the controls help line (Settings can keep it on)">?</button><span id="hudLy" style="position:relative"><button id="hudLyB" title="Map layers (key L toggles supply roads)">Layers &#9662;</button><span id="hudOv" style="display:none;position:absolute;top:30px;right:0;flex-direction:column;gap:4px;padding:6px;background:rgba(8,12,10,.95);border:1px solid rgba(255,255,255,.2);border-radius:8px;z-index:58"></span></span>';
   document.body.appendChild(b);try{icoWatch();}catch(e){}const ov=b.querySelector('#hudOv');
   for(const [k,n,t] of HUD_OV){const x=document.createElement('button');x.dataset.o=k;x.textContent=n;x.style.textAlign='left';x.title='Show or hide: '+t;x.onclick=()=>hudToggle(k);ov.appendChild(x);}
@@ -17498,7 +17493,7 @@ function whatsNewPage(){const o=idOv('idNew',"What's new"),b=o.querySelector('.i
    Supply lines button and the battle banner stayed on screen after leaving a battle). One rule: while the main menu is open,
    body gets .inMenu and every battle-only overlay is hidden; nothing else changes. */
 function hudMenuWatch(){const m=document.getElementById('menu');if(!m||hudMenuWatch.on)return;hudMenuWatch.on=1;
-  const st=document.createElement('style');st.textContent='body.inMenu #log,body.inMenu #hudBar,body.inMenu #hudFeed,body.inMenu #lgBtn,body.inMenu #cqBn,body.inMenu #townp{display:none!important}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='body.inMenu #log,body.inMenu #hudBar,body.inMenu #hudFeed,body.inMenu #lgBtn,body.inMenu #cqBn,body.inMenu #swBanner,body.inMenu #townp{display:none!important}';document.head.appendChild(st);
   const sync=()=>document.body.classList.toggle('inMenu',!m.hidden);sync();new MutationObserver(sync).observe(m,{attributes:true,attributeFilter:['hidden']});}
 if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hudMenuWatch);else hudMenuWatch();}
 
@@ -17544,7 +17539,7 @@ function hudDeclutter(){hudDeclutterCss();const on=!!(G&&!G.over&&G.teams&&G.tea
    supply / opinion bar, its feed, the setup-phase banner, quick powers, hints, town card) sit above the overlay layer
    on purpose during play, so they step aside while one of those two windows is open. */
 (function(){if(typeof document==='undefined')return;const st=document.createElement('style');st.id='ovHudCss';
- const H=':is(#hudBar,#hudFeed,#hudLyM,#cqBn,#mwScore,#qpow,#qptip,#wallHint,#townp,#idToasts,#vcToast,#hlToast,#info .orddock)';
+ const H=':is(#hudBar,#hudFeed,#hudLyM,#cqBn,#swBanner,#mwScore,#qpow,#qptip,#wallHint,#townp,#idToasts,#vcToast,#hlToast,#info .orddock)';
  st.textContent='body:has(#settings:not([hidden])) '+H+',body:has(#end:not([hidden])) '+H+'{visibility:hidden!important}';document.head.append(st);})();
 // ===== In-game UI kit (ingameui 2026-11-07, Abdullah 12:06 "Menus in game need to be much more intuitive and professional").
 // ONE set of in-game components, styled like the redesigned main menu (Saira Condensed headers, gold accent, quiet panels):
@@ -18621,22 +18616,22 @@ html body #side #panel .btn>.zhIc{position:absolute;left:0;right:0;top:9%;margin
 html body #side #panel .btn>.zhIc svg{display:block;width:100%;height:100%}`;document.head.appendChild(st);}
 if(typeof updateUI==='function'){const _iU=updateUI;updateUI=function(){_iU.apply(this,arguments);try{zhIcons();}catch(e){}};}
 
-/* STRIKE ON THE LEFT RAIL (Abdullah 2026-11-14 22:10 "Strike launch from the building and its own separate button like artillery barrage in left hand"):
-   one rail button under the generals' powers, shown while you own a Strike Center; it fills up as the Strike charges, glows when READY,
-   one click arms it, then RIGHT-click the target (left-click cancels; Abdullah 2026-11-15 00:26) - the same as pressing LAUNCH on the building. */
+/* STRIKE ON THE LEFT RAIL:
+   one rail button above the generals' powers, shown immediately once your Strike Center / Mountain Rocket Silo finishes building;
+   it fills up as the Strike charges, glows when READY, one click arms it, then LEFT-click the target (right-click or Esc cancels). */
 /* the ready column sits in the top-left corner (clear of the right-side Test range panel) */
 function qpPlace(){const Q=document.getElementById('qpow');if(Q&&Q.style.right)Q.style.right='';}
 function qpStrike(){const Q=document.getElementById('qpow'),sb=$('supbtn');if(!Q)return;qpPlace();let b=document.getElementById('qpStrike'),sc=Q.querySelector('.qstr');
-  /* readiness straight from the team (it used to follow the LAUNCH button, which only refreshed once some building was selected: Abdullah 2026-11-21 'Rocket barrage only appears after selecting another first') */
   const TT=G&&G.teams&&G.teams[ME],own=!!(TT&&TT.sup&&!G.over&&G.ents&&G.ents.some(e=>e.isB&&e.team===ME&&!e.dead&&e.kind==='uplink'&&e.built>=1)),sRdy=own&&(TT.charge||0)>=TT.sup.charge;
-  if(!own||!sRdy){if(b)b.hidden=true;if(sc)sc.hidden=true;if(Q.querySelector('.qcol')&&!Q.querySelector('.qcol').children.length)Q.hidden=true;return;}   /* top-left rail shows READY things only */
-  if(!b){b=document.createElement('button');b.id='qpStrike';b.type='button';b.innerHTML='<div class="qf"></div>'+(ICON_SVG.missile||'')+'<span class="qc"></span>';b.onclick=()=>{G.place=null;G.aim='sup';try{sfxUI(620);}catch(_){}try{updateUI();}catch(_){}};
+  if(!own){if(b)b.hidden=true;if(sc)sc.hidden=true;const qc=Q.querySelector('.qcol');if(qc&&!qc.children.length)Q.hidden=true;return;}
+  if(!b){b=document.createElement('button');b.id='qpStrike';b.type='button';b.innerHTML='<div class="qf"></div>'+(ICON_SVG.missile||'')+'<span class="qc"></span>';b.onclick=()=>{const T0=G&&G.teams&&G.teams[ME];if(!T0||!T0.sup||(T0.charge||0)<T0.sup.charge)return;G.place=null;G.aim='sup';try{sfxUI(620);}catch(_){}try{updateUI();}catch(_){}};
     if(!sc){sc=document.createElement('div');sc.className='qstr';Q.insertBefore(sc,Q.firstChild);}sc.append(b);}
-  Q.hidden=false;if(sc)sc.hidden=false;b.hidden=false;const nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),T=G.teams[ME],c=T&&T.sup&&T.sup.charge?Math.min(1,(T.charge||0)/T.sup.charge):1,rdy=sRdy,k=nm+st+rdy+(G.aim==='sup')+Math.round(c*40);
-  if(b.dataset.k===k)return;b.dataset.k=k;b.title=nm+(st?' - '+st:'')+(rdy?' - click, then click the target':'');b.setAttribute('aria-label',nm);
-  b.className=(G.aim==='sup'?'arm ':'')+(rdy?'rdy':'');const f=b.querySelector('.qf');f.style.background=c<1?'conic-gradient(rgba(0,0,0,.68) '+Math.round(360*(1-c))+'deg,transparent 0)':'none';b.querySelector('.qc').textContent=rdy?'READY':Math.round(c*100)+'%';}
-{const st=document.createElement('style');st.textContent=`#qpow .qstr{display:flex;flex-direction:column;gap:6px}#qpow.off .qstr{display:none}
+  Q.hidden=false;if(sc)sc.hidden=false;b.hidden=false;const T=G.teams[ME],nm=(T&&T.sup&&T.sup.name)||(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),c=T&&T.sup&&T.sup.charge?Math.min(1,(T.charge||0)/T.sup.charge):1,rdy=sRdy,k=nm+st+rdy+(G.aim==='sup')+Math.round(c*40);
+  if(b.dataset.k===k)return;b.dataset.k=k;b.disabled=!rdy;b.title=nm+(st?' - '+st:'')+(rdy?' - click, then left-click the target':'');b.setAttribute('aria-label',nm);
+  b.className=(G.aim==='sup'?'arm ':'')+(rdy?'rdy':'chg');const f=b.querySelector('.qf');f.style.background=c<1?'conic-gradient(rgba(0,0,0,.68) '+Math.round(360*(1-c))+'deg,transparent 0)':'none';b.querySelector('.qc').textContent=rdy?'READY':Math.round(c*100)+'%';}
+{const st=document.createElement('style');st.textContent=`#qpow .qstr{display:flex;flex-direction:column;gap:6px}
 #qpStrike{pointer-events:auto;position:relative;overflow:hidden;width:56px;height:56px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;border:1px solid #c97a3a;background:linear-gradient(160deg,#3a2418,#1a100a);color:#ffb07a;cursor:pointer}
+#qpStrike:disabled{opacity:.82;cursor:default}
 #qpStrike svg{width:30px;height:30px;position:relative;margin-top:-6px;pointer-events:none}#qpStrike .qf{position:absolute;inset:0;pointer-events:none}
 #qpStrike .qc{position:absolute;bottom:2px;left:0;right:0;text-align:center;font:800 9px/1 system-ui,sans-serif;letter-spacing:.05em;color:#ffd9b0;pointer-events:none}
 #qpStrike.rdy{border-color:#ffd23a;box-shadow:0 0 10px rgba(255,160,60,.7)}#qpStrike.arm{border-color:#ea5a40;background:linear-gradient(160deg,#7a2a1c,#4a1a12)}`;document.head.appendChild(st);}
@@ -18956,9 +18951,10 @@ function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!A
     try{if(c.addEventListener)c.addEventListener('statechange',audioState);else c.onstatechange=audioState;}catch(e){}
     AU.master=c.createGain();AU.master.gain.value=.68;const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.25;AU.master.connect(comp);// final stage (sound mix): the battle mix, the voice bus and the UI bus meet here; a fast limiter then a soft clip, so nothing ever clips however big the fight
     AU.out=c.createGain();AU.lim=c.createDynamicsCompressor();AU.lim.threshold.value=-3;AU.lim.knee.value=0;AU.lim.ratio.value=20;AU.lim.attack.value=.001;AU.lim.release.value=.09;{const n=2049,cv=new Float32Array(n),k=.82,r=.17;for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);cv[i]=(a<=k?a:k+r*Math.tanh((a-k)/r))*(x<0?-1:1);}const ws=c.createWaveShaper();ws.curve=cv;try{ws.oversample='2x';}catch(e){}AU.out.connect(AU.lim);AU.lim.connect(ws);ws.connect(c.destination);}comp.connect(AU.out);
-    // voices: own bus, evened out a little so quiet and shouted lines both carry over the guns; UI clicks: dry, never ducked
-    AU.vox=c.createGain();AU.vox.gain.value=.92;{const vc=c.createDynamicsCompressor();vc.threshold.value=-12;vc.knee.value=6;vc.ratio.value=3.5;vc.attack.value=.003;vc.release.value=.12;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2600;pr.Q.value=.9;pr.gain.value=2.5;AU.vox.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
+    // voices: own bus with high-pass cleanup, warm presence shaping, smooth leveling and a subtle ambient tail so voices sit naturally over the battlefield; UI clicks: dry, never ducked
+    AU.vox=c.createGain();AU.vox.gain.value=.92;{const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=105;hp.Q.value=.7;const wm=c.createBiquadFilter();wm.type='lowshelf';wm.frequency.value=240;wm.gain.value=1.2;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2450;pr.Q.value=.9;pr.gain.value=2.4;const vc=c.createDynamicsCompressor();vc.threshold.value=-14;vc.knee.value=8;vc.ratio.value=3.2;vc.attack.value=.004;vc.release.value=.14;AU.vox.connect(hp);hp.connect(wm);wm.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
     AU.rev=c.createConvolver();AU.rev.buffer=impulse(c,1.8,3.2);AU.revIn=c.createGain();AU.revIn.gain.value=.55;AU.revIn.connect(AU.rev);AU.rev.connect(AU.master);
+    AU.voxRev=c.createGain();AU.voxRev.gain.value=.045;AU.vox.connect(AU.voxRev);AU.voxRev.connect(AU.revIn);
     AU.sfxD=c.createGain();AU.sfxD.connect(AU.master);AU.musD=c.createGain();AU.musD.connect(AU.master);AU.sfx=c.createGain();AU.sfx.connect(AU.sfxD);AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.35;AU.sfx.connect(AU.sfxRev);AU.sfxRev.connect(AU.revIn);
     AU.mus=c.createGain();AU.mus.gain.value=.19;{const lo=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;const mid=c.createBiquadFilter();mid.type='peaking';mid.frequency.value=420;mid.Q.value=.8;mid.gain.value=-2.5;const hi=c.createBiquadFilter();hi.type='highshelf';hi.frequency.value=7000;hi.gain.value=2.5;const gl=c.createDynamicsCompressor();gl.threshold.value=-18;gl.ratio.value=2.5;gl.attack.value=.02;gl.release.value=.3;AU.mus.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(gl);gl.connect(AU.musD);}AU.musRev=c.createGain();AU.musRev.gain.value=.08;AU.mus.connect(AU.musRev);AU.musRev.connect(AU.revIn);AU.musBus=AU.mus;
     const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
@@ -19050,8 +19046,10 @@ function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=
   else if(green){b=c.createBuffer(2,c.sampleRate*.9,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(const [t,a] of [[.012,1],[.085+ch*.02,.8],[.17-ch*.03,.5],[.29,.3]])for(let i=0;i<c.sampleRate*.02;i++)d[(t*c.sampleRate|0)+i]+=(Math.random()*2-1)*a*(1-i/(c.sampleRate*.02));for(let i=0;i<d.length;i++)d[i]+=(Math.random()*2-1)*Math.pow(1-i/d.length,5)*.2;}AU.thIn.gain.value=.5;}
   else{b=impulse(c,1.5,4.5);AU.thIn.gain.value=.3;}
   AU.thRev.buffer=b;}
-// voices duck music and effects briefly
-function duck(){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.3,Math.min(6,(AU.voEnd||0)-t+.2));try{AU.musD.gain.setTargetAtTime(.55,t,.05);AU.sfxD.gain.setTargetAtTime(.72-.26*Math.min(1,AU.heat||0),t,.05);clearTimeout(SFX.dk);SFX.dk=setTimeout(()=>{try{const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.4);AU.sfxD.gain.setTargetAtTime(1,u,.4);}catch(e){}},hold*1000);}catch(e){}}
+// voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
+function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.1,Math.min(6,durSec!=null?durSec+.18:Math.max(1.3,(AU.voEnd||0)-t+.2)));
+  try{AU.musD.gain.setTargetAtTime(.52,t,.06);AU.sfxD.gain.setTargetAtTime(.72-.24*Math.min(1,AU.heat||0),t,.06);clearTimeout(SFX.dk);
+    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.32);AU.sfxD.gain.setTargetAtTime(1,u,.32);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
     sfxGet('sfx/'+k+'.mp3').then(ab=>decodeAB(c,ab)).then(b=>{if(AU.ctx!==c)return;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.loop=true;gn.gain.value=0;s.connect(gn);gn.connect(AU.sfx);s.start(0,Math.random()*b.duration);SFX.loops[k]={gn};}).catch(e=>{SFX.loops['_'+k]=0;audioErr('sfx '+k,e);});return;}
@@ -19219,33 +19217,77 @@ for(const T of [VO_MAP,VOR,VOH,RADT]){if(T.EU){if(!T.FR)T.FR=T.EU;if(!T.DE)T.DE=
 // Role voices (2026-11-03): every unit type speaks its own lines. Unit kind -> voice role; clips live in vo/CODE_r.mp3 (VOR above).
 const VO_ROLE={inf:'inf',at:'at',atk:'at',atgm:'at',tank:'tank',hero:'elite',saka:'elite',guer:'elite',recon:'elite',hacker:'elite',aa:'veh',arty:'veh',mortar:'veh',idome:'veh',ew:'veh',krb:'veh',bmt:'veh',tb2:'elite',fpvt:'at',cbr:'veh',jeep:'veh',raidlead:'veh',heli:'pilot',jet:'pilot',airlift:'pilot',drone:'pilot',boat:'navy',ship:'navy',lander:'navy',dozer:'eng',harv:'eng',sapper:'eng',medic:'eng',cleric:'leader',officer:'leader',commissar:'leader'};
 const VORB={},VORP={},VORL={};
+const VOQ={q:[],t:null,sp:false,spEnd:0,seq:0,gap:.13};
+function voBusy(){const c=AU.ctx;if(c&&AU.voEnd&&c.currentTime<AU.voEnd+.02)return true;if(VOQ.sp&&performance.now()<VOQ.spEnd)return true;try{if(window.speechSynthesis&&speechSynthesis.speaking)return true;}catch(_){}return false;}
+function voRadioClick(t,isEnd){const c=AU.ctx;if(!c||!AU.sfxOn||!AU.vox||!AU.noise)return;
+  try{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;s.loop=true;
+    f.type='bandpass';f.frequency.value=isEnd?1650:2150;f.Q.value=isEnd?2.2:2.8;
+    const dur=isEnd?.024:.016,lv=Math.min(.045,(SET.vo/100)*.032);
+    g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lv,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+    s.connect(f);f.connect(g);g.connect(AU.vox);s.start(t,Math.random()*1.5);s.stop(t+dur+.01);
+    s.onended=()=>{try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};}catch(_){}}
+function voPump(){clearTimeout(VOQ.t);VOQ.t=null;if(!VOQ.q.length||!AU.voiceOn)return;
+  const nowMs=performance.now();
+  while(VOQ.q.length&&nowMs>VOQ.q[0].exp)VOQ.q.shift();
+  if(!VOQ.q.length)return;
+  if(voBusy()){const c=AU.ctx,wMs=Math.max(70,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));return;}
+  const it=VOQ.q.shift();let ok=false;try{ok=!!it.play();}catch(_){ok=false;}
+  if(!ok&&VOQ.q.length)VOQ.t=setTimeout(voPump,40);}
+function voEnqueue(item){if(!AU.voiceOn||!item||typeof item.play!=='function')return false;
+  if(!voBusy()&&!VOQ.q.length)return !!item.play();
+  const nowMs=performance.now(),prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600));
+  if(tag&&VOQ.q.some(x=>x.tag===tag))return true;
+  if(prio===1){const ix=VOQ.q.findIndex(x=>x.prio===1);if(ix>=0)VOQ.q.splice(ix,1);}
+  VOQ.q.push({prio,tag,exp,seq:++VOQ.seq,play:item.play});
+  VOQ.q.sort((a,b)=>(b.prio-a.prio)||(a.seq-b.seq));
+  if(VOQ.q.length>3)VOQ.q.length=3;
+  if(!VOQ.t){const c=AU.ctx,wMs=Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}
+  return true;}
+function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf==='string'||!auOn())return false;
+  const rt=rate||1,safeD=Math.min(d,Math.max(.04,buf.duration-o));if(!(safeD>.03))return false;
+  const dur=safeD/rt,t0=c.currentTime+.02,fi=Math.min(.014,dur*.15),fo=Math.min(.024,dur*.2);
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=rt;
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);
+  g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+dur-fo));g.gain.linearRampToValueAtTime(.0001,t0+dur);
+  src.connect(g);g.connect(AU.vox||c.destination);
+  if(opts&&opts.radio){voRadioClick(Math.max(c.currentTime,t0-.014),false);voRadioClick(t0+dur+.004,true);}
+  AU.voEnd=t0+dur;duck(dur);
+  src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  try{src.start(t0,o,safeD);}catch(_){return false;}
+  return true;}
+function voSpeakTTS(text,lang,voice,rate,pitch,vol){try{if(!window.speechSynthesis||!text)return false;
+  if(speechSynthesis.paused)speechSynthesis.resume();
+  const u=new SpeechSynthesisUtterance(text);u.lang=lang||'en-US';if(voice)u.voice=voice;
+  u.rate=rate||1;u.pitch=pitch||.8;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100));
+  const estMs=Math.max(1200,Math.min(6000,700+text.length*75));
+  VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
+  const done=()=>{VOQ.sp=false;VOQ.spEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  u.onstart=()=>{VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;duck(estMs/1000);};
+  u.onend=done;u.onerror=done;
+  speechSynthesis.speak(u);duck(estMs/1000);return true;}catch(_){VOQ.sp=false;return false;}}
 function voRLoad(fac){if(!AU.ctx||!VOR[fac]||VORB[fac])return;VORB[fac]='loading';fetch('vo/'+(VO_SHEET[fac]||fac)+'_r.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VORB[fac]=buf;}).catch(e=>{VORB[fac]='fail';});}
 function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!auOn()||!G||!G.sel)return false;const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
-  const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;const c=AU.ctx;if(AU.voEnd&&c.currentTime<AU.voEnd-.05)return true;
-  const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+d-.05));g.gain.linearRampToValueAtTime(0,t0+d);AU.voEnd=t0+d;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
+  const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;
+  const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j];
+  const play=()=>{const b=VORB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),1,{radio:true});};
+  return voEnqueue({prio:1,tag:'ord:'+kind,ttl:2500,play});}
 function voLoad(fac){if(!AU.ctx||!VO_MAP[fac])return null;if(VOB[fac]==='fail'&&(VOT[fac]||0)<2)delete VOB[fac];if(VOB[fac])return VOP[fac]||null;VOB[fac]='loading';VOT[fac]=(VOT[fac]||0)+1;
   return VOP[fac]=fetch(window.VO_INLINE&&VO_INLINE[fac]?'data:audio/mpeg;base64,'+VO_INLINE[fac]:'vo/'+(VO_OWN[fac]?fac:(VO_SHEET[fac]||fac))+'.mp3?v=19').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOB[fac]=buf;return buf;}).catch(e=>{VOB[fac]='fail';audioErr('voice '+fac,e);return null;});}
 function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==='string'||!M||!auOn())return false;let set=(M.l[kind]&&M.l[kind].length)?M.l[kind]:kind<5?M.l[0]:null;if(!set)return false;const cr=M.c&&M.c[kind];if(cr&&cr.length&&Math.random()<(kind===2?.5:.38))set=cr;if(!set||!set.length)return false;
-  const c=AU.ctx;// one line at a time: a new line never talks over (and seems to cut off) the one still playing
-  if(AU.voEnd&&c.currentTime<AU.voEnd-.05)return true;
-  const [o,d]=set[Math.floor(Math.random()*set.length)],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;src.playbackRate.value=VO_PITCH;const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02,dur=d/VO_PITCH;
-  // soft edges so a clip never starts or stops with a click
-  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+dur-.05));g.gain.linearRampToValueAtTime(0,t0+dur);AU.voEnd=t0+dur;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
-function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(now-AU.lastVoice<1300)return;AU.lastVoice=now;duck();{const fac=G.teams[ME].fac;voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind)){duck();if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}return;}}if(!window.speechSynthesis)return;
+  const [o,d]=set[Math.floor(Math.random()*set.length)],prio=kind===4?3:kind>=3?2:1;
+  const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),VO_PITCH,{radio:true});};
+  return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,play});}
+function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
+  {const fac=G.teams[ME].fac;voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;}
+  if(!window.speechSynthesis)return;
   const L=G.teams[ME].F.lang,base=L.split('-')[0];const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();let voice=pickVoice(vs,L),lines=(voice&&PHR_FAC[G.teams[ME].fac])||PHR[base]||PHR.en,lang=L;
   if(!voice&&PHR_ALT[base]){const A=PHR_ALT[base];for(const b of A.v){const v=pickVoice(vs,b==='es'?'es-CU':b);if(v){voice=v;lang=v.lang;if(A.lines&&!(A.keep&&A.keep.includes(b)))lines=A.lines;break;}}}
   if(!voice){// nothing in the nation's language: English line with the best English voice, else any non-female voice, else the device default (pitched down)
     const en=vs.filter(x=>/^en/i.test((x.lang||'').replace('_','-')));voice=pickVoice(vs,'en-US')||en.find(x=>voiceMale(x)>=0)||vs.find(x=>voiceMale(x)>=0)||en[0]||null;lines=PHR.en;lang=voice&&voice.lang?voice.lang:'en-US';}
-  const beep=()=>{if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}};
+  const beep=()=>{if(AU.ctx&&AU.sfxOn)voRadioClick(AU.ctx.currentTime,false);};
   let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[G.teams[ME].fac];if(lines===PHR.en)set=[['Taking fire!','We are under fire!'],['Man down!','We lost one!'],['Construction complete.','Structure is operational.']][kind-5];else if(X&&!(PHR_ALT[base]&&lines===PHR_ALT[base].lines))set=X[kind-5];else{beep();return;}}{const fac=G.teams[ME].fac,C=lines===PHR.en?(fac==='US'?FCRY.US:FCRY_EN[fac]):(PHR_ALT[base]&&lines===PHR_ALT[base].lines)?FCRY_ALT[fac]:FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
-  const u=new SpeechSynthesisUtterance(set[Math.floor(Math.random()*set.length)]);u.lang=lang;if(voice)u.voice=voice;u.rate=kind===2||kind===4?1.12:1.04;u.pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04;u.volume=Math.min(1,u.volume*1.1);u.volume=Math.max(0,Math.min(1,SET.vo/100));
-  // duck the music while a unit talks; cancel only if something is still speaking (cancel+speak back to back drops speech in Chrome)
-  u.onstart=()=>{if(AU.ctx&&AU.musicOn)AU.musBus.gain.setTargetAtTime(musBase()*.45,AU.ctx.currentTime,.05);};u.onend=u.onerror=()=>{if(AU.ctx&&AU.musicOn)AU.musBus.gain.setTargetAtTime(musBase(),AU.ctx.currentTime,.25);};
-  try{const busy=speechSynthesis.speaking||speechSynthesis.pending;if(busy)speechSynthesis.cancel();if(speechSynthesis.paused)speechSynthesis.resume();if(busy)setTimeout(()=>{try{speechSynthesis.speak(u);}catch(e){}},60);else speechSynthesis.speak(u);}catch(e){}
-  if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}}
+  const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100)),prio=kind===4?3:kind>=3?2:1;
+  voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,lang,voice,rate,pitch,vol)});}
 
 /* ---------- anthems ---------- */
 // the national anthem excerpts (one small file per nation, fetched only for that nation)
@@ -19466,12 +19508,15 @@ const RADGAP={base:25,air:45,armL:40,armR:40,msl:8,lost:25,town_lost:10,town_tak
 const RADS={last:{},any:-99,nat:''};
 const VOHB={};
 function vohLoad(fac){if(!AU.ctx||!VOH[fac]||VOHB[fac])return;VOHB[fac]='loading';fetch('vo/'+(VO_SHEET[fac]||fac)+'_h.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOHB[fac]=buf;}).catch(e=>{VOHB[fac]='fail';});}
-/* plays one clip of the nation's radio sheet; key = event/hero line key; returns true if a clip was started */
+/* plays one clip of the nation's radio sheet via the unified voice queue; never cuts off or talks over active speech */
 function vohPlay(fac,key,over){const buf=VOHB[fac],M=VOH[fac];if(!buf||typeof buf==='string'||!M||!M[key]||!auOn())return false;
-  const ent=M[key].find(a=>a&&a.length);if(!ent)return false;const c=AU.ctx;if(AU.voEnd&&c.currentTime<AU.voEnd-.05&&!over)return false;
-  const [o,d]=ent[Math.floor(Math.random()*ent.length)],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25)),t0=c.currentTime+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+d-.05));g.gain.linearRampToValueAtTime(0,t0+d);AU.voEnd=t0+d;src.connect(g);g.connect(AU.vox||c.destination);
-  if(AU.musicOn&&AU.mus){AU.musBus.gain.setTargetAtTime(musBase()*.45,c.currentTime,.05);AU.musBus.gain.setTargetAtTime(musBase(),c.currentTime+d+.1,.25);}src.start(t0,o,d);return true;}
+  const ent=M[key].find(a=>a&&a.length);if(!ent)return false;
+  const prio=over?3:(key==='hsel'||key==='hmove'||key==='hatk')?1:2;
+  const [o,d]=ent[Math.floor(Math.random()*ent.length)];
+  const play=()=>{const b=VOHB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;
+    const vol=Math.max(0,Math.min(1.45,SET.vo/100*1.2));
+    return typeof voPlayBuf==='function'?voPlayBuf(b,o,d,vol,1,{radio:true}):false;};
+  return typeof voEnqueue==='function'?voEnqueue({prio,tag:'rad:'+key,ttl:prio>=2?5500:2600,play}):play();}
 /* ===== Commander's radio feed (idea 10, 2026-11-11): the ONE short text feed of the battle (#log, top left). Every report that reaches
    pushLog() - spoken or not - becomes one line here: a kind icon, the English text, and (for a spoken callout) the nation's own wording in
    small print. At most 3 lines, each fades after ~6 s. A line that knows where it happened (log(team,msg,kind,x,y) from the sim, or the
@@ -19498,8 +19543,7 @@ function radioCall(key){if(!G||!G.teams[ME])return false;const fac=G.teams[ME].f
   if(now-(RADS.last[key]||-99)<gap)return true;if(key!=='hab'&&key!=='hero'&&now-RADS.any<5)return true;   // never spammy
   RADS.last[key]=now;if(key!=='hab'&&key!=='hero')RADS.any=now;
   if(typeof SET!=='undefined'&&SET.subs===false)return AU.voiceOn&&!!VOHB[fac];
-  RADS.nat=(RADT[fac]&&RADT[fac][key])||'';if(!AU.voiceOn)return true;vohLoad(fac);const ok=vohPlay(fac,key,key==='hab'||key==='msl');
-  if(ok){try{duck();}catch(e){}if(AU.ctx&&AU.sfxOn){const t=AU.ctx.currentTime;nz(AU.sfx,t,.12,'bandpass',2200,0,.08,2);}}return ok;}
+  RADS.nat=(RADT[fac]&&RADT[fac][key])||'';if(!AU.voiceOn)return true;vohLoad(fac);return vohPlay(fac,key,key==='hab'||key==='msl');}
 /* hero squad lines: when a hero squad is among the selected units, select / move / attack use its own 3 lines */
 function heroSpeak(fac,kind){if(!G||!G.sel||!VOH[fac])return false;const h=G.sel.find(u=>!u.isB&&u.kind==='champ'&&u.team===ME&&!u.dead);if(!h)return false;
   const key=['hsel','hmove','hatk'][kind];return !!key&&vohPlay(fac,key,false);}
@@ -19520,12 +19564,22 @@ const VOS={"AE":{"rpg":[[0.0,1.057],[1.177,0.79]],"manDown":[[2.087,2.331],[4.53
 const VOSB={},VOSS={end:0,type:{}};
 function vosLoad(fac){if(!AU.ctx||!VOS[fac]||VOSB[fac])return;VOSB[fac]='loading';fetch('vo/'+fac+'_s.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOSB[fac]=buf;}).catch(e=>{VOSB[fac]='fail';});}
 function bfShoutPlay(ty,x,y,team){if(!G||!AU.ctx||!auOn()||!AU.voiceOn||!G.teams[team])return false;const fac=G.teams[team].fac,M=VOS[fac];if(!M)return false;vosLoad(fac);const buf=VOSB[fac];if(!buf||typeof buf==='string')return false;
-  const type=BF_SHOUT[ty],set=M[type];if(!set||!set.length)return false;const c=AU.ctx,now=c.currentTime;if(now<VOSS.end-.05||now-(VOSS.type[type]||-99)<5)return false;
+  const type=BF_SHOUT[ty],set=M[type];if(!set||!set.length)return false;const c=AU.ctx,now=c.currentTime;if(now<VOSS.end+.12||now-(VOSS.type[type]||-99)<5)return false;
   const dx=x-cam.x,dy=y-cam.y,d=Math.hypot(dx,dy),mine=typeof sameTm==='function'?sameTm(team,ME):team===ME;if(d>(mine?1500:650))return false;
-  const on=typeof inView==='function'?inView(x,y,0):true,j=Math.floor(Math.random()*set.length),[o,len]=set[j],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25))*Math.max(.18,1.05-d/1500)*(on?1:.8),t0=now+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+len-.05));g.gain.linearRampToValueAtTime(0,t0+len);
-  let node=src;if(!on&&c.createBiquadFilter){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=520;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;src.connect(hp);hp.connect(lp);node=lp;}   // heard over the radio, off screen
-  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,dx/900));node.connect(p);p.connect(g);}else node.connect(g);g.connect(AU.vox||c.destination);
+  const on=typeof inView==='function'?inView(x,y,0):true,busy=typeof voBusy==='function'&&voBusy();
+  if(busy&&(!on||d>850))return false;   // never let off-screen/distant shouts talk over active slogans or commander radio
+  const j=Math.floor(Math.random()*set.length),[o,rawLen]=set[j],len=Math.min(rawLen,Math.max(.05,buf.duration-o));
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
+  const distF=Math.max(.18,1.02-d/1500),vol=Math.max(0,Math.min(1.4,SET.vo/100*1.15))*distF*(on?1:.75)*(busy?.42:1),t0=now+.02;
+  const fi=Math.min(.015,len*.15),fo=Math.min(.032,len*.25);
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+len-fo));g.gain.linearRampToValueAtTime(.0001,t0+len);
+  const nodes=[src,g];let node=src;
+  if(!on&&c.createBiquadFilter){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=520;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2900;src.connect(hp);hp.connect(lp);node=lp;nodes.push(hp,lp);}   // heard over the radio, off screen
+  else if(c.createBiquadFilter){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(1600,8200-d*3.8);src.connect(lp);node=lp;nodes.push(lp);}   // natural outdoor air absorption with distance
+  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.88,Math.min(.88,dx/900));node.connect(p);p.connect(g);nodes.push(p);}else node.connect(g);
+  g.connect(AU.vox||c.destination);
+  if(AU.revIn&&on){const rv=c.createGain();rv.gain.value=.08+Math.min(.18,d/2400);g.connect(rv);rv.connect(AU.revIn);nodes.push(rv);}
+  src.onended=()=>{for(const n of nodes){try{n.disconnect();}catch(_){}}};
   VOSS.end=t0+len;VOSS.type[type]=now;src.start(t0,o,len);return true;}
 /* ===== ANNOUNCER (Abdullah 2026-11-14 19:52 "Huccum!" - make it feel like Generals Zero Hour) =====
    One calm military radio voice that speaks short status lines: Building. / Construction complete. / Unit ready. / Upgrade complete. /
@@ -19549,20 +19603,30 @@ const ANN_OFF={"en":{"building":[0.0,0.693],"complete":[0.813,1.449],"unit":[2.3
 const ANN_RE=[[/^Our base is under attack/,'baseAtk'],[/^Our troops are under fire/,'unitsAtk'],[/lost - its queue was refunded/,'bldLost'],[/^Unit lost\.|destroyed\.$|was destroyed with|^[^.]* lost\. A new/,'unitLost'],
  [/^Building ready\.$/,'complete'],[/ ready\.$/,'unit'],[/READY to fire/,'strikeReady'],[/^Warning: enemy .* inbound/,'enemyStrike'],[/^Low power/,'lowPower'],[/^Power is back/,'powerBack'],
  [/CUT OFF from your supply|supply road is cut|is cratered|^Enemy fighters blew up/,'lineCut'],[/^Road captured\./,'roadTaken'],[/^Reinforcements have arrived\./,'reinf']];
-const ANNS={last:{},busy:0};
+const ANNS={last:{},busy:0,said:false};
 function annLang(){const b=((G&&G.teams[ME]&&G.teams[ME].F&&G.teams[ME].F.lang)||'en').split('-')[0];return ANN_TXT[b]?b:'en';}
 // the one gate: returns true (and records it) when `key` may speak at time t (ms)
 function annGate(key,t,test,st){st=st||ANNS;const k=ANN_MIN[key]||ANN_MIN._,gap=k*1000*(test?ANN_TEST_K:1);if(t<st.busy)return false;if(t-(st.last[key]??-1e9)<gap)return false;st.last[key]=t;return true;}
 /* decode the announcer sheet at battle start (first call only fetches and returns false: nothing plays) so no decodeAudioData runs at the first announcement */
-function annWarm(){try{const L=annLang(),o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k);}catch(e){}}
-function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return;if(G.battle===false&&!G.sandbox&&!G.camp)return;const test=!!G.sandbox,L=annLang(),txt=ANN_TXT[L][key];if(!txt)return;if(test&&key==='baseAtk')return;
-  const t=performance.now();if(!annGate(key,t,test))return;ANNS.busy=t+900+txt.length*70;
-  if(annClip(L,key))return;if(!window.speechSynthesis)return;const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
-  const u=new SpeechSynthesisUtterance(txt);u.lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);if(vo)u.voice=vo;u.rate=.96;u.pitch=.8;u.volume=Math.max(0,Math.min(1,SET.ann/100));
-  if(speechSynthesis.speaking||speechSynthesis.pending)return;speechSynthesis.speak(u);}catch(e){}}
-function annClip(L,key){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ctx;if(!o||!c||!auOn())return false;const B=annClip.B||(annClip.B={});if(!B[L]){B[L]='loading';fetch('vo/ann_'+L+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>decodeAB(c,b)).then(x=>{B[L]=x;}).catch(()=>{B[L]='fail';});return false;}
-  if(typeof B[L]==='string')return false;const s=c.createBufferSource(),g=c.createGain(),t0=c.currentTime+.02;s.buffer=B[L];const v=Math.min(1.5,SET.ann/100*1.25);g.gain.setValueAtTime(v,t0);s.connect(g);g.connect(AU.vox||c.destination);s.start(t0,o[0],o[1]);ANNS.busy=Math.max(ANNS.busy,performance.now()+o[1]*1000+200);return true;}catch(e){return false;}}
-function annFromLog(m,k){try{if(k&&k.slice(0,4)==='ann:'){annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;annSay(key);return false;}}catch(e){}return false;}
+function annWarm(){try{const L=annLang(),o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
+function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.battle===false&&!G.sandbox&&!G.camp)return false;const test=!!G.sandbox,L=annLang(),txt=ANN_TXT[L][key];if(!txt)return false;if(test&&key==='baseAtk')return false;
+  const t=performance.now();if(!annGate(key,t,test))return false;ANNS.busy=t+900+txt.length*70;
+  const prio=(key==='baseAtk'||key==='strikeReady'||key==='enemyStrike')?3:2;
+  const play=()=>{if(!G||!AU.voiceOn||!(SET.ann>0))return false;
+    if(annClip(L,key))return true;
+    if(typeof voSpeakTTS==='function'){const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:(window.speechSynthesis?speechSynthesis.getVoices():[]);
+      const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
+      const lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);
+      return voSpeakTTS(txt,lang,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100)));}
+    return false;};
+  return typeof voEnqueue==='function'?voEnqueue({prio,tag:'ann:'+key,ttl:5500,play}):play();}catch(e){return false;}}
+function annClip(L,key,warmOnly){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ctx;if(!o||!c||!auOn())return false;const B=annClip.B||(annClip.B={});if(!B[L]){B[L]='loading';fetch('vo/ann_'+L+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>decodeAB(c,b)).then(x=>{B[L]=x;}).catch(()=>{B[L]='fail';});return false;}
+  if(warmOnly||typeof B[L]==='string')return false;
+  const v=Math.min(1.45,SET.ann/100*1.2);
+  const ok=typeof voPlayBuf==='function'?voPlayBuf(B[L],o[0],o[1],v,1,{radio:true}):false;
+  if(ok)ANNS.busy=Math.max(ANNS.busy,performance.now()+o[1]*1000+250);
+  return ok;}catch(e){return false;}}
+function annFromLog(m,k){ANNS.said=false;try{if(k&&k.slice(0,4)==='ann:'){ANNS.said=!!annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;ANNS.said=!!annSay(key);return false;}}catch(e){}return false;}
 if(SET.ann==null)SET.ann=80;
 (function annUI(){try{const vo=$('sVo');if(!vo||$('sAnn'))return;const w=document.createElement('div');w.id='annRow';w.innerHTML='<div class="label"><label for="sAnn">Announcer volume</label></div><input type="range" id="sAnn" min="0" max="100" step="5"><span id="sAnnV" style="margin-left:8px"></span>';vo.insertAdjacentElement('afterend',w);
   const el=$('sAnn'),out=$('sAnnV');el.value=SET.ann;out.textContent=SET.ann+'%';el.oninput=()=>{SET.ann=+el.value;out.textContent=SET.ann+'%';saveSet();};}catch(e){}})();

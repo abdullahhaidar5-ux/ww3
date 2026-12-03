@@ -20,20 +20,30 @@ const ANN_OFF={"en":{"building":[0.0,0.693],"complete":[0.813,1.449],"unit":[2.3
 const ANN_RE=[[/^Our base is under attack/,'baseAtk'],[/^Our troops are under fire/,'unitsAtk'],[/lost - its queue was refunded/,'bldLost'],[/^Unit lost\.|destroyed\.$|was destroyed with|^[^.]* lost\. A new/,'unitLost'],
  [/^Building ready\.$/,'complete'],[/ ready\.$/,'unit'],[/READY to fire/,'strikeReady'],[/^Warning: enemy .* inbound/,'enemyStrike'],[/^Low power/,'lowPower'],[/^Power is back/,'powerBack'],
  [/CUT OFF from your supply|supply road is cut|is cratered|^Enemy fighters blew up/,'lineCut'],[/^Road captured\./,'roadTaken'],[/^Reinforcements have arrived\./,'reinf']];
-const ANNS={last:{},busy:0};
+const ANNS={last:{},busy:0,said:false};
 function annLang(){const b=((G&&G.teams[ME]&&G.teams[ME].F&&G.teams[ME].F.lang)||'en').split('-')[0];return ANN_TXT[b]?b:'en';}
 // the one gate: returns true (and records it) when `key` may speak at time t (ms)
 function annGate(key,t,test,st){st=st||ANNS;const k=ANN_MIN[key]||ANN_MIN._,gap=k*1000*(test?ANN_TEST_K:1);if(t<st.busy)return false;if(t-(st.last[key]??-1e9)<gap)return false;st.last[key]=t;return true;}
 /* decode the announcer sheet at battle start (first call only fetches and returns false: nothing plays) so no decodeAudioData runs at the first announcement */
-function annWarm(){try{const L=annLang(),o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k);}catch(e){}}
-function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return;if(G.battle===false&&!G.sandbox&&!G.camp)return;const test=!!G.sandbox,L=annLang(),txt=ANN_TXT[L][key];if(!txt)return;if(test&&key==='baseAtk')return;
-  const t=performance.now();if(!annGate(key,t,test))return;ANNS.busy=t+900+txt.length*70;
-  if(annClip(L,key))return;if(!window.speechSynthesis)return;const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
-  const u=new SpeechSynthesisUtterance(txt);u.lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);if(vo)u.voice=vo;u.rate=.96;u.pitch=.8;u.volume=Math.max(0,Math.min(1,SET.ann/100));
-  if(speechSynthesis.speaking||speechSynthesis.pending)return;speechSynthesis.speak(u);}catch(e){}}
-function annClip(L,key){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ctx;if(!o||!c||!auOn())return false;const B=annClip.B||(annClip.B={});if(!B[L]){B[L]='loading';fetch('vo/ann_'+L+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>decodeAB(c,b)).then(x=>{B[L]=x;}).catch(()=>{B[L]='fail';});return false;}
-  if(typeof B[L]==='string')return false;const s=c.createBufferSource(),g=c.createGain(),t0=c.currentTime+.02;s.buffer=B[L];const v=Math.min(1.5,SET.ann/100*1.25);g.gain.setValueAtTime(v,t0);s.connect(g);g.connect(AU.vox||c.destination);s.start(t0,o[0],o[1]);ANNS.busy=Math.max(ANNS.busy,performance.now()+o[1]*1000+200);return true;}catch(e){return false;}}
-function annFromLog(m,k){try{if(k&&k.slice(0,4)==='ann:'){annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;annSay(key);return false;}}catch(e){}return false;}
+function annWarm(){try{const L=annLang(),o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
+function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.battle===false&&!G.sandbox&&!G.camp)return false;const test=!!G.sandbox,L=annLang(),txt=ANN_TXT[L][key];if(!txt)return false;if(test&&key==='baseAtk')return false;
+  const t=performance.now();if(!annGate(key,t,test))return false;ANNS.busy=t+900+txt.length*70;
+  const prio=(key==='baseAtk'||key==='strikeReady'||key==='enemyStrike')?3:2;
+  const play=()=>{if(!G||!AU.voiceOn||!(SET.ann>0))return false;
+    if(annClip(L,key))return true;
+    if(typeof voSpeakTTS==='function'){const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:(window.speechSynthesis?speechSynthesis.getVoices():[]);
+      const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
+      const lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);
+      return voSpeakTTS(txt,lang,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100)));}
+    return false;};
+  return typeof voEnqueue==='function'?voEnqueue({prio,tag:'ann:'+key,ttl:5500,play}):play();}catch(e){return false;}}
+function annClip(L,key,warmOnly){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ctx;if(!o||!c||!auOn())return false;const B=annClip.B||(annClip.B={});if(!B[L]){B[L]='loading';fetch('vo/ann_'+L+'.mp3?v=3').then(r=>r.arrayBuffer()).then(b=>decodeAB(c,b)).then(x=>{B[L]=x;}).catch(()=>{B[L]='fail';});return false;}
+  if(warmOnly||typeof B[L]==='string')return false;
+  const v=Math.min(1.45,SET.ann/100*1.2);
+  const ok=typeof voPlayBuf==='function'?voPlayBuf(B[L],o[0],o[1],v,1,{radio:true}):false;
+  if(ok)ANNS.busy=Math.max(ANNS.busy,performance.now()+o[1]*1000+250);
+  return ok;}catch(e){return false;}}
+function annFromLog(m,k){ANNS.said=false;try{if(k&&k.slice(0,4)==='ann:'){ANNS.said=!!annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;ANNS.said=!!annSay(key);return false;}}catch(e){}return false;}
 if(SET.ann==null)SET.ann=80;
 (function annUI(){try{const vo=$('sVo');if(!vo||$('sAnn'))return;const w=document.createElement('div');w.id='annRow';w.innerHTML='<div class="label"><label for="sAnn">Announcer volume</label></div><input type="range" id="sAnn" min="0" max="100" step="5"><span id="sAnnV" style="margin-left:8px"></span>';vo.insertAdjacentElement('afterend',w);
   const el=$('sAnn'),out=$('sAnnV');el.value=SET.ann;out.textContent=SET.ann+'%';el.oninput=()=>{SET.ann=+el.value;out.textContent=SET.ann+'%';saveSet();};}catch(e){}})();

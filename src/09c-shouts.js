@@ -9,10 +9,20 @@ const VOS={"AE":{"rpg":[[0.0,1.057],[1.177,0.79]],"manDown":[[2.087,2.331],[4.53
 const VOSB={},VOSS={end:0,type:{}};
 function vosLoad(fac){if(!AU.ctx||!VOS[fac]||VOSB[fac])return;VOSB[fac]='loading';fetch('vo/'+fac+'_s.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOSB[fac]=buf;}).catch(e=>{VOSB[fac]='fail';});}
 function bfShoutPlay(ty,x,y,team){if(!G||!AU.ctx||!auOn()||!AU.voiceOn||!G.teams[team])return false;const fac=G.teams[team].fac,M=VOS[fac];if(!M)return false;vosLoad(fac);const buf=VOSB[fac];if(!buf||typeof buf==='string')return false;
-  const type=BF_SHOUT[ty],set=M[type];if(!set||!set.length)return false;const c=AU.ctx,now=c.currentTime;if(now<VOSS.end-.05||now-(VOSS.type[type]||-99)<5)return false;
+  const type=BF_SHOUT[ty],set=M[type];if(!set||!set.length)return false;const c=AU.ctx,now=c.currentTime;if(now<VOSS.end+.12||now-(VOSS.type[type]||-99)<5)return false;
   const dx=x-cam.x,dy=y-cam.y,d=Math.hypot(dx,dy),mine=typeof sameTm==='function'?sameTm(team,ME):team===ME;if(d>(mine?1500:650))return false;
-  const on=typeof inView==='function'?inView(x,y,0):true,j=Math.floor(Math.random()*set.length),[o,len]=set[j],src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const vol=Math.max(0,Math.min(1.5,SET.vo/100*1.25))*Math.max(.18,1.05-d/1500)*(on?1:.8),t0=now+.02;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol,t0+.005);g.gain.setValueAtTime(vol,Math.max(t0+.006,t0+len-.05));g.gain.linearRampToValueAtTime(0,t0+len);
-  let node=src;if(!on&&c.createBiquadFilter){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=520;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;src.connect(hp);hp.connect(lp);node=lp;}   // heard over the radio, off screen
-  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.9,Math.min(.9,dx/900));node.connect(p);p.connect(g);}else node.connect(g);g.connect(AU.vox||c.destination);
+  const on=typeof inView==='function'?inView(x,y,0):true,busy=typeof voBusy==='function'&&voBusy();
+  if(busy&&(!on||d>850))return false;   // never let off-screen/distant shouts talk over active slogans or commander radio
+  const j=Math.floor(Math.random()*set.length),[o,rawLen]=set[j],len=Math.min(rawLen,Math.max(.05,buf.duration-o));
+  const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
+  const distF=Math.max(.18,1.02-d/1500),vol=Math.max(0,Math.min(1.4,SET.vo/100*1.15))*distF*(on?1:.75)*(busy?.42:1),t0=now+.02;
+  const fi=Math.min(.015,len*.15),fo=Math.min(.032,len*.25);
+  g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+len-fo));g.gain.linearRampToValueAtTime(.0001,t0+len);
+  const nodes=[src,g];let node=src;
+  if(!on&&c.createBiquadFilter){const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=520;const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=2900;src.connect(hp);hp.connect(lp);node=lp;nodes.push(hp,lp);}   // heard over the radio, off screen
+  else if(c.createBiquadFilter){const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=Math.max(1600,8200-d*3.8);src.connect(lp);node=lp;nodes.push(lp);}   // natural outdoor air absorption with distance
+  if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=Math.max(-.88,Math.min(.88,dx/900));node.connect(p);p.connect(g);nodes.push(p);}else node.connect(g);
+  g.connect(AU.vox||c.destination);
+  if(AU.revIn&&on){const rv=c.createGain();rv.gain.value=.08+Math.min(.18,d/2400);g.connect(rv);rv.connect(AU.revIn);nodes.push(rv);}
+  src.onended=()=>{for(const n of nodes){try{n.disconnect();}catch(_){}}};
   VOSS.end=t0+len;VOSS.type[type]=now;src.start(t0,o,len);return true;}
