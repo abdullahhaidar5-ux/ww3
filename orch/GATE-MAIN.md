@@ -5,3 +5,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-03 01:13Z 4b4349c6 **RED** (28 gates) failing: loadfreeze,smooth-mp — Merge pull request #27 from abdullahhaidar5-ux/rename-site-url-worldwa
 - 2026-12-03 09:14Z beca3a51 **RED** (28 gates) failing: audio,cfclient,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — perf: optimize render batching, GC pooling, and sim frame pacing
 - 2026-12-03 09:37Z afa4f2fc **RED** (28 gates) failing: audio,controls,decisions,ew,loadfreeze,mpsync,smoke4,superfreeze,tutorial — fix: show Construction Vehicle 3D model and move strike/power icons to
+- 2026-12-03 10:26Z c49deaf1 **RED** (28 gates) failing: audio,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — perf(net): optimize 8-player global multiplayer sync, latency smoothin
