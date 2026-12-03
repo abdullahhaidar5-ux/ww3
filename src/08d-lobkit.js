@@ -25,7 +25,7 @@ const st=document.createElement('style');st.id='lkCss';st.textContent=`
 `;document.head.appendChild(st);
 const K={E};
 // small national flag (the same drawing the 3D flags use)
-K.flag=function(f){const c=E('canvas','lkflag');c.width=60;c.height=36;try{const im=flagTex(f).image;c.getContext('2d').drawImage(im,0,0,60,36);}catch(e){const x=c.getContext('2d');x.fillStyle=(FACTIONS[f]&&FACTIONS[f].color)||'#555';x.fillRect(0,0,60,36);}return c;};
+K.flag=function(f){const c=E('canvas','lkflag');c.width=90;c.height=54;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';try{const im=flagTex(f).image;x.drawImage(im,0,0,90,54);}catch(e){x.fillStyle=(FACTIONS[f]&&FACTIONS[f].color)||'#555';x.fillRect(0,0,90,54);}return c;};
 // nation name + morale style, under a flag
 K.nat=function(f){const d=E('div','lknat');let ms='';try{ms=msOf(f).n;}catch(e){}d.append(E('b','',(FACTIONS[f]&&FACTIONS[f].name)||f),E('i','',ms?ms+' morale':''));return d;};
 K.fac=function(f){const d=E('div','lkfc');d.append(K.flag(f),K.nat(f));return d;};

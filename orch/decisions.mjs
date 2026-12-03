@@ -232,8 +232,8 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
 // ---- Words (queue item, 2026-11-10): no old faction name, no real group's name and no stale building name in any text a
 // player can read. Comments are skipped (history lives there); string literals and templates are checked.
 { const strip = t => t.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, m => m[0] === '/' ? m.replace(/[^\n]/g, ' ') : m);
-  const BAD = [[/Mountain Shias?|Coffee Shias?|River Shias?|Olive Brigades?|Black Desert Insurgency/, 'old faction name'],
-    [/\bHezbollah\b|\bHouthis?\b|\bHamas\b|\bISIS\b|\bDaesh\b|Popular Mobili[sz]ation Forces|\bHashd\b/i, "a real group's name"],
+  const BAD = [[/Mountain Shias?|Coffee Shias?|River Shias?|Olive Brigades?|Black Desert Insurgency|Lebanese Shia|Zaidi Shia Movement|Iraqi Shia Brigades|Palestin(?:e|ian) Islamic Brigade/, 'old faction name'],
+    [/\bISIS\b|\bDaesh\b/i, "a banned group's name"],
     [/End turn|Next turn/i, 'turn wording'],
     [/strike centre|defence guns?\b|Missile Defence battery|missile-defence battery|\bwar factory\b/, 'a building called by another name (official: Strike Center, Defense Gun, Anti-Air Missile Site, War Factory)']];
   for (const f of srcFiles) { const t = strip(SRC[f]);
@@ -410,7 +410,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
   for (const f of ['14-menu.js', '08d-lobby.js']) ck(!/['">]Classic[<'"]/.test(SRC[f]), 'Classic mode still named in ' + f); }
 // Shia missions (Abdullah 2026-11-14 "begin polishing"): the story Missions hold at least one mission for each of IR, RS, DW and RV, each on a real map with a briefing, goals, win and lose text.
 { const M = SRC['12-campaign.js'] || '';
-  for (const f of ['IR', 'RS', 'DW', 'RV']) ck(new RegExp("\\{id:'[a-z]+',n:\\d+,title:'[^']+',sub:'[^']+',fac:'" + f + "'").test(M), 'missions: no story mission for ' + f);
+  for (const f of ['IR', 'RS', 'DW', 'RV']) ck(new RegExp("\\{id:'[a-z]+',n:\\d+,title:'[^']+',sub:(?:'[^']+'|\"[^\"]+\"),fac:'" + f + "'").test(M), 'missions: no story mission for ' + f);
   for (const m of M.matchAll(/\{id:'([a-z]+)',n:\d+,[^\n]*?map:'([a-z0-9_]+)'/g)) ck(Object.entries(SRC).some(([f, t]) => /^02/.test(f) && new RegExp('^\\s+' + m[2] + ':\\{', 'm').test(t)) || Object.entries(SRC).some(([f, t]) => /^02/.test(f) && t.includes("{k:'" + m[2] + "'")), 'missions: ' + m[1] + ' uses map ' + m[2] + ' which does not exist');
   ck((M.match(/\bbrief:\[/g) || []).length >= 6 && (M.match(/\bwin:'/g) || []).length >= 6 && (M.match(/\blose:'/g) || []).length >= 6, 'missions: every mission needs brief, win and lose text (6 expected)'); }
 // 4. ONE GAME (Abdullah 2026-11-13 20:18 "Abandon conquest and campaign entirely remove them from the game"): the grand campaign is gone -
@@ -570,7 +570,13 @@ try {
       return { cards: cards.slice().sort(), nm, opt, fix: ['IQ', 'SY', 'IN', 'KR', 'CU', 'BI', 'EU', 'DE', 'PL', 'AU', 'CA', 'JP', 'AF', 'KD', 'ZZ'].map(f => FKEYS.includes(natFix(f))) }; });
     ck(pk.cards.join('|') === pk.nm.join('|'), 'Battle setup nation picker must show exactly the 22 nations, shows: ' + pk.cards.join(', '));
     ck(pk.opt === W, 'AI nation select must list exactly the 22, lists: ' + pk.opt);
-    ck(pk.fix.every(Boolean), 'natFix must map every removed nation (old saves/slots) to a kept nation'); }
+    ck(pk.fix.every(Boolean), 'natFix must map every removed nation (old saves/slots) to a kept nation');
+    const fl = await ev(() => ({
+      renames: { RS: FACTIONS.RS.name, DW: FACTIONS.DW.name, RV: FACTIONS.RV.name, OB: FACTIONS.OB.name },
+      ok: FKEYS.every(k => { const t = flagTex(k); return t && t.image && t.image.width === 300 && t.image.height === 180; })
+    }));
+    ck(fl.renames.RS === 'Hezbollah' && fl.renames.DW === 'Ansarallah' && fl.renames.RV === "Kata'ib Hezbollah" && fl.renames.OB === 'Hamas', 'faction renames mismatch: ' + JSON.stringify(fl.renames));
+    ck(fl.ok, 'all 22 playable nations must render 300x180 fabric flag textures via flagTex'); }
   ck(d.rout0 === 'BI DW IR KP OB RS RV', 'Zealous (never rout) should be exactly IR RS DW KP RV OB BI, got ' + d.rout0);
   for (const [s, l] of Object.entries({ zeal: 'IR RS DW KP RV', home: 'IN UA CU EG VN BR NG ID JO OM ZA TH', fire: 'AE SA IL', prof: 'RU CN PK US' })) for (const k of l.split(' ')) ck(d.ms[k] === s, `morale style of ${k} should be ${s}, is ${d.ms[k]}`);
   console.log('DW name', d.dw);

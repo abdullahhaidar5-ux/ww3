@@ -43,17 +43,17 @@ function idEmbEl(T,w){w=w||22;const c=document.createElement('canvas');c.width=c
   const e=T.emb||'';if(!e||e==='flag'){const im=esFlag(T.fac||T.f);if(im)x.drawImage(im,3,w*.5+2,w*2-6,w-4);}else idDrawEmb(x,e,w,w,w*.78,'#fff');return c;}
 const IDF={};
 // the roof/mast flag: the nation's flag, with the player's emblem stamped on it when one is chosen
-function idFlagTex(T){const e=T.emb;if(!e||e==='flag')return flagTex(T.fac);const k=T.fac+e+T.color;if(IDF[k])return IDF[k];const src=flagTex(T.fac),W=120,H=72,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src.image,0,0,W,H);
-  x.fillStyle=T.color;x.fillRect(W-46,H-46,46,46);idDrawEmb(x,e,W-23,H-23,19,'#fff');const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return IDF[k]=t;}
+function idFlagTex(T){const e=T.emb;if(!e||e==='flag')return flagTex(T.fac);const k=T.fac+e+T.color;if(IDF[k])return IDF[k];const src=flagTex(T.fac),W=(src.image&&src.image.width)||300,H=(src.image&&src.image.height)||180,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(src.image,0,0,W,H);
+  const bw=Math.round(H*.64);x.fillStyle=T.color;x.fillRect(W-bw,H-bw,bw,bw);idDrawEmb(x,e,W-bw/2,H-bw/2,bw*.41,'#fff');const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return IDF[k]=t;}
 /* ---------- colourblind helpers used by the minimap and selection rings (06-view) ---------- */
 function idMiniMark(c,x,y,team,big){const sg=ID_SEG[((team|0)+8)%8],r=big?3.6:2.9;c.save();c.translate(x,y);c.fillStyle='#050807';c.strokeStyle='#fff';c.lineWidth=1;c.beginPath();
   if(sg>=10){c.arc(0,0,r,0,7);if(sg>10){c.moveTo(-r,0);c.lineTo(r,0);c.moveTo(0,-r);c.lineTo(0,r);}}else for(let k=0;k<sg;k++){const a=(sg===4?-Math.PI/4:-Math.PI/2)+k*2*Math.PI/sg;k?c.lineTo(Math.cos(a)*r*1.2,Math.sin(a)*r*1.2):c.moveTo(Math.cos(a)*r*1.2,Math.sin(a)*r*1.2);}
   if(sg<10)c.closePath();c.globalAlpha=.9;c.fill();c.globalAlpha=1;c.stroke();c.restore();}
 function idRingSeg(team){return ID_SEG[((team|0)+8)%8];}
 /* ---------- medals ---------- */
-const ID_MEDALS=(()=>{const n=(k,t,d)=>({k:'win_'+k,t,d,f:k,w:1});const M=[n('IR','Iran: Labbaik ya Hussein','Win a battle as Iran.'),n('RS','Lebanese Shia: Radwan\'s Sons','Win a battle as the Lebanese Shia.'),n('DW','Zaidi Shia Movement: Desert Raiders','Win a battle as the Zaidi Shia Movement.'),
-  {k:'dw_notank',t:'Zaidi Shia Movement: Steel Untouched',d:'Win as the Zaidi Shia Movement without losing a single tank (you must have built some).',f:'DW',w:1},
-  {k:'rs_fort',t:'Lebanese Shia: Rock Stands',d:'Win a Battle as the Lebanese Shia with your Mountain Fortress still standing.',f:'RS',w:1},
+const ID_MEDALS=(()=>{const n=(k,t,d)=>({k:'win_'+k,t,d,f:k,w:1});const M=[n('IR','Iran: Labbaik ya Hussein','Win a battle as Iran.'),n('RS','Hezbollah: Radwan\'s Sons','Win a battle as Hezbollah.'),n('DW','Ansarallah: Desert Raiders','Win a battle as Ansarallah.'),
+  {k:'dw_notank',t:'Ansarallah: Steel Untouched',d:'Win as Ansarallah without losing a single tank (you must have built some).',f:'DW',w:1},
+  {k:'rs_fort',t:'Hezbollah: Rock Stands',d:'Win a Battle as Hezbollah with your Mountain Fortress still standing.',f:'RS',w:1},
   {k:'fort20',t:'Hold the Mountain',d:'Keep a Mountain Fortress standing for 20 minutes in one Conquest or Battle game.',w:1},
   {k:'ir_bb',t:'Fire and Fury',d:'Call in a Bunker Buster strike in Conquest, Battle, a mission or on the test range.',w:1}];
   for(const k of PLAYABLE)M.push(n(k,FACTIONS[k].name+': Victory','Win a battle as '+FACTIONS[k].name+'.'));

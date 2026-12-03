@@ -300,135 +300,408 @@ const AIRX={US:{b:'#7f878d',p:3,h:{b:'#3e4335',p:3}},RU:{b:'#8f9ead',p:0,a:'#6c7
 const AIRKEY=/^(jet|heli)$|^m_(su35|f15|f16|f18|j10|mig29|rafale|typhoon|ah1|apache|ka52|mi24|mi28|mi8|uh60)$/,HELIKEY=/^heli$|^m_(ah1|apache|ka52|mi24|mi28|mi8|uh60)$/;
 function airScheme(key,team){if(!team||!team.fac||!AIRKEY.test(key))return null;const X=AIRX[team.fac];if(!X)return null;return HELIKEY.test(key)?X.h:X;}
 function airCamoFreq(key){const P=MODELS.proto[key];if(!P)return 0;if(P._acf!=null)return P._acf;P.scene.updateMatrixWorld(true);let mx=0;P.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingBox();const sz=o.geometry.boundingBox.getSize(new THREE.Vector3());mx=Math.max(mx,sz.x,sz.y,sz.z);}});return P._acf=mx>0?3.2/mx:0;}
-const FLAGTEX={};
-// Original emblems (Abdullah 2026-11-06 21:03 "make the logo for the mountain Shias and coffee Shias better"). 120x72 design space.
+const FLAGTEX={},FLAG_W=300,FLAG_H=180;
+let FLAG_CLOTH=null;
+// Shared 300x180 procedural woven-fabric + billowing cloth-fold lighting overlay (generated once, stamped onto every flag).
+function flagClothOverlay(){
+  if(FLAG_CLOTH)return FLAG_CLOTH;
+  const W=FLAG_W,H=FLAG_H;
+  const cSh=document.createElement('canvas');cSh.width=W;cSh.height=H;
+  const cHi=document.createElement('canvas');cHi.width=W;cHi.height=H;
+  const xS=cSh.getContext('2d'),xH=cHi.getContext('2d');
+  const iS=xS.createImageData(W,H),iH=xH.createImageData(W,H),dS=iS.data,dH=iH.data;
+  const lx=-.62,ly=-.42,lz=.66;
+  for(let y=0;y<H;y++){
+    const v=y/H;
+    for(let x=0;x<W;x++){
+      const u=x/W,idx=(y*W+x)*4;
+      const env=.22+.78*Math.pow(u,.65);
+      const p1=u*13.8-v*2.3+.35,p2=u*24.5+v*3.2-.9,p3=u*7.2-v*4.6+1.1;
+      const dzu=env*(.58*13.8*Math.cos(p1)+.27*24.5*Math.cos(p2)-.15*7.2*Math.sin(p3));
+      const dzv=env*(-.58*2.3*Math.cos(p1)+.27*3.2*Math.cos(p2)+.15*4.6*Math.sin(p3));
+      const nx=-dzu*.044,ny=-dzv*.044,nz=1,inv=1/Math.hypot(nx,ny,nz);
+      let dl=(nx*lx+ny*ly+nz*lz)*inv-lz;
+      // fine twill cotton/polyester weave + subtle deterministic fiber grain
+      const h=((x*374761393+y*668265263)^((x*374761393+y*668265263)>>13))&255;
+      const weave=(((x+y)&3)===0?.024:0)+((x&1)?.012:-.012)+((y&1)?.012:-.012)+(h/255-.5)*.022;
+      dl+=weave;
+      // hoist sleeve crease on the left edge + subtle hem border vignette
+      let sh=dl<0?Math.min(.27,-dl*.72):0;
+      let hi=dl>0?Math.min(.16,dl*.48):0;
+      if(u<.045)sh=Math.min(.34,sh+(1-u/.045)*.14);
+      if(x<2||x>=W-2||y<2||y>=H-2)sh=Math.min(.38,sh+.16);
+      else if((y===4||y===H-5)&&((x&3)<2))hi=Math.min(.22,hi+.06);
+      dS[idx]=12;dS[idx+1]=16;dS[idx+2]=24;dS[idx+3]=(sh*255)|0;
+      dH[idx]=255;dH[idx+1]=252;dH[idx+2]=244;dH[idx+3]=(hi*255)|0;
+    }
+  }
+  xS.putImageData(iS,0,0);xH.putImageData(iH,0,0);
+  return FLAG_CLOTH={sh:cSh,hi:cHi};
+}
+function applyFlagFabric(x,W,H){
+  const C=flagClothOverlay();
+  x.save();
+  x.globalCompositeOperation='source-over';
+  x.drawImage(C.sh,0,0,W,H);
+  x.globalCompositeOperation='screen';
+  x.drawImage(C.hi,0,0,W,H);
+  x.globalCompositeOperation='source-over';
+  x.strokeStyle='rgba(0,0,0,.22)';x.lineWidth=1.5;x.strokeRect(.75,.75,W-1.5,H-1.5);
+  x.restore();
+}
 function emGold(x,y0,y1){const g=x.createLinearGradient(0,y0,0,y1);g.addColorStop(0,'#fff0b8');g.addColorStop(.35,'#e2b955');g.addColorStop(.55,'#a87a22');g.addColorStop(.8,'#e6c46a');g.addColorStop(1,'#8a6218');return g;}
 function emLaurel(x,cx,cy,r,side,col){x.save();x.translate(cx,cy);for(let i=0;i<7;i++){const a=(side<0?Math.PI*.62:Math.PI*.38)+side*(-.14-i*.17),px=Math.cos(a)*r,py=Math.sin(a)*r;
   x.save();x.translate(px,py);x.rotate(a+(side<0?-1.15:1.15)+Math.PI/2);x.fillStyle=col;x.beginPath();x.ellipse(0,0,1.7,4.2,0,0,7);x.fill();x.restore();}
   x.strokeStyle=col;x.lineWidth=.9;x.beginPath();x.arc(0,0,r,side<0?Math.PI*.62-.1:Math.PI*.38+.1,side<0?Math.PI*.62+1.25:Math.PI*.38-1.25,side>0);x.stroke();x.restore();}
-function emRing(x,cx,cy,r,fillA,fillB){const g=x.createRadialGradient(cx-r*.3,cy-r*.35,r*.1,cx,cy,r);g.addColorStop(0,fillA);g.addColorStop(1,fillB);
-  x.fillStyle=g;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();x.lineWidth=2.4;x.strokeStyle=emGold(x,cy-r,cy+r);x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
-  x.lineWidth=.6;x.strokeStyle='rgba(255,230,160,.55)';x.beginPath();x.arc(cx,cy,r-2.4,0,7);x.stroke();}
-function emZulfiqar(x,cx,cy,s){x.save();x.translate(cx,cy);x.scale(s,s);
-  const bl=x.createLinearGradient(0,-8,0,8);bl.addColorStop(0,'#ffffff');bl.addColorStop(.5,'#c9ccd1');bl.addColorStop(1,'#80858c');
-  x.fillStyle=bl;x.strokeStyle='#2a2d33';x.lineWidth=.8;x.beginPath();x.moveTo(-22,-3.2);x.lineTo(16,-4.4);x.quadraticCurveTo(31,-6.5,42,-12);x.lineTo(36,-4.8);x.quadraticCurveTo(28,-2.2,21,-.9);x.lineTo(21,.9);x.quadraticCurveTo(28,2.2,36,4.8);x.lineTo(42,12);x.quadraticCurveTo(31,6.5,16,4.4);x.lineTo(-22,3.2);x.closePath();x.fill();x.stroke();
-  x.strokeStyle='rgba(60,64,70,.6)';x.lineWidth=.6;x.beginPath();x.moveTo(-20,0);x.lineTo(19,0);x.stroke();
-  const gd=emGold(x,-11,11);x.fillStyle=gd;x.strokeStyle='#5a3d0c';x.lineWidth=.7;
-  x.beginPath();x.moveTo(-21,-11);x.quadraticCurveTo(-26,0,-21,11);x.lineTo(-25,11);x.quadraticCurveTo(-30,0,-25,-11);x.closePath();x.fill();x.stroke();
-  x.fillStyle='#2b1a10';x.fillRect(-40,-2.8,15,5.6);x.fillStyle=gd;for(let i=0;i<4;i++)x.fillRect(-38.5+i*3.6,-2.8,1,5.6);
-  x.beginPath();x.arc(-42,0,3.6,0,7);x.fill();x.stroke();x.restore();}
-function emText(x,t,cx,cy,px,col){x.save();x.font='700 '+px+'px "Noto Naskh Arabic","Amiri","Scheherazade New","Traditional Arabic","Times New Roman",serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
-  x.fillStyle='rgba(0,0,0,.6)';x.fillText(t,cx+.6,cy+.7);x.fillStyle=col;x.fillText(t,cx,cy);x.restore();}
-function drawEmblem(x,fac,bg){const W=120,H=72;
-  if(fac==='RV'){drawRV(x,bg);
-  } else if(fac==='RS'){drawRS(x,bg);
-  } else if(fac==='DW'){
-    if(bg){const g=x.createRadialGradient(60,30,6,60,34,72);g.addColorStop(0,'#5a3820');g.addColorStop(1,'#24150b');x.fillStyle=g;x.fillRect(0,0,W,H);
-      const t=[['#3f4a22',H*.80],['#58612b',H*.86],['#76763a',H*.92]];for(const [c,y] of t){x.fillStyle=c;x.beginPath();x.moveTo(0,H);x.lineTo(0,y);for(let i=0;i<=12;i++){const sx=i*10,yy=y+Math.sin(i*1.3)*1.4;x.lineTo(sx,yy);x.lineTo(sx+10,yy);}x.lineTo(W,H);x.closePath();x.fill();x.strokeStyle='rgba(235,220,150,.35)';x.lineWidth=.5;x.beginPath();for(let i=0;i<=12;i++){const sx=i*10,yy=y+Math.sin(i*1.3)*1.4;x.moveTo(sx,yy+.3);x.lineTo(sx+10,yy+.3);}x.stroke();}
-      x.fillStyle=emGold(x,H*.785,H*.8);x.fillRect(0,H*.785,W,1);emText(x,'اليمن',60,H*.9,10,'#f2d68a');}
-    const cx=60,cy=29.5,r=21;emRing(x,cx,cy,r,'#7a2a1a','#2c0d07');
-    x.save();x.beginPath();x.arc(cx,cy,r-1.3,0,7);x.clip();
-    // terraced hills inside the roundel
-    for(const [c,y] of [['#3b2a12',39],['#4f3a18',42],['#6a5222',45]]){x.fillStyle=c;x.beginPath();x.moveTo(cx-r,cy+r);x.lineTo(cx-r,y);for(let i=0;i<9;i++){const sx=cx-r+i*5.5;x.lineTo(sx,y-(i%2?1.2:0));x.lineTo(sx+5.5,y-(i%2?1.2:0));}x.lineTo(cx+r,cy+r);x.closePath();x.fill();}
-    x.restore();
-    // coffee branch: stem, leaves with midribs, cherries
-    x.strokeStyle='#4a3216';x.lineWidth=1.4;x.lineCap='round';x.beginPath();x.moveTo(47,40);x.quadraticCurveTo(57,26,74,17);x.stroke();
-    const leaf=(lx,ly,a,len)=>{x.save();x.translate(lx,ly);x.rotate(a);const lg=x.createLinearGradient(0,-3,0,3);lg.addColorStop(0,'#86b04e');lg.addColorStop(1,'#2f5420');x.fillStyle=lg;
-      x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(len*.5,-4.2,len,0);x.quadraticCurveTo(len*.5,4.2,0,0);x.fill();x.strokeStyle='rgba(220,240,180,.55)';x.lineWidth=.5;x.beginPath();x.moveTo(.5,0);x.lineTo(len-1,0);x.stroke();x.restore();};
-    leaf(51,33.5,-2.1,12);leaf(55,30,.15,12);leaf(61,25,-2.4,11);leaf(65,23,-.05,12);leaf(70,19.5,-1.2,9);
-    const cherry=(ccx,ccy)=>{const cg=x.createRadialGradient(ccx-.9,ccy-.9,.3,ccx,ccy,2.6);cg.addColorStop(0,'#ff6a5a');cg.addColorStop(.6,'#c3141f');cg.addColorStop(1,'#6e0710');x.fillStyle=cg;x.beginPath();x.arc(ccx,ccy,2.5,0,7);x.fill();};
-    cherry(57.5,32.6);cherry(60.4,33.4);cherry(59,30.2);cherry(66.8,27);cherry(69.2,26.1);
-    // jambiya across the lower roundel: curved blade, wide flared hilt, belt sheath tip
-    x.save();x.translate(60,42);x.rotate(-.06);x.scale(.92,.92);const bl=x.createLinearGradient(0,-5,0,5);bl.addColorStop(0,'#ffffff');bl.addColorStop(.6,'#bfc3c8');bl.addColorStop(1,'#7c8188');
-    x.fillStyle=bl;x.strokeStyle='#2a2d33';x.lineWidth=.7;x.beginPath();x.moveTo(-4,-2);x.lineTo(12,-2.4);x.quadraticCurveTo(22,-2.6,25,-9);x.quadraticCurveTo(23,1.5,12,2.4);x.lineTo(-4,2);x.closePath();x.fill();x.stroke();
-    const gd=emGold(x,-7,7);x.fillStyle=gd;x.strokeStyle='#5a3d0c';x.fillRect(-6.5,-4,2.5,8);
-    x.fillStyle='#3a2414';x.fillRect(-17,-2.4,10.5,4.8);x.fillStyle=gd;x.beginPath();x.moveTo(-17,-2.4);x.lineTo(-23,-6.5);x.quadraticCurveTo(-25,0,-23,6.5);x.lineTo(-17,2.4);x.closePath();x.fill();x.stroke();
-    x.fillStyle=gd;x.beginPath();x.arc(-11.5,0,1.1,0,7);x.fill();x.restore();
-  }}
-// Lebanese Shia: printed cloth banner (Abdullah 21:19 "as realistic as you are allowed to") — real militia-banner style, our own emblem; never the real organisation's marks
+function emText(x,t,cx,cy,px,col,sh,mw){x.save();x.font='700 '+px+'px "Noto Naskh Arabic","Amiri","Traditional Arabic","Geeza Pro","FreeSerif","DejaVu Sans",serif';x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+  if(sh!==false){x.fillStyle=typeof sh==='string'?sh:'rgba(0,0,0,.35)';if(mw)x.fillText(t,cx+.8,cy+.9,mw);else x.fillText(t,cx+.8,cy+.9);}
+  x.fillStyle=col;if(mw)x.fillText(t,cx,cy,mw);else x.fillText(t,cx,cy);x.restore();}
 function emCloth(x,W,H,base,seed){x.fillStyle=base;x.fillRect(0,0,W,H);
-  for(let i=0;i<7;i++){const fx=i*W/6+((seed*37+i*53)%9)-4,g=x.createLinearGradient(fx-10,0,fx+10,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,i%2?'rgba(255,255,255,.10)':'rgba(70,40,0,.13)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(fx-10,0,20,H);}
-  let s=seed|0||7;const r=()=>{s=(s*1103515245+12345)&0x7fffffff;return s/0x7fffffff;};
-  for(let i=0;i<900;i++){x.fillStyle=r()<.5?'rgba(0,0,0,.045)':'rgba(255,255,255,.05)';x.fillRect(r()*W,r()*H,.7,.7);}
-  x.strokeStyle='rgba(0,0,0,.05)';x.lineWidth=.3;for(let y=0;y<H;y+=1.6){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();}}
-function drawRS(x,bg){const W=120,H=72,G='#0f6a2e',G2='#0a4d20';
-  if(bg){emCloth(x,W,H,'#f4c400',11);
-    const b=x.createLinearGradient(0,H*.8,0,H);b.addColorStop(0,'#b5141c');b.addColorStop(1,'#7e0c12');x.fillStyle=b;x.fillRect(0,H*.8,W,H*.2);
-    emText(x,'لبيك يا حسين',60,H*.9,9.5,'#fff4c8');
-    emText(x,'شيعة لبنان',60,8.6,10.5,G);}
-  const cx=60,cy=34.5,r=16.5;
-  // laurels (printed green)
-  emLaurel(x,cx,cy+1,r+4,-1,G);emLaurel(x,cx,cy+1,r+4,1,G);
-  // printed roundel: green ring, mountains in two greens, white snow
-  x.lineWidth=2.2;x.strokeStyle=G;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();x.lineWidth=.7;x.beginPath();x.arc(cx,cy,r-2.3,0,7);x.stroke();
-  x.save();x.beginPath();x.arc(cx,cy,r-3,0,7);x.clip();
-  x.fillStyle=G;x.fill(new Path2D('M40 46 L48 33 L51.5 36 L58 24 L64.5 34 L68 30 L80 46 Z'));
-  x.fillStyle='#fffbe8';x.fill(new Path2D('M58 24 L61.2 28.9 L59.6 28.1 L58 29.8 L56.4 28 L54.9 29 Z'));x.fill(new Path2D('M48 33 L50 35.9 L48.5 35.3 L47.6 36.3 L46.3 35.4 Z'));x.fill(new Path2D('M68 30 L70.1 33 L68.6 32.4 L67.5 33.5 L66.3 32.5 Z'));
-  x.fillStyle=G2;x.fill(new Path2D('M40 49 L52 40 L59 43 L66 38 L80 49 Z'));x.restore();
-  // Zulfiqar printed in green with a white edge line, across the roundel
-  x.save();x.translate(61,44.5);x.scale(.5,.5);x.fillStyle=G;x.strokeStyle='#fffbe8';x.lineWidth=1.1;
-  x.beginPath();x.moveTo(-22,-3.2);x.lineTo(16,-4.4);x.quadraticCurveTo(31,-6.5,42,-12);x.lineTo(36,-4.8);x.quadraticCurveTo(28,-2.2,21,-.9);x.lineTo(21,.9);x.quadraticCurveTo(28,2.2,36,4.8);x.lineTo(42,12);x.quadraticCurveTo(31,6.5,16,4.4);x.lineTo(-22,3.2);x.closePath();x.fill();x.stroke();
-  x.beginPath();x.moveTo(-21,-11);x.quadraticCurveTo(-26,0,-21,11);x.lineTo(-25,11);x.quadraticCurveTo(-30,0,-25,-11);x.closePath();x.fill();x.stroke();
-  x.fillRect(-40,-2.8,15,5.6);x.strokeRect(-40,-2.8,15,5.6);x.beginPath();x.arc(-42,0,3.6,0,7);x.fill();x.stroke();x.restore();}
-// Iraqi Shia Brigades (RV, was River Shias; Abdullah 2026-11-07 19:42 "Fix logo"): original printed cloth banner, distinct from the Lebanese Shia' black/green — deep Iraqi green field, GOLD shrine dome & two minarets (the Karbala/Najaf golden domes) over the twin rivers in blue, gold ring + laurels, red foot band. Our own mark; never a real organisation's.
-function drawRV(x,bg){const W=120,H=72,G='#e8b83e',G2='#a87a1c',GL='#7cc7ff',FB='#0e3b21';
-  if(bg){emCloth(x,W,H,FB,23);
-    const b=x.createLinearGradient(0,H*.8,0,H);b.addColorStop(0,'#b5141c');b.addColorStop(1,'#7e0c12');x.fillStyle=b;x.fillRect(0,H*.8,W,H*.2);
-    emText(x,'لبيك يا حسين',60,H*.9,9.5,'#fff4c8');
-    emText(x,'ألوية الشيعة العراقية',60,8.6,10,G);}
-  const cx=60,cy=34.5,r=16.5;
-  emLaurel(x,cx,cy+1,r+4,-1,G);emLaurel(x,cx,cy+1,r+4,1,G);
-  x.lineWidth=2.2;x.strokeStyle=G;x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();x.lineWidth=.7;x.beginPath();x.arc(cx,cy,r-2.3,0,7);x.stroke();
-  x.save();x.beginPath();x.arc(cx,cy,r-3,0,7);x.clip();
-  // shrine: central dome on a drum, two slim minarets with caps, low hall
-  x.fillStyle=G;
-  x.fillRect(46,39,28,5);x.fillRect(53,34,14,6);
-  x.beginPath();x.moveTo(52,34);x.bezierCurveTo(52,22,68,22,68,34);x.closePath();x.fill();
-  x.fillRect(59.4,21,1.2,4);x.beginPath();x.arc(60,20.6,1.2,0,7);x.fill();
-  for(const mx of [45.5,74.5]){x.fillRect(mx-1,28,2,12);x.beginPath();x.moveTo(mx-1.8,28);x.lineTo(mx,24);x.lineTo(mx+1.8,28);x.closePath();x.fill();x.fillRect(mx-2.2,31,4.4,1.2);}
-  x.fillStyle=FB;x.beginPath();x.moveTo(57.5,44);x.lineTo(57.5,38.5);x.quadraticCurveTo(60,35.5,62.5,38.5);x.lineTo(62.5,44);x.closePath();x.fill();
-  // twin rivers: two wavy lines under the shrine
-  x.strokeStyle=GL;x.lineWidth=1.5;x.lineCap='round';
-  for(const yy of [47.3,51.3]){x.beginPath();for(let i=0;i<=24;i++){const px=42+i*1.55,py=yy+Math.sin(i*.9+yy)*1.2;i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();}
-  x.restore();}
-function emblemCanvas(fac,size){const c=document.createElement('canvas');c.width=size*2;c.height=size*2;const x=c.getContext('2d');x.fillStyle=fac==='RS'?'#f4c400':fac==='RV'?'#0e3b21':'#24150b';x.fillRect(0,0,c.width,c.height);const k=size*2/120;x.scale(k,k);x.translate(0,24);drawEmblem(x,fac,true);return c;}
-function flagTex(fac){if(FLAGTEX[fac])return FLAGTEX[fac];const W=120,H=72,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
-  const rect=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};const hs=(cols)=>cols.forEach((col,i)=>rect(col,0,i*H/cols.length,W,H/cols.length+1));const vs=(cols)=>cols.forEach((col,i)=>rect(col,i*W/cols.length,0,W/cols.length+1,H));
-  const star=(cx,cy,r,col,n=5)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+i*Math.PI/n,rr=i%2?r*.42:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}x.closePath();x.fill();};
+  for(let i=0;i<7;i++){const fx=i*W/6+((seed*37+i*53)%9)-4,g=x.createLinearGradient(fx-10,0,fx+10,0);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(.5,i%2?'rgba(255,255,255,.08)':'rgba(40,25,0,.09)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(fx-10,0,20,H);}}
+// Crisp rifle silhouette helper (local origin at receiver center, barrel pointing right +x, stock left -x)
+function flagRifle(x,col){
+  x.fillStyle=col;
+  x.beginPath();
+  // buttstock -> receiver -> handguard -> barrel -> muzzle -> front sight -> gas block -> curved magazine -> pistol grip
+  x.moveTo(-34,-2.5);x.lineTo(-14,-4.5);x.lineTo(14,-4.5);x.lineTo(16,-7);x.lineTo(31,-7);x.lineTo(33,-4.5);
+  x.lineTo(44,-4.5);x.lineTo(44,-9);x.lineTo(46.5,-9);x.lineTo(46.5,-4.5);x.lineTo(52,-4.5);x.lineTo(52,-1.5);
+  x.lineTo(31,-1.5);x.lineTo(29,1);x.lineTo(14,1.5);
+  // curved banana magazine
+  x.lineTo(11,3);x.quadraticCurveTo(15,12,18,19);x.lineTo(11.5,20.5);x.quadraticCurveTo(8,12,4,3);
+  // trigger guard + pistol grip + stock lower edge
+  x.lineTo(-4,3);x.lineTo(-8,12);x.lineTo(-14,11.5);x.lineTo(-11,2.5);x.lineTo(-34,6.5);x.closePath();x.fill();
+}
+// RS: Hezbollah flag — vivid yellow field, authentic green Kufic "حزب الله" emblem with center-rising arm & fist gripping an up-left assault rifle, upper-right globe, open Quran & 7-leafed branch, top & bottom inscriptions
+function drawHezbollah(x,W,H){
+  const Y='#f6cf00',G='#007a33';
+  x.fillStyle=Y;x.fillRect(0,0,W,H);
+  emText(x,'فإن حزب الله هم الغالبون',W*.5,16,17,G,false,W-34);
+  emText(x,'المقاومة الإسلامية في لبنان',W*.5,H-16,17,G,false,W-34);
+  x.save();x.fillStyle=G;x.strokeStyle=G;x.lineJoin='round';x.lineCap='round';
+
+  // --- RIGHT HALF: stylized geometric Kufic "حزب" (Hizb) ---
+  // Flowing horizontal baseline & letterforms on the right (x=154..228, y=104..136)
+  // ح (Ha) on far right: angled triangular hood sweeping down into baseline
+  x.beginPath();
+  x.moveTo(226,114);x.lineTo(207,103);x.lineTo(195,111);x.lineTo(202,116);x.lineTo(209,111);x.lineTo(216,116);
+  x.lineTo(190,116);x.lineTo(190,126);x.lineTo(226,126);x.closePath();x.fill();
+  // ز (Zay): curving downward tail + diamond dot above
+  x.beginPath();
+  x.moveTo(193,116);x.lineTo(185,116);x.quadraticCurveTo(184,131,172,137);x.lineTo(176,143);x.quadraticCurveTo(193,136,194,121);x.closePath();x.fill();
+  x.save();x.translate(188,106);x.rotate(Math.PI/4);x.fillRect(-3.6,-3.6,7.2,7.2);x.restore();
+  // ب (Ba): crisp geometric trough + diamond dot below
+  x.beginPath();
+  x.moveTo(173,110);x.lineTo(165,110);x.lineTo(165,120);x.lineTo(149,120);x.lineTo(149,110);x.lineTo(141,110);
+  x.lineTo(141,128);x.lineTo(173,128);x.closePath();x.fill();
+  x.save();x.translate(157,137);x.rotate(Math.PI/4);x.fillRect(-3.6,-3.6,7.2,7.2);x.restore();
+
+  // --- LEFT HALF: stylized geometric Kufic "الله" (Allah) ---
+  // Bold shared curved baseline connecting ل ل هـ on the left (x=72..126)
+  x.fillRect(74,120,54,9.5);
+  // هـ (final Ha) stylized square-arch loop on far left (x=74..92)
+  x.beginPath();x.moveTo(74,129.5);x.lineTo(74,99);x.lineTo(93,99);x.lineTo(93,129.5);x.lineTo(85,129.5);x.lineTo(85,107);x.lineTo(82,107);x.lineTo(82,129.5);x.closePath();x.fill();
+  // two upright Lam stems (ل ل) rising cleanly at x=101 and x=116
+  x.fillRect(100,84,9,45);
+  x.fillRect(116,80,9,49);
+  // stylized shaddah/arch accent above ل ل
+  x.beginPath();x.moveTo(100,76);x.quadraticCurveTo(106,71,112,76);x.quadraticCurveTo(118,71,125,76);x.lineWidth=3.2;x.stroke();
+
+  // --- CENTER-RISING ALIF -> RAISED ARM & CLENCHED FIST ---
+  // The Alif (ا) of "الله" rises vertically at center-right of Allah (x=131..141) into a muscular forearm & clenched fist
+  x.beginPath();
+  x.moveTo(131,129);x.lineTo(131,70);x.quadraticCurveTo(131,63,138,61);x.lineTo(144,65);x.lineTo(142,129);x.closePath();x.fill();
+  // clenched fist gripping the rifle receiver/handguard
+  x.beginPath();x.arc(136,60,8.5,0,7);x.fill();
+
+  // --- ICONIC ASSAULT RIFLE ANGLED UP-LEFT (barrel upper-left, buttstock center-right) ---
+  x.save();
+  x.translate(128,58);
+  x.scale(-1,1);       // mirror so barrel points LEFT
+  x.rotate(-.34);      // tilt barrel UP-LEFT cleanly below top text
+  x.scale(1.15,1.15);
+  flagRifle(x,G);
+  x.restore();
+
+  // --- UPPER-RIGHT: GLOBE, OPEN QURAN & 7-LEAFED BRANCH ---
+  const gx=196,gy=61,gr=15.5;
+  x.lineWidth=2.4;x.beginPath();x.arc(gx,gy,gr,0,7);x.stroke();
+  x.lineWidth=1.35;
+  x.beginPath();x.ellipse(gx,gy,gr*.46,gr,0,0,7);x.stroke();
+  x.beginPath();x.moveTo(gx-gr,gy);x.lineTo(gx+gr,gy);x.moveTo(gx-gr*.84,gy-gr*.5);x.lineTo(gx+gr*.84,gy-gr*.5);x.moveTo(gx-gr*.84,gy+gr*.5);x.lineTo(gx+gr*.84,gy+gr*.5);x.stroke();
+  // open Quran resting beneath the globe
+  x.beginPath();x.moveTo(176,84);x.quadraticCurveTo(188,78,196,84);x.quadraticCurveTo(204,78,216,84);x.lineTo(213,91);x.quadraticCurveTo(204,86,196,91);x.quadraticCurveTo(188,86,179,91);x.closePath();x.fill();
+  // sweeping 7-leafed branch cradling the right arc of the globe
+  x.lineWidth=2.3;x.beginPath();x.arc(gx-2,gy+4,24,-.82,1.15);x.stroke();
+  for(let i=0;i<7;i++){
+    const a=-.72+i*.28,px=(gx-2)+Math.cos(a)*24,py=(gy+4)+Math.sin(a)*24;
+    x.save();x.translate(px,py);x.rotate(a+1.05);x.beginPath();x.ellipse(0,0,2.7,6.6,0,0,7);x.fill();x.restore();
+  }
+  x.restore();
+}
+// DW: Ansarallah banner — iconic crisp white field with bold green frame border and dense heavy 5-tier green/crimson/crimson/crimson/green Arabic banner typography
+function drawAnsarallah(x,W,H){
+  const G='#007a33',R='#cc0e18';
+  x.fillStyle='#fbfbf5';x.fillRect(0,0,W,H);
+  // iconic bold green rectangular border around all four sides
+  x.strokeStyle=G;x.lineWidth=9;x.strokeRect(4.5,4.5,W-9,H-9);
+  const heavy=(t,cy,px,col,stW)=>{
+    x.save();
+    x.font='900 '+px+'px "Noto Naskh Arabic","Amiri","Traditional Arabic","Geeza Pro","FreeSerif","DejaVu Sans",serif';
+    x.textAlign='center';x.textBaseline='middle';x.direction='rtl';
+    x.lineJoin='round';x.strokeStyle=col;x.lineWidth=stW;x.strokeText(t,W*.5,cy,W-40);
+    x.fillStyle=col;x.fillText(t,W*.5,cy,W-40);
+    x.restore();
+  };
+  // dense 5-line green / crimson / crimson / crimson / green calligraphic stack filling the banner
+  heavy('الله أكبر',28,28,G,1.3);
+  heavy('أنصار الله',60,31,R,1.6);
+  heavy('ثورة اليمن',91,28,R,1.5);
+  heavy('المقاومة اليمانية',121,25,R,1.3);
+  heavy('النصر للإسلام',151,27,G,1.3);
+}
+// RV: Kata'ib Hezbollah flag — yellow field, dark green lower banner, central green wreath + map of Iraq + raised rifle emblem
+function drawKataib(x,W,H){
+  const Y='#f4cb00',G='#00732f',GD='#005c25';
+  x.fillStyle=Y;x.fillRect(0,0,W,H);
+  // lower dark green banner band with crisp yellow Arabic title (distinct from RS at all sizes)
+  x.fillStyle=GD;x.fillRect(0,H-38,W,38);
+  x.fillStyle='#fff6cc';x.fillRect(0,H-39.5,W,1.8);
+  emText(x,'كتائب حزب الله',W*.5,H-18,21,Y,false,W-36);
+  emText(x,'فإن حزب الله هم الغالبون',W*.5,18,16,G,false,W-36);
+  // central wreath + double ring
+  const cx=W*.5,cy=83,r=44;
+  x.save();
+  x.translate(cx,cy);
+  for(const sd of [-1,1]){
+    x.strokeStyle=G;x.lineWidth=2.6;x.beginPath();x.arc(0,2,r+8,sd<0?Math.PI*.64:Math.PI*.36,sd<0?Math.PI*1.38:-Math.PI*.38,sd>0);x.stroke();
+    for(let i=0;i<7;i++){const a=(sd<0?Math.PI*.68:Math.PI*.32)+sd*(-.12-i*.18),px=Math.cos(a)*(r+8),py=2+Math.sin(a)*(r+8);
+      x.save();x.translate(px,py);x.rotate(a+(sd<0?-1.15:1.15)+Math.PI/2);x.fillStyle=G;x.beginPath();x.ellipse(0,0,3.2,8.5,0,0,7);x.fill();x.restore();}
+  }
+  x.strokeStyle=G;x.lineWidth=3.6;x.beginPath();x.arc(0,0,r,0,7);x.stroke();
+  x.lineWidth=1.4;x.beginPath();x.arc(0,0,r-5,0,7);x.stroke();
+  // map of Iraq silhouette inside the roundel
+  x.fillStyle=G;x.beginPath();
+  x.moveTo(-12,-28);x.lineTo(4,-31);x.lineTo(15,-22);x.lineTo(13,-10);x.lineTo(22,2);x.lineTo(28,16);x.lineTo(22,27);
+  x.lineTo(10,25);x.lineTo(-4,15);x.lineTo(-27,7);x.lineTo(-29,-2);x.lineTo(-16,-14);x.closePath();x.fill();
+  // subtle yellow highlight outline + raised rifle crossing diagonally upward
+  x.strokeStyle=Y;x.lineWidth=2.2;
+  x.save();x.translate(4,-4);x.rotate(-.78);x.scale(.92,.92);
+  x.beginPath();x.moveTo(-34,-2.5);x.lineTo(-14,-4.5);x.lineTo(52,-4.5);x.lineTo(52,-1.5);x.lineTo(14,1.5);x.lineTo(18,19);x.lineTo(11.5,20.5);x.lineTo(4,3);x.lineTo(-34,6.5);x.closePath();x.stroke();
+  flagRifle(x,GD);x.restore();
+  // small crescent accent under Iraq map
+  x.fillStyle=GD;x.beginPath();x.arc(0,31,7,0,7);x.fill();
+  x.fillStyle=Y;x.beginPath();x.arc(0,28.5,5.6,0,7);x.fill();
+  x.restore();
+}
+// OB: Hamas flag — deep Islamic green field with crisp white Arabic Shahada calligraphy cleanly framed
+function drawHamas(x,W,H){
+  x.fillStyle='#007a3d';x.fillRect(0,0,W,H);
+  // subtle decorative inner trim for clean UI definition
+  x.strokeStyle='rgba(255,255,255,.22)';x.lineWidth=1.5;x.strokeRect(11,11,W-22,H-22);
+  // bold white Shahada calligraphy centered with generous margins so it never clips
+  emText(x,'لا إله إلا الله محمد رسول الله',W*.5,H*.5,27,'#ffffff','rgba(0,38,18,.45)',W-46);
+}
+function drawEmblem(x,fac){if(fac==='RS')drawHezbollah(x,FLAG_W,FLAG_H);else if(fac==='DW')drawAnsarallah(x,FLAG_W,FLAG_H);else if(fac==='RV')drawKataib(x,FLAG_W,FLAG_H);else if(fac==='OB')drawHamas(x,FLAG_W,FLAG_H);}
+function emblemCanvas(fac,size){const c=document.createElement('canvas');const w=Math.round(size*2),h=Math.round(size*1.2);c.width=w;c.height=h;const x=c.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';const t=flagTex(fac);if(t&&t.image)x.drawImage(t.image,0,0,w,h);return c;}
+function flagTex(fac){if(FLAGTEX[fac])return FLAGTEX[fac];const W=FLAG_W,H=FLAG_H,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  const rect=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};
+  const hs=(cols)=>cols.forEach((col,i)=>rect(col,0,i*H/cols.length,W,H/cols.length+1));
+  const vs=(cols)=>cols.forEach((col,i)=>rect(col,i*W/cols.length,0,W/cols.length+1,H));
+  const star=(cx,cy,r,col,n=5,rot=0)=>{x.fillStyle=col;x.beginPath();for(let i=0;i<n*2;i++){const a=-Math.PI/2+rot+i*Math.PI/n,rr=i%2?r*.382:r;x.lineTo(cx+Math.cos(a)*rr,cy+Math.sin(a)*rr);}x.closePath();x.fill();};
   const circ=(cx,cy,r,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,r,0,7);x.fill();};
-  const crescent=(cx,cy,r,col,bg,off)=>{circ(cx,cy,r,col);circ(cx+r*off,cy,r*.82,bg);};
+  const crescent=(cx,cy,r,col,bg,off,ang=0)=>{x.save();x.translate(cx,cy);x.rotate(ang);circ(0,0,r,col);circ(r*off,0,r*.8,bg);x.restore();};
+  const unionJack=(uw,uh)=>{
+    rect('#012169',0,0,uw,uh);
+    const diag=Math.hypot(uw,uh),thW=uh*.2,thR=uh*.068;
+    // white St Andrew's saltire
+    x.save();x.beginPath();x.rect(0,0,uw,uh);x.clip();
+    x.strokeStyle='#ffffff';x.lineWidth=thW;x.beginPath();x.moveTo(0,0);x.lineTo(uw,uh);x.moveTo(uw,0);x.lineTo(0,uh);x.stroke();
+    // counterchanged crimson St Patrick's saltire (pinwheeled per quadrant)
+    const ang=Math.atan2(uh,uw),ox=Math.sin(ang)*thR*.5,oy=Math.cos(ang)*thR*.5;
+    x.strokeStyle='#c8102e';x.lineWidth=thR;
+    // top-left -> center (shifted below diagonal), center -> bottom-right (shifted above)
+    x.beginPath();x.moveTo(-ox,oy);x.lineTo(uw/2-ox,uh/2+oy);x.moveTo(uw/2+ox,uh/2-oy);x.lineTo(uw+ox,uh-oy);
+    // top-right -> center (shifted above), center -> bottom-left (shifted below)
+    x.moveTo(uw-ox,-oy);x.lineTo(uw/2-ox,uh/2-oy);x.moveTo(uw/2+ox,uh/2+oy);x.lineTo(ox,uh+oy);x.stroke();
+    // white-fimbriated red St George's cross
+    rect('#ffffff',uw/2-uh*.166,0,uh*.332,uh);rect('#ffffff',0,uh/2-uh*.166,uw,uh*.332);
+    rect('#c8102e',uw/2-uh*.1,0,uh*.2,uh);rect('#c8102e',0,uh/2-uh*.1,uw,uh*.2);
+    x.restore();
+  };
   switch(fac){
-    case 'US':for(let i=0;i<13;i++)rect(i%2?'#ffffff':'#b22234',0,i*H/13,W,H/13+1);rect('#3c3b6e',0,0,W*.42,H*7/13);x.fillStyle='#fff';for(let r=0;r<5;r++)for(let q=0;q<6;q++)circ(5+q*8.2,4.5+r*7.4,1.3,'#fff');break;
-    case 'TR':rect('#e30a17',0,0,W,H);crescent(44,36,19,'#fff','#e30a17',.25);star(70,36,9,'#fff');break;
-    case 'IL':rect('#fff',0,0,W,H);rect('#0038b8',0,8,W,10);rect('#0038b8',0,H-18,W,10);x.strokeStyle='#0038b8';x.lineWidth=3;for(const f of [1,-1]){x.beginPath();x.moveTo(60,36-14*f);x.lineTo(60+12,36+7*f);x.lineTo(60-12,36+7*f);x.closePath();x.stroke();}break;
-    case 'FR':rect('#0055a4',0,0,W/3,H);rect('#ffffff',W/3,0,W/3,H);rect('#ef4135',2*W/3,0,W/3,H);break;
-    case 'DE':rect('#000000',0,0,W,H/3);rect('#dd0000',0,H/3,W,H/3);rect('#ffce00',0,2*H/3,W,H/3);break;
-    case 'EU':rect('#003399',0,0,W,H);for(let i=0;i<12;i++){const a=i/12*6.283;star(60+Math.cos(a)*22,36+Math.sin(a)*22,4.2,'#ffcc00');}break;
+    case 'US':{
+      for(let i=0;i<13;i++)rect(i%2?'#ffffff':'#b22234',0,i*H/13,W,H/13+1);
+      const cw=W*.4,ch=H*7/13;rect('#3c3b6e',0,0,cw,ch);
+      for(let row=0;row<9;row++){
+        const six=row%2===0,cnt=six?6:5;
+        const y0=ch*(row+1)/10;
+        for(let q=0;q<cnt;q++){const x0=cw*(six?(q*2+1):(q*2+2))/12;star(x0,y0,4.2,'#ffffff');}
+      }break;}
+    case 'TR':{
+      rect('#e30a17',0,0,W,H);
+      crescent(108,90,45,'#ffffff','#e30a17',.25,0);
+      star(170,90,21,'#ffffff',5,-Math.PI/10);break;}
+    case 'IL':{
+      rect('#ffffff',0,0,W,H);rect('#0038b8',0,18,W,26);rect('#0038b8',0,H-44,W,26);
+      x.strokeStyle='#0038b8';x.lineWidth=6.2;x.lineJoin='miter';
+      const r=34;
+      for(const f of [1,-1]){x.beginPath();x.moveTo(W/2,H/2-r*f);x.lineTo(W/2+r*.866,H/2+r*.5*f);x.lineTo(W/2-r*.866,H/2+r*.5*f);x.closePath();x.stroke();}break;}
+    case 'FR':vs(['#002654','#ffffff','#ce1126']);break;
+    case 'DE':hs(['#000000','#dd0000','#ffce00']);break;
+    case 'EU':{rect('#003399',0,0,W,H);for(let i=0;i<12;i++){const a=i/12*6.2832;star(W/2+Math.cos(a)*56,H/2+Math.sin(a)*56,10.5,'#ffcc00');}break;}
     case 'UA':hs(['#0057b7','#ffd700']);break;
     case 'RU':hs(['#ffffff','#0039a6','#d52b1e']);break;
-    case 'IR':hs(['#239f40','#ffffff','#da0000']);circ(60,36,7,'#da0000');circ(60,36,4,'#ffffff');rect('#da0000',59,30,2,12);break;
-    case 'SA':rect('#006c35',0,0,W,H);x.strokeStyle='#fff';x.lineWidth=3;x.beginPath();for(let i=0;i<=40;i++){const px=26+i*1.7,py=28+Math.sin(i*.9)*4;i?x.lineTo(px,py):x.moveTo(px,py);}x.stroke();rect('#fff',30,46,62,3);rect('#fff',88,43,3,9);break;
-    case 'AE':hs(['#00732f','#ffffff','#000000']);rect('#ff0000',0,0,30,H);break;
-    case 'PK':rect('#ffffff',0,0,30,H);rect('#01411c',30,0,W-30,H);crescent(76,38,18,'#fff','#01411c',.3);star(86,28,7,'#fff');break;
-    case 'IN':hs(['#ff9933','#ffffff','#138808']);x.strokeStyle='#000080';x.lineWidth=2;x.beginPath();x.arc(60,36,9,0,7);x.stroke();for(let i=0;i<12;i++){const a=i/12*6.283;x.beginPath();x.moveTo(60,36);x.lineTo(60+Math.cos(a)*9,36+Math.sin(a)*9);x.stroke();}break;
-    case 'CN':rect('#de2910',0,0,W,H);star(22,20,12,'#ffde00');for(const [a,b] of [[42,8],[50,16],[50,28],[42,36]])star(a,b,4,'#ffde00');break;
-    case 'KP':rect('#024fa2',0,0,W,H);rect('#fff',0,13,W,4);rect('#fff',0,H-17,W,4);rect('#ed1c27',0,17,W,H-34);circ(40,36,14,'#fff');star(40,36,13,'#ed1c27');break;
-    case 'JP':rect('#fff',0,0,W,H);circ(60,36,20,'#bc002d');break;
-    case 'KR':rect('#fff',0,0,W,H);x.fillStyle='#cd2e3a';x.beginPath();x.arc(60,36,15,Math.PI,0);x.fill();x.fillStyle='#0047a0';x.beginPath();x.arc(60,36,15,0,Math.PI);x.fill();circ(52.5,36,7.5,'#cd2e3a');circ(67.5,36,7.5,'#0047a0');
-      x.save();for(const [cx,cy,ang] of [[24,14,.59],[96,58,.59],[96,14,-.59],[24,58,-.59]]){x.save();x.translate(cx,cy);x.rotate(ang);for(let b=0;b<3;b++)rect('#000',-9,-7+b*5,18,3);x.restore();}x.restore();break;
-    case 'GB':rect('#012169',0,0,W,H);x.strokeStyle='#fff';x.lineWidth=12;x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();x.strokeStyle='#c8102e';x.lineWidth=5;x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();rect('#fff',W/2-10,0,20,H);rect('#fff',0,H/2-10,W,20);rect('#c8102e',W/2-6,0,12,H);rect('#c8102e',0,H/2-6,W,12);break;
-    case 'AU':rect('#012169',0,0,W,H);x.save();x.beginPath();x.rect(0,0,W/2,H/2);x.clip();x.scale(.5,.5);x.strokeStyle='#fff';x.lineWidth=12;x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();x.strokeStyle='#c8102e';x.lineWidth=5;x.beginPath();x.moveTo(0,0);x.lineTo(W,H);x.moveTo(W,0);x.lineTo(0,H);x.stroke();rect('#fff',W/2-10,0,20,H);rect('#fff',0,H/2-10,W,20);rect('#c8102e',W/2-6,0,12,H);rect('#c8102e',0,H/2-6,W,12);x.restore();star(30,54,8,'#fff',7);for(const [a,b,r] of [[84,14,5],[98,30,5],[84,56,5],[70,34,5]])star(a,b,r,'#fff');break;
-    case 'CA':rect('#d52b1e',0,0,W,H);rect('#fff',W/4,0,W/2,H);x.fillStyle='#d52b1e';x.beginPath();x.moveTo(60,12);x.lineTo(65,26);x.lineTo(75,22);x.lineTo(71,40);x.lineTo(78,44);x.lineTo(62,50);x.lineTo(62,62);x.lineTo(58,62);x.lineTo(58,50);x.lineTo(42,44);x.lineTo(49,40);x.lineTo(45,22);x.lineTo(55,26);x.closePath();x.fill();break;
-    case 'EG':hs(['#ce1126','#ffffff','#000000']);x.fillStyle='#c09300';x.beginPath();x.moveTo(60,27);x.lineTo(68,36);x.lineTo(64,46);x.lineTo(56,46);x.lineTo(52,36);x.closePath();x.fill();break;
-    case 'IQ':hs(['#ce1126','#ffffff','#000000']);x.fillStyle='#007a3d';x.font='bold 15px serif';x.textAlign='center';x.fillText('\u0627\u0644\u0644\u0647 \u0623\u0643\u0628\u0631',60,41);break;
-    case 'SY':hs(['#007a3d','#ffffff','#000000']);for(const sx of [44,60,76])star(sx,36,5,'#ce1126');break;
-    case 'CU':for(let i=0;i<5;i++)rect(i%2?'#ffffff':'#002a8f',0,i*H/5,W,H/5+1);x.fillStyle='#cf142b';x.beginPath();x.moveTo(0,0);x.lineTo(54,36);x.lineTo(0,H);x.closePath();x.fill();star(17,36,10,'#fff');break;
-    case 'RS':drawEmblem(x,'RS',true);break;
-    case 'DW':drawEmblem(x,'DW',true);break;
-    case 'RV':drawEmblem(x,'RV',true);break;
-    case 'IM':rect('#4d5a3a',0,0,W,H);x.fillStyle='#e8e6dc';x.beginPath();x.moveTo(30,54);x.lineTo(55,20);x.lineTo(66,36);x.lineTo(76,26);x.lineTo(92,54);x.closePath();x.fill();break;
-    default:if(NATX_FLAG[fac])NATX_FLAG[fac]({x,rect,hs,vs,star,circ,crescent,W,H});else rect('#888',0,0,W,H);}
-  x.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<W;i+=6)x.fillRect(i,0,3,H);
+    case 'IR':{
+      hs(['#239f40','#ffffff','#da0000']);
+      // 22 authentic white Kufic "Allahu Akbar" (الله أكبر) glyphs (11 along bottom of green, 11 along top of red) per ISIRI-1
+      const drawTakbir=(ox,oy,u,barTop)=>{
+        x.fillStyle='#ffffff';
+        const r=(px,py,pw,ph)=>x.fillRect(ox+px*u,oy+py*u,pw*u,ph*u);
+        const by=barTop?0:6,gy=barTop?2:0;
+        // framing horizontal bar facing the white stripe
+        r(0,by,20,1);
+        // upright Kufic "أكبر" (left, x=0..9) + "الله" (right, x=10..19)
+        r(0,gy+1,1,4);r(0,gy+4,5,1);r(2,gy+1,1,2);r(4,gy+1,1,4);r(2,gy+1,3,1);
+        r(6,gy+1,1,4);r(6,gy+4,3,1);r(8,gy,1,5);
+        r(10,gy+1,4,1);r(10,gy+4,4,1);r(10,gy+1,1,4);r(13,gy+1,1,4);
+        r(15,gy,1,5);r(17,gy,1,5);r(15,gy+4,3,1);
+        r(19,gy,1,5);
+      };
+      const step=W/11,u=step/23.5;
+      for(let i=0;i<11;i++){
+        const ox=i*step+(step-20*u)*.5;
+        drawTakbir(ox,H/3-8.5*u,u,false);  // bottom of green band (bar faces white stripe below)
+        drawTakbir(ox,2*H/3+1.5*u,u,true); // top of red band (bar faces white stripe above)
+      }
+      // Exact official ISIRI-1 circular-arc construction of the Iranian Coat of Arms (unit radius R=23, y-down)
+      x.save();x.translate(W/2,H/2);x.scale(23,23);x.fillStyle='#da0000';
+      const arc2=(cx,cy,r,p1,p2,ccw)=>x.arc(cx,cy,r,Math.atan2(p1[1]-cy,p1[0]-cx),Math.atan2(p2[1]-cy,p2[0]-cx),ccw);
+      // right half + horizontally mirrored left half
+      const F=[.236068,0],rF=.763932,G=[-.179285,.058253],rG=1,Hp=[.421644,-.741050],Hb=[.618339,.661409];
+      const A=[-.5,-.162460],rA=1,C=[-.266312,-.031027],rC=.912046,Dp=[.328544,-.722384],Db=[-.548150,.836380];
+      const T=[.252075,-.967708],rT=.309995,U=[0,-.787278],M=[.118034,-.688191],L=[.118034,-.100406],N=[.077809,.892905];
+      const Q=[.118034,-.993010],rQ=.136408,R=[.118034,-.914243],rR=.144310,S=[0,-.924634],Sp=[0,-.831217];
+      for(const s of [1,-1]){
+        x.save();x.scale(s,1);
+        // 1. Outer crescent (upward-opening tulip petal)
+        x.beginPath();arc2(F[0],F[1],rF,Hp,Hb,false);arc2(G[0],G[1],rG,Hb,Hp,true);x.closePath();x.fill();
+        // 2. Inner crescent (sweeping down & crossing cleanly across the bottom base)
+        x.beginPath();arc2(A[0],A[1],rA,Dp,Db,false);arc2(C[0],C[1],rC,Db,Dp,true);x.closePath();x.fill();
+        // 3. Central sword half (tapered tip curving up to U, vertical blade down to N & bottom point (0,1))
+        x.beginPath();x.moveTo(U[0],U[1]);x.lineTo(0,1);x.lineTo(N[0],N[1]);x.lineTo(L[0],L[1]);x.lineTo(M[0],M[1]);
+        arc2(T[0],T[1],rT,M,U,false);x.closePath();x.fill();
+        // 4. Upward-opening W-shaped tashdid (shaddah) at the top
+        x.beginPath();arc2(Q[0],Q[1],rQ,S,T,true);arc2(R[0],R[1],rR,T,Sp,false);x.closePath();x.fill();
+        x.restore();
+      }
+      x.restore();break;}
+    case 'SA':{
+      rect('#006c35',0,0,W,H);
+      emText(x,'لا إله إلا الله محمد رسول الله',W*.5,72,26,'#ffffff',false,W-46);
+      // authentic white Arab sword below the Shahada (pointing left toward hoist)
+      x.fillStyle='#ffffff';
+      x.beginPath();x.moveTo(64,124);x.lineTo(82,118.5);x.lineTo(208,118.5);x.lineTo(208,125.5);x.lineTo(80,125.5);x.closePath();x.fill();
+      // crossguard + hilt + pommel on right
+      x.fillRect(206,111,5.5,22);x.fillRect(211,119.5,20,5);circ(233,122,4.5,'#ffffff');break;}
+    case 'AE':{hs(['#00732f','#ffffff','#000000']);rect('#d01020',0,0,W*.25,H);break;}
+    case 'PK':{
+      rect('#ffffff',0,0,W*.25,H);rect('#01411c',W*.25,0,W*.75,H);
+      // tilted white crescent & 5-pointed star pointing to upper-fly corner
+      const cx=W*.625,cy=H*.52;
+      crescent(cx,cy,44,'#ffffff','#01411c',.28,-.68);
+      star(cx+26,cy-22,16.5,'#ffffff',5,-.42);break;}
+    case 'IN':{
+      hs(['#ff9933','#ffffff','#138808']);
+      const cx=W/2,cy=H/2,r=24;
+      x.strokeStyle='#000080';x.fillStyle='#000080';x.lineWidth=2.6;
+      x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();
+      circ(cx,cy,4,'#000080');
+      x.lineWidth=1.15;
+      for(let i=0;i<24;i++){
+        const a=i/24*6.2832;
+        x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r);x.stroke();
+        const a2=a+Math.PI/24;circ(cx+Math.cos(a2)*(r-1.5),cy+Math.sin(a2)*(r-1.5),1.2,'#000080');
+      }break;}
+    case 'CN':{
+      rect('#de2910',0,0,W,H);
+      const mx=50,my=48;star(mx,my,28,'#ffde00');
+      for(const [sx,sy] of [[100,20],[118,38],[118,64],[100,82]]){
+        const ang=Math.atan2(my-sy,mx-sx)+Math.PI/2;star(sx,sy,9.5,'#ffde00',5,ang);
+      }break;}
+    case 'KP':{
+      rect('#024fa2',0,0,W,H);rect('#ffffff',0,30,W,9);rect('#ffffff',0,H-39,W,9);rect('#ed1c27',0,39,W,H-78);
+      circ(100,H/2,36,'#ffffff');star(100,H/2,33,'#ed1c27');break;}
+    case 'JP':{rect('#ffffff',0,0,W,H);circ(W/2,H/2,54,'#bc002d');break;}
+    case 'KR':{
+      rect('#ffffff',0,0,W,H);
+      const cx=W/2,cy=H/2,R=42,ang=Math.atan2(H,W);
+      x.save();x.translate(cx,cy);x.rotate(ang);
+      x.fillStyle='#cd2e3a';x.beginPath();x.arc(0,0,R,Math.PI,0);x.fill();
+      x.fillStyle='#0047a0';x.beginPath();x.arc(0,0,R,0,Math.PI);x.fill();
+      circ(-R/2,0,R/2,'#cd2e3a');circ(R/2,0,R/2,'#0047a0');
+      x.restore();
+      // 4 authentic trigrams: [sideX, sideY, pattern (1=solid, 0=broken) inner->outer]
+      const tris=[[-1,-1,[1,1,1]],[1,-1,[0,1,0]],[-1,1,[1,0,1]],[1,1,[0,0,0]]];
+      for(const [sx,sy,bars] of tris){
+        const ta=Math.atan2(sy*H,sx*W);
+        x.save();x.translate(cx,cy);x.rotate(ta+Math.PI/2);
+        for(let b=0;b<3;b++){
+          const yy=-(R+18+b*11);
+          x.fillStyle='#000000';
+          if(bars[b])x.fillRect(-22,yy-3.5,44,7);
+          else{x.fillRect(-22,yy-3.5,19.5,7);x.fillRect(2.5,yy-3.5,19.5,7);}
+        }
+        x.restore();
+      }break;}
+    case 'GB':unionJack(W,H);break;
+    case 'AU':{
+      rect('#012169',0,0,W,H);unionJack(W/2,H/2);
+      star(W/4,H*.75,21,'#ffffff',7);
+      for(const [ax,ay,ar,n] of [[224,36,11,7],[254,74,11,7],[224,142,11,7],[194,84,11,7],[238,100,6.5,5]])star(ax,ay,ar,'#ffffff',n);break;}
+    case 'CA':{
+      rect('#d52b1e',0,0,W,H);rect('#ffffff',W/4,0,W/2,H);
+      x.save();x.translate(W/2,H/2+4);x.fillStyle='#d52b1e';
+      // crisp 11-point Canadian Maple Leaf
+      x.beginPath();
+      x.moveTo(0,-54);x.lineTo(-9,-34);x.lineTo(-20,-38);x.lineTo(-16,-14);x.lineTo(-32,-26);x.lineTo(-36,-16);
+      x.lineTo(-50,-18);x.lineTo(-42,-4);x.lineTo(-48,4);x.lineTo(-22,16);x.lineTo(-25,24);x.lineTo(-3,22);
+      x.lineTo(-3,46);x.lineTo(3,46);x.lineTo(3,22);x.lineTo(25,24);x.lineTo(22,16);x.lineTo(48,4);
+      x.lineTo(42,-4);x.lineTo(50,-18);x.lineTo(36,-16);x.lineTo(32,-26);x.lineTo(16,-14);x.lineTo(20,-38);x.lineTo(9,-34);
+      x.closePath();x.fill();x.restore();break;}
+    case 'EG':{
+      hs(['#ce1126','#ffffff','#000000']);
+      // authentic golden Eagle of Saladin centered in the white stripe
+      x.save();x.translate(W/2,H/2);
+      x.fillStyle='#c09300';x.strokeStyle='#7a5a00';x.lineWidth=1.2;
+      // spread wings
+      for(const s of [-1,1]){
+        x.beginPath();x.moveTo(s*5,-13);x.lineTo(s*20,-17);x.lineTo(s*22,8);x.lineTo(s*15,15);x.lineTo(s*6,10);x.closePath();x.fill();x.stroke();
+        // feather lines
+        x.beginPath();x.moveTo(s*11,-12);x.lineTo(s*11,10);x.moveTo(s*16,-13);x.lineTo(s*16,12);x.stroke();
+      }
+      // head (facing hoist -left), neck, tail & scroll pedestal
+      x.beginPath();x.arc(0,-17,5.5,0,7);x.fill();x.stroke();
+      x.beginPath();x.moveTo(-5,-18);x.lineTo(-10,-16);x.lineTo(-5,-14);x.closePath();x.fill();
+      x.beginPath();x.moveTo(-7,12);x.lineTo(7,12);x.lineTo(10,20);x.lineTo(-10,20);x.closePath();x.fill();x.stroke();
+      x.fillRect(-15,20,30,4.5);x.strokeRect(-15,20,30,4.5);
+      // chest shield (gold/white/gold vertical bands)
+      x.fillStyle='#c09300';x.fillRect(-7,-11,14,22);
+      x.fillStyle='#ffffff';x.fillRect(-2.6,-10,5.2,20);
+      x.strokeRect(-7,-11,14,22);
+      x.restore();break;}
+    case 'IQ':{hs(['#ce1126','#ffffff','#000000']);emText(x,'الله أكبر',W/2,H/2+2,32,'#007a3d',false);break;}
+    case 'SY':{hs(['#007a3d','#ffffff','#000000']);for(const sx of [106,150,194])star(sx,H/2,13,'#ce1126');break;}
+    case 'CU':{for(let i=0;i<5;i++)rect(i%2?'#ffffff':'#002a8f',0,i*H/5,W,H/5+1);x.fillStyle='#cf142b';x.beginPath();x.moveTo(0,0);x.lineTo(135,H/2);x.lineTo(0,H);x.closePath();x.fill();star(44,H/2,24,'#ffffff');break;}
+    case 'RS':drawHezbollah(x,W,H);break;
+    case 'DW':drawAnsarallah(x,W,H);break;
+    case 'RV':drawKataib(x,W,H);break;
+    case 'OB':drawHamas(x,W,H);break;
+    case 'IM':{rect('#4d5a3a',0,0,W,H);x.fillStyle='#e8e6dc';x.beginPath();x.moveTo(75,135);x.lineTo(137,50);x.lineTo(165,90);x.lineTo(190,65);x.lineTo(230,135);x.closePath();x.fill();break;}
+    default:if(NATX_FLAG[fac]){x.save();x.scale(W/120,H/72);
+      const r2=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);},h2=cs=>cs.forEach((col,i)=>r2(col,0,i*72/cs.length,120,72/cs.length+1)),v2=cs=>cs.forEach((col,i)=>r2(col,i*120/cs.length,0,120/cs.length+1,72));
+      const s2=(cx,cy,r,col,n=5)=>star(cx,cy,r,col,n),c2=(cx,cy,r,col)=>circ(cx,cy,r,col),cr2=(cx,cy,r,col,bg,off)=>crescent(cx,cy,r,col,bg,off);
+      NATX_FLAG[fac]({x,rect:r2,hs:h2,vs:v2,star:s2,circ:c2,crescent:cr2,W:120,H:72});x.restore();}else rect('#888',0,0,W,H);}
+  applyFlagFabric(x,W,H);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return FLAGTEX[fac]=t;}
 // A soft sky/ground environment for reflections on painted metal (vehicles, aircraft, ships) and glass/steel on
 // buildings, so they pick up a sheen and catch the light instead of looking flat.
@@ -1800,19 +2073,8 @@ const NATX_RT={},NATX_NAVY={},NATX_FLAG={};
  BI:{tk:'t90',he:'mi24',je:'mig29',sol:'sol_e',fl:{veh:'#9a8a62',ca:'#a89a6c',cb:'#3a3a3e',uni:'#8f8460',pat:0},cx:{p:0,s:1,c:'#9a8a62',t:'#3b3b3f',w:3},ax:{b:'#878d91',p:3,h:{b:'#bfb08a',p:3}},ch:'#5a5238',rt:'#bfb08a',nv:'slav'}};
  for(const k in L){const q=L[k];RMAP.tank[k]=q.tk;RMAP.heli[k]=q.he;RMAP.jet[k]=q.je;SOLV[k]=q.sol;FLOOK[k]=q.fl;CAMOX[k]=q.cx;AIRX[k]=q.ax;CHAMP_TINT[k]=q.ch;NATX_RT[k]=q.rt;if(q.nv)NATX_NAVY[k]=q.nv;KFAC.push(k);RMAP.dozer[k]='jd550';RMAP.ship[k]='frw';}
 RMAP.boat.OB='spb';MIL_TANK.OB={m:'technical',fit:'z',size:29};delete RMAP.ship.OB;   /* OB: pickup technicals + rocket trucks, no tank/jet/helicopter/frigate model */
- // OB "Palestine Islamic Brigade" (Abdullah 2026-11-07 19:40): ORIGINAL emblem — an old house key crossed with an olive branch on a sand/olive shield, cream printed cloth, red/green/black foot band, name in Arabic. No real group's banner, seal, shahada or slogan.
- NATX_FLAG.OB=c=>{const{x,W,H}=c;emCloth(x,W,H,'#efe6cf',23);
-  x.fillStyle='#2b2b2b';x.fillRect(0,H*.84,W,H*.16);x.fillStyle='#b3262e';x.fillRect(0,H*.84,W*.34,H*.16);x.fillStyle='#2f6b3a';x.fillRect(W*.66,H*.84,W*.34,H*.16);
-  emText(x,'لواء فلسطين الإسلامي',60,9,10,'#2f5a30');
-  const cx=60,top=16,bot=H*.8;x.beginPath();x.moveTo(cx-17,top);x.lineTo(cx+17,top);x.lineTo(cx+17,top+(bot-top)*.5);x.quadraticCurveTo(cx+16,bot-6,cx,bot);x.quadraticCurveTo(cx-16,bot-6,cx-17,top+(bot-top)*.5);x.closePath();
-  x.fillStyle='#d9c79c';x.fill();x.lineWidth=2.2;x.strokeStyle='#3c5a2a';x.stroke();x.lineWidth=1;x.strokeStyle='#6f7f4a';x.beginPath();x.moveTo(cx-13.5,top+3.5);x.lineTo(cx+13.5,top+3.5);x.stroke();
-  // old key, top-left to bottom-right
-  x.strokeStyle='#3a3328';x.lineCap='round';x.lineWidth=2.4;x.beginPath();x.arc(cx-8,top+10,4.2,0,7);x.stroke();x.beginPath();x.moveTo(cx-5,top+13);x.lineTo(cx+8,bot-12);x.stroke();
-  x.lineWidth=2;x.beginPath();x.moveTo(cx+5.2,bot-15.2);x.lineTo(cx+8.4,bot-18);x.moveTo(cx+7.4,bot-13);x.lineTo(cx+10.6,bot-15.8);x.stroke();
-  // olive branch, top-right to bottom-left
-  x.strokeStyle='#3a5a22';x.lineWidth=1.4;x.beginPath();x.moveTo(cx+10,top+6);x.quadraticCurveTo(cx+2,top+18,cx-9,bot-9);x.stroke();
-  for(let i=0;i<7;i++){const t=(i+.5)/7,bx=(1-t)*(1-t)*(cx+10)+2*(1-t)*t*(cx+2)+t*t*(cx-9),by=(1-t)*(1-t)*(top+6)+2*(1-t)*t*(top+18)+t*t*(bot-9);for(const sd of[-1,1]){x.save();x.translate(bx,by);x.rotate(.7+sd*.9);x.fillStyle=(i+(sd>0?1:0))%2?'#5f8a3a':'#4a7430';x.beginPath();x.ellipse(0,sd*2.6,1.1,3,0,0,7);x.fill();x.restore();}}
-  x.fillStyle='#2f3a22';for(const t of[.3,.62]){const bx=(1-t)*(1-t)*(cx+10)+2*(1-t)*t*(cx+2)+t*t*(cx-9),by=(1-t)*(1-t)*(top+6)+2*(1-t)*t*(top+18)+t*t*(bot-9);x.beginPath();x.arc(bx+2.4,by+1,1.3,0,7);x.fill();}};
+ // OB "Hamas": handled directly by drawHamas in flagTex
+ NATX_FLAG.OB=c=>{const{x,W,H}=c;drawHamas(x,W,H);};
  // BI: plain charcoal cloth, dune line and a broken (five-point, one arm missing) star; sombre, nothing like any real banner
  NATX_FLAG.BI=c=>{const{x,W,H}=c;emCloth(x,W,H,'#34343a',31);
   x.fillStyle='#8f8460';x.beginPath();x.moveTo(0,H);x.lineTo(0,H*.76);for(let i=0;i<=24;i++){const px=i*W/24;x.lineTo(px,H*.76+Math.sin(i*.9)*2.6-Math.sin(i*.37)*3);}x.lineTo(W,H);x.closePath();x.fill();

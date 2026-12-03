@@ -25,8 +25,8 @@ const FL={
  CL:(r,x,c,W,H)=>{r('#fff',0,0,W,H/2);r('#d52b1e',0,H/2,W,H/2+1);r('#0039a6',0,0,W/3,H/2);x.fillStyle='#fff';x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?4:10;x.lineTo(W/6+Math.cos(a)*rr,H/4+Math.sin(a)*rr);}x.closePath();x.fill();},
  SE:(r,x,c,W,H)=>{r('#006aa7',0,0,W,H);r('#fecc00',W*.3,0,W*.12,H);r('#fecc00',0,H*.42,W,H*.16);}};
 for(const f of A2){Object.defineProperty(FLAGTEX,f,{configurable:true,enumerable:true,
-  get(){const W=120,H=72,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};const ci=(cx,cy,rad,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill();};
-    FL[f](r,x,ci,W,H);x.fillStyle='rgba(0,0,0,.08)';for(let i=0;i<W;i+=6)x.fillRect(i,0,3,H);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+  get(){const W=typeof FLAG_W==='number'?FLAG_W:300,H=typeof FLAG_H==='number'?FLAG_H:180,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};const ci=(cx,cy,rad,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill();};
+    x.save();x.scale(W/120,H/72);FL[f](r,x,ci,120,72);x.restore();if(typeof applyFlagFabric==='function')applyFlagFabric(x,W,H);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
     Object.defineProperty(FLAGTEX,f,{value:t,writable:true,configurable:true,enumerable:true});return t;},
   set(v){Object.defineProperty(FLAGTEX,f,{value:v,writable:true,configurable:true,enumerable:true});}});}
 // names (militia, radio, adjective), home maps

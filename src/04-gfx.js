@@ -715,8 +715,9 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
 /* garrison flag and building scaffold: one shared shape/material each (per team colour for the flag), made once and kept
    (a strike that sends a dozen squads into houses used to build ~4 new GPU shapes per house in the same frames) */
 const GARP=new Map(),SCAFG=new Map();let SCAFM=null;
-function garParts(col){let p=GARP.get(col);if(p)return p;const pole=GARP.pole||(GARP.pole=gcKeep(new THREE.CylinderGeometry(.35,.35,16,6))),mPole=GARP.mPole||(GARP.mPole=new THREE.MeshStandardMaterial({color:0x8a8a84}));
-  if(!GARP.cloth){GARP.cloth=gcKeep(new THREE.PlaneGeometry(10,6));GARP.base=Float32Array.from(GARP.cloth.attributes.position.array);}const cloth=GARP.cloth;p={pole,mPole,cloth,base:GARP.base,mCloth:new THREE.MeshStandardMaterial({color:new THREE.Color(col),side:THREE.DoubleSide,emissive:new THREE.Color(col),emissiveIntensity:.25})};GARP.set(col,p);return p;}
+function garParts(T){const col=typeof T==='string'?T:(T&&T.color)||'#888',key=typeof T==='string'?col:((T.fac||'')+'|'+col+'|'+(T.emb||''));let p=GARP.get(key);if(p)return p;const pole=GARP.pole||(GARP.pole=gcKeep(new THREE.CylinderGeometry(.35,.35,16,6))),mPole=GARP.mPole||(GARP.mPole=new THREE.MeshStandardMaterial({color:0x8a8a84}));
+  if(!GARP.cloth){GARP.cloth=gcKeep(new THREE.PlaneGeometry(10,6));GARP.base=Float32Array.from(GARP.cloth.attributes.position.array);}const cloth=GARP.cloth;let map=null;try{if(T&&typeof T==='object'&&typeof idFlagTex==='function')map=idFlagTex(T);}catch(e){}
+  p={pole,mPole,cloth,base:GARP.base,mCloth:map?new THREE.MeshStandardMaterial({map,side:THREE.DoubleSide,roughness:.85,emissive:new THREE.Color(col),emissiveIntensity:.08}):new THREE.MeshStandardMaterial({color:new THREE.Color(col),side:THREE.DoubleSide,emissive:new THREE.Color(col),emissiveIntensity:.25})};GARP.set(key,p);return p;}
 function scafGeo(sw,sh){sw=Math.round(sw);sh=Math.round(sh);const k=sw+'|'+sh;let g=SCAFG.get(k);if(!g){const nseg=Math.max(2,Math.round(sw/14));g=gcKeep(new THREE.WireframeGeometry(new THREE.BoxGeometry(sw,sh,sw,nseg,Math.max(2,Math.round(sh/9)),nseg)));SCAFG.set(k,g);}return g;}
 function scafMat(){return SCAFM||(SCAFM=new THREE.LineBasicMaterial({color:0x8f8b80,transparent:true,opacity:.85}));}
 function mesh(g){const m=new THREE.Mesh(g,MAT.std);m.castShadow=true;m.receiveShadow=true;return m;}
@@ -726,7 +727,7 @@ function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e
     else if(k==='shipyard'){add('main');if(!(meY&&bldModel(eS,o,T))){const c=add('crane');c.position.set(22,5,22);}}else if(k==='uplink'){add('main');const m=add('missile');m.position.y=4;const a=mesh(geoFor(k,f,T,'door')),b=mesh(geoFor(k,f,T,'door'));const HY=UPHY[(UPLINK[f]||[])[1]]||27.5;a.position.set(-9,HY,0);b.position.set(9,HY,0);b.rotation.y=Math.PI;o.add(a);o.add(b);P.da=a;P.db=b;P.hy=HY-27.5;}
     else add('main');
     if(!mb&&(k==='airfield'||k==='uplink'))bldModel(eS,o,T);
-    if(k==='garrison'){const c=civAtXYAny(e.x,e.y),h=c?c.h:14;const GP=garParts(T.color),fg=new THREE.Group();const pole=new THREE.Mesh(GP.pole,GP.mPole);pole.position.y=8;fg.add(pole);const fl=new THREE.Mesh(GP.cloth,GP.mCloth);fl.position.set(5,13,0);fl.userData.base=GP.base;fg.add(fl);fg.position.y=h;o.add(fg);P.flag=fl;}
+    if(k==='garrison'){const c=civAtXYAny(e.x,e.y),h=c?c.h:14;const GP=garParts(T),fg=new THREE.Group();const pole=new THREE.Mesh(GP.pole,GP.mPole);pole.position.y=8;fg.add(pole);const fl=new THREE.Mesh(GP.cloth,GP.mCloth);fl.position.set(5,13,0);fl.userData.base=GP.base;fg.add(fl);fg.position.y=h;o.add(fg);P.flag=fl;}
     decorateBld(eS,o);
     const sw=eS.size+6,sh=BH[k]/BSC+6,sc=new THREE.LineSegments(scafGeo(sw,sh),scafMat());sc.position.y=sh/2;o.add(sc);P.scaf=sc;}
   else{const c=e.s.cls;o.scale.setScalar(c==='ship'?1.15:['inf','at','hacker','hero'].includes(c)?1.7:1.3);

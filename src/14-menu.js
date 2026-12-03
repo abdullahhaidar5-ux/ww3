@@ -63,11 +63,15 @@ function mxCss(){const s=document.createElement('style');s.id='mxCss';s.textCont
 #mxnatin{width:260px;background:rgba(14,19,17,.7);border:1px solid var(--line);color:var(--fg);padding:8px 12px;font:15px var(--mono);margin:0 0 14px}
 #menu.m3 #pickP{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:none;overflow:visible;padding:0}
 #menu.m3 #pickP .fac{background:rgba(14,19,17,.72);border:1px solid var(--line);padding:6px 10px;align-items:center;gap:10px;color:var(--fg);font-family:var(--display);transition:border-color .12s,transform .12s;min-height:52px}
+#menu.m3 #pickP .fac .ins{width:42px;height:26px;background:transparent!important;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.18);overflow:hidden;padding:0;flex:none;display:flex;align-items:center;justify-content:center}
+#menu.m3 #pickP .fac .ins canvas{width:42px!important;height:26px!important;display:block}
 #menu.m3 #pickP .fac:hover{border-color:var(--fg);transform:translateY(-2px)}
 #menu.m3 #pickP .fac.on{grid-column:auto!important;border-color:var(--accent);background:rgba(34,30,14,.8)}
 #menu.m3 #pickP .fac .nm{font:700 19px var(--display);letter-spacing:.05em;text-transform:uppercase}
 #menu.m3 #pickP .fac .dc,#menu.m3 #pickP .fac .sp,#menu.m3 #pickP .fac .sw,#menu.m3 #pickP .fac .full{display:none!important}
 #mxdet{position:sticky;top:0;background:rgba(14,19,17,.8);border:1px solid var(--line);padding:18px 20px;min-height:260px}
+#mxdet .mxdet-hd{display:flex;align-items:center;gap:14px;margin-bottom:8px}
+#mxdet .mxdet-hd canvas{width:75px!important;height:45px!important;flex:none;border-radius:2px;box-shadow:0 2px 8px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.2)}
 #mxdet h3{margin:0 0 2px;font:700 32px var(--display);letter-spacing:.05em;text-transform:uppercase}
 #mxdet .a{color:var(--accent);font:500 12px var(--mono);margin-bottom:12px}
 #mxdet p{margin:0 0 10px;color:#b9c5be;font:400 12.5px/1.55 var(--mono)}#mxdet .s{color:var(--info)}#mxdet .w{color:var(--warn)}
@@ -208,7 +212,8 @@ body:has(#menu:not([hidden])) #settings input,body:has(#menu:not([hidden])) #set
 #ms-t-range #pickP{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
 #ms-t-range #pickP .fac{min-height:0!important;height:42px;padding:0 10px!important;gap:8px!important;font-size:14px!important;align-items:center}
 #ms-t-range #pickP .fac .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;letter-spacing:.05em}
-#ms-t-range #pickP .fac :is(.ins,.ic,canvas,img){transform:scale(.8)}
+#ms-t-range #pickP .fac .ins{width:35px!important;height:21px!important;transform:none!important}
+#ms-t-range #pickP .fac .ins canvas{width:35px!important;height:21px!important;transform:none!important}
 `;document.head.appendChild(s);}
 /* One game (Abdullah 2026-11-13 20:18): every setup screen is a Battle. Rebuild the map list when the menu opens on it (the Battle map list). */
 function mxModeName(){return 'Battle';}
@@ -334,8 +339,9 @@ function mxThumbRun(){if(MX.thumbRun)return;MX.thumbRun=1;const step=()=>{const 
   if(typeof G!=='undefined'&&G&&!G.over){MX.thumbQ.unshift(k);setTimeout(step,800);return;}
   try{if(typeof MAPS!=='undefined'&&MAPS[k]){mapPreview(k,MX.thumbs[k]);MX.thumbs[k].classList.add('rd');}}catch(e){}setTimeout(step,30);};setTimeout(step,60);}
 function mxNatFilter(v){const q=(typeof v==='string'?v:document.getElementById('mxnatin').value).trim().toLowerCase();MX.natQ=q;for(const f of document.querySelectorAll('#pickP .fac'))f.style.display=!q||(f.querySelector('.nm').textContent||'').toLowerCase().includes(q)?'':'none';}
-function mxNatShow(f){f=f||document.querySelector('#pickP .fac.on');const d=document.getElementById('mxdet');if(!d||!f)return;const t=c=>(f.querySelector(c)||{}).textContent||'';
-  d.innerHTML='';d.append(mxEl('h3','',t('.nm')),mxEl('div','a',t('.dc')));const full=t('.full');if(full)d.append(mxEl('p','',full));d.append(mxEl('p','s',t('.sp')),mxEl('p','w',t('.sw')));}
+function mxNatShow(f){f=f||document.querySelector('#pickP .fac.on');const d=document.getElementById('mxdet');if(!d||!f)return;const k=f.dataset.k||'',t=c=>(f.querySelector(c)||{}).textContent||'';
+  if(d.dataset.k===k&&d.firstChild)return;d.dataset.k=k;
+  d.innerHTML='';const hd=mxEl('div','mxdet-hd');if(k&&typeof esFlagEl==='function')try{hd.append(esFlagEl(k,75,45));}catch(e){}hd.append(mxEl('h3','',t('.nm')));d.append(hd,mxEl('div','a',t('.dc')));const full=t('.full');if(full)d.append(mxEl('p','',full));d.append(mxEl('p','s',t('.sp')),mxEl('p','w',t('.sw')));}
 function mxPlayersSync(){const n=(typeof setup!=='undefined'&&setup.n)||1;if(MX.cnt)MX.cnt.textContent='Computers · '+n;
   const bs=[...document.querySelectorAll('#aiN button')],i=bs.findIndex(b=>b.classList.contains('on'));if(MX.add)MX.add.disabled=!(bs[i+1]&&!bs[i+1].disabled);if(MX.rem)MX.rem.disabled=!(bs[i-1]);}
 function mxStartSync(){const s=document.getElementById('start');for(const b of [MX.startP,MX.startO]){if(!b||!s)continue;b.disabled=s.disabled;b.title=s.title||'';}}
