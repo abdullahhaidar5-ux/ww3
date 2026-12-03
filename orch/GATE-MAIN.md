@@ -7,3 +7,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-03 09:37Z afa4f2fc **RED** (28 gates) failing: audio,controls,decisions,ew,loadfreeze,mpsync,smoke4,superfreeze,tutorial — fix: show Construction Vehicle 3D model and move strike/power icons to
 - 2026-12-03 10:26Z c49deaf1 **RED** (28 gates) failing: audio,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — perf(net): optimize 8-player global multiplayer sync, latency smoothin
 - 2026-12-03 17:24Z a62a50a2 **RED** (25 gates) failing: audio,controls,decisions,mpsync,smoke4,tutorial — fix(hud,specials,audio): resolve center HUD overlap, left-click specia
+- 2026-12-03 19:02Z b84ca9fb **RED** (27 gates) failing: audio,cfclient,check,controls,decisions,ew,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(flags,factions): add realistic fabric-textured flags and rename f
