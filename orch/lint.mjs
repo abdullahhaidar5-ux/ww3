@@ -3,7 +3,7 @@
 import fs from 'fs';
 const files = fs.readdirSync('src').filter(f => f.endsWith('.js')).sort();
 const errs = [];
-const HOSTS = ['ww3-servers.abdullah-haidar5.workers.dev', 'ww3-servers.', 'claude.ai', 'creativecommons.org', 'github.com', 'abdullahhaidar5-ux.github.io', 'ww3.abdullah-haidar5.workers.dev', 'www.w3.org'];
+const HOSTS = ['ww3-servers.abdullah-haidar5.workers.dev', 'ww3-servers.', 'claude.ai', 'creativecommons.org', 'github.com', 'abdullahhaidar5-ux.github.io', 'worldwar3.abdullah-haidar5.workers.dev', 'ww3.abdullah-haidar5.workers.dev', 'www.w3.org'];
 const BANNED = /hezbollah|hizbullah|hizballah|nasrallah|khamenei|khomeini|soleimani|kim jong[- ]?un|putin|trump|biden|netanyahu|erdogan|xi jinping/i;
 for (const f of files) {
   const lines = fs.readFileSync('src/' + f, 'utf8').split('\n');

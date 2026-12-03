@@ -39,7 +39,7 @@ import { createBattleSim } from '../gen/battle-sim.js';   // the game's battle c
 const VERSION = 2;
 const HOME = 'https://abdullahhaidar5-ux.github.io';
 // Sites that may use the servers. Extra exact origins: ALLOWED_ORIGINS var (comma-separated).
-const ORIGINS = [HOME, 'https://ww3.abdullah-haidar5.workers.dev'];
+const ORIGINS = [HOME, 'https://worldwar3.abdullah-haidar5.workers.dev', 'https://ww3.abdullah-haidar5.workers.dev'];
 const ORIGIN_RES = [
   /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.pages\.dev$/i,
   /^https:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.workers\.dev$/i,

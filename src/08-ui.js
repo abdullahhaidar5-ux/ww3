@@ -189,7 +189,7 @@ function esImage(S){const W=1080,P=S.p,ord=esOrder(S),A=esAwards(S),rowH=74,awH=
       x.fillStyle='#e3b341';x.font=F(800,17);x.fillText(t.toUpperCase(),bx+20,by+26);x.fillStyle='#fff';x.font=F(700,24);x.fillText(fit(esWho(S,i),bw-36),bx+20,by+56);x.fillStyle='rgba(255,255,255,.8)';x.font=F(500,19);x.fillText(fit(w,bw-36),bx+20,by+82);});
     y+=awRows*(awH+12);}
   if(grH){y+=24;x.fillStyle='#e3b341';x.font=F(800,22);x.fillText('ARMY STRENGTH OVER TIME',40,y+22);y+=46;x.fillStyle='rgba(255,255,255,.04)';x.fillRect(40,y,W-80,grH);esGraph(x,S,40,y,W-80,grH,1.6);y+=grH;}
-  x.fillStyle='rgba(255,255,255,.5)';x.font=F(500,18);x.fillText('ww3.abdullah-haidar5.workers.dev',40,H-28);return c;}
+  x.fillStyle='rgba(255,255,255,.5)';x.font=F(500,18);x.fillText('worldwar3.abdullah-haidar5.workers.dev',40,H-28);return c;}
 async function esShare(){const S=ES.S;if(!S)return;let b=ES.blob;
   if(!b){try{b=await new Promise(r=>esImage(S).toBlob(r,'image/png'));}catch(e){b=null;}}if(!b)return;
   const f=typeof File==='function'?new File([b],'ww3-battle-report.png',{type:'image/png'}):null;
