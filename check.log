@@ -1,0 +1,18 @@
+index.html and sw.js are up to date with src/ and models/ (83 models)
+index.html page shell OK (server code, credits for every music/voice/model pack, no install buttons)
+src/01-data.js:224 banned real-person/organisation name: Hezbollah
+src/01-data.js:587 banned real-person/organisation name: Hezbollah
+src/08-ui.js:1803 banned real-person/organisation name: Hezbollah
+src/08b-identity.js:54 banned real-person/organisation name: Hezbollah
+src/08b-identity.js:56 banned real-person/organisation name: Hezbollah
+src/08f-encyclopedia.js:14 banned real-person/organisation name: Hezbollah
+src/11-models.js:375 banned real-person/organisation name: Hezbollah
+src/11-models.js:504 banned real-person/organisation name: Hezbollah
+src/11-models.js:695 banned real-person/organisation name: Hezbollah
+src/11z-nations-rv.js:13 banned real-person/organisation name: Hezbollah
+src/12-campaign.js:45 banned real-person/organisation name: Hezbollah
+src/12-campaign.js:122 banned real-person/organisation name: Hezbollah
+src/12-campaign.js:123 banned real-person/organisation name: Hezbollah
+src/12-campaign.js:180 banned real-person/organisation name: Hezbollah
+src/12-campaign.js:297 banned real-person/organisation name: Hezbollah
+LINT FAIL (15)
