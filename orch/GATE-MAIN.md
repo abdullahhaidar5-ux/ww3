@@ -3,3 +3,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 
 - 2026-12-03 00:15Z f74bfc17 **RED** (28 gates) failing: loadfreeze — chore: purge GitHub Pages Godot build and retain workers.dev JS/Three.
 - 2026-12-03 01:13Z 4b4349c6 **RED** (28 gates) failing: loadfreeze,smooth-mp — Merge pull request #27 from abdullahhaidar5-ux/rename-site-url-worldwa
+- 2026-12-03 09:14Z beca3a51 **RED** (28 gates) failing: audio,cfclient,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — perf: optimize render batching, GC pooling, and sim frame pacing
