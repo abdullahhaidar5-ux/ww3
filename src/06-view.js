@@ -167,7 +167,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
       if(P.rotor)P.rotor.rotation.y+=dt*(e.landed?3:28);if(P.blades){P.blades.rotation.y+=dt*(e.landed?2.5:13);if(P.rotor)P.rotor.visible=!e.landed;}if(P.tailR)P.tailR.rotation.z+=dt*(e.landed?6:42);if(P.tailR0)P.tailR0.rotation.x+=dt*(e.landed?6:42);
       if(P.glow)P.glow.visible=!e.landed;
       if(P.radar)P.radar.rotation.y+=dt*2.4;
-      if(P.cargo)P.cargo.visible=!!e.cargo;
+      if(P.cargo)P.cargo.visible=e.kind==='ammot'?(e.am==null||e.am>0):!!e.cargo;
       if((e.kind==='ew'||e.kind==='cbr')&&P.crane)P.crane.rotation.y+=dt*(e.kind==='ew'?2.2:.9);
       if(e.kind==='dozer'){const cr=P.crane;if(cr){cr.rotation.y=e.building?.5+Math.sin(G.t*1.3+e.id)*.9:lerpA(cr.rotation.y,.5,dt*2);}if(e.building&&Math.random()<dt*9){const ca=Math.cos(e.va),sa=Math.sin(e.va),hx=e.x+ca*30+rnd(-10,10),hy=e.y+sa*30+rnd(-10,10),gh=groundH(hx,hy)+rnd(4,14);part({x:hx,y:hy,h:gh,s:2.2,d:.08,add:true,c:[3,2.6,1.6]});for(let q=0;q<3;q++)part({x:hx,y:hy,h:gh,vx:rnd(-50,50),vy:rnd(-50,50),vh:rnd(30,90),add:true,c:C_SPARK,s:1.1,f:.6,grav:1,d:rnd(.25,.5)});if(Math.random()<.3)part({x:hx,y:hy,h:gh,vx:rnd(-6,6),vy:rnd(-6,6),rise:12,c:C_DUST,s:rnd(4,7),g:8,d:1.2,a:.3});}}
       const moving=G.t-(e.mv||-9)<.15||(e.mvC>0);

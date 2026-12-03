@@ -366,18 +366,18 @@ if(typeof updateUI==='function'){const _iU=updateUI;updateUI=function(){_iU.appl
 /* STRIKE ON THE LEFT RAIL (Abdullah 2026-11-14 22:10 "Strike launch from the building and its own separate button like artillery barrage in left hand"):
    one rail button under the generals' powers, shown while you own a Strike Center; it fills up as the Strike charges, glows when READY,
    one click arms it, then RIGHT-click the target (left-click cancels; Abdullah 2026-11-15 00:26) - the same as pressing LAUNCH on the building. */
-/* the ready column sits at the right edge; in the Test range it moves left of the range panel instead of covering it */
-function qpPlace(){const Q=document.getElementById('qpow'),X=document.getElementById('sbx');if(!Q)return;let r='';if(X&&X.offsetParent){const a=X.getBoundingClientRect();if(a.width)r=Math.round(innerWidth-a.left+10)+'px';}if(Q.style.right!==r)Q.style.right=r;}
-function qpStrike(){const Q=document.getElementById('qpow'),sb=$('supbtn');if(!Q)return;qpPlace();let b=document.getElementById('qpStrike');
+/* the ready column sits in the top-left corner (clear of the right-side Test range panel) */
+function qpPlace(){const Q=document.getElementById('qpow');if(Q&&Q.style.right)Q.style.right='';}
+function qpStrike(){const Q=document.getElementById('qpow'),sb=$('supbtn');if(!Q)return;qpPlace();let b=document.getElementById('qpStrike'),sc=Q.querySelector('.qstr');
   /* readiness straight from the team (it used to follow the LAUNCH button, which only refreshed once some building was selected: Abdullah 2026-11-21 'Rocket barrage only appears after selecting another first') */
   const TT=G&&G.teams&&G.teams[ME],own=!!(TT&&TT.sup&&!G.over&&G.ents&&G.ents.some(e=>e.isB&&e.team===ME&&!e.dead&&e.kind==='uplink'&&e.built>=1)),sRdy=own&&(TT.charge||0)>=TT.sup.charge;
-  if(!own||!sRdy){if(b)b.hidden=true;if(Q.querySelector('.qcol')&&!Q.querySelector('.qcol').children.length)Q.hidden=true;return;}   /* right rail shows READY things only (Abdullah 2026-11-21 13:03) */
+  if(!own||!sRdy){if(b)b.hidden=true;if(sc)sc.hidden=true;if(Q.querySelector('.qcol')&&!Q.querySelector('.qcol').children.length)Q.hidden=true;return;}   /* top-left rail shows READY things only */
   if(!b){b=document.createElement('button');b.id='qpStrike';b.type='button';b.innerHTML='<div class="qf"></div>'+(ICON_SVG.missile||'')+'<span class="qc"></span>';b.onclick=()=>{G.place=null;G.aim='sup';try{sfxUI(620);}catch(_){}try{updateUI();}catch(_){}};
-    let col=Q.querySelector('.qstr');if(!col){col=document.createElement('div');col.className='qstr';Q.insertBefore(col,Q.querySelector('.qtab'));}col.append(b);}
-  Q.hidden=false;b.hidden=false;const nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),T=G.teams[ME],c=T&&T.sup&&T.sup.charge?Math.min(1,(T.charge||0)/T.sup.charge):1,rdy=sRdy,k=nm+st+rdy+(G.aim==='sup')+Math.round(c*40);
+    if(!sc){sc=document.createElement('div');sc.className='qstr';Q.insertBefore(sc,Q.firstChild);}sc.append(b);}
+  Q.hidden=false;if(sc)sc.hidden=false;b.hidden=false;const nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),T=G.teams[ME],c=T&&T.sup&&T.sup.charge?Math.min(1,(T.charge||0)/T.sup.charge):1,rdy=sRdy,k=nm+st+rdy+(G.aim==='sup')+Math.round(c*40);
   if(b.dataset.k===k)return;b.dataset.k=k;b.title=nm+(st?' - '+st:'')+(rdy?' - click, then click the target':'');b.setAttribute('aria-label',nm);
   b.className=(G.aim==='sup'?'arm ':'')+(rdy?'rdy':'');const f=b.querySelector('.qf');f.style.background=c<1?'conic-gradient(rgba(0,0,0,.68) '+Math.round(360*(1-c))+'deg,transparent 0)':'none';b.querySelector('.qc').textContent=rdy?'READY':Math.round(c*100)+'%';}
-{const st=document.createElement('style');st.textContent=`#qpow .qstr{display:flex;flex-direction:column;gap:6px;margin-top:8px}#qpow.off .qstr{display:none}
+{const st=document.createElement('style');st.textContent=`#qpow .qstr{display:flex;flex-direction:column;gap:6px}#qpow.off .qstr{display:none}
 #qpStrike{pointer-events:auto;position:relative;overflow:hidden;width:56px;height:56px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;border:1px solid #c97a3a;background:linear-gradient(160deg,#3a2418,#1a100a);color:#ffb07a;cursor:pointer}
 #qpStrike svg{width:30px;height:30px;position:relative;margin-top:-6px;pointer-events:none}#qpStrike .qf{position:absolute;inset:0;pointer-events:none}
 #qpStrike .qc{position:absolute;bottom:2px;left:0;right:0;text-align:center;font:800 9px/1 system-ui,sans-serif;letter-spacing:.05em;color:#ffd9b0;pointer-events:none}
