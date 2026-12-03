@@ -570,7 +570,7 @@ export class Budget extends DurableObject {
 // 1/60 s steps per callback, never one alarm per tick (alarms are requests). Its sockets are ordinary (not hibernating)
 // so the battle stays in memory; the object is awake (billed GB-s) from the first player to the room closing, and
 // that whole time is counted in the daily budget. New battles are refused at 70% of the free allowance.
-const BENCH_FACS = ['US', 'RU', 'IR', 'CN', 'TR', 'IL', 'EU', 'PK'];
+const BENCH_FACS = ['US', 'RU', 'IR', 'CN', 'TR', 'IL', 'GB', 'PK'];
 const MAX_BATTLE_SOCKETS_PER_IP = 8;
 const LIST_REFRESH_MS = 60000;
 const RESUME_MAX_MS = 5 * 60000;

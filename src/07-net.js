@@ -256,7 +256,7 @@ async function clientReconnect(){if(NET.spec){oppLeft();return;}if(NET.recon){NE
     // try opens a fresh connection to the matchmaking service, and 7 players knocking every 0.3 s could trip its limits
     await slp(n===0?250:!old?Math.min(2500,500*1.4**newTries)*(.75+Math.random()*.5):svBlip()?700:300);n++;if(!old)newTries++;if(MODE!=='client'||(G&&G.over))break;
     {const og=NET.game;NET.game=null;try{if(og)og.leave().catch(()=>{});}catch(e){}}
-    let g=null;try{g=await joinT('tc-'+room,old?4000:6000);}catch(e){if(old){here=false;if(e&&e.type==='peer-unavailable')gone=true;}continue;}
+    let g=null;try{g=await joinT('tc-'+room,old?5500:6500);}catch(e){if(old){here=false;if(e&&e.type==='peer-unavailable')gone=true;}continue;}
     if(MODE!=='client'||(G&&G.over)){try{g.leave().catch(()=>{});}catch(e){}break;}
     NET.game=g;NET.myPeer=null;NET.reconKick=false;
     if(window.WW3_P2P)NET.hostPeer='ww3-'+room;else if(gen>0){NET.hostPeer=null;NET.findHost=true;}wireClient(g);
@@ -338,15 +338,16 @@ function doAct(a){if(RP.on||NET.spec)return;if(MODE==='client'){if(!NET.game)ret
     NET.game.presence({cq:NET.cq}).catch(()=>{});orderFeedback(a);}else act(ME,a);}
 // Far from the host an order takes a round trip before units move, so on this screen they turn toward the destination at
 // once (held until the host's own update can have arrived); the host's state takes over from there.
-function orderFeedback(a){if(!G||!a||!Array.isArray(a.ids)||!(a.t==='go'||a.t==='line'))return;const until=G.t+Math.min(1.2,(NET.ping||250)/1000+.3);
-  const n=a.ids.length;a.ids.forEach((id,i)=>{const e=G.byId.get(id);if(!e||e.team!==ME||e.isB)return;let tx=a.x,ty=a.y;if(a.t==='line'&&typeof a.x2==='number'&&n>1){const f=i/(n-1);tx=a.x+(a.x2-a.x)*f;ty=a.y+(a.y2-a.y)*f;}
+function orderFeedback(a){if(!G||!a||!Array.isArray(a.ids)||!(a.t==='go'||a.t==='line'||a.t==='atk'))return;const until=G.t+Math.min(1.2,(NET.ping||250)/1000+.3);
+  const tgt=a.t==='atk'?G.byId.get(a.tid):null;
+  const n=a.ids.length;a.ids.forEach((id,i)=>{const e=G.byId.get(id);if(!e||e.team!==ME||e.isB)return;let tx=tgt?tgt.x:a.x,ty=tgt?tgt.y:a.y;if(a.t==='line'&&typeof a.x2==='number'&&n>1){const f=i/(n-1);tx=a.x+(a.x2-a.x)*f;ty=a.y+(a.y2-a.y)*f;}
     if(typeof tx!=='number'||typeof ty!=='number'||Math.hypot(tx-e.x,ty-e.y)<4)return;e.tva=Math.atan2(ty-e.y,tx-e.x);e.fbT=until;});}
 
 /* ---------- client: receive ---------- */
-function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;if(typeof d.t==='number'){if(d.t+1e-6<(NET.lastSnapT||0)&&!d.f)return;NET.lastSnapT=Math.max(NET.lastSnapT||0,d.t);}if(d.iv>0)NET.iv=Math.min(3,+d.iv);
+function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;if(typeof d.t==='number'){if(d.t+1e-6<(NET.lastSnapT||0)&&!d.f)return;NET.lastSnapT=Math.max(NET.lastSnapT||0,d.t);const drift=d.t-G.t;if(Math.abs(drift)>.5)G.t+=Math.abs(drift)>3?drift:drift*.2;}if(d.iv>0)NET.iv=Math.min(3,+d.iv);
   const st=typeof d.t==='number'?d.t:(NET.lastSnapT||0);
-  // arrival-interval estimate (for smooth interpolation): only between consecutive host ticks
-  {const w=performance.now()/1000;if(!(d.e.length===0&&d.k)&&st>(NET.prevT||0)){if(NET.rxW&&st-(NET.prevT||0)<=1.5*Math.max(.1,NET.iv||.1)){const gap=Math.min(1.5,w-NET.rxW);if(gap>.02){NET.iaDev=NET.ia?(NET.iaDev||0)*.85+Math.abs(gap-NET.ia)*.15:0;NET.ia=NET.ia?NET.ia*.85+gap*.15:gap;}}NET.rxW=w;NET.prevT=st;}}
+  // arrival-interval & jitter estimate (for smooth interpolation): keep burst catch-up gaps so TCP stalls don't bias ia high
+  {const w=performance.now()/1000;if(!(d.e.length===0&&d.k)&&st>(NET.prevT||0)){if(NET.rxW&&st-(NET.prevT||0)<=1.5*Math.max(.1,NET.iv||.1)){const iv0=NET.iv||.1,gap=Math.max(0,Math.min(.6,w-NET.rxW));NET.iaDev=NET.ia?(NET.iaDev||0)*.88+Math.min(.2,Math.abs(gap-iv0))*.12:0;NET.ia=NET.ia?NET.ia*.88+gap*.12:Math.max(iv0,gap);}NET.rxW=w;NET.prevT=st;}}
   if(Array.isArray(d.k)&&d.kb){let miss=0;for(const id of d.k){const e=G.byId.get(id);if(e){e.seenAt=st;e.seenL=now;}else miss++;}if(miss)askKeyframe();}
   else if(Array.isArray(d.k)){const b=NET.spec?-1:1<<ME;for(let i=0;i+1<d.k.length;i+=2){if(!((d.k[i+1]|0)&b))continue;const e=G.byId.get(d.k[i]);if(e){e.seenAt=st;e.seenL=now;}}}
   if(Array.isArray(d.dr))for(const id of d.dr){const e=G.byId.get(id);if(e&&!e.dead)e.gone=true;}
@@ -358,9 +359,9 @@ function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;if(typeof 
     if(isB){e.built=f&FLG.built?ex/100:1;e.rep=f&FLG.rout?1:0;e.sell=f&FLG.shak?1:0;e.disv=!!(f&FLG.dis);e.dis=0;e.chv=!!(f&FLG.chg);e.mem=!!(f&FLG.mem);e.busy=!!(f&FLG.busy);e.nd=!!(f&FLG.nd);e.stall=!!(f&FLG.stall);if(kind==='uplink')e.chg=ex/100;if(kind==='garrison'){e.occN=ex>>4;e.capN=ex&15;e.built=1;{const cd=civAtXYAny(x,y);if(cd&&cd.dug){e.size=26;e.r=13;if(!e.s.dugout)e.s=Object.assign({},e.s,{name:'Dugout',size:26,dugout:1});}}}e.ang=e.tta;e.x=x;e.y=y;}
     else{e.cargo=f&FLG.cargo?1:0;e.hacking=!!(f&FLG.hack);e.planting=!!(f&FLG.plant);e.landed=!!(f&FLG.land);e.hid=!!(f&FLG.hid);e.mvC=f&FLG.mov?1:0;e.building=!!(f&FLG.busy);e.supp=f&FLG.supp?1:0;e.routV=!!(f&FLG.rout);e.shakV=!!(f&FLG.shak);e.markV=!!(f&FLG.mark);e.lastV=!!(f&FLG.last);e.aband=f&FLG.aband?1:0;e.rank=(f>>9)&3;{const q=(f>>>23)&127;if(q){if(!e.amx)e.amx=ammoCap(e.s);e.am=q<=1?0:(q-1)/126*e.amx;}else e.am=undefined;const sp=(f>>>30)&1;e.sup=sp;}e.st=(f>>21)&3;e.mor=(ex&127)-1;e.crit=ex>>7;}}}
 function clientTick(dt){G.t+=dt;const now=G.t;
-  const P=Math.max(.1,Math.min(.6,Math.max(NET.iv||.1,(NET.ia||NET.iv||.2)+2*(NET.iaDev||0))));
+  const P=Math.max(.1,Math.min(.38,Math.max(NET.iv||.1,(NET.ia||NET.iv||.15)+1.5*(NET.iaDev||0))));
   for(const e of G.ents){if(e.isB)continue;const it=(e.it||0)+dt/P;e.it=it;if(it<=1){e.x=e.fx+(e.tx-e.fx)*it;e.y=e.fy+(e.ty-e.fy)*it;}else if(e.mvC&&e.ut===NET.lastSnapT){const o=Math.min(it-1,.25/P);e.x=e.tx+(e.tx-e.fx)*o;e.y=e.ty+(e.ty-e.fy)*o;}else{e.x=e.tx;e.y=e.ty;}e.va=lerpA(e.va,e.tva,dt*10);e.tang=lerpA(e.tang,e.tta,dt*10);if(e.mvC)e.mv=now;}
-  const ttl=Math.max(.9,(NET.iv||.2)*2.6),ref=NET.lastSnapT||0;for(const e of G.ents){const sl=now-(e.seenL==null?now:e.seenL);if(e.isB){if(!e.mem&&(ref-e.seenAt>Math.max(3.2,ttl*2)||sl>12))e.gone=true;}else if(ref-e.seenAt>ttl||sl>8)e.gone=true;}
+  const ttl=Math.max(1.5,(NET.iv||.2)*3.5),ref=NET.lastSnapT||0;for(const e of G.ents){const sl=now-(e.seenL==null?now:e.seenL);if(e.isB){if(!e.mem&&(ref-e.seenAt>Math.max(3.2,ttl*2)||sl>12))e.gone=true;}else if(ref-e.seenAt>ttl||sl>8)e.gone=true;}
   if(G.ents.some(e=>e.gone)){for(const e of G.ents)if(e.gone&&G.byId.get(e.id)===e){G.byId.delete(e.id);}G.ents=G.ents.filter(e=>!e.gone);G.sel=G.sel.filter(e=>!e.gone);}}
 function applyEvents(d){if(!d||!Array.isArray(d.e))return;for(const v of d.e){if(!Array.isArray(v))continue;const [type,...args]=v;if(type==='est'){if(G&&args[0]&&typeof args[0]==='object')G.endStats=args[0];continue;}if(!FXH[type]||type==='end'&&false)continue;
   if(type==='die'||type==='gone'){const e=G.byId.get(args[0]);if(e){e.dead=true;e.gone=true;G.byId.delete(e.id);if(G.sel.includes(e))G.sel=G.sel.filter(x=>x!==e);}}
