@@ -362,7 +362,9 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
 // Menu background (Abdullah 2026-11-14 17:07 "Have an epic static main menu background"): ONE static picture, no live shell battle, no war table.
 { const m = SRC['14-menu.js'] || '', all = Object.values(SRC).join('\n');
   ck(!/mxShell|mxshell|G\.shell\b|SH\.on/.test(all) && !/mxWarTable|mxWarSrc|#mxwt/.test(all), 'menu background: the live shell battle / war table are back (one static picture only)');
-  ck(/#mxbg\{[^}]*url\(menu-world\.webp\)/.test(m) && !/mxpan/.test(m) && fs.existsSync(path.join(ROOT, 'menu-world.webp')) && fs.statSync(path.join(ROOT, 'menu-world.webp')).size < 450000 && !fs.existsSync(path.join(ROOT, 'menu-bg3.webp')), 'menu background: #mxbg must be a CSS background of menu-world.webp, the epic world map (Abdullah 2026-11-14 21:02; static, under 450 KB)'); }
+  ck(/#mxbg\{[^}]*url\(menu-world\.webp\)/.test(m) && !/mxpan/.test(m) && fs.existsSync(path.join(ROOT, 'menu-world.webp')) && fs.statSync(path.join(ROOT, 'menu-world.webp')).size < 450000 && !fs.existsSync(path.join(ROOT, 'menu-bg3.webp')), 'menu background: #mxbg must be a CSS background of menu-world.webp, the epic world map (Abdullah 2026-11-14 21:02; static, under 450 KB)');
+  const shellStyle = (fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(/<style>([\s\S]*?)<\/style>/) || ['', ''])[1];
+  ck(/#menu\s*>\s*\.card\s*\{[^}]*display\s*:\s*none/.test(shellStyle), 'menu load flash: index.html shell <style> must hide #menu>.card before scripts run so the legacy menu never flashes on load'); }
 // 0a. Game feel (2026-11-09 22:44): shell impacts match the surface (water spray / road chips / the map's soil) and tanks rock when they fire.
 { const f = SRC['05-fx3d.js'], v = SRC['06-view.js'];
   ck(/function impactSurf\(/.test(f) && /function splashFX\(/.test(f) && /if\(wet\)splashFX\(x,y,s,big\)/.test(f), 'game feel: explosions no longer check the surface they hit (water spray is gone)');
