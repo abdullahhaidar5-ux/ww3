@@ -91,7 +91,7 @@ is a single object whose list is cached as the ready-to-send frame and rebuilt o
 **Limits (per socket unless noted):** message size: host 128 KB (page flushes at 96 KB), player 16 KB, lobby 1 KB.
 Rate: host 150 frames/s (burst 400), player 30/s (90), lobby 3/s (10), whole room 300/s (800). Connects per address
 per room/lobby: 0.5/s (burst 30). Sockets per address: 8 per room, 16 in the lobby. Room size: host + 11 (8 players + 4
-spectators). Origins: GitHub Pages, `ww3.abdullah-haidar5.workers.dev`, `*.pages.dev`, `*.workers.dev`, localhost
+spectators). Origins: GitHub Pages, `worldwar3.abdullah-haidar5.workers.dev`, `ww3.abdullah-haidar5.workers.dev`, `*.pages.dev`, `*.workers.dev`, localhost
 (more via the `ALLOWED_ORIGINS` var).
 
 **Free-tier guard:** every room and the lobby estimate their own cost as Cloudflare bills it (requests = connections
