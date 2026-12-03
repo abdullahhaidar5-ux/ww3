@@ -1,0 +1,29 @@
+[0s] mp: opening 3 pages
+[5s] mp: pages open
+[5s] mp: lobby u41xdi
+[9s] mp: clients joined
+[145s] mp: battle loaded on all pages
+[145s] mp: playing 40s
+[185s] mp: checking sync
+[193s] mp attempt 1: REGRESSED
+  (re-running once to rule out noise) order latency p95 ms rose to 452 (baseline 111, allowed up to 215.4; +307%)
+[193s] mp: opening 3 pages
+[197s] mp: pages open
+[198s] mp: lobby falefa
+[201s] mp: clients joined
+[337s] mp: battle loaded on all pages
+[338s] mp: playing 40s
+[378s] mp: checking sync
+[386s] mp attempt 2: ok
+
+                       mp        
+snap interval p95      155       
+snap jitter sd         66.73     
+order latency p95      112       
+client frame p95       37        
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 6.4 min
+
+SMOOTH PASS
