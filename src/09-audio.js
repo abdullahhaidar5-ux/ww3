@@ -72,11 +72,24 @@ function martyrSwell(team){try{if(!AU.ctx||!AU.musicOn||!AU.mus||!G||!ally(team,
 function musBase(){return .19*(SET.mus/70);}
 function applyAudio(){if(AU.ctx){AU.sfx.gain.value=AU.sfxOn?SET.fx/100:0;if(AU.ui)AU.ui.gain.value=AU.sfxOn?Math.min(1,SET.fx/100):0;AU.musBus.gain.value=AU.musicOn?musBase():0;}const set=(id,on,l)=>{const b=$(id);if(b){b.textContent=l+(on?' on':' off');b.classList.toggle('on',on);}};set('aMus',AU.musicOn,'Music');set('aSfx',AU.sfxOn,'Sound');set('aVoc',AU.voiceOn,'Voices');}
 function spatial(x,y){if(!G||!CAM)return null;const d=Math.hypot(x-cam.x,y-cam.y),r=cam.dist*1.25;if(d>r*1.8)return null;const v=Math.max(0,1-d/(r*1.8))*Math.pow(900/cam.dist,.5);TMP.set(x,0,y).project(CAM);return{v,pan:Math.max(-1,Math.min(1,TMP.x*.8)),far:Math.min(1,d/(r*1.8))};}
-function bus(sp){const c=AU.ctx,g=c.createGain();g.gain.value=sp.v;let n=g;if(c.createStereoPanner){const p=c.createStereoPanner();p.pan.value=sp.pan;g.connect(p);n=p;}const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=900+16000*Math.pow(1-sp.far,1.8);
+const AU_BP={cx:null,ch:[],i:0};
+function bus(sp){const c=AU.ctx;if(AU_BP.cx!==c){AU_BP.cx=c;AU_BP.ch.length=0;AU_BP.i=0;}
+  const N=24;let ch=AU_BP.ch[AU_BP.i];
+  if(!ch){const g=c.createGain(),pan=c.createStereoPanner?c.createStereoPanner():null,eq=c.createBiquadFilter(),lp=c.createBiquadFilter(),th=c.createGain();
+    lp.type='lowpass';eq.type='peaking';eq.gain.value=0;
+    if(pan){g.connect(pan);pan.connect(eq);}else g.connect(eq);
+    eq.connect(lp);lp.connect(AU.sfx);
+    ch={g,pan,eq,lp,th,thTgt:null};AU_BP.ch[AU_BP.i]=ch;}
+  AU_BP.i=(AU_BP.i+1)%N;
+  ch.g.gain.value=sp.v;if(ch.pan)ch.pan.pan.value=sp.pan;ch.lp.frequency.value=900+16000*Math.pow(1-sp.far,1.8);
   // battle sound in 3D (realism): far fire is a muffled low rumble (high end rolled off, low end lifted), close fire a sharp crack
-  let pre=n;const lo=typeof fxPH==='function'&&fxPH();if(!lo){if(sp.far>.3){const sh=c.createBiquadFilter();sh.type='lowshelf';sh.frequency.value=220;sh.gain.value=(sp.far-.3)*9;n.connect(sh);pre=sh;}else if(sp.far<.22){const pk=c.createBiquadFilter();pk.type='peaking';pk.frequency.value=3000;pk.Q.value=.9;pk.gain.value=5*(1-sp.far/.22);n.connect(pk);pre=pk;}}
-  pre.connect(lp);lp.connect(AU.sfx);if(AU.thIn){const e=c.createGain();e.gain.value=.3+sp.far*.7;lp.connect(e);e.connect(AU.thIn);}return g;}
-function limit(k,n,win=.12){const t=AU.ctx.currentTime;const a=AU.rate[k]=(AU.rate[k]||[]).filter(v=>t-v<win);if(a.length>=n)return false;a.push(t);return true;}
+  const lo=typeof fxPH==='function'&&fxPH();
+  if(!lo&&sp.far>.3){ch.eq.type='lowshelf';ch.eq.frequency.value=220;ch.eq.gain.value=(sp.far-.3)*9;}
+  else if(!lo&&sp.far<.22){ch.eq.type='peaking';ch.eq.frequency.value=3000;ch.eq.Q.value=.9;ch.eq.gain.value=5*(1-sp.far/.22);}
+  else{ch.eq.gain.value=0;}
+  if(AU.thIn){if(ch.thTgt!==AU.thIn){try{if(ch.thTgt)ch.th.disconnect();else ch.lp.connect(ch.th);}catch(_){}try{ch.th.connect(AU.thIn);ch.thTgt=AU.thIn;}catch(_){}}ch.th.gain.value=.3+sp.far*.7;}
+  return ch.g;}
+function limit(k,n,win=.12){const t=AU.ctx.currentTime;let a=AU.rate[k];if(!a)a=AU.rate[k]=[];let w=0;for(let i=0;i<a.length;i++)if(t-a[i]<win)a[w++]=a[i];a.length=w;if(w>=n)return false;a.push(t);return true;}
 function nz(dst,t,dur,type,f1,f2,gain,q=.8,src){const c=AU.ctx,s=c.createBufferSource();s.buffer=src||AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f1,t);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t+dur);f.Q.value=q;
   const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);g.connect(dst);s.start(t,Math.random()*1.5);s.stop(t+dur+.05);}
 function osc(dst,t,type,f1,f2,dur,gain,att=.003){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+.05);}
@@ -93,12 +106,17 @@ function sfxBoom(x,y,s,big){if(auOn()&&!AU.sfxOn){const sp=spatial(x,y);if(sp&&s
   AU.heat=Math.min(1,AU.heat+(big?.25:.06));}
 // Live drone engines for the nearest few drones on screen: the Shahed-style delta drones putter like a two-stroke
 // moped engine, quadcopters whine; pitch climbs as they dive onto a target, volume and stereo follow the camera.
-const DRS=new Map();let drT=0;
+const DRS=new Map(),_drCand=[],_drDist=[],_drKeep=new Set();let drT=0;
 function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;const c=AU.ctx,now=c.currentTime;const on=AU.sfxOn&&!G.over;
-  const cand=on?G.ents.filter(e=>e.kind==='drone'&&!e.dead&&(e.team===ME||e.vis)).map(e=>[e,Math.hypot(e.x-cam.x,e.y-cam.y)]).filter(([e,d])=>d<cam.dist*1.4).sort((a,b)=>a[1]-b[1]).slice(0,4):[];
-  const keep=new Set(cand.map(([e])=>e.id));
-  for(const [id,n] of DRS)if(!keep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
-  for(const [e,d] of cand){let n=DRS.get(e.id);const delta=(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta');
+  _drCand.length=0;_drDist.length=0;_drKeep.clear();
+  if(on){const maxD=cam.dist*1.4,maxD2=maxD*maxD;
+    for(const e of G.ents){if(e.kind!=='drone'||e.dead||!(e.team===ME||e.vis))continue;
+      const dx=e.x-cam.x,dy=e.y-cam.y,d2=dx*dx+dy*dy;if(d2>=maxD2)continue;const d=Math.sqrt(d2);
+      let pos=_drCand.length;while(pos>0&&d<_drDist[pos-1])pos--;
+      if(pos<4){for(let j=Math.min(3,_drCand.length);j>pos;j--){_drCand[j]=_drCand[j-1];_drDist[j]=_drDist[j-1];}_drCand[pos]=e;_drDist[pos]=d;}}
+    for(let i=0;i<_drCand.length;i++)_drKeep.add(_drCand[i].id);}
+  for(const [id,n] of DRS)if(!_drKeep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
+  for(let i=0;i<_drCand.length;i++){const e=_drCand[i],d=_drDist[i];let n=DRS.get(e.id);const delta=(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta');
     if(!n){const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);}else g.connect(AU.sfx);
       if(delta){f.type='lowpass';f.frequency.value=1500;f.Q.value=1.2;const am=c.createGain();am.gain.value=.5;const lfo=c.createOscillator();lfo.frequency.value=17+Math.random()*3;const lg=c.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);
         for(const [r,a] of [[1,1],[2,.55],[3.02,.25]]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=88*r;const og=c.createGain();og.gain.value=a;o.connect(og);og.connect(am);os.push(o);}am.connect(f);os.push(lfo);}

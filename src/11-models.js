@@ -202,14 +202,25 @@ function mergeProto(P){const root=P.scene;if(!root||(P.anims&&P.anims.length))re
     const out=new THREE.BufferGeometry();for(const n of L.names){const sz=parts[0].attributes[n].itemSize;let len=0;for(const g of parts)len+=g.attributes[n].array.length;const arr=new Float32Array(len);let off=0;for(const g of parts){arr.set(g.attributes[n].array,off);off+=g.attributes[n].array.length;}out.setAttribute(n,new THREE.BufferAttribute(arr,sz,false));}
     out.computeBoundingBox();out.computeBoundingSphere();const m=new THREE.Mesh(out,L.mat);m.castShadow=L.cs;m.receiveShadow=L.rs;m.name='merged';
     for(const o of L.items){if(o.parent)o.parent.remove(o);}root.add(m);after++;for(const g of parts)g.dispose();}
+  const lgroups=new Map();
+  root.traverse(o=>{if(!o.isLineSegments||Array.isArray(o.material)||!o.geometry||!o.geometry.attributes.position||kept(o))return;const g=o.geometry,names=g.attributes.color?['position','color']:['position'];
+    const key=(o.material?o.material.uuid:'')+'|'+names.join(',');let L=lgroups.get(key);if(!L){L={mat:o.material,names,items:[]};lgroups.set(key,L);}L.items.push(o);});
+  for(const L of lgroups.values()){before+=L.items.length;if(L.items.length<2){after+=L.items.length;continue;}
+    const parts=L.items.map(o=>{const g=floatGeo(o.geometry,L.names);M.identity();for(let q=o;q&&q!==root;q=q.parent){q.updateMatrix();M.premultiply(q.matrix);}g.applyMatrix4(M);return g;});
+    const out=new THREE.BufferGeometry();for(const n of L.names){const sz=parts[0].attributes[n].itemSize;let len=0;for(const g of parts)len+=g.attributes[n].array.length;const arr=new Float32Array(len);let off=0;for(const g of parts){arr.set(g.attributes[n].array,off);off+=g.attributes[n].array.length;}out.setAttribute(n,new THREE.BufferAttribute(arr,sz,false));}
+    out.computeBoundingBox();out.computeBoundingSphere();const m=new THREE.LineSegments(out,L.mat);m.name='mergedLines';
+    for(const o of L.items){if(o.parent)o.parent.remove(o);}root.add(m);after++;for(const g of parts)g.dispose();}
+  _pruneEmpty(root);
   P.merged=[before,after];}
+function _pruneEmpty(root){const walk=o=>{for(let i=o.children.length-1;i>=0;i--){const c=o.children[i];walk(c);
+  if(!c.children.length&&!c.isMesh&&!c.isLine&&!c.isPoints&&!c.isLight&&!c.isBone&&!c.isSprite&&!MERGE_KEEP.test(c.name||''))o.remove(c);}};walk(root);}
 const WX_COMMON=`varying vec3 vWP;float wh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
 float wn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(wh(i),wh(i+vec3(1,0,0)),f.x),mix(wh(i+vec3(0,1,0)),wh(i+vec3(1,1,0)),f.x),f.y),mix(mix(wh(i+vec3(0,0,1)),wh(i+vec3(1,0,1)),f.x),mix(wh(i+vec3(0,1,1)),wh(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
 const WXE={value:new THREE.Vector4(.42,.36,.27,0)};// rgb = ground grime colour (mud/sand/snow), w = 1 snow
 function wxEnv(){const th=typeof G!=='undefined'&&G&&G.map?G.map.theme:'';WXE.value.set(...(th==='snow'?[.80,.82,.86,1]:th==='green'?[.30,.24,.17,0]:[.52,.43,.31,0]));}
 function weather(m,amt,camo){if(!m||m.userData.wx)return;m.userData.wx=1;amt=amt||1;camo=camo||0;if(camo)m.extensions=Object.assign(m.extensions||{},{derivatives:true});
   m.onBeforeCompile=sh=>{sh.uniforms.wAmt={value:amt};sh.uniforms.wEnv=WXE;sh.uniforms.wKind={value:m.userData.wk||0};sh.uniforms.wCamo={value:camo};sh.uniforms.wRefl={value:m.userData.refl||0};sh.uniforms.wCA={value:m.userData.camoA||new THREE.Color(.30,.25,.17)};sh.uniforms.wCB={value:m.userData.camoB||new THREE.Color(.13,.15,.10)};sh.uniforms.wPat={value:m.userData.camoP||0};sh.uniforms.wSc={value:m.userData.camoS||1};sh.uniforms.wCC={value:m.userData.camoC||new THREE.Color(.5,.45,.35)};sh.uniforms.wTrim={value:m.userData.trimC||new THREE.Color(.5,.5,.5)};sh.uniforms.wWall={value:m.userData.wall||0};
-    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vOP;varying float vOY;varying vec3 vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\n#endif\nvWP=(modelMatrix*wq).xyz;vOP=position;vOY=(modelMatrix*vec4(0.,0.,0.,1.)).y;vWN=normalize(mat3(modelMatrix)*objectNormal+vec3(0.,1e-4,0.));');
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;varying vec3 vOP;varying float vOY;varying vec3 vWN;').replace('#include <project_vertex>','#include <project_vertex>\nvec4 wq=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwq=instanceMatrix*wq;\nvWP=(modelMatrix*wq).xyz;vOP=position;vOY=(modelMatrix*(instanceMatrix*vec4(0.,0.,0.,1.))).y;vWN=normalize(mat3(modelMatrix)*(mat3(instanceMatrix)*objectNormal)+vec3(0.,1e-4,0.));\n#else\nvWP=(modelMatrix*wq).xyz;vOP=position;vOY=(modelMatrix*vec4(0.,0.,0.,1.)).y;vWN=normalize(mat3(modelMatrix)*objectNormal+vec3(0.,1e-4,0.));\n#endif');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform float wAmt;uniform vec4 wEnv;uniform float wKind;uniform float wCamo;uniform float wRefl;uniform vec3 wCA;uniform vec3 wCB;uniform float wPat;uniform float wSc;uniform vec3 wCC;uniform vec3 wTrim;uniform float wWall;varying vec3 vOP;varying float vOY;varying vec3 vWN;\n'+WX_COMMON).replace('#include <color_fragment>',`#include <color_fragment>
       float gn=wn(vWP*.11)*.55+wn(vWP*.43)*.3+wn(vWP*1.7)*.15;float st=smoothstep(.55,.85,wn(vWP*vec3(.6,.08,.6)));
       vec3 dust=vec3(.42,.38,.30);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.78+.36*gn),wAmt);
@@ -479,7 +490,8 @@ function mergeTinted(root){if(root.getObjectByProperty('type','SkinnedMesh'))ret
     out.computeBoundingBox();out.computeBoundingSphere();for(const g of parts)g.dispose();
     const src=L.mat,mat=src.clone();mat.color.setRGB(1,1,1);mat.vertexColors=true;mat.userData=src.userData;mat.onBeforeCompile=src.onBeforeCompile;mat.customProgramCacheKey=src.customProgramCacheKey;mat.needsUpdate=true;
     const f=L.items[0][0],m=new THREE.Mesh(out,mat);m.name='vmerged';m.castShadow=f.castShadow;m.receiveShadow=f.receiveShadow;m.renderOrder=f.renderOrder;m.layers.mask=f.layers.mask;m.frustumCulled=f.frustumCulled;
-    for(const [o] of L.items)if(o.parent)o.parent.remove(o);root.add(m);}}
+    for(const [o] of L.items)if(o.parent)o.parent.remove(o);root.add(m);}
+  _pruneEmpty(root);}
 // Some models (the Apache) use the older spec/gloss material type, which works only through its own shader hook; the
 // weathering hook replaced it, leaving the shader without its specular-map slot, so the hull failed to draw every frame
 // (only the tinted canopy and the shadow showed). Such materials become plain standard ones before weathering.
@@ -826,7 +838,7 @@ function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false
    (only the rows in use). The figure meshes stay where they were (squad, LOD switch, losses, bone posing, hiding all unchanged)
    but sit on layer 7, which the cameras do not draw, while the batch draws them. Same shape, material and shader code: only
    where the bones are read from changes. Figures in other scenes (command-bar portrait, encyclopedia) are drawn as before. */
-const SOLB={reg:new Set(),list:[],by:new Map(),U:{value:null},tex:null,arr:null,W:4096,H:0,rows:0,root:null,on:true,/* kill switch. Abdullah 2026-11-21 10:10 'Units move in a laggy way' -> 'Yes, faster drawing': batched soldiers back on (old one-by-one drawing dropped him to 55 FPS) */ dm:null,stamp:0,done:-1};
+const SOLB={reg:new Set(),list:[],by:new Map(),U:{value:null},tex:null,arr:null,W:1024,H:0,rows:0,root:null,on:true,/* kill switch. Abdullah 2026-11-21 10:10 'Units move in a laggy way' -> 'Yes, faster drawing': batched soldiers back on (old one-by-one drawing dropped him to 55 FPS) */ dm:null,stamp:0,done:-1,draw:[]};
 const SOLB_PARS='attribute vec4 skinIndex;attribute vec4 skinWeight;attribute vec3 sI;uniform highp sampler2D sBoneTex;mat4 sBX,sBY,sBZ,sBW;bool sOk=false;\n'+
   'mat4 sBone(float i){int j=int(sI.x)+int(i)*4;int w=textureSize(sBoneTex,0).x;int x=j%w;int y=j/w;return mat4(texelFetch(sBoneTex,ivec2(x,y),0),texelFetch(sBoneTex,ivec2(x+1,y),0),texelFetch(sBoneTex,ivec2(x+2,y),0),texelFetch(sBoneTex,ivec2(x+3,y),0));}\n'+
   'void sLoad(){if(sOk)return;sOk=true;sBX=sBone(skinIndex.x);sBY=sBone(skinIndex.y);sBZ=sBone(skinIndex.z);sBW=sBone(skinIndex.w);}\nmat4 sSkin(){return sBX*skinWeight.x+sBY*skinWeight.y+sBZ*skinWeight.z+sBW*skinWeight.w;}\n';
@@ -836,7 +848,7 @@ function solbPatch(sh){sh.uniforms.sBoneTex=SOLB.U;sh.vertexShader=sh.vertexShad
   .replace('#include <skinnormal_vertex>','sLoad();objectNormal=(sSkin()*vec4(objectNormal,0.)).xyz;').replace('#include <skinning_vertex>','sLoad();transformed=(sSkin()*vec4(transformed,1.)).xyz;')
   .replace('vOY=(modelMatrix*vec4(0.,0.,0.,1.)).y;','vOY=sI.y;').replace('float lkS=length(vec3(modelMatrix[0]));','float lkS=sI.z;');}
 function solbReg(m,mat){if(!m||!SOLB.on)return;m.userData.solMat=mat;SOLB.reg.add(m);if(typeof SCN!=='undefined'&&SCN&&typeof decalUpdate==='function'&&SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;}
-function solbTex(texels){const need=Math.ceil(texels/SOLB.W);if(SOLB.tex&&need<=SOLB.H)return;let h=Math.max(64,SOLB.H);while(h<need)h*=2;if(SOLB.tex)SOLB.tex.dispose();
+function solbTex(texels){const need=Math.ceil(texels/SOLB.W);if(SOLB.tex&&need<=SOLB.H)return;let h=Math.max(16,SOLB.H);while(h<need)h*=2;if(SOLB.tex)SOLB.tex.dispose();
   SOLB.arr=new Float32Array(SOLB.W*h*4);const t=SOLB.tex=new THREE.DataTexture(SOLB.arr,SOLB.W,h,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;SOLB.H=h;SOLB.U.value=t;}
 function solbBatch(m){const geo=m.geometry,mat=m.userData.solMat;let M=SOLB.by.get(geo);if(!M)SOLB.by.set(geo,M=new Map());let b=M.get(mat);if(b)return b;
   const g=new THREE.InstancedBufferGeometry();g.index=geo.index;for(const k in geo.attributes)g.setAttribute(k,geo.attributes[k]);g.instanceCount=0;
@@ -848,21 +860,26 @@ const SOLM4=new THREE.Matrix4();
 /* refill every batch from the figures drawn this frame (called just before the battle scene is drawn) */
 function solbFill(force){if(!SOLB.reg.size||typeof SCN==='undefined'||!SCN)return;if(!force&&SOLB.done===SOLB.stamp)return;SOLB.done=SOLB.stamp;
   if(!SOLB.root||SOLB.root.parent!==SCN){if(!SOLB.root){SOLB.root=new THREE.Group();SOLB.root.name='solBatches';SOLB.root.matrixAutoUpdate=false;}SCN.add(SOLB.root);for(const b of SOLB.list)if(b.ms.parent!==SOLB.root)SOLB.root.add(b.ms);}
-  for(const b of SOLB.list)b.n=0;const draw=[];let tx=0;const fr=!window.LOADING&&typeof CAM!=='undefined'&&CAM?SOLB.fr||(SOLB.fr=new THREE.Frustum()):null;if(fr){CAM.updateMatrixWorld();SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}const sp=SOLB.sp||(SOLB.sp=new THREE.Sphere());
-  for(const m of SOLB.reg){let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}
+  for(const b of SOLB.list)b.n=0;const draw=SOLB.draw;draw.length=0;let tx=0;const fr=!window.LOADING&&typeof CAM!=='undefined'&&CAM?SOLB.fr||(SOLB.fr=new THREE.Frustum()):null;if(fr){CAM.updateMatrixWorld();SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}const sp=SOLB.sp||(SOLB.sp=new THREE.Sphere());
+  for(const m of SOLB.reg){const sr=m.userData._sRoot;if(sr&&sr.parent===SCN&&!sr.visible){if(m.layers.mask!==128&&SOLB.on&&m.material===m.userData.solMat)m.layers.set(7);continue;}
+    let q=m,prev=m,v=true;while(q.parent){if(!q.visible)v=false;prev=q;q=q.parent;}
     if(q!==SCN||!SOLB.on||m.material!==m.userData.solMat||!m.skeleton){if(m.layers.mask!==1)m.layers.set(0);if(!q.isScene){if((m.userData.solOff=(m.userData.solOff||0)+1)>600)SOLB.reg.delete(m);}continue;}
-    m.userData.solOff=0;if(m.layers.mask!==128)m.layers.set(7);if(!v)continue;if(fr&&m.frustumCulled&&m.boundingSphere){sp.copy(m.boundingSphere).applyMatrix4(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;}/* per figure, like three.js did */const b=solbBatch(m);b.n++;draw.push(m,b,tx);tx+=m.skeleton.bones.length*4;}
+    m.userData._sRoot=prev;m.userData.solOff=0;if(m.layers.mask!==128)m.layers.set(7);if(!v)continue;if(fr&&m.frustumCulled&&m.boundingSphere){sp.copy(m.boundingSphere).applyMatrix4(m.matrixWorld);if(!fr.intersectsSphere(sp))continue;}/* per figure, like three.js did */const b=solbBatch(m);b.n++;draw.push(m,b,tx);tx+=m.skeleton.bones.length*4;}
   if(!draw.length){for(const b of SOLB.list)b.ms.visible=false;return;}
   solbTex(tx);const A=SOLB.arr;for(const b of SOLB.list){if(b.n>b.cap){b.cap=Math.max(256,Math.ceil(b.n*2));b.a=new THREE.InstancedBufferAttribute(new Float32Array(b.cap*3),3);b.a.setUsage(THREE.DynamicDrawUsage);b.g.setAttribute('sI',b.a);}b.k=0;}
   for(let i=0;i<draw.length;i+=3){const m=draw[i],b=draw[i+1],t0=draw[i+2],sk=m.skeleton,B=sk.bones,I=sk.boneInverses,rg=RGS.get(m);if(rg&&rg.f.userData.rgA){const a=rg.f.matrixWorld.elements,K=rg.K;for(let j=0,o=t0*4;j<B.length;j++,o+=16){const ko=j*16;for(let c=0;c<16;c+=4){const b0=K[ko+c],b1=K[ko+c+1],b2=K[ko+c+2],b3=K[ko+c+3];A[o+c]=a[0]*b0+a[4]*b1+a[8]*b2+a[12]*b3;A[o+c+1]=a[1]*b0+a[5]*b1+a[9]*b2+a[13]*b3;A[o+c+2]=a[2]*b0+a[6]*b1+a[10]*b2+a[14]*b3;A[o+c+3]=a[3]*b0+a[7]*b1+a[11]*b2+a[15]*b3;}}}else{for(let j=0;j<B.length;j++){SOLM4.multiplyMatrices(B[j].matrixWorld,I[j]);SOLM4.toArray(A,(t0+j*4)*4);}}
     const e=m.matrixWorld.elements,o=b.k*3;b.a.array[o]=t0;b.a.array[o+1]=e[13];b.a.array[o+2]=Math.hypot(e[0],e[1],e[2]);b.k++;}
   const ovr=!!SCN.overrideMaterial;for(const b of SOLB.list){b.g.instanceCount=b.n;b.ms.visible=b.n>0&&!ovr;if(b.n&&b.a){b.a.clearUpdateRanges();b.a.addUpdateRange(0,b.n*3);b.a.needsUpdate=true;}}
-  const t=SOLB.tex,rows=Math.ceil(tx/SOLB.W);t.clearUpdateRanges();for(let r=0;r<rows;r++)t.addUpdateRange(r*SOLB.W*4,SOLB.W*4);t.needsUpdate=true;SOLB.rows=rows;}
+  const t=SOLB.tex,rows=Math.max(1,Math.ceil(tx/SOLB.W));
+  const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(t),wt=tp&&tp.__webglTexture;
+  if(wt){R3.state.bindTexture(gl.TEXTURE_2D,wt);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SOLB.W,rows,gl.RGBA,gl.FLOAT,A.subarray(0,rows*SOLB.W*4));}
+  else t.needsUpdate=true;
+  SOLB.rows=rows;}
 /* the soft-shadow (AO) depth pass draws everything with one plain material, which cannot read the shared bones: the batches are hidden
    there (the fill runs inside that pass and leaves them hidden) and drawn into the same depth target right after with their own depth-only material */
 function solbAO(){if(!SOLB.reg.size)return;solbFill(!!window.LOADING);if(!SOLB.root||SOLB.root.parent!==SCN)return;let any=false;for(const b of SOLB.list)if(b.n){any=true;break;}if(!any)return;
-  const ac=R3.autoClear;R3.autoClear=false;for(const b of SOLB.list){b.ms.material=SOLB.am;b.ms.visible=b.n>0;}
-  try{R3.render(SOLB.root,CAM);}catch(e){console.warn('solbAO',e);}finally{R3.autoClear=ac;for(const b of SOLB.list){b.ms.material=b.mt;b.ms.visible=b.n>0;}}}
+  const ac=R3.autoClear,rv=SOLB.root.visible;R3.autoClear=false;SOLB.root.visible=true;for(const b of SOLB.list){b.ms.material=SOLB.am;b.ms.visible=b.n>0;}
+  try{R3.render(SOLB.root,CAM);}catch(e){console.warn('solbAO',e);}finally{R3.autoClear=ac;SOLB.root.visible=rv;for(const b of SOLB.list){b.ms.material=b.mt;b.ms.visible=b.n>0;}}}
 let HARVCG=null;function harvCargoGeo(){if(!HARVCG){const B=Bld(),W='#7a6240',Wd='#5a4630',T='#5b6445',T2='#666f4d',S='#2a2923';
   /* art-west: a real supply load, not four yellow boxes - pallet, strapped tarp-covered stack, slatted wooden crates, two drums; one merged shared geometry */
   B.box(14,1,14,-5.5,17.8,0,Wd);B.box(14.4,.5,1.4,-5.5,17.2,-4,Wd);B.box(14.4,.5,1.4,-5.5,17.2,4,Wd);
@@ -956,7 +973,7 @@ const DPROTO={};
 function droneModel(e){const T=G.teams[e.team],ty=droneType(T.fac),key=ty+'|'+T.fac+'|'+T.color;
   if(!DPROTO[key]){const p=buildDrone(e);SCN.remove(p);const meta={props:p.userData.parts.props.map(q=>q.ax)};p.userData={};p.children[0].userData={};let i=0;p.traverse(c=>{if(c.userData&&c.userData.dprop!=null)return;});DPROTO[key]={p,meta};}
   const D=DPROTO[key],o=D.p.clone(),yaw=o.children[0],props=[];kitAdopt(o);o.traverse(c=>{if(c.name==='dprop')props.push({m:c,ax:c.userData.ax||'y'});});
-  o.userData={parts:{body:yaw,props},model:true,dtype:ty};SCN.add(o);return o;}
+  o.userData={parts:{body:yaw,props},model:true,dtype:ty};if(typeof rigbAdopt==='function')rigbAdopt(o);SCN.add(o);return o;}
 function buildDrone(e){const T=G.teams[e.team],ty=droneType(T.fac),o=new THREE.Group(),yaw=new THREE.Group();o.add(yaw);o.userData.parts={body:yaw,props:[]};o.userData.model=true;o.userData.dtype=ty;
   const B=Bld(),dk='#2a2c28',tc=T.color;
   if(ty==='delta'){
@@ -1077,7 +1094,7 @@ function clericModel0(e){const T=G.teams[e.team],o=new THREE.Group(),yaw=new THR
 // own (own geometry, own material) - one draw call each, i.e. one or two per unit on screen. They are now plain marker
 // objects inside the unit (so they still move, turn, hide and die with it), and all the visible ones of a kind are
 // drawn by ONE instanced mesh, refilled each frame from the markers' positions just before the scene is drawn.
-const DECAL={sets:{}};
+const DECAL={sets:{},done:-1,tmp:[]};
 function decalSet(k){let S=DECAL.sets[k];if(S)return S;let geo,mat,ro;
   if(k==='blob'){if(!window.BLOBTEX){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31);g.addColorStop(0,'rgba(0,0,0,.55)');g.addColorStop(.6,'rgba(0,0,0,.25)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);window.BLOBTEX=new THREE.CanvasTexture(c);}
     geo=new THREE.PlaneGeometry(1.5,1).rotateX(-Math.PI/2);mat=new THREE.MeshBasicMaterial({map:BLOBTEX,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});ro=1;}
@@ -1093,16 +1110,53 @@ function kitMarker(id,g){const k='kit:'+id;let S=DECAL.sets[k];if(!S)S=DECAL.set
 function kitAdopt(o){o.traverse(q=>{if(q.name==='kitInst'&&q.userData.kid){const S=DECAL.sets['kit:'+q.userData.kid];if(S)S.list.add(q);}});}
 function decal(k,color){const S=decalSet(k),m=new THREE.Object3D();m.name='decal_'+k;if(color)m.userData.dc=color;S.list.add(m);
   if(SCN&&SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;return m;}
-function decalUpdate(){for(const k in DECAL.sets){const S=DECAL.sets[k];let n=0;
-    if(S.im&&S.im.parent!==SCN){if(S.im.parent)S.im.parent.remove(S.im);S.im.dispose();S.im=null;S.cap=0;}
-    for(const m of S.list){let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}if(q!==SCN){if((m.userData.off=(m.userData.off||0)+1)>3600)S.list.delete(m);continue;}m.userData.off=0;if(v)n++;}
-    let dk=1;if(S.night){/* vehicle headlights: only drawn in the dark (G.tod / night battles); by day the set costs nothing */dk=typeof G!=='undefined'&&G&&G.todM&&typeof todDark==='function'?todDark():0;if(dk<.3){n=0;if(S.im)S.im.count=0;continue;}S.mat.opacity=Math.min(.55,dk*.55);}
-    if(n>S.cap){if(S.im){SCN.remove(S.im);S.im.dispose();}S.cap=Math.max(64,Math.ceil(n*1.5));const im=new THREE.InstancedMesh(S.geo,S.mat,S.cap);im.name='decals_'+k;im.frustumCulled=false;im.renderOrder=S.ro;im.castShadow=im.receiveShadow=false;im.matrixAutoUpdate=false;
-      if(S.col)im.setColorAt(0,new THREE.Color(1,1,1));S.im=im;SCN.add(im);}
-    if(!S.im)continue;const im=S.im;let i=0;
-    for(const m of S.list){let q=m,v=true;while(q.parent){if(!q.visible){v=false;break;}q=q.parent;}if(!v||q!==SCN)continue;im.setMatrixAt(i,m.matrixWorld);if(S.col&&m.userData.dc)im.setColorAt(i,m.userData.dc);i++;}
-    im.count=i;im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;}
-  try{solbFill(!!window.LOADING);}catch(e){console.warn('solbFill',e);}}
+// Rigid-mesh instancing batcher (RIGB): batches repeated non-skinned opaque unit/building meshes across color, shadow, and AO passes.
+const RIGB={reg:new Set(),list:[],by:new Map(),root:null,on:true,done:-1,draw:[],fr:null,sp:null};
+function rigbAdopt(root){if(!root||!RIGB.on)return;
+  root.traverse(m=>{if(!m.isMesh||m.isSkinnedMesh||m.isInstancedMesh||!m.geometry||!m.material||Array.isArray(m.material))return;
+    const mt=m.material,g=m.geometry;if(mt.transparent||mt.visible===false||m.renderOrder||m.userData.base||m.userData.noRig||m.customDepthMaterial||m.customDistanceMaterial)return;
+    if(m.onBeforeRender!==THREE.Object3D.prototype.onBeforeRender)return;
+    if(g.morphAttributes&&Object.keys(g.morphAttributes).length)return;
+    m.userData.rigMat=mt;m.userData._rRoot=root;RIGB.reg.add(m);if(typeof SCN!=='undefined'&&SCN&&SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;});}
+function rigbBatch(m){const geo=m.geometry,mt=m.userData.rigMat,fl=(m.castShadow?1:0)|(m.receiveShadow?2:0)|(m.userData.noDepth?4:0);
+  let M=RIGB.by.get(geo);if(!M)RIGB.by.set(geo,M=new Map());let F=M.get(mt);if(!F)M.set(mt,F={});let b=F[fl];if(b)return b;
+  b={geo,mat:mt,cs:!!(fl&1),rs:!!(fl&2),nd:!!(fl&4),im:null,cap:0,n:0,k:0};F[fl]=b;RIGB.list.push(b);if(typeof gcKeep==='function')gcKeep(geo);return b;}
+function rigbFill(force){if(!RIGB.reg.size||typeof SCN==='undefined'||!SCN)return;if(!force&&RIGB.done===SOLB.stamp)return;RIGB.done=SOLB.stamp;
+  if(!RIGB.root||RIGB.root.parent!==SCN){if(RIGB.root){for(const b of RIGB.list)if(b.im){b.im.dispose();b.im=null;b.cap=0;}RIGB.list.length=0;RIGB.by.clear();}
+    if(!RIGB.root){RIGB.root=new THREE.Group();RIGB.root.name='rigBatches';RIGB.root.matrixAutoUpdate=false;}SCN.add(RIGB.root);}
+  for(const b of RIGB.list)b.n=0;const draw=RIGB.draw;draw.length=0;
+  const fr=!window.LOADING&&typeof CAM!=='undefined'&&CAM?RIGB.fr||(RIGB.fr=new THREE.Frustum()):null;
+  if(fr){SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}
+  const sp=RIGB.sp||(RIGB.sp=new THREE.Sphere()),load=!!window.LOADING;
+  for(const m of RIGB.reg){const rr=m.userData._rRoot;if(rr&&rr.parent===SCN&&!rr.visible){if(m.layers.mask!==128&&RIGB.on&&m.material===m.userData.rigMat)m.layers.set(7);continue;}
+    let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}
+    if(q!==SCN||!RIGB.on||m.material!==m.userData.rigMat){if(m.layers.mask!==1)m.layers.set(0);if(!q.isScene){if(load||(m.userData.rigOff=(m.userData.rigOff||0)+1)>300)RIGB.reg.delete(m);}continue;}
+    m.userData.rigOff=0;if(m.layers.mask!==128)m.layers.set(7);if(!v)continue;
+    if(fr&&m.frustumCulled){let bs=m.geometry.boundingSphere;if(!bs){m.geometry.computeBoundingSphere();bs=m.geometry.boundingSphere;}if(bs){sp.copy(bs).applyMatrix4(m.matrixWorld);sp.radius+=55;if(!fr.intersectsSphere(sp))continue;}}
+    const b=rigbBatch(m);b.n++;draw.push(m,b);}
+  const ovr=!!SCN.overrideMaterial;
+  for(const b of RIGB.list){if(!b.n){if(b.im){b.im.count=0;b.im.visible=false;}continue;}
+    if(b.n>b.cap){if(b.im){RIGB.root.remove(b.im);b.im.dispose();}b.cap=Math.max(16,Math.ceil(b.n*1.5));const im=new THREE.InstancedMesh(b.geo,b.mat,b.cap);im.name='rigBatch';im.frustumCulled=false;im.matrixAutoUpdate=false;im.castShadow=b.cs;im.receiveShadow=b.rs;if(b.nd)im.userData.noDepth=true;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);b.im=im;RIGB.root.add(im);}b.k=0;}
+  for(let i=0;i<draw.length;i+=2){const m=draw[i],b=draw[i+1],k=b.k++;b.im.instanceMatrix.array.set(m.matrixWorld.elements,k*16);}
+  for(const b of RIGB.list){if(!b.im||!b.n)continue;const im=b.im;im.count=b.n;im.visible=!(b.nd&&ovr);const A=im.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(0,b.n*16);}A.needsUpdate=true;}}
+function decalUpdate(){const force=!!window.LOADING;
+  if(force||DECAL.done!==SOLB.stamp){DECAL.done=SOLB.stamp;const tmp=DECAL.tmp;
+    for(const k in DECAL.sets){const S=DECAL.sets[k];
+      if(S.im&&S.im.parent!==SCN){if(S.im.parent)S.im.parent.remove(S.im);S.im.dispose();S.im=null;S.cap=0;}
+      if(S.night){const dk=typeof G!=='undefined'&&G&&G.todM&&typeof todDark==='function'?todDark():0;if(dk<.3){if(S.im){S.im.count=0;S.im.visible=false;}continue;}S.mat.opacity=Math.min(.55,dk*.55);}
+      tmp.length=0;
+      for(const m of S.list){let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}if(q!==SCN){if((m.userData.off=(m.userData.off||0)+1)>3600)S.list.delete(m);continue;}m.userData.off=0;if(v)tmp.push(m);}
+      const n=tmp.length;
+      if(!n){if(S.im){S.im.count=0;S.im.visible=false;}continue;}
+      if(n>S.cap){if(S.im){SCN.remove(S.im);S.im.dispose();}S.cap=Math.max(64,Math.ceil(n*1.5));const im=new THREE.InstancedMesh(S.geo,S.mat,S.cap);im.name='decals_'+k;im.frustumCulled=false;im.renderOrder=S.ro;im.castShadow=im.receiveShadow=false;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        if(S.col){im.setColorAt(0,new THREE.Color(1,1,1));im.instanceColor.setUsage(THREE.DynamicDrawUsage);}S.im=im;SCN.add(im);}
+      const im=S.im,ma=im.instanceMatrix.array,ca=S.col&&im.instanceColor?im.instanceColor.array:null;
+      for(let i=0;i<n;i++){const m=tmp[i];ma.set(m.matrixWorld.elements,i*16);if(ca&&m.userData.dc){const c=m.userData.dc,o=i*3;ca[o]=c.r;ca[o+1]=c.g;ca[o+2]=c.b;}}
+      im.count=n;im.visible=true;
+      const A=im.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(0,n*16);}A.needsUpdate=true;
+      if(im.instanceColor){const C=im.instanceColor;if(C.clearUpdateRanges){C.clearUpdateRanges();C.addUpdateRange(0,n*3);}C.needsUpdate=true;}}}
+  try{rigbFill(force);}catch(e){console.warn('rigbFill',e);}
+  try{solbFill(force);}catch(e){console.warn('solbFill',e);}}
 const CHAMP_TINT={US:'#5b5442',RU:'#454d33',IR:'#3a3b2b',RS:'#4b4a38',DW:'#6a5a3c',KP:'#485836',CN:'#3d5033',IL:'#4f5240',TR:'#4a4636',EU:'#3f4636',FR:'#3f4636',DE:'#3f4636',UA:'#4a5030',SA:'#6a5d44',AE:'#6a5d44',PK:'#43502f',IN:'#444a35',KR:'#41493a',EG:'#6a5f42',IQ:'#5f5f3e',GB:'#5a5a3e',AU:'#6a6246',CA:'#434d33',SY:'#5a5a3c',CU:'#2e3a2c'};   // hero squad uniform colours
 function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='drone'||e.kind==='tb2')return droneModel(e);const T=G.teams[e.team];let c=MCFG[e.kind];if(e.kind==='champ')c=Object.assign({},c,{tint:CHAMP_TINT[T.fac]||c.tint});if(e.kind==='tank'&&MIL_TANK[T.fac])c=MIL_TANK[T.fac];{const rk=e.kind==='aa'?(/Technical/.test(e.s.name||'')?'zu':'ozelot'):RMAP[e.kind]&&RMAP[e.kind][T.fac];if(rk&&MODELS.proto[RMOD[rk].m])c=Object.assign({},c,RMOD[rk],{extra:RMOD[rk].extra||(e.kind==='dozer'?null:c&&c.extra)});}
   if(e.kind==='aa'&&!/Technical/.test(e.s.name||'')&&MODELS.proto.sam&&MODELS.proto[truckKey(T.fac)])c={m:truckKey(T.fac),fit:'z',size:34,extra:'aatruck'};
@@ -1182,7 +1236,7 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='drone'||e.
   if(e.kind==='harv'){const cg=mesh(harvCargoGeo());o.add(cg);o.userData.parts.cargo=cg;}
   try{eastKit(e,c,o,yaw,T);}catch(err){console.warn('eastKit',err);}
   try{factionKit(e,c,o,yaw,yaw.children[0],T);}catch(err){console.warn('factionKit',err);}
-  SCN.add(o);return o;}
+  rigbAdopt(o);SCN.add(o);return o;}
 // polishlooks: rocket truck launcher = an open BM-21/Fajr-style tube pack (4 x 10 tubes with dark muzzles, side plates,
 // straps, cradle and elevating ram) on a turntable, instead of a closed grey slab. Built once and shared by every rocket truck.
 let MLRSG=null;

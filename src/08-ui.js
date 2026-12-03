@@ -1036,8 +1036,8 @@ function camGlide(wx,wy,dt){if(SET.mCam===0){CAMS.vx=CAMS.vy=0;return[wx*dt,wy*d
   if(!on&&Math.hypot(CAMS.vx,CAMS.vy)<cam.td*.03)CAMS.vx=CAMS.vy=0;return[CAMS.vx*dt,CAMS.vy*dt];}
 
 /* ---------- game start / reset ---------- */
-function resetScene(){if(typeof PARK!=='undefined'){for(const p of PARK.values())SCN.remove(p.o);PARK.clear();}if(typeof WRECKQ!=="undefined")WRECKQ.length=0;for(const [,o] of OBJ)SCN.remove(o);OBJ.clear();for(const b of BODIES)SCN.remove(b.o);BODIES.length=0;for(const a of [WRECKS,MARKERS,PLANES])for(const x of a){for(const k of ['o','ring','disc','mis'])if(x[k])SCN.remove(x[k]);}WRECKS.length=MARKERS.length=PLANES.length=0;
-  for(const p of PINGS)if(p.m)SCN.remove(p.m);PINGS.length=0;if(typeof FIRES!=='undefined'){FIRES.length=0;for(const S of SHOCKS){S.t=S.d;S.m.material.opacity=0;S.m.scale.setScalar(.001);}}PARTS.length=0;TRACERS.length=0;VPROJ.length=0;ofReset();if(GHOST){SCN.remove(GHOST);GHOST=null;GHOSTK=null;}if(RALLY){SCN.remove(RALLY);RALLY=null;}for(const l of LIGHTS)l.intensity=0;}
+function resetScene(){if(typeof PARK!=='undefined'){for(const p of PARK.values())SCN.remove(p.o);PARK.clear();}if(typeof WRECKQ!=="undefined")WRECKQ.length=0;for(const [,o] of OBJ)SCN.remove(o);OBJ.clear();for(const b of BODIES)SCN.remove(b.o);BODIES.length=0;for(const a of [WRECKS,MARKERS,PLANES])for(const x of a){for(const k of ['o','ring','disc','mis','in','bar'])if(x[k])SCN.remove(x[k]);}WRECKS.length=MARKERS.length=PLANES.length=0;
+  for(const p of PINGS)if(p.m)SCN.remove(p.m);PINGS.length=0;if(typeof _CP!=='undefined'){for(const d of _CP)if(d.m)SCN.remove(d.m);_CP.length=0;}if(typeof _PGPOOL!=='undefined'){for(const m of _PGPOOL)SCN.remove(m);_PGPOOL.length=0;}if(typeof _MKPOOL!=='undefined'){for(const mk of _MKPOOL)for(const k of ['ring','disc','in','bar'])if(mk[k])SCN.remove(mk[k]);_MKPOOL.length=0;}if(typeof RIGB!=='undefined'){RIGB.reg.clear();for(const b of RIGB.list){b.n=0;b.ms.visible=false;}}if(typeof FIRES!=='undefined'){FIRES.length=0;for(const S of SHOCKS){S.t=S.d;S.m.material.opacity=0;S.m.scale.setScalar(.001);}}PARTS.length=0;TRACERS.length=0;VPROJ.length=0;ofReset();if(GHOST){SCN.remove(GHOST);GHOST=null;GHOSTK=null;}if(RALLY){SCN.remove(RALLY);RALLY=null;}for(const l of LIGHTS)l.intensity=0;}
 /* ---------- loading screen: shown the moment a battle starts (Test Range, Deploy vs AI, Play again, multiplayer) ---------- */
 // The battle itself (map, bases, units, AI) is set up at once and exactly as before; the slow drawing work (ground
 // texture, 3D world, shader warm-up) then runs in steps with a frame in between, so the screen shows the theatre, the
@@ -1735,16 +1735,14 @@ function kcCompose(){const b=KC.shot,B=KC.best;if(!b||!G)return;const u=URL.crea
 
 let last=performance.now();
 // FPS and ping readout (Settings > Show FPS & ping)
-const FT=[];function lowPct(){if(FT.length<120)return 0;const s=FT.slice().sort((a,b)=>b-a),n=Math.max(1,Math.floor(s.length*.01));let t=0;for(let i=0;i<n;i++)t+=s[i];return n/t;}/* 1% low FPS: average of the slowest 1% of the last ~900 frames */
+const FT=new Float32Array(900),_ftTmp=new Float32Array(900);let FT_N=0,FT_I=0;function lowPct(){if(FT_N<120)return 0;const s=_ftTmp.subarray(0,FT_N);s.set(FT.subarray(0,FT_N));s.sort();const n=Math.max(1,Math.floor(FT_N*.01));let t=0;for(let i=FT_N-n;i<FT_N;i++)t+=s[i];return n/t;}/* 1% low FPS: average of the slowest 1% of the last ~900 frames */
 let _fpsT=0;function fpsHud(){const now=performance.now();if(now-_fpsT<500)return;_fpsT=now;const el=$('fpsHud');if(!el)return;let on=false;try{on=localStorage.getItem('ww3_fpsShow')==='1';}catch(e){}el.hidden=!on||!G;if(el.hidden)return;
   el.textContent=Math.round(QUAL.fps)+' FPS'+(lowPct()?' · 1% low '+Math.round(lowPct()):'')+(fxLv()?' · detail −'+fxLv():'')+(MODE==='client'&&NET.ping?' · ping '+Math.round(NET.ping)+' ms':MODE==='host'&&NET.pings&&Object.keys(NET.pings).length?' · ping '+Object.values(NET.pings).map(v=>Math.round(v)).join('/')+' ms':'');}
-function loop(now){if(window.__stopLoop)return;const _w0=performance.now();const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;if(G&&!document.hidden&&rawDt<.5){qualTick(rawDt);FT.push(rawDt);if(FT.length>900)FT.shift();}
+function loop(now){if(window.__stopLoop)return;const _w0=performance.now();const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;if(G&&!document.hidden&&rawDt<.5){qualTick(rawDt);FT[FT_I]=rawDt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
   try{if(G&&!G.over&&!G.paused){if(MODE==='client'){if(RP.on)rpTick(dt);else{clientTick(dt);if(NET.spec)specTick(dt);}}else{const sd=dt*GSPD;
-    // fixed 60 Hz simulation: it used to run once per rendered frame (144-240x a second on high-refresh monitors, all of it
-    // host CPU in multiplayer); drawing interpolates unit positions between steps so motion stays smooth at any refresh rate
+    // fixed 60 Hz simulation decoupled from rendering: bounded accumulator prevents spiral of death while interpolating smoothly
     const ST=1/60;
-    if(sd>1/40){G.acc=0;G.alpha=1;if(sd>.06){simUpdate(sd/2);simUpdate(sd/2);}else simUpdate(sd);}   // slow frames (under 40 fps): one larger step, as before
-    else{G.acc=Math.min(.1,(G.acc||0)+sd);let n=0;while(G.acc>=ST-1e-6&&n<3){for(const e of G.ents)if(!e.isB){e.ox=e.x;e.oy=e.y;}simUpdate(ST);G.acc-=ST;n++;}G.alpha=Math.max(0,Math.min(1,G.acc/ST));}}G.uiT-=dt;if(G.uiT<=0){G.uiT=.2;updateUI();}}
+    G.acc=Math.min(ST*3.5,(G.acc||0)+sd);let n=0;while(G.acc>=ST-1e-6&&n<3){for(const e of G.ents)if(!e.isB){e.ox=e.x;e.oy=e.y;}simUpdate(ST);G.acc-=ST;n++;}G.alpha=Math.max(0,Math.min(1,G.acc/ST));}G.uiT-=dt;if(G.uiT<=0){G.uiT=.2;updateUI();}}
     if(G)netTick(dt);
     if(G&&!G.over&&!RP.on)kcRec();
     if(G&&!G.over)try{rpRecTick();}catch(e){}

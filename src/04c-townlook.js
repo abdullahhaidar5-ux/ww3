@@ -195,8 +195,9 @@ function tlLandmarks(){const out=new Map(),M=G.map;if(!M.cities)return out;
   return out;}
 
 // towns as chunks: every building belongs to its nearest town / hamlet centre (cached per map)
-function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map();
-  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const hk=k>=0&&cs[k].ham?'h':k;if(!m.has(hk))m.set(hk,{key:hk,city:hk==='h'?null:cs[k]||null,items:[]});m.get(hk).items.push([bi,b]);});   // all hamlets share one small chunk
+function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=500;
+  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0,hk=(isH?'h':k)+':'+tx+','+ty;
+    if(!m.has(hk)){const ct=!isH&&k>=0&&!stDone.has(k)?(stDone.add(k),cs[k]):null;m.set(hk,{key:hk,city:ct,items:[]});}m.get(hk).items.push([bi,b]);});
   return M._tlCk=[...m.values()];}
 
 /* ===== power plant model (Infrastructure): turbine hall, two striped stacks, a cooling tower, a transformer yard with pylons and a fence.

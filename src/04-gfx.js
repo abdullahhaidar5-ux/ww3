@@ -128,15 +128,15 @@ function buildCity(){if(!G.map.cityBlds||!G.map.cityBlds.length)return;
     const cg=new THREE.Group();
     {const wg=BT.length?W.geo():null,bg=B._p.length?B.geo():null,nW=wg?wg.attributes.position.count:0,nB=bg?bg.attributes.position.count:0;
       if(nW+nB){const per=nW/Math.max(1,BT.length),P=new Float32Array((nW+nB)*3),N=new Float32Array((nW+nB)*3),Cc=new Float32Array((nW+nB)*3),A=new Float32Array((nW+nB)*4);
-        if(wg){P.set(wg.attributes.position.array,0);N.set(wg.attributes.normal.array,0);Cc.set(wg.attributes.color.array,0);for(let k=0;k<BT.length;k++)for(let q=0;q<per;q++)A.set(BT[k],(k*per+q)*4);}
-        if(bg){P.set(bg.attributes.position.array,nW*3);N.set(bg.attributes.normal.array,nW*3);Cc.set(bg.attributes.color.array,nW*3);for(let q=0;q<nB;q++)A.set([0,0,-1,0],(nW+q)*4);}   // details: plain vertex colour, no window shader
+        if(wg){P.set(wg.attributes.position.array,0);N.set(wg.attributes.normal.array,0);Cc.set(wg.attributes.color.array,0);for(let k=0;k<BT.length;k++){const t=BT[k],t0=t[0],t1=t[1],t2=t[2],t3=t[3],base=k*per;for(let q=0;q<per;q++){const o=(base+q)*4;A[o]=t0;A[o+1]=t1;A[o+2]=t2;A[o+3]=t3;}}wg.dispose();}
+        if(bg){P.set(bg.attributes.position.array,nW*3);N.set(bg.attributes.normal.array,nW*3);Cc.set(bg.attributes.color.array,nW*3);for(let q=0;q<nB;q++){const o=(nW+q)*4;A[o]=0;A[o+1]=0;A[o+2]=-1;A[o+3]=0;}bg.dispose();}
         const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(P,3));mg.setAttribute('normal',new THREE.BufferAttribute(N,3));mg.setAttribute('color',new THREE.BufferAttribute(Cc,3));mg.setAttribute('bt',new THREE.BufferAttribute(A,4));mg.computeBoundingSphere();
         const wm=new THREE.Mesh(mg,cityWallMat());wm.castShadow=true;wm.receiveShadow=true;cg.add(wm);}}
     NEW.set(ck.key,{sig,cg});}
-    // one small group (walls + details) per town / hamlet: far-off towns are frustum-culled, and a building collapsing only rebuilds its own town
-    if(CITYM)WORLD.remove(CITYM);for(const o of OLD.values())o.cg.traverse(q=>{if(q.geometry)q.geometry.dispose();});
-    const grp=new THREE.Group();for(const o of NEW.values())grp.add(o.cg);G._cityMeshes=NEW;
-    WORLD.add(grp);CITYM=grp;}}
+    if(CITYM&&CITYM.parent===WORLD){for(const o of OLD.values()){CITYM.remove(o.cg);o.cg.traverse(q=>{if(q.geometry)q.geometry.dispose();});}for(const o of NEW.values())if(o.cg.parent!==CITYM)CITYM.add(o.cg);G._cityMeshes=NEW;}
+    else{if(CITYM)WORLD.remove(CITYM);for(const o of OLD.values())o.cg.traverse(q=>{if(q.geometry)q.geometry.dispose();});const grp=new THREE.Group();for(const o of NEW.values())grp.add(o.cg);G._cityMeshes=NEW;WORLD.add(grp);CITYM=grp;}
+    if(CITYM){CITYM.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;CITYM.traverse(q=>{q.matrixAutoUpdate=true;q.matrixWorldAutoUpdate=true;if(q.updateMatrixWorld===_noUMW)q.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;});CITYM.updateMatrixWorld(true);CITYM.traverse(q=>{q.matrixAutoUpdate=false;q.matrixWorldAutoUpdate=false;q.updateMatrixWorld=_noUMW;});}}}
+function _noUMW(){}
 // City walls: windows, frames, shutters, sills, ground-floor shopfronts and doors, a cornice and grime, all drawn in the
 // shader from each building's base and top so they line up storey by storey.
 let CWMAT=null;function cityWallMat(){if(CWMAT)return CWMAT;const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});
@@ -239,20 +239,32 @@ function roadTex(){if(ROADT){ROADT.dispose();ROADT=null;}const w=Math.max(1,Math
 function roadTexRefresh(){if(!ROADT)return;const im=ROADT.image;rdBuilt(im.data,im.width,im.height);ROADT.needsUpdate=true;}
 // Scars: burn (R) and crater height (G, 128 = flat) at 4 units per texel, written when a big explosion lands (crater()
 // and scorch() in 05-fx3d are wrapped below; they stay as they are). Stays for the whole battle; never read by the sim.
+function scarFlush(){if(!SCAR)return;SCAR.due=0;if(SCAR.x0>SCAR.x1||SCAR.y0>SCAR.y1)return;
+  const W=SCAR.W,H=SCAR.H,d=SCAR.t.image.data;let x0=SCAR.x0,y0=SCAR.y0,x1=SCAR.x1,y1=SCAR.y1;SCAR.x0=1e9;SCAR.y0=1e9;SCAR.x1=-1;SCAR.y1=-1;
+  const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(SCAR.t),wt=tp&&tp.__webglTexture;
+  if(!wt){SCAR.t.needsUpdate=true;return;}
+  if(((x1-x0+1)&1)){if(x1+1<W)x1++;else if(x0>0)x0--;}
+  const w=x1-x0+1,h=y1-y0+1,need=w*h*2;if((w&1)||need>W*H){SCAR.t.needsUpdate=true;return;}
+  if(!SCAR.buf||SCAR.buf.length<need)SCAR.buf=new Uint8Array(Math.max(need,4096));
+  const sub=SCAR.buf;for(let r=0;r<h;r++)sub.set(d.subarray(((y0+r)*W+x0)*2,((y0+r)*W+x0+w)*2),r*w*2);
+  R3.state.bindTexture(gl.TEXTURE_2D,wt);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
 function scarInit(){if(SCAR)SCAR.t.dispose();const W=Math.ceil(MAPW/4),H=Math.ceil(MAPH/4),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
-  const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;SCAR={t,W,H,due:0};
+  const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;SCAR={t,W,H,due:0,x0:1e9,y0:1e9,x1:-1,y1:-1,buf:null};
   if(typeof crater==='function'&&!crater.__s){const c0=crater;crater=function(x,y,s){c0(x,y,s);scarAdd(x,y,s*.55,1);};crater.__s=1;}
   if(typeof scorch==='function'&&!scorch.__s){const s0=scorch;scorch=function(x,y,s){s0(x,y,s);scarAdd(x,y,s*1.05,0);};scorch.__s=1;}}
 function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;const W=SCAR.W,H=SCAR.H,d=SCAR.t.image.data,cx=x/4,cy=y/4,R=Math.max(1.5,r/4),ph=(x*.37+y*.71)%6.28,E=R*(pit?1.9:1.3);
-  for(let j=Math.max(0,Math.floor(cy-E));j<=Math.min(H-1,Math.ceil(cy+E));j++)for(let i=Math.max(0,Math.floor(cx-E));i<=Math.min(W-1,Math.ceil(cx+E));i++){
+  const j0=Math.max(0,Math.floor(cy-E)),j1=Math.min(H-1,Math.ceil(cy+E)),i0=Math.max(0,Math.floor(cx-E)),i1=Math.min(W-1,Math.ceil(cx+E));
+  for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
     const dx=i-cx,dy=j-cy,a=Math.atan2(dy,dx),q=Math.hypot(dx,dy)/R*(1+.16*Math.sin(a*5+ph)+.09*Math.sin(a*11+ph*2));if(q>(pit?1.9:1.3))continue;const k=(j*W+i)*2;
     const burn=pit?Math.max(0,1-q/1.5)*190:Math.max(0,1-q)*(70+40*Math.sin(a*7+ph))*(q<.25?.6:1);d[k]=Math.min(235,Math.max(d[k],d[k]*.6+burn));
     if(pit){const dh=q<1?-(1-q*q)*46:(q<1.9?Math.sin((q-1)/.9*Math.PI)*16:0);d[k+1]=Math.max(20,Math.min(220,d[k+1]+dh*(q<1?Math.max(0,1-(128-d[k+1])/90):1)));}}
-  if(!SCAR.due){SCAR.due=1;setTimeout(()=>{if(SCAR){SCAR.t.needsUpdate=true;SCAR.due=0;}},gfxLow()?900:300);}}
+  if(i0<SCAR.x0)SCAR.x0=i0;if(i1>SCAR.x1)SCAR.x1=i1;if(j0<SCAR.y0)SCAR.y0=j0;if(j1>SCAR.y1)SCAR.y1=j1;
+  if(!SCAR.due){SCAR.due=1;setTimeout(scarFlush,gfxLow()?900:300);}}
 // Massive columns: each forest / grass / rock set was ONE instanced mesh spanning the whole map, so the camera could never
 // skip any of it - every tree on the map (3-4 million triangles) was drawn every frame, twice with the shadow pass. Each
 // set is cut into map tiles of its own; tiles outside the view (or the sun's shadow box) are skipped by the GPU culling.
-function chunkInst(root){const TS=Math.max(420,Math.min(MAPW,MAPH)/4),nx=Math.ceil(MAPW/TS)+2,M=new THREE.Matrix4(),p=new THREE.Vector3(),c=new THREE.Color();
+function chunkInst(root){const TS=Math.max(480,Math.min(MAPW,MAPH)/4),nx=Math.ceil(MAPW/TS)+2,M=new THREE.Matrix4(),p=new THREE.Vector3(),c=new THREE.Color();
   for(const im of root.children.slice()){if(!im.isInstancedMesh||im.count<40||im.count<200&&im.count*((im.geometry.index?im.geometry.index.count:im.geometry.attributes.position.count)/3)<40000||im.frustumCulled===false||im.morphTexture)continue;const bins=new Map();
     for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);p.setFromMatrixPosition(M);const k=(Math.floor(p.z/TS)+1)*nx+Math.floor(p.x/TS)+1;let b=bins.get(k);if(!b)bins.set(k,b=[]);b.push(i);}
     if(bins.size<2)continue;
@@ -422,6 +434,9 @@ function buildWorld(tc){
   {const fk=Math.min(1.4,Math.max(1,WK*.65));FOGC=document.createElement('canvas');FOGC.width=Math.round(480*fk);FOGC.height=Math.round(330*fk);FOGC.b=document.createElement('canvas');FOGC.b.width=FOGC.width;FOGC.b.height=FOGC.height;}FOGT=new THREE.CanvasTexture(FOGC);FOGT.magFilter=THREE.LinearFilter;
   FOGM=new THREE.Mesh(new THREE.PlaneGeometry(MAPW,MAPH).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x060a0f,transparent:true,alphaMap:FOGT,depthWrite:false}));FOGM.position.set(MAPW/2,46,MAPH/2);FOGM.renderOrder=2;WORLD.add(FOGM);
   buildDecals();for(const [x,y,r] of (G.craters||[]))scorch(x,y,r);applyWeather(G&&G.wxB!=null?G.wxB:typeof setup!=='undefined'?wxBase(setup.w):0);
+  WORLD.updateMatrixWorld(true);WORLD.matrixAutoUpdate=false;
+  const _dynW=new Set();if(G.oilObj)for(const o of G.oilObj)if(o&&o.grp)_dynW.add(o.grp);if(G.fieldObj)for(const f of G.fieldObj)if(f&&f.m)_dynW.add(f.m);
+  for(const c of WORLD.children){if(_dynW.has(c)||c===WATER||c===FOGM||c===CITYM)continue;c.traverse(q=>{q.matrixAutoUpdate=false;q.matrixWorldAutoUpdate=false;q.updateMatrixWorld=_noUMW;});}
 }
 
 /* ---------- procedural model builder (merged, vertex-coloured) ---------- */
@@ -725,7 +740,7 @@ function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e
     else if(c==='sub'){add('hull');}
     else if(c==='boat'){add('hull');const t=add('turret');t.position.set(9,5,0);}
     else if(c==='ship'){add('hull');const t=add('turret');t.position.set(24,7,0);}}
-  SCN.add(o);return o;}
+  if(typeof rigbAdopt==='function')rigbAdopt(o);SCN.add(o);return o;}
 function makeGhost(kind){mats();const T=G.teams[ME],o=new THREE.Group();const g=geoFor(kind,T.fac,T,'main');o.add(new THREE.Mesh(g,MAT.ghostOk));if(kind==='turret'||kind==='sam'||kind==='coast'){const m=new THREE.Mesh(geoFor(kind,T.fac,T,'gun'),MAT.ghostOk);m.position.y=6;o.add(m);}
   const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.02,64).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x74d08f,transparent:true,opacity:.6}));o.add(ring);o.userData.ring=ring;SCN.add(o);return o;}
 

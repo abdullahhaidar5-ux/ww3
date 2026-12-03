@@ -13,18 +13,19 @@ function bfWoundInit(){if(BFX.wg===G&&BFX.wb)return;for(const k of ['wb','wh','w
   for(const k of ['wb','wh']){const m=new THREE.InstancedMesh(geo,mat,96);m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.setColorAt(0,new THREE.Color(1,1,1));SCN.add(m);BFX[k]=m;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(96*3),3));
   const p=new THREE.Points(g,new THREE.PointsMaterial({map:bfIconTex(),size:24,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false,alphaTest:.05}));p.frustumCulled=false;p.renderOrder=40;p.visible=false;SCN.add(p);BFX.wp=p;BFX.wg=G;}
-const _bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bp=new THREE.Vector3(),_bs=new THREE.Vector3(),_bm=new THREE.Matrix4(),_bc=new THREE.Color();
-function bfWoundTick(dt){const L=G.wnd;if(!L||!L.length){if(BFX.wp)BFX.wp.visible=false;if(BFX.wb){BFX.wb.count=0;BFX.wh.count=0;}return;}
+const _bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bp=new THREE.Vector3(),_bs=new THREE.Vector3(),_bm=new THREE.Matrix4(),_bc=new THREE.Color(),_bc2=new THREE.Color(),_bcMud=new THREE.Color(.24,.22,.15),_bcHead=new THREE.Color(.55,.42,.33),_bcDam=new THREE.Color(.36,.3,.26),_bfN=[];
+function bfWoundTick(dt){const L=G.wnd;if(!L||!L.length){if(BFX.wp)BFX.wp.visible=false;if(BFX.wb){BFX.wb.count=0;BFX.wh.count=0;BFX.wb.visible=BFX.wh.visible=false;}return;}
   bfWoundInit();let n=0,np=0;const P=BFX.wp.geometry.attributes.position;
   for(const w of L){if(n>=96)break;
-    if(MODE!=='client'&&!ally(w.team,ME)){let seen=false;for(const e of G.ents){if(e.team===ME&&!e.dead&&!e.isB&&(e.x-w.x)**2+(e.y-w.y)**2<230*230){seen=true;break;}}if(!seen)continue;}
-    const gy=groundH(w.x,w.y),T=G.teams[w.team],col=T&&T.color?_bc.set(T.color):_bc.set('#6b705a'),yaw=(w.id*2.399)%6.283;
-    _be.set(0,yaw,0);_bq.setFromEuler(_be);_bp.set(w.x,gy+1.1,w.y);_bs.set(5.6,1.5,2.3);_bm.compose(_bp,_bq,_bs);BFX.wb.setMatrixAt(n,_bm);BFX.wb.setColorAt(n,_bc.clone().multiplyScalar(.3).lerp(new THREE.Color(.24,.22,.15),.55));
-    _bp.set(w.x+Math.cos(yaw)*-5.6,gy+1.7,w.y+Math.sin(-yaw)*-5.6);_bs.set(1.9,1.7,1.9);_bm.compose(_bp,_bq,_bs);BFX.wh.setMatrixAt(n,_bm);BFX.wh.setColorAt(n,new THREE.Color(.55,.42,.33));
+    if(MODE!=='client'&&!ally(w.team,ME)){let seen=false;const nb=typeof nearby==='function'?nearby(w.x,w.y,230,_bfN):G.ents;for(let i=0;i<nb.length;i++){const e=nb[i];if(e.team===ME&&!e.dead&&!e.isB&&(e.x-w.x)**2+(e.y-w.y)**2<230*230){seen=true;break;}}if(!seen)continue;}
+    const gy=groundH(w.x,w.y),T=G.teams[w.team],yaw=(w.id*2.399)%6.283;if(T&&T.color)_bc.set(T.color);else _bc.set('#6b705a');
+    _be.set(0,yaw,0);_bq.setFromEuler(_be);_bp.set(w.x,gy+1.1,w.y);_bs.set(5.6,1.5,2.3);_bm.compose(_bp,_bq,_bs);BFX.wb.setMatrixAt(n,_bm);BFX.wb.setColorAt(n,_bc2.copy(_bc).multiplyScalar(.3).lerp(_bcMud,.55));
+    _bp.set(w.x+Math.cos(yaw)*-5.6,gy+1.7,w.y+Math.sin(-yaw)*-5.6);_bs.set(1.9,1.7,1.9);_bm.compose(_bp,_bq,_bs);BFX.wh.setMatrixAt(n,_bm);BFX.wh.setColorAt(n,_bcHead);
     const left=Math.max(0,w.until-G.t),blink=left<10&&((G.t*(left<5?5:3))%1)<.45;
     if(!blink||!ally(w.team,ME)){P.setXYZ(np,w.x,gy+16,w.y);np++;}n++;}
-  BFX.wb.count=BFX.wh.count=n;BFX.wb.instanceMatrix.needsUpdate=BFX.wh.instanceMatrix.needsUpdate=true;if(BFX.wb.instanceColor)BFX.wb.instanceColor.needsUpdate=true;if(BFX.wh.instanceColor)BFX.wh.instanceColor.needsUpdate=true;
-  P.needsUpdate=true;BFX.wp.geometry.setDrawRange(0,np);BFX.wp.visible=np>0;}
+  BFX.wb.count=BFX.wh.count=n;BFX.wb.visible=BFX.wh.visible=n>0;
+  if(n>0){fxUpd(BFX.wb.instanceMatrix,n*16);fxUpd(BFX.wh.instanceMatrix,n*16);if(BFX.wb.instanceColor)fxUpd(BFX.wb.instanceColor,n*3);if(BFX.wh.instanceColor)fxUpd(BFX.wh.instanceColor,n*3);}
+  if(np>0)fxUpd(P,np*3);BFX.wp.geometry.setDrawRange(0,np);BFX.wp.visible=np>0;}
 
 /* ---------- damaged buildings: smoke, flames, collapse dust ---------- */
 function bfDust(x,y,h,big){const k=big?1:.6,hh=Math.min(70,(h||30)*.5);for(let i=0;i<Math.round(26*k);i++){const a=Math.random()*6.283,v=rnd(6,big?34:20);
@@ -60,7 +61,7 @@ function bfDamBuild(){if(BFX.damG===G)return;for(const o of BFX.dam)SCN.remove(o
     g.matrixAutoUpdate=false;const gy=0;g.matrix.makeBasis(new THREE.Vector3(nx,0,ny),new THREE.Vector3(0,1,0),new THREE.Vector3(ux,0,uy)).setPosition(d.x,gy,d.y);
     SCN.add(g);BFX.dam.push({g,d,parts,mat:conc,col:new THREE.Color(0x9c9a92),brk:false});}}
 function bfDamTick(dt){if(!G.dams)return;bfDamBuild();
-  for(const o of BFX.dam){const d=o.d;o.mat.color.copy(o.col).lerp(new THREE.Color(.36,.3,.26),1-Math.max(0,d.hp)/d.max).multiplyScalar(d.dead?.85:1);
+  for(const o of BFX.dam){const d=o.d;o.mat.color.copy(o.col).lerp(_bcDam,1-Math.max(0,d.hp)/d.max).multiplyScalar(d.dead?.85:1);
     if(d.dead&&!o.brk){o.brk=true;o.parts.m.visible=false;}
     if(d.dead&&G.t-d.t0<22&&inView(d.x,d.y,.5)){const q=G.t-d.t0,jets=Math.max(0,1-q/22);   // the breach: a roaring jet of white water and spray
       if(Math.random()<dt*40*jets)part({x:d.x+rnd(-14,14),y:d.y+rnd(-14,14)-d.dir*d.ty*6,h:rnd(2,16),vx:d.dir*d.tx*rnd(40,90),vy:d.dir*d.ty*rnd(40,90),vh:rnd(4,18),rise:rnd(0,6),c:[.86,.9,.94],s:rnd(10,20),g:8,d:rnd(1,2),a:.7,f:.4});}}}

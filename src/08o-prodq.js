@@ -46,4 +46,4 @@ function pqMap(){if(!G||G.over||!PQ.map)return;let n=0;const T=G.teams[ME];
     d.style.display='flex';d.style.left=p.x.toFixed(0)+'px';d.style.top=p.y.toFixed(0)+'px';const f=Math.round(pqProg(e)*100);d.style.background=`conic-gradient(#6fe08a ${f}%,rgba(255,255,255,.22) 0)`;const t=e.q.length>1?'×'+e.q.length:'1';if(d.lastChild.textContent!==t)d.lastChild.textContent=t;n++;}
   for(let i=n;i<PQ.mapEls.length;i++)PQ.mapEls[i].style.display='none';
   const now=performance.now();if(now-PQ.mmT>1000){PQ.mmT=now;const mm=$('mm');if(mm){const L=[];for(const e of G.ents)if(e.isB&&e.team===ME&&!e.dead&&e.q&&e.q.length&&CATS.includes(e.kind))L.push(bldName(e)+': '+e.q.length+' queued');mm.title=L.length?'Producing - '+L.join(', '):'';}}}
-(function pqLoop(){requestAnimationFrame(pqLoop);try{if(!G)return;const now=performance.now();if(now-PQ.last>90){PQ.last=now;pqRender();}pqMap();}catch(e){}})();
+(function pqLoop(){requestAnimationFrame(pqLoop);try{if(!G)return;const now=performance.now();if(now-PQ.last>90){PQ.last=now;pqRender();}if(now-(PQ.mapT||0)>50){PQ.mapT=now;pqMap();}}catch(e){}})();
