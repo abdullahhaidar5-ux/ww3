@@ -1,0 +1,32 @@
+[0s] mp: opening 3 pages
+[4s] mp: pages open
+[4s] mp: lobby s781k8
+[6s] mp: clients joined
+[118s] mp: battle loaded on all pages
+[118s] mp: playing 40s
+[158s] mp: checking sync
+[164s] mp attempt 1: REGRESSED
+  (re-running once to rule out noise) a client got no snapshot for 6592 ms (limit 2500) | snapshot jitter (std dev) ms rose to 335.02 (baseline 69.36, allowed up to 125.98; +383%) | order latency p95 ms rose to 5656 (baseline 111, allowed up to 215.4; +4995%)
+[165s] mp: opening 3 pages
+[168s] mp: pages open
+[168s] mp: lobby rov4rc
+[169s] mp: clients joined
+[279s] mp: battle loaded on all pages
+[279s] mp: playing 40s
+[319s] mp: checking sync
+[326s] mp attempt 2: REGRESSED
+
+                       mp        
+snap interval p95      155       
+snap jitter sd         184.47    
+order latency p95      3521      
+client frame p95       18.5      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 5.4 min
+
+SMOOTH FAIL: 3 problem(s)
+  - mp: a client got no snapshot for 3614 ms (limit 2500)
+  - mp: snapshot jitter (std dev) ms rose to 184.47 (baseline 69.36, allowed up to 125.98; +166%)
+  - mp: order latency p95 ms rose to 3521 (baseline 111, allowed up to 215.4; +3072%)
