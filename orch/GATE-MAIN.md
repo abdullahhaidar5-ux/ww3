@@ -10,3 +10,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-03 19:02Z b84ca9fb **RED** (27 gates) failing: audio,cfclient,check,controls,decisions,ew,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(flags,factions): add realistic fabric-textured flags and rename f
 - 2026-12-03 19:33Z 1b4423e4 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — fix(logistics): space out road capture zones (LG_SEC=1100) and keep cl
 - 2026-12-03 21:33Z 9a17c349 **RED** (28 gates) failing: audio,check,controls,decisions,ew,loadfreeze,mpsync,smoke4,superfreeze,tutorial — feat(gfx): slightly brighten battle lighting and exposure
+- 2026-12-04 03:27Z 144f54d7 **RED** (27 gates) failing: audio,check,controls,decisions,mpsync,smoke4,smooth-mp,superfreeze,tutorial — fix(gfx,ui): fix upside-down flags, empty mission banner pill, and ove
