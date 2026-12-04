@@ -7,7 +7,7 @@ const BFV={wx:0,wy:0,smk:[],fire:[],t:0,G0:null,acc:0};
   FXH.bfx=function(wx,wy,sm,fi,sc){if(BFV.G0!==G){BFV.G0=G;BFV.smk=[];BFV.fire=[];}BFV.wx=wx;BFV.wy=wy;BFV.smk=[];BFV.fire=[];
     const BFW=Math.ceil(MAPW/80);for(let i=0;i+1<sm.length;i+=2){const k=sm[i];BFV.smk.push([((k%BFW)+.5)*80,(((k/BFW)|0)+.5)*80,sm[i+1]/20]);}
     for(let i=0;i+1<fi.length;i+=2){const k=fi[i];BFV.fire.push([(k%GW)*CELL+CELL/2,((k/GW)|0)*CELL+CELL/2,fi[i+1]]);}
-    let n=0;for(const k of sc){if(n++>40)break;try{scorch((k%GW)*CELL+CELL/2,((k/GW)|0)*CELL+CELL/2,20);}catch(_){}}};
+    let n=0;for(const k of sc){if(n++>40)break;try{scorch((k%GW)*CELL+CELL/2+rnd(-12,12),((k/GW)|0)*CELL+CELL/2+rnd(-12,12),rnd(15,24));}catch(_){}}};
   FXH.bfh=function(){};
   FXH.shout=function(ty,x,y,team){try{if(typeof bfShoutPlay==='function')bfShoutPlay(ty,x,y,team);}catch(_){}};
 })();

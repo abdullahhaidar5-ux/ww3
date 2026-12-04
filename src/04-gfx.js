@@ -243,22 +243,23 @@ function scarFlush(){if(!SCAR)return;SCAR.due=0;if(SCAR.x0>SCAR.x1||SCAR.y0>SCAR
   const W=SCAR.W,H=SCAR.H,d=SCAR.t.image.data;let x0=SCAR.x0,y0=SCAR.y0,x1=SCAR.x1,y1=SCAR.y1;SCAR.x0=1e9;SCAR.y0=1e9;SCAR.x1=-1;SCAR.y1=-1;
   const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(SCAR.t),wt=tp&&tp.__webglTexture;
   if(!wt){SCAR.t.needsUpdate=true;return;}
-  if(((x1-x0+1)&1)){if(x1+1<W)x1++;else if(x0>0)x0--;}
-  const w=x1-x0+1,h=y1-y0+1,need=w*h*2;if((w&1)||need>W*H){SCAR.t.needsUpdate=true;return;}
+  const w=x1-x0+1,h=y1-y0+1,need=w*h*2;if(need>W*H){SCAR.t.needsUpdate=true;return;}
   if(!SCAR.buf||SCAR.buf.length<need)SCAR.buf=new Uint8Array(Math.max(need,4096));
   const sub=SCAR.buf;for(let r=0;r<h;r++)sub.set(d.subarray(((y0+r)*W+x0)*2,((y0+r)*W+x0+w)*2),r*w*2);
-  R3.state.bindTexture(gl.TEXTURE_2D,wt);if(R3.state.pixelStorei)R3.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);else gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  R3.state.bindTexture(gl.TEXTURE_2D,wt);
+  const ps=R3.state.pixelStorei?((k,v)=>R3.state.pixelStorei(k,v)):((k,v)=>gl.pixelStorei(k,v));
+  ps(gl.UNPACK_ALIGNMENT,1);ps(gl.UNPACK_FLIP_Y_WEBGL,false);ps(gl.UNPACK_ROW_LENGTH,0);ps(gl.UNPACK_SKIP_PIXELS,0);ps(gl.UNPACK_SKIP_ROWS,0);
   gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
 function scarInit(){if(SCAR)SCAR.t.dispose();const sc=gfxLow()?4:2,W=Math.ceil(MAPW/sc),H=Math.ceil(MAPH/sc),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
-  const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;SCAR={t,W,H,sc,due:0,x0:1e9,y0:1e9,x1:-1,y1:-1,buf:null};
+  const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;SCAR={t,W,H,sc,due:0,x0:1e9,y0:1e9,x1:-1,y1:-1,buf:null};
   if(typeof crater==='function'&&!crater.__s){const c0=crater;crater=function(x,y,s){c0(x,y,s);scarAdd(x,y,s*.55,1);};crater.__s=1;}
   if(typeof scorch==='function'&&!scorch.__s){const s0=scorch;scorch=function(x,y,s){s0(x,y,s);scarAdd(x,y,s*1.05,0);};scorch.__s=1;}}
-function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;const W=SCAR.W,H=SCAR.H,sc=SCAR.sc||4,d=SCAR.t.image.data,cx=x/sc,cy=y/sc,R=Math.max(2,r/sc),ph=(x*.37+y*.71)%6.28,E=R*(pit?1.95:1.35);
+function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;const W=SCAR.W,H=SCAR.H,sc=SCAR.sc||4,d=SCAR.t.image.data,cx=x/sc,cy=y/sc,R=Math.max(2.5,r/sc),ph=(x*.37+y*.71)%6.28,E=R*(pit?1.75:1.35);
   const j0=Math.max(0,Math.floor(cy-E)),j1=Math.min(H-1,Math.ceil(cy+E)),i0=Math.max(0,Math.floor(cx-E)),i1=Math.min(W-1,Math.ceil(cx+E));
   for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
-    const dx=i-cx,dy=j-cy,a=Math.atan2(dy,dx),q=Math.hypot(dx,dy)/R*(1+.14*Math.sin(a*5+ph)+.07*Math.sin(a*11+ph*2));if(q>(pit?1.95:1.35))continue;const k=(j*W+i)*2;
-    const burn=pit?Math.max(0,1-q/1.55)*185:Math.max(0,1-q)*(68+36*Math.sin(a*7+ph))*(q<.25?.6:1);d[k]=Math.min(235,Math.max(d[k],d[k]*.6+burn));
-    if(pit){const s1=q<1?1-q*q:0,dh=q<1?-(s1*s1)*44:(q<1.95?Math.pow(Math.sin((q-1)/.95*Math.PI),1.5)*14:0);d[k+1]=Math.max(24,Math.min(220,Math.round(d[k+1]+dh*(q<1?Math.max(0,1-(128-d[k+1])/90):1))));}}
+    const dx=i-cx,dy=j-cy,a=Math.atan2(dy,dx),q=Math.hypot(dx,dy)/R*(1+.12*Math.sin(a*5+ph)+.06*Math.sin(a*9+ph*2));if(q>(pit?1.75:1.35))continue;const k=(j*W+i)*2;
+    const tb=Math.max(0,1-q/(pit?1.55:1.25)),sb=tb*tb*(3-2*tb),burn=pit?sb*175:sb*(72+28*Math.sin(a*5+ph));d[k]=Math.min(225,Math.max(d[k],Math.round(d[k]*.55+burn)));
+    if(pit&&q<1.3){const t=Math.max(0,1-q/1.3),sp=t*t*(3-2*t);d[k+1]=Math.max(48,Math.min(128,Math.round(d[k+1]-sp*34*Math.max(0,1-(128-d[k+1])/80))));}}
   if(i0<SCAR.x0)SCAR.x0=i0;if(i1>SCAR.x1)SCAR.x1=i1;if(j0<SCAR.y0)SCAR.y0=j0;if(j1>SCAR.y1)SCAR.y1=j1;
   if(!SCAR.due){SCAR.due=1;setTimeout(scarFlush,gfxLow()?900:300);}}
 // Massive columns: each forest / grass / rock set was ONE instanced mesh spanning the whole map, so the camera could never
@@ -300,7 +301,10 @@ function buildWorld(tc){
   const LOW=gfxLow(),TD=LOW?null:terrDetTex(),RMT=roadTex();scarInit();
   const snowT=G.map.theme==='snow',wetOn=G.map.hasWater?1:0;
   const GBASE=[];for(let i=0;i<8;i++){const b=(typeof BASES!=='undefined'&&BASES)?BASES[i]:null;GBASE.push(new THREE.Vector3(b?b[0]:-1e5,b?b[1]:-1e5,b?290:1));}  // worn packed dirt around each base (ground shader)
-  const tm=new THREE.MeshStandardMaterial({map:tex,roughness:.93,metalness:0,vertexColors:true});tm.onBeforeCompile=sh=>{sh.uniforms.dmap={value:dtex};sh.uniforms.gWetK=WETG;sh.uniforms.scarT={value:SCAR.t};sh.uniforms.roadT={value:RMT};if(TD){sh.uniforms.tdA={value:TD.a};sh.uniforms.tdN={value:TD.n};sh.uniforms.tdB={value:TD.b};sh.uniforms.tdP={value:TD.m};sh.uniforms.gBase={value:GBASE};}
+  const tm=new THREE.MeshStandardMaterial({map:tex,roughness:.93,metalness:0,vertexColors:true});
+  const _tKey='terr|'+(TD?1:0)+'|'+(G.map.theme||'d')+'|'+(G.map.mud?1:0)+'|'+wetOn+'|'+MAPW+'x'+MAPH+'|'+SCAR.W+'x'+SCAR.H+'|'+SCAR.sc+'|'+RMT.image.width+'x'+RMT.image.height;
+  tm.customProgramCacheKey=()=>_tKey;
+  tm.onBeforeCompile=sh=>{sh.uniforms.dmap={value:dtex};sh.uniforms.gWetK=WETG;sh.uniforms.scarT={value:SCAR.t};sh.uniforms.roadT={value:RMT};if(TD){sh.uniforms.tdA={value:TD.a};sh.uniforms.tdN={value:TD.n};sh.uniforms.tdB={value:TD.b};sh.uniforms.tdP={value:TD.m};sh.uniforms.gBase={value:GBASE};}
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vH;attribute float ao;varying float vAO;varying vec2 vWP;varying float vSl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=position.y;vAO=ao;vWP=position.xz;vSl=1.-normalize(normal).y;');
     const M2='vec2 tU=vMapUv*vec2('+(MAPW/3200).toFixed(4)+','+(MAPH/3200).toFixed(4)+');';
     const COMMON='\n diffuseColor.rgb*=vAO;\n '+M2+'\n '+'{float m1=texture2D(dmap,tU*.9+.21).r,m2=texture2D(dmap,tU*2.3+.63).r;diffuseColor.rgb*=.9+.2*m1;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.,.9),smoothstep(.45,.7,m2)*.6);}'+'\n gSU=vWP*vec2('+(1/(SCAR.W*SCAR.sc)).toFixed(7)+','+(1/(SCAR.H*SCAR.sc)).toFixed(7)+');gScar=texture2D(scarT,gSU).rg;gRU=vWP*vec2('+(1/(RMT.image.width*RD_C)).toFixed(7)+','+(1/(RMT.image.height*RD_C)).toFixed(7)+');gRoad=texture2D(roadT,gRU).r;gWet='+(wetOn?'smoothstep('+(WL+3.6).toFixed(1)+','+(WL+.4).toFixed(1)+',vH)':'0.')+';';
@@ -312,12 +316,11 @@ function buildWorld(tc){
     // groundreal: natural color range for open ground (the painted map + theatre grade made deserts orange); scorch/craters after this stay dark
     const GG=G.map.theme==='snow'?null:G.map.mud?[.8,1.]:G.map.theme==='green'?[.9,1.]:[.52,1.15];
     const GRADE=GG?'\n {float lg=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(lg)*vec3(1.05,1.,.9),diffuseColor.rgb,'+GG[0].toFixed(2)+')*'+GG[1].toFixed(2)+';}':'';
-    const SCARS='\n {float wt=gWet*(1.-gRoad);diffuseColor.rgb*=mix(1.,.6,wt);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3('+(snowT?'.72,.71,.7':G.map.theme==='green'?'.52,.52,.54':'1.04,.94,.8')+'),gRoad*'+(G.map.theme==='green'?'.55':'.4')+');float sN=texture2D(dmap,vWP*(1./19.)).r;float pit=clamp((.502-gScar.g)*3.6,0.,1.);diffuseColor.rgb*=1.-pit*(.28+.12*sN);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.034,.028),clamp(gScar.r*(.82+.36*sN),0.,1.)*.82);}';
+    const SCARS='\n {float wt=gWet*(1.-gRoad);diffuseColor.rgb*=mix(1.,.6,wt);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3('+(snowT?'.72,.71,.7':G.map.theme==='green'?'.52,.52,.54':'1.04,.94,.8')+'),gRoad*'+(G.map.theme==='green'?'.55':'.4')+');float sN=texture2D(dmap,vWP*(1./19.)).r*.65+texture2D(dmap,vWP*(1./7.)+.31).r*.35;float pit=smoothstep(.015,.22,max(0.,.502-gScar.g));diffuseColor.rgb*=1.-pit*(.28+.12*sN);float brn=smoothstep(.03,.72,gScar.r*(.75+.45*sN));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.034,.028),brn*.78);}';
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;varying float vAO;varying vec2 vWP;varying float vSl;uniform sampler2D dmap,scarT,roadT;uniform float gWetK;'+(TD?'uniform sampler2D tdA,tdN;vec3 tdS(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.1882),g2=dFdy(u)*vec2(1.,.1882);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2720.),g1,g2).rgb;}const mat2 tdR=mat2(.8,.6,-.6,.8);vec3 tdM(sampler2D s,vec2 u,float l){return mix(tdS(s,u,l),tdS(s,tdR*u*.43+vec2(.37,.71),l),.5);}vec3 tdMN(sampler2D s,vec2 u,float l){vec3 a=tdS(s,u,l),b=tdS(s,tdR*u*.43+vec2(.37,.71),l);vec2 nb=(b.xy*2.-1.)*tdR;return vec3(mix(a.xy,nb*.5+.5,.5),a.z);}uniform sampler2D tdB,tdP;uniform vec3 gBase[8];vec3 tdS2(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.2353),g2=dFdy(u)*vec2(1.,.2353);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2176.),g1,g2).rgb;}vec3 tdM2(sampler2D s,vec2 u,float l){return mix(tdS2(s,u,l),tdS2(s,tdR*u*.37+vec2(.61,.29),l),.42);}':'')+'vec2 gSU,gScar,gTN,gRU;float gRoad,gWet,gRgh=1.;')
       .replace('#include <map_fragment>','#include <map_fragment>'+COMMON+' '+' {float mac=texture2D(dmap,tU*5.).r*.6+texture2D(dmap,tU*11.+.37).r*.4;float l0=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 pale=vec3(l0)*vec3(1.16,1.05,.86);diffuseColor.rgb=mix(diffuseColor.rgb,pale*1.12,smoothstep(.56,.74,mac)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.79,.78),smoothstep(.44,.26,mac)*.55);float l1=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l1),diffuseColor.rgb,.88);}'+DET+' '+' {float rk=clamp((1.-vColor.r)*5.,0.,1.)*.5*smoothstep(.1,.3,vSl);float nz=texture2D(dmap,tU*60.).r;float band=sin(vH*.75+nz*5.)*.5+.5;float band2=sin(vH*2.3+nz*9.)*.5+.5;vec3 rockc=vec3(.76,.67,.56)*(.88+.2*band)*(.94+.1*band2);float cr=smoothstep(.55,.6,texture2D(dmap,vec2(tU.x*300.,vH*.08)).r);rockc*=1.-cr*.15;diffuseColor.rgb=mix(diffuseColor.rgb,rockc*(diffuseColor.rgb/max(vec3(.05),vColor.rgb))*.9,rk*.6);}'+GRADE+SCARS)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor*=(1.-gWet*.55-gRoad*.12)*gRgh*(1.-gWetK*.35);diffuseColor.rgb*=1.-gWetK*.27;')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(TD?' normal=normalize(normal+(viewMatrix*vec4(gTN.x*.85,0.,gTN.y*.85,0.)).xyz);':'')
-        +' {if(abs(gScar.g-.502)>.004||gScar.r>.015){vec2 stx=vec2('+(1/SCAR.W).toFixed(7)+',0.),sty=vec2(0.,'+(1/SCAR.H).toFixed(7)+');float hL=texture2D(scarT,gSU-stx).g,hR=texture2D(scarT,gSU+stx).g,hU=texture2D(scarT,gSU-sty).g,hD=texture2D(scarT,gSU+sty).g;normal=normalize(normal+(viewMatrix*vec4((hL-hR)*3.4,0.,(hU-hD)*3.4,0.)).xyz);}}');};
+      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(TD?' normal=normalize(normal+(viewMatrix*vec4(gTN.x*.85,0.,gTN.y*.85,0.)).xyz);':''));};
   TERR=new THREE.Mesh(g,tm);TERR.receiveShadow=true;WORLD.add(TERR);
   BORDER_TEX=tex;borderLand(dtex);try{farRidge();}catch(e){}
   // city buildings: one merged mesh, styled by region
