@@ -1,0 +1,60 @@
+[3s] both pages loaded (menu model downloads done after 2s / 2s)
+[4s] host lobby open, code erag9b
+[4s] client joining
+[16s] battle: US vs RU on bm_splitridge; client is slot 1
+[82s] both pages finished loading
+[82s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[82s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[84s] client order: 2/2 of the client's units moved on the host
+[91s] check @1.0 min t=60s: host 18 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2075 client 2075
+[91s] --reconnect: the client's connection is cut for 12 game-s
+[91s] --reconnect: the client (now showing 0 entities, 0 own) thinks it lost the host and reconnects
+[91s] --reconnect: after 0.2 s the client is reconnected
+[92s] right after reconnecting t=77s: host 22 entities, client side sees 11 (own 11); client has 11 (own 11); missing 0, extra 0, off-position 0, mismatched 0; credits host 1880 client 1880
+[94s] check @2.5 min t=150s: host 27 entities, client side sees 13 (own 13); client has 14 (own 13); missing 0, extra 0, off-position 0, mismatched 0; credits host 3090 client 3090
+[116s] check @4.0 min t=240s: host 40 entities, client side sees 19 (own 19); client has 20 (own 19); missing 0, extra 0, off-position 0, mismatched 0; credits host 4745 client 4745
+[132s] traffic host->client 1675 KB in 2525 messages, client->host 23 KB in 145; client lag max 0.00 game-s; 19 ms per 0.5 s step
+[132s] 23 live checks, 0 out of tolerance; up to 4 enemy entities were in the client's view at once
+[132s] --reconnect: at t=240s the client's side is still the player's
+peak memory (node + browser, summed RSS): 3978 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/erag9b?role=host&key=19h3kpj0dfwrmwn2oy' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+MPSYNC PASS (133s) — screenshots orch/out/mp-host.png, orch/out/mp-client.png (this run: orch/out/runs/20261204-023832-mpsync/)
+[4s] both pages loaded (menu model downloads done after 1s / 1s)
+[4s] host lobby open, code jxnrrw
+[4s] client joining
+[7s] spectator waiting in the lobby (players in lobby: 1; lobby shows "watching": true)
+[24s] battle: US vs RU on bm_splitridge; client is slot 1
+[102s] both pages finished loading
+[102s] spectator is watching (host has 1 spectator; 2 sides)
+[102s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[103s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[110s] client order: 2/2 of the client's units moved on the host
+[112s] check @1.0 min t=60s: host 18 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2075 client 2075
+[112s] check @1.0 min spectator: host 18 entities, spectator 18 (sides 0,1); missing 0, off 0, extra 0
+[113s] spectator's forged order was ignored by the host
+[116s] spectator left; host now has 0 spectators
+[117s] right after the spectator left t=91s: host 24 entities, client side sees 14 (own 11); client has 14 (own 11); missing 0, extra 0, off-position 0, mismatched 0; credits host 2200 client 2200
+[717s] spectator did NOT rejoin after 600 s
+[717s] traffic host->client 2435 KB in 4194 messages, client->host 68 KB in 704; client lag max 0.00 game-s; 46 ms per 0.5 s step
+[717s] 7 live checks, 0 out of tolerance; up to 0 enemy entities were in the client's view at once
+[717s] client replay: 6166 frames, 177 KB, 370 s, own view
+[717s] spectator replay: 2 frames, 1 KB, 91 s, everything
+peak memory (node + browser, summed RSS): 4965 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: spec console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: spec console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/jxnrrw?role=host&key=nvgtbyh1rmvcua07l6' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+MPSYNC FAIL: spec console error: 3D graphics failed to start TypeError: Cannot set properties of undefined (setting 'visible')
+    at resetScene (http://127.0.0.1:45383/index.html:14865:470)
+    at http://127.0.0.1:45383/index.html:15082:65
+    at afterStart (http://127.0.0.1:45383/index.html:15097:17) (737s)
+  ✗ the spectator could not rejoin a battle under way
