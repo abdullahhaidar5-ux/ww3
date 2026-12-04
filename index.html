@@ -4961,9 +4961,8 @@ function condTheme(mk,w){const D=typeof MAPS!=='undefined'&&MAPS[mk],ss=wxSsn(w)
 function condFits(b,theme){const c=CONDS.find(x=>x.w===b);return !c?(b===1||b===2||b===5):!c.th||c.th.includes(theme);}
 function condFit(b,theme,seed){if(b<0){const L=[0,0,3,4].concat(CONDS.filter(c=>c.th&&c.th.includes(theme)).map(c=>c.w));return L[wxRandIdx(seed)%L.length];}return condFits(b,theme)?b:0;}
 function weatherKinds(theme,live){return theme==='snow'?['clear','blizzard','fog']:theme==='green'?(live?['clear','rain','fog','storm']:['clear','rain','fog']):(live?['clear','sandstorm','fog','storm']:['clear','sandstorm','fog']);}
-// A duel is fought on a field 1.3x the 3200x2200 design (about 300 infantry-lengths across, like a classic RTS 1v1
-// map); each extra player adds room (8 players: 2.26x).
-function worldScaleFor(n,mk){n=Math.max(2,Math.min(8,n|0||2));const D=mk&&typeof MAPS!=='undefined'&&MAPS[mk];if(D&&D.cscale)return D.cscale;const K=n<=4?1.27:1;return Math.round(K*(n===2&&!(D&&D.oldScale&&D.oldScale.includes(2))?2.25:n===3&&!(D&&D.oldScale&&D.oldScale.includes(3))?2.4:Math.round((D&&D.oldScale&&D.oldScale.includes(n)?1.56:1.95)*Math.pow(n/2,.4)*100)/100)*100)/100;}   // Conquest maps (Abdullah 2026-11-04 20:01): 2-4 players another +27% (base-to-base walk ~4-5 min), 5-8 unchanged; // 2 and 3 players another +15%/+12% (Abdullah 2026-11-03 "epic size"); +25% again (Abdullah 2026-10-30: "maps need to be bigger and more complex"; 2026-10-29 was 1.56; a map can keep 1.56 for player counts listed in oldScale, where the bigger ground gave a start position the edge)
+// Maps are designed on a 3200 x 2200 sheet and scaled up monotonically by player count (2p: 3.6x = 11520x7920 up to 8p: 4.8x = 15360x10560).
+function worldScaleFor(n,mk){n=Math.max(2,Math.min(8,n|0||2));const D=mk&&typeof MAPS!=='undefined'&&MAPS[mk];if(D&&D.cscale)return D.cscale;const S=[0,0,3.6,3.85,4.1,4.3,4.5,4.65,4.8][n];return D&&D.oldScale&&D.oldScale.includes(n)?Math.round(S*.8*100)/100:S;}
 // Player settings (graphics, volumes, game speed, HUD), saved per browser.
 const SET={gfx:'auto',mus:70,fx:100,vo:100,spd:1,hp:'dmg',edge:1,txt:1,scr:100,zm:100,inv:0,dbl:350,tol:8,mmc:'cam',mpan:1};try{Object.assign(SET,JSON.parse(localStorage.getItem('ww3_settings')||'{}'));}catch(e){}if(SET.gfx==='med')SET.gfx='auto';   // graphics presets (2026-11-14): Low = 'low', Medium = 'auto' (today's default, the governor keeps it smooth), High = 'high', Ultra = 'ultra'
 function saveSet(){try{localStorage.setItem('ww3_settings',JSON.stringify(SET));}catch(e){}}
@@ -6409,7 +6408,7 @@ function mkMap(seed,mk,ssn){
   if(!D.manual&&BASES.length>=2){const NB0=BASES.length,cc=(x,y)=>Math.floor(y/CELL)*GW+Math.floor(x/CELL),DB0=BASES.map(([x,y])=>gridDist(grid,x,y));
     let E0=1e9;for(let i=0;i<NB0;i++)for(let j=0;j<NB0;j++)if(i!==j)E0=Math.min(E0,DB0[i][cc(BASES[j][0],BASES[j][1])]);
     if(E0<1e8){const sc=(x,y)=>{const c=cc(x,y);let lo=1e9,hi=0,sm=0;for(const Q of DB0){const v=Q[c];lo=Math.min(lo,v);hi=Math.max(hi,v);sm+=v;}return hi>=1e8||lo<.4*E0?null:{sp:hi-lo,m:sm/NB0};};
-      const rOf=q=>q[2]*Math.pow(WK,.78)*1.3;let bf=null,bfs=1e18;
+      const rOf=q=>q[2]*Math.pow(Math.min(WK,3.4),.78)*1.3;let bf=null,bfs=1e18;
       for(let cy=4;cy<GH-4;cy+=2)for(let cx=4;cx<GW-4;cx+=2){const x=cx*CELL+CELL/2,y=cy*CELL+CELL/2;if(grid[cy*GW+cx]!==0||M.edge(x,y)>-110||M.mtn(x,y)>-90)continue;
         if(CITIES.some(q=>Math.hypot(x-q[0]*WK,y-q[1]*WK)<rOf(q)+200))continue;if(BASES.some(([bx,by])=>Math.hypot(bx-x,by-y)<600))continue;
         const r=sc(x,y);if(!r)continue;const s=r.sp*4+r.m*.5;if(s<bfs){bfs=s;bf={x,y,r};}}
@@ -6418,7 +6417,7 @@ function mkMap(seed,mk,ssn){
       if(bc>=0&&(!bf||bcr.sp<=bf.r.sp+.04*E0&&bcr.m<=bf.r.m*1.3))PRIZE=bc;
       else if(bf){const cnt={};for(const q of CITIES)cnt[q[3]]=(cnt[q[3]]||0)+1;let st=M.theme==='snow'?'russia':M.theme==='green'?'europe':'mideast',bn=0;for(const k in cnt)if(cnt[k]>bn){bn=cnt[k];st=k;}
         CITIES.push([bf.x/WK,bf.y/WK,84,st]);PRIZE=CITIES.length-1;}}}
-  if(CITIES.length){const CR=mulberry((seed|0)*13+7),CRECS=[];for(const [cxd,cyd,rd,style] of CITIES){const cx=cxd*WK,cy=cyd*WK,r=rd*Math.pow(WK,.78)*1.3;M.cities.push({x:cx,y:cy,r,style,prize:M.cities.length===PRIZE});
+  if(CITIES.length){const CR=mulberry((seed|0)*13+7),CRECS=[];for(const [cxd,cyd,rd,style] of CITIES){const cx=cxd*WK,cy=cyd*WK,r=rd*Math.pow(Math.min(WK,3.4),.78)*1.3;M.cities.push({x:cx,y:cy,r,style,prize:M.cities.length===PRIZE});
     // D.mirRes (2 players): a city that is the point mirror of an earlier one is that city turned half a circle, building for building (equal cover and garrisons near both starts)
     const rec={x:cx,y:cy,cells:[],b0:M.cityBlds.length},msrc=D.mirRes&&BASES.length===2?CRECS.find(c=>Math.hypot(c.x-(MAPW-cx),c.y-(MAPH-cy))<40):null;
     if(msrc){const mc=M.cities[M.cities.length-1];mc.x=MAPW-msrc.x;mc.y=MAPH-msrc.y;for(const [i,j] of msrc.cells){const mi=GW-1-i,mj=GH-1-j;if(mi>=1&&mj>=1&&mi<GW-1&&mj<GH-1&&grid[mj*GW+mi]===0)grid[mj*GW+mi]=3;}for(const b of msrc.blds)M.cityBlds.push(Object.assign({},b,{x:MAPW-b.x,y:MAPH-b.y}));continue;}CRECS.push(rec);
@@ -6600,7 +6599,7 @@ let P_H=false;
 function boccSig(){let h=0;for(const b of G.ents)if(b.isB&&!b.dead)h=(Math.imul(h,31)+b.id)|0;return h;}
 /* redfixE: once per sim step the set of standing buildings is compared too - a building that left the battle without kill() (e.g. an emptied house) used
    to leave its cells blocked until the next build/kill, so a loaded save (fresh map) routed differently from the original */
-function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}if(!G.bocc||G.bdirty){G.bdirty=false;G.boccV=(G.boccV|0)+1;const o=G.bocc||(G.bocc=new Uint8Array(GW*GH));o.fill(0);for(const b of G.ents){if(!b.isB||b.dead)continue;const h=b.size/2-CELL*.25;
+function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}if(!G.bocc||G.bdirty){G.bdirty=false;G.boccV=(G.boccV|0)+1;const o=G.bocc||(G.bocc=new Uint8Array(GW*GH));o.fill(0);for(const b of G.ents){if(!b.isB||b.dead)continue;const h=b.size/2+10;
   let x0=Math.ceil((b.x-h)/CELL-.5),x1=Math.floor((b.x+h)/CELL-.5),y0=Math.ceil((b.y-h)/CELL-.5),y1=Math.floor((b.y+h)/CELL-.5);if(x0>x1)x0=x1=Math.floor(b.x/CELL);if(y0>y1)y0=y1=Math.floor(b.y/CELL);/* a small building (a held ruin, a dugout) still blocks its own tile: routes went straight through it and units leaned on it */for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(cx>=0&&cy>=0&&cx<GW&&cy<GH)o[cy*GW+cx]=1;}}return G.bocc;}
 function passC(dom,cx,cy){if(cx<0||cy<0||cx>=GW||cy>=GH)return false;const i=cy*GW+cx,v=G.grid[i];if(dom==='naval')return v===1||v===2||v===4;if(v!==0&&v!==2)return false;if(P_H&&G.rub&&G.rub[i])return false;return !(P_B&&G.bocc&&G.bocc[i]);}
 function passXY(dom,x,y){return dom==='air'||passC(dom,Math.floor(x/CELL),Math.floor(y/CELL));}
@@ -6636,7 +6635,7 @@ function gridOpen(k){const g=G.grid,v0=G.gridV|0,v1=v0+1;g[k]=0;G.gridV=v1;const
   if(!ids.length){let m=0;for(let i=0;i<a.length;i++)if(a[i]>m)m=a[i];a[k]=m+1;}
   else{const keep=ids[0];a[k]=keep;if(ids.length>1)for(let i=0;i<a.length;i++){const r=a[i];if(r!==keep&&r&&ids.indexOf(r)>0)a[i]=keep;}}
   R.v=v1;}
-function nearestInRegion(R,reg,gx,gy){for(let r=1;r<90;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
+function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5));for(let r=1;r<lim;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 function findPath(dom,sx,sy,tx,ty){
   const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL));if(!s0||!g0)return null;
@@ -6816,7 +6815,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
    nm name, n players, z size 0-3, th theme, sl start slots [x,y], rv rivers [halfwidth,x,y,x,y..], rg mountain ridges [halfwidth,x,y..],
    rd roads [x,y,..], lk lakes [x,y,r], pk rocks [x,y,r], wd woods [x,y,r], ct towns [x,y,r,style], oil [x,y], fl supply [x,y],
    br bridges [x,y,degrees across the river]. */
-const CM_SCALE=[1.5,2,2.6,3.2],CM_SIZES=['Small','Medium','Large','Huge'],CM_THEMES=['desert','snow','green'],CM_STYLES=['mideast','russia','europe','america','yemen','gulfcity','korea','asia','latin','southasia'];
+const CM_SCALE=[2.8,3.6,4.3,4.8],CM_SIZES=['Small','Medium','Large','Huge'],CM_THEMES=['desert','snow','green'],CM_STYLES=['mideast','russia','europe','america','yemen','gulfcity','korea','asia','latin','southasia'];
 const CM={};
 function cmHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return ((h1>>>0).toString(36)+(h2>>>0).toString(36)).slice(0,14);}
@@ -7245,7 +7244,7 @@ const BMAPS={
   tarbasin:{hold:1,nm:'Tar Basin',z:0,th:'desert',tg:'desert oil field',cs:'mideast',sym:'r',
     ds:'A dry basin with an oil field in the middle. Three lanes between two rock outcrops; whoever holds the derricks out-earns the other.',
     sl:[[430,1100]],
-    fl:[[650,830,120],[610,1400,90],[1120,400,90]],
+    fl:[[555,950,120],[530,1265,90],[1120,400,90]],
     oil:[[300,700],[1600,800]],
     tb:[[1000,540,'hosp'],[1350,1250,'mine']],
     pk:[[1230,770,105],[1330,1530,85]],
@@ -7256,7 +7255,7 @@ const BMAPS={
   splitridge:{nm:'Split Ridge',z:0,th:'snow',tg:'mountain pass',cs:'russia',sym:'r',
     ds:'A mountain wall cuts the map in two. Only the north pass and the south pass lead through, each with a derrick in its mouth.',
     sl:[[440,1100]],
-    fl:[[660,840,120],[640,1380,90],[1150,300,90]],
+    fl:[[565,955,120],[550,1255,90],[1150,300,90]],
     oil:[[320,1560],[1590,690]],
     tb:[[1330,1150,'plant'],[900,1700,'quarry']],
     rg:[[75,1500,-60,1530,220,1560,470]],
@@ -7268,7 +7267,7 @@ const BMAPS={
   ferryquarter:{nm:'Ferry Quarter',z:0,th:'green',tg:'river city',cs:'europe',sym:'r',
     ds:'A river splits an old city. Three bridges, street fighting on both banks, and derricks by the outer bridges.',
     sl:[[430,1100]],
-    fl:[[650,820,120],[620,1400,90],[1040,380,90]],
+    fl:[[550,945,120],[535,1265,90],[1040,380,90]],
     oil:[[300,660],[1330,1840]],
     tb:[[1000,1700,'hosp'],[1420,560,'mine']],
     ct:[[1240,1100,165]],
@@ -7280,7 +7279,7 @@ const BMAPS={
   breakwater:{nm:'Breakwater',z:1,th:'desert',tg:'coast · naval lane',cs:'gulfcity',sym:'q',
     ds:'A sea lane runs through the middle from coast to coast. Two bridges cross it; ships in the lane can shell both of them.',
     sl:[[560,560]],
-    fl:[[770,400,120],[400,770,90],[1250,330,90]],
+    fl:[[680,470,120],[470,680,90],[1250,330,90]],
     oil:[[260,330],[1020,880],[1600,620]],
     tb:[[1250,880,'hosp'],[1600,300,'quarry']],
     lk:[[0,1100,400]],
@@ -7293,7 +7292,7 @@ const BMAPS={
   fourmills:{nm:'Four Mills',z:1,th:'green',tg:'valley · mills',cs:'europe',sym:'q',
     ds:'Four old mills in a green valley. Hill spurs split north from south; the two gaps between them hold the derricks.',
     sl:[[500,430]],
-    fl:[[760,250,120],[300,700,90],[1600,280,100]],
+    fl:[[630,340,120],[405,560,90],[1600,280,100]],
     oil:[[250,250],[1120,1100]],
     tb:[[1600,500,'mine'],[900,720,'hosp']],
     rg:[[70,-60,1100,330,1100,660,1100]],
@@ -7305,7 +7304,7 @@ const BMAPS={
   sixroads:{nm:'Six Roads',z:2,th:'green',tg:'mixed · lake, hills, ruins',cs:'europe',sym:'q',
     ds:'Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.',
     sl:[[350,1100],[1040,300]],
-    fl:[[510,960,105],[900,460,120],[1250,300,90],[1100,1100,90],[1330,760,90]],
+    fl:[[446,1016,105],[956,396,120],[1168,300,90],[1100,1100,90],[1330,760,90]],
     oil:[[911,886],[1600,515]],
     tb:[[1250,530,'plant'],[700,1100,'quarry']],
     ct:[[1600,810,95]],
@@ -7687,13 +7686,13 @@ function smoothP(d,x0,y0,P){if(!P||P.length<3)return P;const out=[];let cx=x0,cy
    unit then just walks "downhill" (smoothed by line of sight), so a whole army costs one search instead of one per unit,
    and units spread over every good route instead of queueing on one. Same passability and costs as findPath.
    Fields are cached per destination and rebuilt when the map or buildings change. */
-const FFC=new Map();let FFH=null,FFI=null;
+const FFC=new Map();let FFH=null,FFI=null,FFCL=null;
 function ffBuild(gx,gy){const g0=nearestPass('ground',Math.floor(gx/CELL),Math.floor(gy/CELL));if(!g0)return false;const goal=g0[1]*GW+g0[0];
-  const d=new Float32Array(PN).fill(Infinity),cl=new Uint8Array(PN);if(!FFH||FFH.length<PN*8){FFH=new Float32Array(PN*8);FFI=new Int32Array(PN*8);}const HF=FFH,HI=FFI;let HN=0;
+  const cap=Math.min(PN*8,72000);const d=new Float32Array(PN).fill(Infinity);if(!FFCL||FFCL.length<PN)FFCL=new Uint8Array(PN);else FFCL.fill(0,0,PN);const cl=FFCL;if(!FFH||FFH.length<cap){FFH=new Float32Array(cap);FFI=new Int32Array(cap);}const HF=FFH,HI=FFI;let HN=0;
   const push=(f,i)=>{let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=f)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=f;HI[k]=i;};
   const pop=()=>{const top=HI[0];HN--;if(HN>0){const f=HF[HN],v=HI[HN];let k=0;for(;;){const l=2*k+1,r=l+1;let m=-1,mf=f;if(l<HN&&HF[l]<mf){m=l;mf=HF[l];}if(r<HN&&HF[r]<mf){m=r;}if(m<0)break;HF[k]=HF[m];HI[k]=HI[m];k=m;}HF[k]=f;HI[k]=v;}return top;};
   const WC=wallCost();d[goal]=0;push(0,goal);let it=0;
-  while(HN>0&&HN<PN*8-9&&it<8500){const cur=pop();if(cl[cur])continue;cl[cur]=1;it++;const cx=cur%GW,cy=(cur/GW)|0,base=d[cur]+(WC?WC[cur]:0)*.5;
+  while(HN>0&&HN<cap-9&&it<8500){const cur=pop();if(cl[cur])continue;cl[cur]=1;it++;const cx=cur%GW,cy=(cur/GW)|0,base=d[cur]+(WC?WC[cur]:0)*.5;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(!passC('ground',nx,ny))continue;if(dx&&dy&&(!passC('ground',cx+dx,cy)||!passC('ground',cx,cy+dy)))continue;
       const ni=ny*GW+nx;if(cl[ni])continue;const nd=d[cur]+(dx&&dy?1.414:1)*(WC?1+WC[ni]:1);if(nd<d[ni]){d[ni]=nd;push(nd,ni);}}}
   G.pfN=(G.pfN||0)+it;return {d,goal};}
@@ -8941,7 +8940,7 @@ function sandboxSetup(){const P=G.teams[0],D=G.teams[1];P.credits=999999;P.gxp=R
   const dh=G.ents.find(e=>e.team===1&&e.kind==='hq');for(const k of ['barracks','factory','turret','sam']){const p=sbSpot(1,k,dh,170,380);if(p)addBld(1,k,p[0],p[1],true);}
   /* Test range: all buildings and units available at once (Abdullah 2026-11-14 18:03 "in test range all buildings and units are available"): no tech requirements for you, and your production buildings + power stand ready */
   {const hq=G.ents.find(e=>e.team===0&&e.kind==='hq');if(hq)for(const k of ['gen','gen','barracks','factory','airfield','shipyard']){if(!STRUCT[k]||!bldAllowed(P.fac,k))continue;if(k==='shipyard'&&!G.map.hasWater)continue;const p=STRUCT[k].shore?sbSpot(0,k,hq,150,900):sbSpot(0,k,hq,170,440);if(p)addBld(0,k,p[0],p[1],true);}}
-  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:9999,t:1e12});log(0,'TEST RANGE (Battle rules): unlimited money, every building and unit open. Build with the dozer and supply as in Battle. The enemy does not fight back unless you switch it on.','g');}
+  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:Math.ceil(Math.hypot(MAPW,MAPH))+200,t:1e12});log(0,'TEST RANGE (Battle rules): unlimited money, every building and unit open. Build with the dozer and supply as in Battle. The enemy does not fight back unless you switch it on.','g');}
 function sandboxTargets(){const dh=G.ents.find(e=>e.team===1&&e.isB&&!e.dead)||{x:BASES[1][0],y:BASES[1][1]};const a=Math.atan2(MAPH/2-dh.y,MAPW/2-dh.x);
   const cx=dh.x+Math.cos(a)*330,cy=dh.y+Math.sin(a)*330;const put=(k,n)=>{for(let i=0;i<n;i++){const p=nearestPassXY(stats(G.teams[1].fac,k).dom,cx+rnd(-150,150),cy+rnd(-150,150));if(p){const u=addUnit(1,k,p[0],p[1]);u.ang=u.va=u.hd=a+Math.PI;}}};
   put('inf',6);put('at',2);put('tank',3);put('aa',1);put('arty',1);put('heli',1);if(G.map.hasWater){const w=nearestPassXY('naval',cx,cy);if(w){const u=addUnit(1,'boat',w[0],w[1]);}}
@@ -10154,13 +10153,13 @@ function initGfx(){const PH=typeof gfxPhone==='function'&&gfxPhone();
   // after a lost graphics context the game canvas can't get a new one: draw on a fresh canvas over it
   {const old=document.querySelector('canvas.gl3');R3=mkR3(GLREC.n?glCanvas(old):cv);if(old&&GLREC.n)old.remove();}
   SCN=new THREE.Scene();SCN.background=lin('#c7b493');SCN.fog=new THREE.Fog(lin('#8f8a70'),1800,6200);
-  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(7600,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.86,.78,.64)},zen:{value:new THREE.Vector3(.30,.50,.80)}},
+  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(10500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.86,.78,.64)},zen:{value:new THREE.Vector3(.30,.50,.80)}},
     vertexShader:`varying vec3 vd;void main(){vd=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float t;uniform vec3 hor,zen;varying vec3 vd;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){float y=max(vd.y,0.);vec3 c=mix(hor,zen,pow(y,.55));
         vec2 uv=vd.xz/(vd.y+.18)*1.6+vec2(t*.004,0.);float cl=n(uv)*.5+n(uv*2.1)*.3+n(uv*4.7)*.2;cl=smoothstep(.5,.78,cl)*smoothstep(.0,.25,y);c=mix(c,mix(vec3(.97,.96,.93),hor,.3)*(.45+.55*smoothstep(.1,.45,zen.b)),cl*.85);c=mix(c,hor*.92,smoothstep(.12,0.,y));
         gl_FragColor=vec4(pow(c,vec3(2.2))*1.6,1.);}`}));SKY.renderOrder=-10;SKY.frustumCulled=false;SCN.add(SKY);
-  CAM=new THREE.PerspectiveCamera(38,1,40,9000);
+  CAM=new THREE.PerspectiveCamera(38,1,40,12000);
   HEMI=new THREE.HemisphereLight(lin('#b4cbef'),lin('#4d3f2c'),1.15*LUX);SCN.add(HEMI);
   SUN=new THREE.DirectionalLight(lin('#ffe2bd'),3.0*LUX);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
   SCN.add(SUN);SCN.add(SUN.target);
@@ -10350,7 +10349,7 @@ function scarFlush(){if(!SCAR)return;SCAR.due=0;if(SCAR.x0>SCAR.x1||SCAR.y0>SCAR
   const ps=R3.state.pixelStorei?((k,v)=>R3.state.pixelStorei(k,v)):((k,v)=>gl.pixelStorei(k,v));
   ps(gl.UNPACK_ALIGNMENT,1);ps(gl.UNPACK_FLIP_Y_WEBGL,false);ps(gl.UNPACK_ROW_LENGTH,0);ps(gl.UNPACK_SKIP_PIXELS,0);ps(gl.UNPACK_SKIP_ROWS,0);
   gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
-function scarInit(){if(SCAR)SCAR.t.dispose();const sc=gfxLow()?4:2,W=Math.ceil(MAPW/sc),H=Math.ceil(MAPH/sc),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
+function scarInit(){if(SCAR)SCAR.t.dispose();const maxT=Math.min(6144,(typeof R3!=='undefined'&&R3&&R3.capabilities)?R3.capabilities.maxTextureSize:4096),sc=Math.max(gfxLow()?4:2,Math.ceil(Math.max(MAPW,MAPH)/maxT)),W=Math.ceil(MAPW/sc),H=Math.ceil(MAPH/sc),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
   const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;SCAR={t,W,H,sc,due:0,x0:1e9,y0:1e9,x1:-1,y1:-1,buf:null};
   if(typeof crater==='function'&&!crater.__s){const c0=crater;crater=function(x,y,s){c0(x,y,s);scarAdd(x,y,s*.55,1);};crater.__s=1;}
   if(typeof scorch==='function'&&!scorch.__s){const s0=scorch;scorch=function(x,y,s){s0(x,y,s);scarAdd(x,y,s*1.05,0);};scorch.__s=1;}}
@@ -12331,7 +12330,7 @@ function applyQual(){POST.aoOn=fxLv()<2;const k=QUAL.lv+'|'+QUAL.caps[QUAL.lv];i
 function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1)*(((()=>{try{return GFX_PHONE;}catch(e){return false;}})())?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]);/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); they save on effects instead */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
   if(R3){R3.setPixelRatio(dpr);R3.setSize(VW,VH,false);if(POST.rt)sizePost();CAM.aspect=VW/VH;CAM.updateProjectionMatrix();}hud.width=Math.round(VW*dpr);hud.height=Math.round(VH*dpr);}
 // the player can pull the camera higher (ZMAX) and tilt it (cam.tilt: Shift+wheel, Page Up/Down, two fingers up/down) - Abdullah 2026-10-29
-const ZMIN=90;const ZMAX=2600;function zmax(){try{return Math.max(ZMAX,Math.min(3600,Math.round(MAPW*.4)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
+const ZMIN=90;const ZMAX=2600;function zmax(){try{return Math.max(ZMAX,Math.min(4600,Math.round(MAPW*.4)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
 function placeCam(){const d=cam.dist,kz=Math.max(0,Math.min(1,(d-110)/(700-110)));/* cinematic default (presentation, Abdullah 2026-11-13 21:24 "Lower & closer, free zoom"): low pitch up close, the old high view far out; never below ~10 units over the ground */let p=Math.max(.15+kz*.63,Math.asin(Math.min(1,10/d)));p=cam.free?Math.max(.08,Math.min(1.5,cam.pitch)):Math.max(.2,Math.min(1.55,p+(cam.tilt||0)));if(typeof SCN!=='undefined'&&SCN&&SCN.fog){const f=SCN.fog;if(f._set!==f.near){f.n0=f.near;f.f0=f.far;}const ex=Math.max(0,d-1400)*1.2;f.near=f.n0+ex;f.far=f.f0+ex;f._set=f.near;}/* zoomed far out, push the haze back so the battlefield stays clear */cam.x=Math.max(0,Math.min(MAPW,cam.x));cam.y=Math.max(Math.min(60+cam.dist*.5,MAPH/2),Math.min(MAPH+120,cam.y));{const lo=Math.min(cam.dist*.55,MAPW/2);cam.x=Math.max(lo,Math.min(MAPW-lo,cam.x));}
   const sx=shake>.3?rnd(-shake,shake):0,sy=shake>.3?rnd(-shake,shake):0;
   {const ry=camYaw(),hd=Math.cos(p)*d;CAM.position.set(cam.x+sx+Math.sin(ry)*hd,Math.sin(p)*d,cam.y+Math.cos(ry)*hd+sy);}/* battle view turns with cam.yaw (Q), photo mode orbits with cam.ryaw */CAM.lookAt(cam.x+sx,0,cam.y+sy);CAM.updateMatrixWorld();if(window.SKY)SKY.position.copy(CAM.position);
@@ -13717,8 +13716,8 @@ const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // end of the sim step)
 const ckSafe=(k,v)=>k==='oil'?undefined:v;   /* an order aimed at an oil derrick points at the derrick row, which points back at its target (circular): leave the row out when comparing */
 /* underscore fields are caches and are not saved, EXCEPT these, which the simulation reads to decide things (2026-11-14 savesync: a loaded save or a migrated host played on differently): _fc, artillery first-shot clock _arT (damage), cover cache _cvT/_cvK (who sees whom), AI target spreading _dv/_dvT/_dvTg */
-const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg']);
-function ckEncode(){const ids=new Map();for(const e of G.ents)if(!e.inTun)ids.set(e,e.id);const fi=new Map(G.fields.map((f,i)=>[f,i])),oi=new Map(G.oil.map((o,i)=>[o,i])),ci=new Map((G.civ||[]).map((c,i)=>[c,i]));
+const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl']);
+function ckEncode(live){const ids=new Map();for(const e of G.ents)if(!e.inTun)ids.set(e,e.id);const fi=new Map(G.fields.map((f,i)=>[f,i])),oi=new Map(G.oil.map((o,i)=>[o,i])),ci=new Map((G.civ||[]).map((c,i)=>[c,i]));
   const S=[],SI=new Map();const sref=s=>{let i=SI.get(s);if(i==null){i=S.length;SI.set(s,i);S.push(s);}return i;};
   const seen=new WeakSet();
   const enc=(v,depth)=>{if(v==null||typeof v!=='object')return typeof v==='function'?undefined:v;if(v.isObject3D||v.isMaterial||v.isBufferGeometry)return undefined;
@@ -13736,7 +13735,7 @@ function ckEncode(){const ids=new Map();for(const e of G.ents)if(!e.inTun)ids.se
   const okRef=v=>v&&(ids.has(v)||fi.has(v)||oi.has(v)||ci.has(v));const proj=(G.proj||[]).filter(p=>p&&ids.has(p.src)&&okRef(p.tgt)).map(p=>{const o={};for(const k in p){const y=enc(p[k],1);if(y!==undefined)o[k]=y;}return o;});
   const camp=G.camp?(()=>{const o={};for(const k in G.camp){if(k==='m'||k==='R')continue;const y=enc(G.camp[k],1);if(y!==undefined)o[k]=y;}return o;})():null;
   const L=G.lg,lgc=L?{sig:L.sig,cvT:L.cvT,cvs:L.cvs,csig:L.csig,rcA:L.rcA,lgv:G.lgv,reach:L.reach?L.reach.map(a=>a?Array.from(a):null):null,trade:L.trade?L.trade.map(a=>a?Array.from(a):null):null,cov:L.cov?enc(L.cov,1):null,bead:L.bead?enc(L.bead,1):null}:null;   /* redfixE: the supply network as last worked out (it is refreshed once a second, so a fresh rebuild on load differs) */
-  const ffc=ckFfcSave();
+  const ffc=live?null:ckFfcSave();
   return {v:2,lgc,ffc,proj,camp,ents,S:S.map(s=>enc(s,1)),teams,g,fields,oil,civ,toks:tokSafe(),start:NET.startInfo||null,me:ME,cs:NET.peers?NET.peers.map((p,i)=>Math.max(p&&NET.cseq?(NET.cseq[p]||0):0,((NET.cseqSlot||[])[i]||0))):null};}
 /* redfixE: the route fields the units follow (FFC in 03-sim, last 8 goals) are part of what the battle does next (a fresh one costs route budget, a stale
    one is used until there is budget) - the checkpoint lists them: fresh ones are rebuilt on load (same map state = same field), stale ones are stored as they are */
@@ -13791,7 +13790,7 @@ function sbPick(live){const c=live.filter(k=>(NET.edOf||{})[NET.peers[k]]!==0);i
   const cur=NET.sbSlot;return cur!=null&&cur!==b&&c.includes(cur)&&sbScore(cur)>=.85*sbScore(b)?cur:b;}
 function ckTick(dt,live){NET.ckT=(NET.ckT==null?4:NET.ckT)-dt;if(NET.ckT>0||NET.ckBusy||NET.ckOut||!live.length||!NET.game)return;NET.ckT=8;
   const sb=sbPick(live);if(sb==null)return;const to=NET.peers[sb];NET.ckBusy=true;
-  let ck;try{ck=ckEncode();ck.gen=NET.gen||0;}catch(e){console.warn('checkpoint',e);NET.ckBusy=false;return;}
+  let ck;try{ck=ckEncode(1);ck.gen=NET.gen||0;}catch(e){console.warn('checkpoint',e);NET.ckBusy=false;return;}
   // packing (JSON + gzip) waits for the next turn of the event loop: a separate slice from the step that took the checkpoint
   new Promise(r=>setTimeout(r,0)).then(()=>ckPack(ck)).then(s=>{if(!NET.game)return;const id=(NET.ckId=(NET.ckId||0)+1),n=Math.ceil(s.length/3000);NET.ckOut={to,sb,id,n,s,i:0,cs:ck.cs};}).catch(()=>{}).finally(()=>{NET.ckBusy=false;});}
 // the checkpoint trickles out 2 chunks per tick (it used to go in one ~30 KB burst that delayed that player's snapshots)

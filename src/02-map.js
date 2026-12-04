@@ -448,7 +448,7 @@ function mkMap(seed,mk,ssn){
   if(!D.manual&&BASES.length>=2){const NB0=BASES.length,cc=(x,y)=>Math.floor(y/CELL)*GW+Math.floor(x/CELL),DB0=BASES.map(([x,y])=>gridDist(grid,x,y));
     let E0=1e9;for(let i=0;i<NB0;i++)for(let j=0;j<NB0;j++)if(i!==j)E0=Math.min(E0,DB0[i][cc(BASES[j][0],BASES[j][1])]);
     if(E0<1e8){const sc=(x,y)=>{const c=cc(x,y);let lo=1e9,hi=0,sm=0;for(const Q of DB0){const v=Q[c];lo=Math.min(lo,v);hi=Math.max(hi,v);sm+=v;}return hi>=1e8||lo<.4*E0?null:{sp:hi-lo,m:sm/NB0};};
-      const rOf=q=>q[2]*Math.pow(WK,.78)*1.3;let bf=null,bfs=1e18;
+      const rOf=q=>q[2]*Math.pow(Math.min(WK,3.4),.78)*1.3;let bf=null,bfs=1e18;
       for(let cy=4;cy<GH-4;cy+=2)for(let cx=4;cx<GW-4;cx+=2){const x=cx*CELL+CELL/2,y=cy*CELL+CELL/2;if(grid[cy*GW+cx]!==0||M.edge(x,y)>-110||M.mtn(x,y)>-90)continue;
         if(CITIES.some(q=>Math.hypot(x-q[0]*WK,y-q[1]*WK)<rOf(q)+200))continue;if(BASES.some(([bx,by])=>Math.hypot(bx-x,by-y)<600))continue;
         const r=sc(x,y);if(!r)continue;const s=r.sp*4+r.m*.5;if(s<bfs){bfs=s;bf={x,y,r};}}
@@ -457,7 +457,7 @@ function mkMap(seed,mk,ssn){
       if(bc>=0&&(!bf||bcr.sp<=bf.r.sp+.04*E0&&bcr.m<=bf.r.m*1.3))PRIZE=bc;
       else if(bf){const cnt={};for(const q of CITIES)cnt[q[3]]=(cnt[q[3]]||0)+1;let st=M.theme==='snow'?'russia':M.theme==='green'?'europe':'mideast',bn=0;for(const k in cnt)if(cnt[k]>bn){bn=cnt[k];st=k;}
         CITIES.push([bf.x/WK,bf.y/WK,84,st]);PRIZE=CITIES.length-1;}}}
-  if(CITIES.length){const CR=mulberry((seed|0)*13+7),CRECS=[];for(const [cxd,cyd,rd,style] of CITIES){const cx=cxd*WK,cy=cyd*WK,r=rd*Math.pow(WK,.78)*1.3;M.cities.push({x:cx,y:cy,r,style,prize:M.cities.length===PRIZE});
+  if(CITIES.length){const CR=mulberry((seed|0)*13+7),CRECS=[];for(const [cxd,cyd,rd,style] of CITIES){const cx=cxd*WK,cy=cyd*WK,r=rd*Math.pow(Math.min(WK,3.4),.78)*1.3;M.cities.push({x:cx,y:cy,r,style,prize:M.cities.length===PRIZE});
     // D.mirRes (2 players): a city that is the point mirror of an earlier one is that city turned half a circle, building for building (equal cover and garrisons near both starts)
     const rec={x:cx,y:cy,cells:[],b0:M.cityBlds.length},msrc=D.mirRes&&BASES.length===2?CRECS.find(c=>Math.hypot(c.x-(MAPW-cx),c.y-(MAPH-cy))<40):null;
     if(msrc){const mc=M.cities[M.cities.length-1];mc.x=MAPW-msrc.x;mc.y=MAPH-msrc.y;for(const [i,j] of msrc.cells){const mi=GW-1-i,mj=GH-1-j;if(mi>=1&&mj>=1&&mi<GW-1&&mj<GH-1&&grid[mj*GW+mi]===0)grid[mj*GW+mi]=3;}for(const b of msrc.blds)M.cityBlds.push(Object.assign({},b,{x:MAPW-b.x,y:MAPH-b.y}));continue;}CRECS.push(rec);
@@ -639,7 +639,7 @@ let P_H=false;
 function boccSig(){let h=0;for(const b of G.ents)if(b.isB&&!b.dead)h=(Math.imul(h,31)+b.id)|0;return h;}
 /* redfixE: once per sim step the set of standing buildings is compared too - a building that left the battle without kill() (e.g. an emptied house) used
    to leave its cells blocked until the next build/kill, so a loaded save (fresh map) routed differently from the original */
-function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}if(!G.bocc||G.bdirty){G.bdirty=false;G.boccV=(G.boccV|0)+1;const o=G.bocc||(G.bocc=new Uint8Array(GW*GH));o.fill(0);for(const b of G.ents){if(!b.isB||b.dead)continue;const h=b.size/2-CELL*.25;
+function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}if(!G.bocc||G.bdirty){G.bdirty=false;G.boccV=(G.boccV|0)+1;const o=G.bocc||(G.bocc=new Uint8Array(GW*GH));o.fill(0);for(const b of G.ents){if(!b.isB||b.dead)continue;const h=b.size/2+10;
   let x0=Math.ceil((b.x-h)/CELL-.5),x1=Math.floor((b.x+h)/CELL-.5),y0=Math.ceil((b.y-h)/CELL-.5),y1=Math.floor((b.y+h)/CELL-.5);if(x0>x1)x0=x1=Math.floor(b.x/CELL);if(y0>y1)y0=y1=Math.floor(b.y/CELL);/* a small building (a held ruin, a dugout) still blocks its own tile: routes went straight through it and units leaned on it */for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(cx>=0&&cy>=0&&cx<GW&&cy<GH)o[cy*GW+cx]=1;}}return G.bocc;}
 function passC(dom,cx,cy){if(cx<0||cy<0||cx>=GW||cy>=GH)return false;const i=cy*GW+cx,v=G.grid[i];if(dom==='naval')return v===1||v===2||v===4;if(v!==0&&v!==2)return false;if(P_H&&G.rub&&G.rub[i])return false;return !(P_B&&G.bocc&&G.bocc[i]);}
 function passXY(dom,x,y){return dom==='air'||passC(dom,Math.floor(x/CELL),Math.floor(y/CELL));}
@@ -675,7 +675,7 @@ function gridOpen(k){const g=G.grid,v0=G.gridV|0,v1=v0+1;g[k]=0;G.gridV=v1;const
   if(!ids.length){let m=0;for(let i=0;i<a.length;i++)if(a[i]>m)m=a[i];a[k]=m+1;}
   else{const keep=ids[0];a[k]=keep;if(ids.length>1)for(let i=0;i<a.length;i++){const r=a[i];if(r!==keep&&r&&ids.indexOf(r)>0)a[i]=keep;}}
   R.v=v1;}
-function nearestInRegion(R,reg,gx,gy){for(let r=1;r<90;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
+function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5));for(let r=1;r<lim;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 function findPath(dom,sx,sy,tx,ty){
   const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL));if(!s0||!g0)return null;
@@ -855,7 +855,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
    nm name, n players, z size 0-3, th theme, sl start slots [x,y], rv rivers [halfwidth,x,y,x,y..], rg mountain ridges [halfwidth,x,y..],
    rd roads [x,y,..], lk lakes [x,y,r], pk rocks [x,y,r], wd woods [x,y,r], ct towns [x,y,r,style], oil [x,y], fl supply [x,y],
    br bridges [x,y,degrees across the river]. */
-const CM_SCALE=[1.5,2,2.6,3.2],CM_SIZES=['Small','Medium','Large','Huge'],CM_THEMES=['desert','snow','green'],CM_STYLES=['mideast','russia','europe','america','yemen','gulfcity','korea','asia','latin','southasia'];
+const CM_SCALE=[2.8,3.6,4.3,4.8],CM_SIZES=['Small','Medium','Large','Huge'],CM_THEMES=['desert','snow','green'],CM_STYLES=['mideast','russia','europe','america','yemen','gulfcity','korea','asia','latin','southasia'];
 const CM={};
 function cmHash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(let i=0;i<str.length;i++){const c=str.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677);}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);return ((h1>>>0).toString(36)+(h2>>>0).toString(36)).slice(0,14);}

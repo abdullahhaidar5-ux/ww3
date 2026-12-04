@@ -343,13 +343,13 @@ function smoothP(d,x0,y0,P){if(!P||P.length<3)return P;const out=[];let cx=x0,cy
    unit then just walks "downhill" (smoothed by line of sight), so a whole army costs one search instead of one per unit,
    and units spread over every good route instead of queueing on one. Same passability and costs as findPath.
    Fields are cached per destination and rebuilt when the map or buildings change. */
-const FFC=new Map();let FFH=null,FFI=null;
+const FFC=new Map();let FFH=null,FFI=null,FFCL=null;
 function ffBuild(gx,gy){const g0=nearestPass('ground',Math.floor(gx/CELL),Math.floor(gy/CELL));if(!g0)return false;const goal=g0[1]*GW+g0[0];
-  const d=new Float32Array(PN).fill(Infinity),cl=new Uint8Array(PN);if(!FFH||FFH.length<PN*8){FFH=new Float32Array(PN*8);FFI=new Int32Array(PN*8);}const HF=FFH,HI=FFI;let HN=0;
+  const cap=Math.min(PN*8,72000);const d=new Float32Array(PN).fill(Infinity);if(!FFCL||FFCL.length<PN)FFCL=new Uint8Array(PN);else FFCL.fill(0,0,PN);const cl=FFCL;if(!FFH||FFH.length<cap){FFH=new Float32Array(cap);FFI=new Int32Array(cap);}const HF=FFH,HI=FFI;let HN=0;
   const push=(f,i)=>{let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=f)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=f;HI[k]=i;};
   const pop=()=>{const top=HI[0];HN--;if(HN>0){const f=HF[HN],v=HI[HN];let k=0;for(;;){const l=2*k+1,r=l+1;let m=-1,mf=f;if(l<HN&&HF[l]<mf){m=l;mf=HF[l];}if(r<HN&&HF[r]<mf){m=r;}if(m<0)break;HF[k]=HF[m];HI[k]=HI[m];k=m;}HF[k]=f;HI[k]=v;}return top;};
   const WC=wallCost();d[goal]=0;push(0,goal);let it=0;
-  while(HN>0&&HN<PN*8-9&&it<8500){const cur=pop();if(cl[cur])continue;cl[cur]=1;it++;const cx=cur%GW,cy=(cur/GW)|0,base=d[cur]+(WC?WC[cur]:0)*.5;
+  while(HN>0&&HN<cap-9&&it<8500){const cur=pop();if(cl[cur])continue;cl[cur]=1;it++;const cx=cur%GW,cy=(cur/GW)|0,base=d[cur]+(WC?WC[cur]:0)*.5;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(!passC('ground',nx,ny))continue;if(dx&&dy&&(!passC('ground',cx+dx,cy)||!passC('ground',cx,cy+dy)))continue;
       const ni=ny*GW+nx;if(cl[ni])continue;const nd=d[cur]+(dx&&dy?1.414:1)*(WC?1+WC[ni]:1);if(nd<d[ni]){d[ni]=nd;push(nd,ni);}}}
   G.pfN=(G.pfN||0)+it;return {d,goal};}
@@ -1597,7 +1597,7 @@ function sandboxSetup(){const P=G.teams[0],D=G.teams[1];P.credits=999999;P.gxp=R
   const dh=G.ents.find(e=>e.team===1&&e.kind==='hq');for(const k of ['barracks','factory','turret','sam']){const p=sbSpot(1,k,dh,170,380);if(p)addBld(1,k,p[0],p[1],true);}
   /* Test range: all buildings and units available at once (Abdullah 2026-11-14 18:03 "in test range all buildings and units are available"): no tech requirements for you, and your production buildings + power stand ready */
   {const hq=G.ents.find(e=>e.team===0&&e.kind==='hq');if(hq)for(const k of ['gen','gen','barracks','factory','airfield','shipyard']){if(!STRUCT[k]||!bldAllowed(P.fac,k))continue;if(k==='shipyard'&&!G.map.hasWater)continue;const p=STRUCT[k].shore?sbSpot(0,k,hq,150,900):sbSpot(0,k,hq,170,440);if(p)addBld(0,k,p[0],p[1],true);}}
-  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:9999,t:1e12});log(0,'TEST RANGE (Battle rules): unlimited money, every building and unit open. Build with the dozer and supply as in Battle. The enemy does not fight back unless you switch it on.','g');}
+  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:Math.ceil(Math.hypot(MAPW,MAPH))+200,t:1e12});log(0,'TEST RANGE (Battle rules): unlimited money, every building and unit open. Build with the dozer and supply as in Battle. The enemy does not fight back unless you switch it on.','g');}
 function sandboxTargets(){const dh=G.ents.find(e=>e.team===1&&e.isB&&!e.dead)||{x:BASES[1][0],y:BASES[1][1]};const a=Math.atan2(MAPH/2-dh.y,MAPW/2-dh.x);
   const cx=dh.x+Math.cos(a)*330,cy=dh.y+Math.sin(a)*330;const put=(k,n)=>{for(let i=0;i<n;i++){const p=nearestPassXY(stats(G.teams[1].fac,k).dom,cx+rnd(-150,150),cy+rnd(-150,150));if(p){const u=addUnit(1,k,p[0],p[1]);u.ang=u.va=u.hd=a+Math.PI;}}};
   put('inf',6);put('at',2);put('tank',3);put('aa',1);put('arty',1);put('heli',1);if(G.map.hasWater){const w=nearestPassXY('naval',cx,cy);if(w){const u=addUnit(1,'boat',w[0],w[1]);}}

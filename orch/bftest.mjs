@@ -57,10 +57,10 @@ r = JSON.parse(W.ev(`(()=>{const c=G.civ[G.civTest];return JSON.stringify({rub:G
 ck('rubble is cleared by the Construction Vehicle', r.at === 0 && r.clr === 1, JSON.stringify(r));
 // ---- dams
 console.log('dams & floods');
-r = JSON.parse(W.ev(`JSON.stringify({n:G.dams&&G.dams.length,d:G.dams&&G.dams.map(d=>[d.x,d.y,d.w,d.fc.size])})`));
+r = JSON.parse(W.ev(`JSON.stringify({w:MAPW,h:MAPH,n:G.dams&&G.dams.length,d:G.dams&&G.dams.map(d=>[d.x,d.y,d.w,d.fc.size])})`));
 ck('Twin Rivers has two dams', r.n === 2, JSON.stringify(r));
 ck('their flood corridors are point-symmetric (same cell count +-15%)', r.d && Math.abs(r.d[0][3] - r.d[1][3]) / Math.max(r.d[0][3], 1) < .15, JSON.stringify(r.d));
-ck('the two dams mirror each other', r.d && Math.abs((r.d[0][0] + r.d[1][0]) - 9160) < 400 && Math.abs((r.d[0][1] + r.d[1][1]) - 6280) < 400, JSON.stringify(r.d));
+ck('the two dams mirror each other', r.d && Math.abs((r.d[0][0] + r.d[1][0]) - r.w) < 400 && Math.abs((r.d[0][1] + r.d[1][1]) - r.h) < 400, JSON.stringify(r.d));
 r = JSON.parse(W.ev(`(()=>{const d=G.dams[0];const o={};
   // a dry spot in the corridor 400 along
   let spot=null;for(const [k,c] of d.fc){if(c[0]>350&&c[0]<500&&c[1]<-15&&c[1]>-120){spot=[(k%GW)*CELL+CELL/2,((k/GW)|0)*CELL+CELL/2];break;}}
