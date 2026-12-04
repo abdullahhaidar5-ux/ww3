@@ -13,3 +13,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-04 03:27Z 144f54d7 **RED** (27 gates) failing: audio,check,controls,decisions,mpsync,smoke4,smooth-mp,superfreeze,tutorial — fix(gfx,ui): fix upside-down flags, empty mission banner pill, and ove
 - 2026-12-04 03:56Z 3eb35e77 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — fix(gfx): eliminate blocky scar terrain trenches, upgrade blast decals
 - 2026-12-04 04:46Z 971c6afc **RED** (25 gates) failing: check,controls,ew,mpsync,smoke4,superfreeze,tutorial — fix(fx): expire and taper all fire visuals after finite burn duration
+- 2026-12-04 14:10Z bbec0355 **RED** (28 gates) failing: audio,check,controls,decisions,ew,migrate-down,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(maps): make all Battle, kit, and custom maps bigger
