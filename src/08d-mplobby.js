@@ -82,7 +82,7 @@ function pcPicker(cur,taken,natCol,onPick,label,ed){const b=document.createEleme
 function mplShow(D){
   /* no redraw while you are using a dropdown or typing in the lobby (Abdullah 2026-11-14 21:38 "map selection in multiplayer is very jumpy"):
      the lobby is redrawn on every server update, which closed the open list; the newest picture is drawn as soon as you leave the control */
-  {const ae=document.activeElement;if(MPL.el&&ae&&MPL.el.contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='INPUT')){MPL.pend=D;if(!ae._mplB){ae._mplB=1;const go=()=>{setTimeout(()=>{const P=MPL.pend;MPL.pend=null;if(P)mplShow(P);},0);};ae.addEventListener('blur',go,{once:true});ae.addEventListener('change',go,{once:true});}return;}}
+  {const ae=document.activeElement,dd=window.UK_DD_SEL;const hold=(dd&&MPL.el&&MPL.el.contains(dd))?dd:(MPL.el&&ae&&MPL.el.contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='INPUT'))?ae:null;if(hold){MPL.pend=D;if(!hold._mplB){hold._mplB=1;const go=()=>{hold._mplB=0;setTimeout(()=>{const P=MPL.pend;MPL.pend=null;if(P)mplShow(P);},0);};hold.addEventListener('blur',go,{once:true});hold.addEventListener('change',go,{once:true});hold.addEventListener('ukddclose',go,{once:true});}return;}}
   MPL.pend=null;
   pcPop();
   const E=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!=null)d.textContent=x;return d;};

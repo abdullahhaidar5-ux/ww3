@@ -304,3 +304,80 @@ return {E,drawUnit,drawBld,iconBranch,icon,tabs,chip,sec,card,seg,link,tipHide,m
   /* Esc steps back one window: Settings → (pause menu / main menu) */
   addEventListener('keydown',e=>{if(e.key!=='Escape')return;const s=$$('settings');if(s&&!s.hidden){e.preventDefault();e.stopImmediatePropagation();s.hidden=true;}},true);
 })();
+/* ===== Global calm dropdown for all <select> controls (click-to-open, no accidental pick on mouseup/jitter, damped wheel scroll) ===== */
+(function(){
+  const st=document.createElement('style');st.id='ukDdCss';st.textContent=`
+#ukDd{position:fixed;z-index:2147483001;background:#0b1317;border:1px solid rgba(95,184,201,.75);box-shadow:0 12px 34px rgba(0,0,0,.82),0 0 0 1px rgba(0,0,0,.6);max-height:min(320px,48vh);overflow-y:auto;overscroll-behavior:contain;padding:4px 0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#4a6c78 #0b1317}
+#ukDd button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:#e4edf0;padding:8px 12px;font:500 14px/1.3 var(--display,system-ui,sans-serif);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ukDd button:hover:not(:disabled){background:rgba(95,184,201,.22);color:#f2cb5c}
+#ukDd button.on{background:rgba(242,203,92,.18);color:#f2cb5c;font-weight:700}
+#ukDd button.on::after{content:'✓';font-size:12px;flex:none}
+#ukDd button:disabled{opacity:.38;cursor:default}`;
+  document.head.appendChild(st);
+  let pop=null,cur=null,downSel=null,toggleOff=false,openT=0;
+  function close(){const s=cur;cur=null;window.UK_DD_SEL=null;if(pop){pop.remove();pop=null;}if(s)try{s.dispatchEvent(new Event('ukddclose'));}catch(_){}}
+  function open(sel){
+    close();if(!sel||sel.disabled||!sel.isConnected)return;
+    cur=sel;window.UK_DD_SEL=sel;openT=performance.now();
+    pop=document.createElement('div');pop.id='ukDd';pop.setAttribute('role','listbox');
+    let activeBtn=null;
+    for(const opt of sel.options){
+      const b=document.createElement('button');b.type='button';b.setAttribute('role','option');
+      b.textContent=opt.textContent;b.disabled=opt.disabled;
+      if(opt.value===sel.value&&opt.selected){b.className='on';b.setAttribute('aria-selected','true');activeBtn=b;}
+      b.addEventListener('mousedown',ev=>{ev.stopPropagation();});
+      b.addEventListener('click',ev=>{
+        ev.preventDefault();ev.stopPropagation();
+        if(performance.now()-openT<160||opt.disabled)return;
+        const changed=sel.value!==opt.value;
+        sel.value=opt.value;close();
+        try{sel.blur();}catch(_){}
+        if(changed){sel.dispatchEvent(new Event('input',{bubbles:true}));sel.dispatchEvent(new Event('change',{bubbles:true}));}
+      });
+      pop.appendChild(b);
+    }
+    pop.addEventListener('wheel',ev=>{
+      ev.preventDefault();ev.stopPropagation();
+      const d=ev.deltaMode===1?ev.deltaY*16:ev.deltaMode===2?ev.deltaY*120:ev.deltaY;
+      pop.scrollTop+=Math.max(-36,Math.min(36,d*.35));
+    },{passive:false});
+    document.body.appendChild(pop);
+    const r=sel.getBoundingClientRect(),w=Math.max(r.width,160),h=Math.min(pop.scrollHeight+2,Math.min(320,innerHeight*.48));
+    const below=innerHeight-r.bottom-8,above=r.top-8,top=(below>=Math.min(h,180)||below>=above)?r.bottom+2:Math.max(6,r.top-h-2);
+    pop.style.left=Math.max(6,Math.min(r.left,innerWidth-w-6))+'px';
+    pop.style.top=top+'px';pop.style.minWidth=w+'px';pop.style.maxWidth=Math.min(innerWidth-12,Math.max(w+80,360))+'px';
+    if(activeBtn)pop.scrollTop=Math.max(0,activeBtn.offsetTop-pop.clientHeight/2+activeBtn.offsetHeight/2);
+  }
+  const okSel=el=>el&&el.tagName==='SELECT'&&!el.disabled&&!el.multiple&&!(el.size>1);
+  document.addEventListener('mousedown',e=>{
+    if(pop&&pop.contains(e.target))return;
+    if(e.isTrusted&&e.button===0&&okSel(e.target)){
+      e.preventDefault();
+      toggleOff=(cur===e.target);downSel=e.target;
+      try{e.target.focus({preventScroll:true});}catch(_){}
+      if(cur&&cur!==e.target)close();
+      return;
+    }
+    downSel=null;toggleOff=false;if(pop)close();
+  },true);
+  document.addEventListener('click',e=>{
+    if(pop&&pop.contains(e.target))return;
+    if(e.isTrusted&&okSel(e.target)&&downSel===e.target){
+      downSel=null;e.preventDefault();e.stopPropagation();
+      if(toggleOff){toggleOff=false;close();}else open(e.target);
+      return;
+    }
+    downSel=null;toggleOff=false;
+  },true);
+  document.addEventListener('wheel',e=>{
+    if(okSel(e.target)&&document.activeElement===e.target&&!pop)e.preventDefault();
+  },{capture:true,passive:false});
+  document.addEventListener('keydown',e=>{
+    if(!pop)return;
+    if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();close();}
+    else if(e.key==='Tab')close();
+  },true);
+  window.addEventListener('resize',()=>{if(pop)close();});
+  window.addEventListener('scroll',e=>{if(pop&&e.target!==pop&&!pop.contains(e.target))close();},true);
+})();
+

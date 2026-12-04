@@ -289,9 +289,12 @@ function campLeave(){try{if(MODE!=='single')leaveNet();}catch(e){}MODE='single';
 // the mission objective is the one goal line under the top bar (cqBanner, 08c-goal); here only the short "objective complete / wave" flash toast
 function campPanel(){
   const b0=document.getElementById('campBanner');
-  if(!G||!G.camp||G.over&&G.camp.fin){if(b0)b0.hidden=true;return;}
-  const c=G.camp;
-  let bn=document.getElementById('campBanner');if(!bn){bn=campEl('div','position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:610;max-width:min(560px,86vw);background:rgba(12,16,10,.9);border:1px solid #9fd36b;border-radius:8px;padding:9px 16px;color:#f4f0e0;font-size:17px;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .5s;');bn.id='campBanner';document.body.appendChild(bn);}
+  if(!G||!G.camp||(G.over&&G.camp.fin)){if(b0)b0.hidden=true;return;}
+  const c=G.camp,fl=c.flash,age=fl?c.t-fl.t:99;
+  if(!fl||!fl.m||age<0||age>=5.5){if(b0)b0.hidden=true;return;}
+  let bn=b0;if(!bn){bn=campEl('div','position:fixed;left:50%;top:92px;transform:translateX(-50%);z-index:610;max-width:min(560px,86vw);background:rgba(12,16,10,.9);border:1px solid #9fd36b;border-radius:8px;padding:9px 16px;color:#f4f0e0;font-size:17px;line-height:1.4;text-align:center;pointer-events:none;transition:opacity .5s;');bn.id='campBanner';document.body.appendChild(bn);}
+  bn.hidden=false;bn.textContent=fl.m;bn.style.borderColor=fl.k==='bad'?'#ff6a55':fl.k==='w'?'#ffd77a':'#9fd36b';bn.style.opacity=age>4.5?String(Math.max(0,(5.5-age))):'1';
+  if(typeof topHudBottom==='function')bn.style.top=topHudBottom()+'px';
 }
 setInterval(()=>{try{if(G&&G.camp)cqBanner();campPanel();}catch(e){}},400);
 (function(){const sb=document.getElementById('sandbox');if(!sb||document.getElementById('campaign'))return;const b=document.createElement('button');b.className='big';b.id='campaign';b.type='button';b.textContent='Missions';b.title="Six single-player missions for Iran, Hezbollah, Ansarallah and Kata'ib Hezbollah";b.onclick=()=>{try{initAudio();}catch(e){}campMenu();};sb.parentNode.insertBefore(b,sb);})();

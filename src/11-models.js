@@ -1145,7 +1145,7 @@ function solbFill(force){if(!SOLB.reg.size||typeof SCN==='undefined'||!SCN)retur
   const ovr=!!SCN.overrideMaterial;for(const b of SOLB.list){b.g.instanceCount=b.n;b.ms.visible=b.n>0&&!ovr;if(b.n&&b.a){b.a.clearUpdateRanges();b.a.addUpdateRange(0,b.n*3);b.a.needsUpdate=true;}}
   const t=SOLB.tex,rows=Math.max(1,Math.ceil(tx/SOLB.W));
   const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(t),wt=tp&&tp.__webglTexture;
-  if(wt){R3.state.bindTexture(gl.TEXTURE_2D,wt);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SOLB.W,rows,gl.RGBA,gl.FLOAT,A.subarray(0,rows*SOLB.W*4));}
+  if(wt){R3.state.bindTexture(gl.TEXTURE_2D,wt);if(R3.state.pixelStorei)R3.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);else gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,SOLB.W,rows,gl.RGBA,gl.FLOAT,A.subarray(0,rows*SOLB.W*4));}
   else t.needsUpdate=true;
   SOLB.rows=rows;}
 /* the soft-shadow (AO) depth pass draws everything with one plain material, which cannot read the shared bones: the batches are hidden

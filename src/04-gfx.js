@@ -247,7 +247,7 @@ function scarFlush(){if(!SCAR)return;SCAR.due=0;if(SCAR.x0>SCAR.x1||SCAR.y0>SCAR
   const w=x1-x0+1,h=y1-y0+1,need=w*h*2;if((w&1)||need>W*H){SCAR.t.needsUpdate=true;return;}
   if(!SCAR.buf||SCAR.buf.length<need)SCAR.buf=new Uint8Array(Math.max(need,4096));
   const sub=SCAR.buf;for(let r=0;r<h;r++)sub.set(d.subarray(((y0+r)*W+x0)*2,((y0+r)*W+x0+w)*2),r*w*2);
-  R3.state.bindTexture(gl.TEXTURE_2D,wt);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
+  R3.state.bindTexture(gl.TEXTURE_2D,wt);if(R3.state.pixelStorei)R3.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);else gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);
   gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
 function scarInit(){if(SCAR)SCAR.t.dispose();const W=Math.ceil(MAPW/4),H=Math.ceil(MAPH/4),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
   const t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;SCAR={t,W,H,due:0,x0:1e9,y0:1e9,x1:-1,y1:-1,buf:null};
