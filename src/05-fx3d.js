@@ -25,6 +25,34 @@ function debrisTick(dt){if(!DEBRIS.length)return;let w=0;for(const d of DEBRIS){
     if(Math.random()<dt*14)part({x:m.position.x,y:m.position.z,h:m.position.y,rise:20,c:C_DARK,s:rnd(4,7),d:rnd(1.2,2),a:.4});}
   if(d.t>(d.chunk?25:40)){if(d.chunk){m.visible=false;if(_CP.length<120)_CP.push(d);else SCN.remove(m);}else SCN.remove(m);continue;}DEBRIS[w++]=d;}DEBRIS.length=w;}const _bmA=new THREE.Vector3(),_bmB=new THREE.Vector3(),_bmUp=new THREE.Vector3(0,1,0);
 const FLOATS=[],PARTS=[],TRACERS=[],VPROJ=[],MARKERS=[],PLANES=[],WRECKS=[],PINGS=[],BODIES=[];let shake=0,flash=0,decI=0,trkI=0,lightI=0;
+// Infantry death (view only). A fallen figure flinches as the round hits, the legs give way, the body topples (accelerating like a
+// real fall, not an even tip), lands with a small rebound and settles limp. Styles: 0 crumple sideways, 1 face-down, 2 backwards,
+// 3 drop to the knees then pitch forward, 4 already prone (slumps). Skinned figures (W: the walk rig from setupWalk) also bend
+// thighs, knees, spine and head, blended from whatever pose they died in; the low-detail figure only tilts.
+const DQ=new THREE.Quaternion();
+function deathMk(f,dl){if(f.userData.dth)return{end:1};const ud=f.userData,W=ud.legs&&ud.legs.uL?ud.legs:null,md=Math.random(),st=(ud.ps||0)>.7?4:md<.3?0:md<.6?1:md<.82?2:3;
+  if(ud.rgA&&typeof rgOff==='function')rgOff(f,ud);const q0={};if(W)for(const k in W){const j=W[k];if(j&&j.b)q0[k]=j.b.quaternion.clone();}
+  return{f,dl,st,h:Math.random()<.5?-1:1,W,q0,yw:rnd(-.7,.7),hy:rnd(-1,1),ft:rnd(.42,.6),as:rnd(.5,1),base:f.position.clone(),by:f.rotation.y,rx0:f.rotation.x,rz0:f.rotation.z,sh:W?Math.hypot(W.kz,W.ky):1.5,dust:0,end:0};}
+function deathStep(g,t,x,y){if(g.end)return;t-=g.dl;if(t<0)return;const f=g.f,W=g.W,st=g.st,h=g.h,S=v=>{v=v<0?0:v>1?1:v;return v*v*(3-2*v);};
+  const fl=Math.sin(Math.PI*Math.min(1,t/.13)),kt=st===3?.45:0,kn1=st===3?S(t/.35):0,t0=t-.08-kt,tt=Math.max(0,t0)/g.ft,p=Math.min(1,tt*tt),
+    tau=t0-g.ft,bo=tau>=0&&tau<.3?Math.sin(Math.PI*tau/.3)*Math.exp(-tau*6)*.12:0,P=p*(1-bo),c=S((t-.05)/(g.ft*.8+kt)),bell=Math.sin(Math.PI*c);
+  // whole figure: tilt about the feet, slide and lift so the torso rests on the ground instead of in it
+  let rx=0,rz=0,dy=0,dz=0;
+  if(st===0){rz=h*1.5*P;rx=g.hy*.3*P;dy=-.6*P;}else if(st===1){rx=1.45*P;dz=-3.2*P;dy=.5*P;}else if(st===2){rx=-1.35*P;dy=.5*P;}
+  else if(st===3){rx=1.3*P;rz=h*.35*P;dz=-2.2*P;dy=-g.sh*kn1*(1-P)+.3*P;}else{rx=g.rx0;rz=g.rz0;}
+  if(st!==4)rx-=.12*fl;f.rotation.x=rx;f.rotation.z=rz;f.rotation.y=g.by+g.yw*P;f.position.y=g.base.y+dy;f.position.z=g.base.z+dz;
+  if(!g.dust&&tau>=0){g.dust=1;if(x!=null)part({x,y,h:groundH(x,y)+1,vx:rnd(-14,14),vy:rnd(-14,14),c:C_DUST,s:rnd(4,6),g:6,d:.7,a:.4});}
+  if(W){const a=g.as;let uL,uR,kL,kR,sp,hd,hy=g.hy*c,hp=0;
+    if(st===0){uL=.8*a;uR=.25;kL=1.2*a;kR=.5;sp=-.35;hd=-.25;hy*=.6;hp=h*.25;}
+    else if(st===1){uL=.15;uR=.05+.3*a;kL=.3;kR=.7*a;sp=.1;hd=.35;hy*=1.1;hp=h*.15;}
+    else if(st===2){uL=.45*a;uR=.2;kL=.7*a;kR=.35;sp=.25;hd=.45;hy*=.5;}
+    else if(st===3){uL=1.2;uR=1.05;kL=1.6;kR=1.5;sp=-.5;hd=-.3;hy*=.8;}
+    else{sp=0;hd=-.3;}
+    if(st===3){const q=Math.max(kn1*.12,P);wSet(W.uL,uL*q,0);wSet(W.uR,uR*q,0);wSet(W.lL,-kL*kn1,0);wSet(W.lR,-kR*kn1,0);}
+    else if(st!==4){wSet(W.uL,uL*c+.4*bell,0);wSet(W.uR,uR*c+.35*bell,0);wSet(W.lL,-(kL*c+.7*bell),0);wSet(W.lR,-(kR*c+.6*bell),0);wSet(W.fL,.25*c,0);wSet(W.fR,.2*c,0);}
+    wSet(W.hip,0,hp*c);wSet(W.sp,sp*c+.25*fl,0);wSet(W.ch,sp*.5*c+.1*fl,0);wSet(W.hd,hd*c+.35*fl,hy);
+    const bw=S(t/.12);if(bw<1)for(const k in g.q0){const j=W[k];if(!j||(st===4&&/^[ulf][LR]$/.test(k)))continue;DQ.copy(j.b.quaternion);j.b.quaternion.copy(g.q0[k]).slerp(DQ,bw);}}
+  if(tau>.4)g.end=1;}
 function mkPoints(blend){const g=new THREE.BufferGeometry(),pos=new Float32Array(PMAX*3),col=new Float32Array(PMAX*3),sz=new Float32Array(PMAX),al=new Float32Array(PMAX);
   g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('pcol',new THREE.BufferAttribute(col,3).setUsage(THREE.DynamicDrawUsage));
   g.setAttribute('size',new THREE.BufferAttribute(sz,1).setUsage(THREE.DynamicDrawUsage));g.setAttribute('alpha',new THREE.BufferAttribute(al,1).setUsage(THREE.DynamicDrawUsage));
@@ -190,7 +218,7 @@ const FXH={
     else{const s=BASE[kind];if(s.armor==='light'&&s.dom==='ground'){for(let i=0;i<6;i++)part({x,y,h:groundH(x,y)+3,vx:rnd(-30,30),vy:rnd(-30,30),c:C_DUST,s:rnd(4,7),g:10,d:.5+Math.random()*.4,a:.6});}
       else if(kind==='drone')boomFX(x,y,16,false,unitH({s,x,y,id:0}));else{const air=s.dom==='air';boomFX(x,y,air?18:s.r*1.5,false,air&&o?o.position.y-groundH(x,y):0);if(o&&!air){const P=o.userData.parts||{};if(P.turret&&s.armor==='heavy'&&Math.random()<.45&&inView(x,y,.2)){const tu=P.turret;o.updateMatrixWorld(true);const wp=new THREE.Vector3(),wq=new THREE.Quaternion();tu.getWorldPosition(wp);tu.getWorldQuaternion(wq);tu.parent.remove(tu);tu.position.copy(wp);tu.quaternion.copy(wq);if(typeof burntMat==='function')tu.traverse(m=>{if(m.layers.mask!==1)m.layers.set(0);if(m.isMesh&&m.material&&!Array.isArray(m.material))m.material=burntMat(m.material);});SCN.add(tu);const a=Math.random()*6.28;DEBRIS.push({m:tu,vx:Math.cos(a)*rnd(15,45),vz:Math.sin(a)*rnd(15,45),vh:rnd(70,120),wx:rnd(-4,4),wy:rnd(-5,5),wz:rnd(-4,4),t:0,rest:0});for(let q=0;q<14;q++)part({x,y,h:wp.y,vx:rnd(-40,40),vy:rnd(-40,40),vh:rnd(30,90),add:true,c:C_FIRE2,s:rnd(4,7),d:rnd(.3,.6)});}if(WRECKQ.length<6)WRECKQ.push([o,x,y]);}}}
     if(o&&!isB&&BASE[kind].armor==='light'&&BASE[kind].dom==='ground'&&o.userData.model&&o.userData.parts.body){OBJ.delete(id);const P=o.userData.parts;if(P.tring)P.tring.visible=false;o.userData.walker=false;
-      const figs=P.body.children.map((f,i)=>{const md=Math.random(),h=Math.random()<.5?-1:1;/* death falls: sideways, face-down, backwards, or sink to the knees first */return{f,dl:i*.12+Math.random()*.15,dir:md<.4?h:0,rx:md<.4?rnd(-.35,.35):md<.7?1.45:md<.9?-1.35:.5,rz:md>=.9?h*.9:0,sp:md>=.9?1:0,yw:rnd(-.7,.7),base:f.position.clone(),by:f.rotation.y,bz:f.position.z};});BODIES.push({o,t:0,figs,x,y});if(BODIES.length>(fxPH()?40:90)){const b=BODIES.shift();SCN.remove(b.o);}return;}
+      const figs=P.body.children.map((f,i)=>deathMk(f,i*.12+Math.random()*.15));BODIES.push({o,t:0,figs,x,y});if(BODIES.length>(fxPH()?40:90)){const b=BODIES.shift();SCN.remove(b.o);}return;}
     if(o&&!o.userData.sinking){SCN.remove(o);OBJ.delete(id);}},
   strike(x,y,t,r,sup,arc){if(sup)sfxAlarm();const gy=groundH(x,y)+1.5,KG=mkGeo();
     let MK=_MKPOOL.pop();
@@ -354,7 +382,7 @@ function fxUpdate(dt){
   smkTick(dt);
   for(let i=WRECKS.length-1;i>=0;i--)if(WRECKS[i].done)WRECKS.splice(i,1);
   {let k=0;const now=nowMs/1000;for(const w of WRECKS){const bDur=w.big?7:5.5;if(k>=WLIGHTS.length)break;if(w.t>=bDur||!inView(w.x,w.y,.1))continue;const L=WLIGHTS[k++],fl=.75+.25*Math.sin(now*17+w.x)*Math.sin(now*11.3+w.y),fade=Math.min(1,w.t*2)*Math.min(1,(bDur-w.t)/2.2);L.position.set(w.x,groundH(w.x,w.y)+16,w.y);L.intensity=(w.big?3.2:2.2)*fl*fade*WXFX*LUX;}for(;k<WLIGHTS.length;k++)WLIGHTS[k].intensity=0;}
-  for(const b of BODIES){b.t+=dt;for(const g of b.figs){const k=Math.max(0,Math.min(1,(b.t-g.dl)/.45));const e=k*k*(3-2*k);g.f.rotation.z=g.dir*1.5*e+(g.rz||0)*e;g.f.rotation.x=g.rx*e;g.f.rotation.y=g.by+(g.yw||0)*e;g.f.position.y=g.base.y-e*(g.sp?.3:.6)+(Math.abs(g.rx)>1?e*1.1:0);if(g.rx>1&&g.rx<1.6)g.f.position.z=g.bz-e*3.2;if(k>0&&k<1&&!g.dust&&e>.9){g.dust=1;part({x:b.x,y:b.y,h:groundH(b.x,b.y)+1,vx:rnd(-12,12),vy:rnd(-12,12),c:C_DUST,s:rnd(4,6),g:6,d:.7,a:.4});}}
+  for(const b of BODIES){b.t+=dt;for(const g of b.figs)deathStep(g,b.t,b.x,b.y);
     if(b.t>50)b.o.position.y-=dt*1.2;if(b.t>58){b.done=true;SCN.remove(b.o);}}
   for(let i=BODIES.length-1;i>=0;i--)if(BODIES[i].done)BODIES.splice(i,1);
   // RF15: at night, mortar illumination rounds go up over a fight you can see (view only, nothing in the simulation)
