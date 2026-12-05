@@ -644,7 +644,7 @@ function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boc
 function passC(dom,cx,cy){if(cx<0||cy<0||cx>=GW||cy>=GH)return false;const i=cy*GW+cx,v=G.grid[i];if(dom==='naval')return v===1||v===2||v===4;if(v!==0&&v!==2)return false;if(P_H&&G.rub&&G.rub[i])return false;return !(P_B&&G.bocc&&G.bocc[i]);}
 function passXY(dom,x,y){return dom==='air'||passC(dom,Math.floor(x/CELL),Math.floor(y/CELL));}
 function los(dom,x0,y0,x1,y1){if(dom==='air')return true;const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/16);for(let i=1;i<=n;i++){const t=i/n;if(!passXY(dom,x0+(x1-x0)*t,y0+(y1-y0)*t))return false;}return true;}
-function nearestPass(dom,cx,cy){if(passC(dom,cx,cy))return[cx,cy];for(let r=1;r<16;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;if(passC(dom,cx+dx,cy+dy))return[cx+dx,cy+dy];}return null;}
+function nearestPass(dom,cx,cy,fx,fy){if(passC(dom,cx,cy))return[cx,cy];for(let r=1;r<16;r++){let best=null,bd=1e9,bf=1e18;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=cx+dx,y=cy+dy;if(!passC(dom,x,y))continue;const d=dx*dx+dy*dy,f=fx!=null?(x-fx)*(x-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,y];}}if(best)return best;}return null;}
 function nearestPassXY(dom,x,y){const c=nearestPass(dom,Math.floor(x/CELL),Math.floor(y/CELL));if(!c)return null;if(passXY(dom,x,y))return[x,y];return[c[0]*CELL+CELL/2,c[1]*CELL+CELL/2];}
 let PN=GW*GH,P_g=new Float32Array(PN),P_came=new Int32Array(PN),P_mark=new Uint32Array(PN),P_closed=new Uint32Array(PN);let P_stamp=1;
 function setWorld(k){k=k||1;WK=k;MAPW=Math.round(3200*k/CELL)*CELL;MAPH=Math.round(2200*k/CELL)*CELL;GW=Math.ceil(MAPW/CELL);GH=Math.ceil(MAPH/CELL);EF_R=Math.max(8,Math.round(8*k/1.25));EF_W=Math.ceil(MAPW/EF_R)+1;EF_H=Math.ceil(MAPH/EF_R)+1;
@@ -678,7 +678,7 @@ function gridOpen(k){const g=G.grid,v0=G.gridV|0,v1=v0+1;g[k]=0;G.gridV=v1;const
 function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5));for(let r=1;r<lim;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 function findPath(dom,sx,sy,tx,ty){
-  const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL));if(!s0||!g0)return null;
+  const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));if(!s0)return null;let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL),s0[0],s0[1]);if(!g0)return null;
   let unreach=false;if(dom==='ground'||dom==='naval'){const R=regions(dom),rs=R[s0[1]*GW+s0[0]];if(rs&&R[g0[1]*GW+g0[0]]!==rs){const q=nearestInRegion(R,rs,g0[0],g0[1]);if(!q)return null;g0=q;unreach=true;}}
   const st=++P_stamp,start=s0[1]*GW+s0[0],goal=g0[1]*GW+g0[0];const gx=g0[0],gy=g0[1];
   // binary heap on typed arrays (no per-node allocations)

@@ -268,21 +268,43 @@ function placeBld(team,kind,x,y,dzId,queue){const T=G.teams[team],s=bstats(T.fac
   return true;}
 // next foundation in a dozer's shift-queue (ids; skips finished/destroyed ones)
 function dzNext(u){while(u.bq&&u.bq.length){const b=G.byId.get(u.bq.shift());if(b&&b.isB&&!b.dead&&b.built<1&&b.team===u.team){u.order={type:'build',target:b};u.path=null;return;}}}
-// dozers that are actually working on a foundation (parked next to it with a build order on it)
-function bldWorkers(b){let n=0;for(const u of G.ents)if(u.kind==='dozer'&&u.team===b.team&&!u.dead&&u.order&&u.order.type==='build'&&u.order.target===b&&Math.hypot(u.x-b.x,u.y-b.y)<b.size/2+48)n++;return n;}
+// dozers that are actually working on a foundation (parked at an edge/corner with a build order on it)
+function bldEdgeD(b,u){return Math.hypot(Math.max(0,Math.abs(b.x-u.x)-b.size/2),Math.max(0,Math.abs(b.y-u.y)-b.size/2));}
+function dzBuildSpot(u,b){const h=b.size/2,r=u.r||12,off=r+10;vsLists();
+  const ok=(px,py)=>{if(px<r+10||py<r+10||px>MAPW-r-10||py>MAPH-r-10||!passXY('ground',px,py))return false;
+    for(const e of G.vsB){if(e===b||e.dead)continue;const m=e.size/2+r+2;if(Math.abs(px-e.x)<m&&Math.abs(py-e.y)<m)return false;}return true;};
+  const busy=(px,py)=>{for(const d of G.vsD)if(d!==u&&!d.dead&&d.building&&Math.hypot(px-d.x,py-d.y)<r*2)return true;return false;};
+  const dx=u.x-b.x,dy=u.y-b.y,ex=b.x+Math.max(-h,Math.min(h,dx)),ey=b.y+Math.max(-h,Math.min(h,dy));
+  const sx=dx>h?1:dx<-h?-1:0,sy=dy>h?1:dy<-h?-1:0,L=Math.hypot(sx,sy)||1;
+  if(sx||sy){const px=ex+sx/L*off,py=ey+sy/L*off;if(ok(px,py)&&!busy(px,py))return[px,py];}
+  const pad=h+off,cpad=h+Math.ceil(off*.75),pts=[[b.x,b.y-pad],[b.x+pad,b.y],[b.x,b.y+pad],[b.x-pad,b.y],
+    [b.x-h*.5,b.y-pad],[b.x+h*.5,b.y-pad],[b.x+pad,b.y-h*.5],[b.x+pad,b.y+h*.5],[b.x+h*.5,b.y+pad],[b.x-h*.5,b.y+pad],[b.x-pad,b.y+h*.5],[b.x-pad,b.y-h*.5],
+    [b.x-cpad,b.y-cpad],[b.x+cpad,b.y-cpad],[b.x+cpad,b.y+cpad],[b.x-cpad,b.y+cpad]];
+  let best=null,bd=1e18,bk=null,bkd=1e18;
+  for(const p of pts){if(!ok(p[0],p[1]))continue;const d=Math.hypot(p[0]-u.x,p[1]-u.y);if(!busy(p[0],p[1])){if(d<bd){bd=d;best=p;}}else if(d<bkd){bkd=d;bk=p;}}
+  if(best||bk)return best||bk;
+  const pad2=h+r+18;for(const p of [[b.x,b.y-pad2],[b.x+pad2,b.y],[b.x,b.y+pad2],[b.x-pad2,b.y]])if(ok(p[0],p[1]))return p;
+  return[b.x,b.y];}
+function dzClear(u,b,tx,ty){const d=Math.hypot(tx-u.x,ty-u.y);if(d>140||!los('ground',u.x,u.y,tx,ty))return false;
+  vsLists();const r=u.r||12,n=Math.max(1,Math.ceil(d/14));
+  for(let i=1;i<=n;i++){const t=i/n,qx=u.x+(tx-u.x)*t,qy=u.y+(ty-u.y)*t;
+    for(const e of G.vsB){if(e.dead)continue;const m=e.size/2+(e===b?r*.5:r);if(Math.abs(qx-e.x)<m&&Math.abs(qy-e.y)<m)return false;}}
+  return true;}
+function bldWorkers(b){let n=0;for(const u of G.ents)if(u.kind==='dozer'&&u.team===b.team&&!u.dead&&u.order&&u.order.type==='build'&&u.order.target===b&&bldEdgeD(b,u)<=54)n++;return n;}
 function updDozer(u,dt){u.building=false;const o=u.order;
-  if(o&&o.type==='build'){const b=o.target;if(b.dead||b.built>=1){u.order=null;dzNext(u);return;}const d=Math.hypot(b.x-u.x,b.y-u.y);
-    if(d>b.size/2+30){navTo(u,b.x,b.y,dt);return;}u.building=true;u.ang=Math.atan2(b.y-u.y,b.x-u.x);u.lastFire=G.t;return;}
+  if(o&&o.type==='build'){const b=o.target;if(b.dead||b.built>=1){u.order=null;dzNext(u);return;}
+    if(bldEdgeD(b,u)>36){const sp=dzBuildSpot(u,b);if(dzClear(u,b,sp[0],sp[1]))stepTo(u,sp[0],sp[1],dt,true);else navTo(u,sp[0],sp[1],dt,true);return;}
+    u.v=0;u.path=null;u.building=true;u.hd=u.ang=Math.atan2(b.y-u.y,b.x-u.x);u.lastFire=G.t;return;}
   if(o&&o.type==='wall'&&dozeWall(u,dt))return;
   if(o&&o.type==='clr'&&rubClear(u,dt))return;
   if(o&&o.type==='road'&&dozeRoad(u,dt))return;
   if(o&&o.type==='lgj'&&lgDoze(u,dt))return;
-  if(o&&o.type==='fix'){const v=o.target;if(!v||v.dead||!v.crit){u.order=null;return;}if(Math.hypot(v.x-u.x,v.y-u.y)>v.r+u.r+24){navTo(u,v.x,v.y,dt);return;}u.building=true;u.ang=Math.atan2(v.y-u.y,v.x-u.x);u.lastFire=G.t;critFix(v,dt);return;}
+  if(o&&o.type==='fix'){const v=o.target;if(!v||v.dead||!v.crit){u.order=null;return;}if(Math.hypot(v.x-u.x,v.y-u.y)>v.r+u.r+24){navTo(u,v.x,v.y,dt,true);return;}u.v=0;u.path=null;u.building=true;u.hd=u.ang=Math.atan2(v.y-u.y,v.x-u.x);u.lastFire=G.t;critFix(v,dt);return;}
   if(o&&o.type==='move'){if(Math.hypot(o.x-u.x,o.y-u.y)<14||stalled(u,o))u.order=null;else{navTo(u,o.x,o.y,dt,true);return;}}
   // idle: fix a hurt vehicle nearby, then finish a nearby foundation, otherwise patch up damaged buildings close by
   u.fxT=(u.fxT||0)-dt;if(u.fxT<=0){u.fxT=1;const v=critNear(u,300);if(v){u.order={type:'fix',target:v};return;}if(rubIdle(u))return;
-    u._rep=null;for(const b of nearby(u.x,u.y,360,_DZ_N)){if(!b.isB||b.team!==u.team||b.dead)continue;const d=Math.hypot(b.x-u.x,b.y-u.y);if(b.built<1&&b.nd&&d<320){u.order={type:'build',target:b};return;}if(b.built>=1&&b.hp<b.max&&G.t-b.lastHit>4&&d<b.size/2+70&&!u._rep)u._rep=b;}}
-  const hurt=u._rep;if(hurt&&!hurt.dead&&hurt.built>=1&&hurt.hp<hurt.max&&G.t-hurt.lastHit>4&&Math.hypot(hurt.x-u.x,hurt.y-u.y)<hurt.size/2+70){hurt.hp=Math.min(hurt.max,hurt.hp+hurt.max*.012*dt);u.building=true;}else u._rep=null;}
+    u._rep=null;for(const b of nearby(u.x,u.y,360,_DZ_N)){if(!b.isB||b.team!==u.team||b.dead)continue;if(b.built<1&&b.nd&&Math.hypot(b.x-u.x,b.y-u.y)<320){u.order={type:'build',target:b};return;}if(b.built>=1&&b.hp<b.max&&G.t-b.lastHit>4&&bldEdgeD(b,u)<70&&!u._rep)u._rep=b;}}
+  const hurt=u._rep;if(hurt&&!hurt.dead&&hurt.built>=1&&hurt.hp<hurt.max&&G.t-hurt.lastHit>4&&bldEdgeD(hurt,u)<70){hurt.hp=Math.min(hurt.max,hurt.hp+hurt.max*.012*dt);u.building=true;}else u._rep=null;}
 const _DZ_N=[];
 
 /* ---------- movement ---------- */
@@ -291,7 +313,7 @@ const _DZ_N=[];
 const MOVE={inf:[9,140],at:[9,140],hacker:[9,140],hero:[10,160],harv:[2.2,40],dozer:[2.2,40],tank:[1.7,34],aa:[2.1,42],arty:[1.8,32],boat:[1.6,40],ship:[.55,10],heli:[2.3,55],drone:[3,80]};
 // Vehicle handling: tracked vehicles pivot on the spot, wheeled ones need speed to turn (a turning circle) and slow
 // into tight corners; everything ground-based labours uphill and runs a little faster downhill.
-const WHEELED=new Set(['bmt','harv','dozer','jeep','ew','krb','cbr','raidlead','idome','aa']);
+const WHEELED=new Set(['bmt','harv','jeep','ew','krb','cbr','raidlead','idome','aa']);
 function isWheeled(u){const s=u.s;return WHEELED.has(u.kind)||(u.kind==='arty'&&s.rocket)||/Technical/.test(s.name||'');}
 // Fixed-wing flight (Shahed-type drones): they never stop or hover - they hold cruise speed, turn in smooth arcs
 // limited by bank angle, and tighten the turn only in the final dive onto a target.
