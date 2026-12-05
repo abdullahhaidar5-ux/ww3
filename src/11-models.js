@@ -1431,6 +1431,11 @@ function decalUpdate(){const force=!!window.LOADING;
   try{rigbFill(force);}catch(e){console.warn('rigbFill',e);}
   try{solbFill(force);}catch(e){console.warn('solbFill',e);}}
 const CHAMP_TINT={US:'#5b5442',RU:'#454d33',IR:'#3a3b2b',RS:'#4b4a38',DW:'#6a5a3c',KP:'#485836',CN:'#3d5033',IL:'#4f5240',TR:'#4a4636',EU:'#3f4636',FR:'#3f4636',DE:'#3f4636',UA:'#4a5030',SA:'#6a5d44',AE:'#6a5d44',PK:'#43502f',IN:'#444a35',KR:'#41493a',EG:'#6a5f42',IQ:'#5f5f3e',GB:'#5a5a3e',AU:'#6a6246',CA:'#434d33',SY:'#5a5a3c',CU:'#2e3a2c'};   // hero squad uniform colours
+function rePivot(node){if(!node||!node.parent)return node;const par=node.parent;par.updateWorldMatrix(true,true);
+  const inv=new THREE.Matrix4().copy(par.matrixWorld).invert(),bb=new THREE.Box3(),v=new THREE.Vector3(),M=new THREE.Matrix4();
+  node.traverse(q=>{if(!q.isMesh||!q.geometry||!q.geometry.attributes.position)return;M.multiplyMatrices(inv,q.matrixWorld);const p=q.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);bb.expandByPoint(v);}});
+  if(bb.isEmpty())return node;const c=bb.getCenter(new THREE.Vector3()),piv=new THREE.Group();
+  piv.name=(node.name||'rotor')+'_piv';piv.position.copy(c);par.add(piv);piv.add(node);node.position.sub(c);return piv;}
 function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='drone'||e.kind==='tb2')return droneModel(e);const T=G.teams[e.team];let c=MCFG[e.kind];if(e.kind==='champ')c=Object.assign({},c,{tint:CHAMP_TINT[T.fac]||c.tint});if(e.kind==='tank'&&MIL_TANK[T.fac])c=MIL_TANK[T.fac];{const rk=e.kind==='aa'?(/Technical/.test(e.s.name||'')?'zu':'ozelot'):RMAP[e.kind]&&RMAP[e.kind][T.fac];if(rk&&MODELS.proto[RMOD[rk].m])c=Object.assign({},c,RMOD[rk],{extra:RMOD[rk].extra||(e.kind==='dozer'?null:c&&c.extra)});}
   if(e.kind==='aa'&&!/Technical/.test(e.s.name||'')&&MODELS.proto.sam&&MODELS.proto[truckKey(T.fac)])c={m:truckKey(T.fac),fit:'z',size:34,extra:'aatruck'};
   if(e.kind==='arty'&&!(e.s&&e.s.rocket)&&RMAP.arty[T.fac]&&MODELS.proto[RMOD[RMAP.arty[T.fac]].m])c=RMOD[RMAP.arty[T.fac]];
@@ -1449,7 +1454,7 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='drone'||e.
   {const ring=decal(c.squad?'ringS':'ringV',new THREE.Color(T.color));ring.scale.setScalar(c.size);ring.position.y=1.2;if(!['heli','jet'].includes(e.kind))o.add(ring);o.userData.parts.tring=ring;}
   // soft contact shadow so ground vehicles sit in the terrain instead of floating on it
   if(T&&e.s&&e.s.dom==='ground'&&!isInf(e.s)){const bs=(c.size||30)*.62,bl=decal('blob');bl.scale.set(bs,1,bs);bl.position.y=.35;yaw.add(bl);{const lp=decal('lamp');lp.scale.set(bs*1.9,1,bs*1.05);lp.position.set(bs*1.35,.5,0);o.add(lp);}}
-  const rotary=e.kind==='heli'||e.kind==='airlift'&&/^m_/.test(c.m),ownRotor=rotary?yaw.getObjectByName('main_rotor'):null;if(ownRotor){o.userData.parts.blades=ownRotor;const tr0=yaw.getObjectByName('tail_rotor');if(tr0)o.userData.parts.tailR0=tr0;}
+  const rotary=e.kind==='heli'||e.kind==='airlift'&&/^m_/.test(c.m),ownRotor=rotary?yaw.getObjectByName('main_rotor'):null;if(ownRotor){o.updateMatrixWorld(true);o.userData.parts.blades=rePivot(ownRotor);const tr0=yaw.getObjectByName('tail_rotor');if(tr0)o.userData.parts.tailR0=rePivot(tr0);}
   if(rotary&&!ownRotor){
     // main rotor on a mast just above the cabin roof and a tail rotor on the tail boom, both placed from the model's
     // real bounding box so every nation's helicopter gets correctly sized, visibly spinning rotors

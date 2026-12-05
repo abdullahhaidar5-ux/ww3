@@ -29,12 +29,12 @@ function bfWoundTick(dt){const L=G.wnd;if(!L||!L.length){if(BFX.wp)BFX.wp.visibl
 
 /* ---------- damaged buildings: smoke, flames, collapse dust ---------- */
 function bfDust(x,y,h,big){const k=big?1:.6,hh=Math.min(70,(h||30)*.5);for(let i=0;i<Math.round(26*k);i++){const a=Math.random()*6.283,v=rnd(6,big?34:20);
-    part({x:x+rnd(-14,14),y:y+rnd(-14,14),h:rnd(2,hh),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(4,16),rise:rnd(2,9),c:[.66,.6,.5],s:rnd(20,44),g:1.5,d:rnd(3.4,6),a:.62,f:.5});}}
+    part({x:x+rnd(-14,14),y:y+rnd(-14,14),h:rnd(2,hh),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(4,16),rise:rnd(2,9),c:[.66,.6,.5],s:rnd(20,44),g:1.5,d:rnd(2,3.4),a:.62,f:.5});}}
 function bfCivTick(dt){if(!G.civ)return;if(BFX.civG!==G){BFX.civG=G;BFX.civ.clear();for(const c of G.civ)if(c.stg>0&&!c.dead)BFX.civ.add(c);}
   for(const c of BFX.civ){if(c.dead){BFX.civ.delete(c);continue;}if(!inView(c.x,c.y,.25))continue;const st=c.stg|0,h=Math.min(60,(c.h||30)*.8)+groundH(c.x,c.y);
-    if(st>1&&c._ft==null)c._ft=G.t;
-    const fk=st>1?Math.max(0,Math.min(1,(18-(G.t-c._ft))/4)):0;
-    if(Math.random()<dt*(st>1?9:3))part({x:c.x+rnd(-12,12),y:c.y+rnd(-12,12),h:h+rnd(-4,3),vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(6,12),rise:rnd(14,26),c:st>1?[.08,.075,.07]:[.38,.37,.35],s:rnd(10,20),g:5,d:rnd(3,5),a:st>1?.7:.5});
+    if(c._ft==null)c._ft=G.t;
+    const fk=st>1?Math.max(0,Math.min(1,(18-(G.t-c._ft))/4)):0,sk=Math.max(0,Math.min(1,(20-(G.t-c._ft))/4));
+    if(sk>0&&Math.random()<dt*(st>1?9:3)*sk)part({x:c.x+rnd(-12,12),y:c.y+rnd(-12,12),h:h+rnd(-4,3),vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(6,12),rise:rnd(14,26),c:st>1?[.08,.075,.07]:[.38,.37,.35],s:rnd(10,20),g:5,d:rnd(1.6,2.8),a:(st>1?.7:.5)*sk});
     if(fk>0&&Math.random()<dt*4*fk)part({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),h:h+rnd(-6,0),vx:rnd(-2,2),vy:rnd(-2,2),rise:rnd(14,24),add:true,c:Math.random()<.5?[2.6,1.1,.3]:[2.9,1.7,.6],s:rnd(4,8)*(.5+.5*fk),g:-3,d:rnd(.3,.7),a:.9*fk});}}
 /* ---------- the dam and the flood ---------- */
 function bfDamBuild(){if(BFX.damG===G)return;for(const o of BFX.dam)SCN.remove(o.g);BFX.dam=[];BFX.damG=G;if(!G.dams)return;
@@ -85,7 +85,7 @@ function bfFxTick(dt){if(!G||!SCN||!G.terrain)return;try{bfWoundTick(dt);}catch(
 // effect handlers (host and clients both run these; the state itself comes from the sim / the snapshot)
 (function(){const civd0=FXH.civd;
   FXH.civd=function(i,q){civd0(i,q);const c=G.civ&&G.civ[i];if(!c)return;BFX.civ.delete(c);try{bfDust(c.x,c.y,c.h,true);}catch(_){}};
-  FXH.civs=function(i,s){const c=G.civ&&G.civ[i];if(!c)return;c.stg=s;if(s>1)c._ft=G.t;BFX.civ.add(c);try{bfDust(c.x,c.y,c.h,false);if(typeof chunks==='function')chunks(c.x,c.y,26,'#cfc6b2',6);}catch(_){}};
+  FXH.civs=function(i,s){const c=G.civ&&G.civ[i];if(!c)return;c.stg=s;c._ft=G.t;BFX.civ.add(c);try{bfDust(c.x,c.y,c.h,false);if(typeof chunks==='function')chunks(c.x,c.y,26,'#cfc6b2',6);}catch(_){}};
   FXH.rubc=function(i){const c=G.civ&&G.civ[i];if(!c)return;if(MODE==='client'){c.clr=1;rubSync();}G.civDirty=true;try{bfDust(c.x,c.y,20,false);}catch(_){}};
   FXH.dam=function(i,x,y){const d=G.dams&&G.dams[i];if(MODE==='client'&&d&&!d.dead){d.dead=true;d.t0=G.t;}try{FXH.boom(x|0,y|0,64,1);if(typeof chunks==='function')chunks(x,y,60,'#a8a59b',18);}catch(_){}};
 })();
