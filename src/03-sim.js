@@ -1381,7 +1381,7 @@ function updMines(){if(G.t>=(G.n2T||0)){G.n2T=G.t+.5;navy2Detect();}for(const m 
 const TUN_CAP=12,FORT_CAP=20;function tunCap(id){return TUN_CAP;}
 // Mountain Fortress: infantry waiting in the tunnel network slowly heal (3 HP/s) while the team has a finished fortress
 function fortHeal(dt){for(const f of G.ents){if(f.kind!=='fort'||!f.gar||!f.gar.length||f.dead||f.built<1)continue;for(const u of f.gar)if(isInf(u.s)&&u.hp<u.max)u.hp=Math.min(u.max,u.hp+3*dt);}}
-function isPost(e){return e.kind==='tunnel'&&!!FACTIONS[G.teams[e.team].fac].post;}   /* RV/OB Hidden Firing Post: a hidden gun, no network */
+function isPost(e){return e.kind==='tunnel'&&!!FACTIONS[G.teams[e.team].fac].post;}   /* RV Hidden Firing Post: a hidden gun, no network (Hamas has real tunnels) */
 function isTun(e){return(e.kind==='tunnel'&&!isPost(e))||e.kind==='fort';}
 const POST_CAP=4;   /* a Hidden Firing Post holds up to 4 infantry in its own list (b.gar, saved like the Mountain Fortress garrison) */
 // what is waiting in a team's tunnel network, by unit type (shown on every tunnel entrance)

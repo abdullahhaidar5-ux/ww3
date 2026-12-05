@@ -12,14 +12,21 @@ ok(ev("upgList('RS').includes('blres1')&&upgList('OB').includes('blres3')&&!upgL
 ok(ev("blocMask(0)===2&&blocMask(1)===1&&blocMask(2)===0&&blocMask(3)===0"), 'bloc link: RS+OB linked, US alone (GB has no bloc)');
 ok(ev("G.teams[0].credits=99999;!startResearch(0,'blres2')&&!startResearch(0,'blwst1')&&startResearch(0,'blres1')"), 'step 2 needs step 1; other blocs refused');
 
-// 2) RES linked tunnels: OB unit goes into Hezbollah's tunnel and comes out of OB's hidden firing post
-ok(ev(near + "const t=addBld(0,'tunnel',X,Y,1),p=addBld(1,'tunnel',X+500,Y,1);G._t=t;G._p=p;const u=addUnit(1,'inf',X+30,Y);G._u=u;act(1,{t:'tun',ids:[u.id],tid:t.id});!!isPost(p)&&u.order&&u.order.type==='enter'"), 'OB can order units into an allied Hezbollah tunnel');
+// 2a) Hamas has real tunnels; a Hezbollah unit goes into its own tunnel and comes out of an allied Hamas tunnel
+ok(ev("FACTIONS.OB.tunnels&&!FACTIONS.OB.post&&!upgList('OB').includes('gpr')"), 'Hamas has a tunnel network (and no Ground-Penetrating Radar)');
+ok(ev(near + "const t=addBld(0,'tunnel',X,Y,1),h=addBld(1,'tunnel',X+600,Y,1);G._h=h;const u=addUnit(0,'inf',X+30,Y);G._v=u;act(0,{t:'tun',ids:[u.id],tid:t.id});!isPost(h)"), 'Hamas tunnel is a real tunnel, not a firing post');
+W.step(4);
+ev("act(0,{t:'unl',tid:G._h.id,pool:1})");
+ok(ev("!G._v.inTun&&Math.hypot(G._v.x-G._h.x,G._v.y-G._h.y)<120"), 'Hezbollah unit came out of the allied Hamas tunnel');
+// 2b) RES linked tunnels with a firing-post nation: Iraqi (RV) unit goes into Hezbollah's tunnel and comes out of RV's hidden firing post
+start(['RS', 'RV', 'US', 'IL'], [0, 0, 1, 1]);
+ok(ev(near + "const t=addBld(0,'tunnel',X,Y,1),p=addBld(1,'tunnel',X+500,Y,1);G._t=t;G._p=p;const u=addUnit(1,'inf',X+30,Y);G._u=u;act(1,{t:'tun',ids:[u.id],tid:t.id});!!isPost(p)&&u.order&&u.order.type==='enter'"), 'RV can order units into an allied Hezbollah tunnel');
 W.step(4);
 ok(ev("G._u.inTun&&G.teams[1].tun.includes(G._u)"), 'unit is inside the shared tunnel pool');
 W.step(2);
-ok(ev("G.teams[1].tun.length===1"), 'pool kept alive by the ally\'s tunnel (OB has no tunnel of its own)');
+ok(ev("G.teams[1].tun.length===1"), 'pool kept alive by the ally\'s tunnel (RV has no tunnel of its own)');
 ev("act(1,{t:'unl',tid:G._p.id,pool:1})");
-ok(ev("!G._u.inTun&&Math.hypot(G._u.x-G._p.x,G._u.y-G._p.y)<120"), 'unit came out at the allied-network exit (OB firing post)');
+ok(ev("!G._u.inTun&&Math.hypot(G._u.x-G._p.x,G._u.y-G._p.y)<120"), 'unit came out at the allied-network exit (RV firing post)');
 ok(ev("!tunLinkEnter(2,G._t)&&!tunLinkExit(2,G._t)"), 'enemies cannot use the linked network');
 
 // 3) EUR shared artillery spotting
