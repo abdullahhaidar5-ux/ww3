@@ -15,3 +15,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-04 04:46Z 971c6afc **RED** (25 gates) failing: check,controls,ew,mpsync,smoke4,superfreeze,tutorial — fix(fx): expire and taper all fire visuals after finite burn duration
 - 2026-12-04 14:10Z bbec0355 **RED** (28 gates) failing: audio,check,controls,decisions,ew,migrate-down,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(maps): make all Battle, kit, and custom maps bigger
 - 2026-12-05 02:52Z 0586b0bc **RED** (28 gates) failing: audio,check,controls,decisions,ew,migrate-down,mpsync,smoke4,superfreeze,tutorial — fix(fx,models): expire smoke faster, soften trails, and fix helicopter
+- 2026-12-05 03:47Z 5448eed7 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,smooth-mp,superfreeze,tutorial — fix(hud,fx,audio): declutter HUD, shorten fire/smoke, and repair dialo
