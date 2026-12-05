@@ -24,3 +24,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-05 15:04Z e3b48243 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — fix(sim): prevent Construction Vehicle from circling foundations inste
 - 2026-12-05 15:29Z cc8906b6 **RED** (28 gates) failing: audio,check,controls,decisions,ew,migrate-down,mpsync,smoke4,superfreeze,tutorial — feat(audio): match soundtrack to battle action with calm-to-YouTube cr
 - 2026-12-05 16:52Z 2e8ef2b1 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,smooth-mp,superfreeze,tutorial — fix(view,models): stop zoomed-in infantry from clipping or vanishing
+- 2026-12-05 18:51Z 55d59d32 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — feat(ui,menu): clean up in-game popups and streamline Battle setup int
