@@ -12,14 +12,18 @@ export function routeHost(msg, fromId, byId, send) {
     return;
   }
   // a batch: group the records per receiving player, so each gets one frame
-  const per = new Map();
+  const per = new Map(), bcast = [];
   const add = (w, rec) => { const a = per.get(w); if (a) a.push(rec); else per.set(w, [rec]); };
   for (const r of msg.split('\n')) {
     const i = r.indexOf('|');
     if (i < 0 || i > 40) continue;
     const rec = fromId + r.slice(i);
-    if (i === 0) { for (const w of byId.values()) add(w, rec); }
+    if (i === 0) bcast.push(rec);
     else { const w = byId.get(r.slice(0, i)); if (w) add(w, rec); }
+  }
+  const bstr = bcast.length ? bcast.join('\n') : '';
+  if (bstr) {
+    for (const w of byId.values()) { const a = per.get(w); if (a) per.delete(w); send(w, a ? bstr + '\n' + a.join('\n') : bstr); }
   }
   for (const [w, a] of per) send(w, a.length === 1 ? a[0] : a.join('\n'));
 }

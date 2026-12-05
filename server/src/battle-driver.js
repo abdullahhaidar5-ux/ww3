@@ -26,14 +26,17 @@ export function BATTLE_DRIVER() {
   B.specJoin = peer => specJoin(peer);
   B.specGone = peer => specGone(peer);
   B.specs = () => (NET.specs || []).map(s => s.peer);
-  B.forget = peer => { for (const k of ['seen', 'lastHi', 'lastPg', 'lastKr', 'edOf', 'isSpec']) if (NET[k]) delete NET[k][peer]; };
+  B.forget = peer => netForgetPeer(peer);
+  B.coJoin = (peer, slot) => hostCoJoin(peer, slot);
+  B.coGone = peer => hostCoGone(peer);
   // Start the battle as a host that has no side of its own (ME = -1): every slot is a player or a computer player.
   // Same steps as startMP('host', ...) in the page (08-ui), minus the drawing.
   // o = {seed, facs, map, tm, w, aiD: [null | difficulty per slot], peers: [player id | null], toks: [token | null], code,
   //      st: [picked start spot | -1 per slot] or none}
   B.start = o => {
     Object.assign(NET, { lastSnapT: 0, sc: {}, kf: {}, kt: {}, cseq: {}, cseqSlot: [], ckAk: null, ckOut: null, sbSlot: null, iaDev: 0, tgC: null, tgS: null, ver: null, sk: null, gq: [], civQ: [], snapTo: [], ia: 0, rxW: 0, prevT: 0,
-      snapT: 0, evT: 0, teamT: 0, bT: 0, verSt: 0, skP: 0, dhG: null, dh: null, dyC: null, trr: 0, ckT: null, ckBusy: false, ckId: 0 });
+      snapT: 0, evT: 0, teamT: 0, bT: 0, verSt: 0, skP: 0, dhG: null, dh: null, dyC: null, trr: 0, ckT: null, ckBusy: false, ckId: 0,
+      cs: {}, sseq: {}, offT: {}, vp: {}, lastKrT: {}, coPeers: new Map(), peerTeam: new Map() });
     MODE = 'host'; ME = -1;
     if (o.cm) registerCustomMap(o.cm);   // a custom map: known to this battle before the game is built
     const isAI = i => Array.isArray(o.aiD) && o.aiD[i] != null;
@@ -43,6 +46,7 @@ export function BATTLE_DRIVER() {
     G.teams.forEach((T, i) => { T.ai = !T.reb && isAI(i) ? mkAI(o.aiD[i]) : null; });
     G.headless = true;
     NET.peers = o.peers.slice(); NET.toks = o.toks.slice(); NET.gen = 0; NET.code = o.code || null; NET.baseCode = o.code || null;
+    for (let i = 0; i < NET.peers.length; i++) if (NET.peers[i]) NET.peerTeam.set(NET.peers[i], i);
     NET.startInfo = Object.assign({ seed: o.seed, facs: o.facs.slice(), map: o.map, tm: o.tm.slice(), w: o.w | 0, bm: o.bm ? 1 : 0, sv: 1 }, st ? { st } : {}, pc ? { pc } : {}, o.cm ? { cm: o.cm } : {});
     return B.info();
   };
@@ -72,7 +76,7 @@ export function BATTLE_DRIVER() {
     return { t: G.t, over: !!G.over, winner: G.winner, map: G.mapKey, ents: G.ents.length, per };
   };
   B.isUnit = ki => !!KINDS[ki] && !STRUCT[KINDS[ki]];   // a snapshot row's kind index: a unit, not a building
-  B.teamOf = peer => (NET.peers ? NET.peers.indexOf(peer) : -1);
+  B.teamOf = peer => teamOfPeer(peer);
   // Bench: every side is played by the AI, and the host netcode sends to all of them as if they were connected players
   // (their AI is hidden from the netcode while it runs, as orch/headless.mjs --hostsnap does).
   B.benchStart = o => {

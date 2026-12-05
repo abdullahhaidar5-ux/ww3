@@ -46,8 +46,8 @@ export class BattleHost {
   // overrunGuard: hand the battle to the standby player when it falls behind real time (OVERRUN_RATIO; the Durable Object)
   // claim(): async, true when one of the battle slots is free for this battle; asked at Start (a lobby holds no slot, so
   // idle lobbies can't lock everyone out of battles: review R2). Without it Start is immediate (tests).
-  constructor({ sim, code, ownKey, send, close, now, publish = () => {}, save = () => {}, log = () => {}, seed, readyMs = READY_MAX_MS, pw = null, claim = null, overrunGuard = false }) {
-    Object.assign(this, { sim, code, ownKey, sendRaw: send, closeRaw: close, now, publish, save, log, readyMs, pw, claim, overrunGuard });
+  constructor({ sim, code, ownKey, send, close, now, publish = () => {}, save = () => {}, log = () => {}, seed, readyMs = READY_MAX_MS, pw = null, claim = null, overrunGuard = false, maxClients = MAX_PLAYERS + SPEC_MAX, allowCoop = false }) {
+    Object.assign(this, { sim, code, ownKey, sendRaw: send, closeRaw: close, now, publish, save, log, readyMs, pw, claim, overrunGuard, maxClients, allowCoop: !!allowCoop });
     this.hostId = 'ww3-' + code;
     this.phase = 'lobby';                    // lobby -> battle -> over -> closed
     this.players = new Map();                // id -> {id, pres, f, tok, at, seat}
@@ -56,10 +56,13 @@ export class BattleHost {
     this.map = 'strait'; this.bm = 0; this.w = 0; this.tm = []; this.ais = [];
     this.seed = seed;
     this.created = now(); this.emptySince = now(); this.endAt = 0;
-    this.out = new Map();                    // id -> records queued this turn ('' = everyone)
+    this.out = new Map();                    // id -> pre-prefixed frames queued this turn ('' = everyone)
     this.lastStep = 0; this.acc = 0; this.steps = 0; this.lastPub = '';
     this.rd = [];                            // sides whose page is past the loading screen (presence rd)
-    sim.room({ emit: (t, d) => { this.emit(t, d); return Promise.resolve(); }, buffered: () => 0 });
+    this.coTeam = new Map();                 // co-commander peer id -> team slot
+    this.rlStats = { droppedFrames: 0, droppedCmds: 0, badFrames: 0 };
+    this._lobPend = false;
+    sim.room({ emit: (t, d) => { this.emit(t, d); return Promise.resolve(); }, emitRaw: (to, t, raw) => this.emitRaw(to, t, raw), buffered: () => 0 });
     this.specs = new Set();                  // spectators' ids (no seat, no side; at most SPEC_MAX, src/07a-hostsnap.js)
     if (sim.onSpec) sim.onSpec(id => this.spec(id), id => this.specs.delete(id));
   }
@@ -67,18 +70,37 @@ export class BattleHost {
   // ---- sending
   emit(t, d) {
     const to = d && typeof d === 'object' && typeof d.to === 'string' ? d.to : '';
-    const rec = JSON.stringify({ k: 'e', t, d });
+    const rec = this.hostId + '|' + JSON.stringify({ k: 'e', t, d });
     let q = this.out.get(to); if (!q) this.out.set(to, q = []); q.push(rec);
+  }
+  emitRaw(to, t, rawJson) {
+    const dest = typeof to === 'string' ? to : '';
+    const rec = this.hostId + '|{"k":"e","t":' + JSON.stringify(t) + ',"d":' + rawJson + '}';
+    let q = this.out.get(dest); if (!q) this.out.set(dest, q = []); q.push(rec);
   }
   flush() {
     if (!this.out.size) return;
-    const all = this.out.get('') || [];
-    for (const id of this.players.keys()) {
-      const own = this.out.get(id) || [];
-      const recs = all.length ? all.concat(own) : own;
-      if (recs.length) this.sendRaw(id, recs.map(r => this.hostId + '|' + r).join('\n'));
+    const allQ = this.out.get('');
+    const allStr = allQ && allQ.length ? allQ.join('\n') : '';
+    if (allStr) {
+      for (const id of this.players.keys()) {
+        const own = this.out.get(id);
+        this.sendRaw(id, own && own.length ? allStr + '\n' + own.join('\n') : allStr);
+      }
+    } else {
+      for (const [id, own] of this.out) {
+        if (id && own.length && this.players.has(id)) this.sendRaw(id, own.join('\n'));
+      }
     }
     this.out.clear();
+  }
+  _take(b, rate, burst, now) {
+    const dt = Math.max(0, (now - b.at) / 1000);
+    b.t = Math.min(burst, b.t + dt * rate);
+    b.at = now;
+    if (b.t >= 1) { b.t -= 1; return true; }
+    b.drop++;
+    return false;
   }
 
   // ---- players
@@ -87,11 +109,13 @@ export class BattleHost {
     if (this.phase === 'closed' || this.phase === 'over') return 'nohost';
     if (this.players.has(id)) return 'taken';
     if (own && own !== this.ownKey) return 'taken';
-    if (this.players.size >= MAX_PLAYERS + 4) return 'full';   // seats are checked at the greeting (lobby {full:1})
+    if (this.players.size >= this.maxClients) return 'full';   // seats are checked at the greeting (lobby {full:1})
     return null;
   }
   join(id, own) {
-    const p = { id, pres: {}, f: null, tok: null, at: this.now(), heard: this.now(), own: !!own && own === this.ownKey, full: this.phase === 'battle' ? 1 : 0 };   // full: no side (yet)
+    const now = this.now();
+    const p = { id, pres: {}, f: null, tok: null, at: now, heard: now, own: !!own && own === this.ownKey, full: this.phase === 'battle' ? 1 : 0,
+      fb: { t: 60, at: now, drop: 0 }, cb: { t: 40, at: now, drop: 0 } };   // full: no side (yet); fb/cb: frame & cmd token buckets
     this.players.set(id, p);
     if (p.own) this.owner = id;
     this.emptySince = 0;
@@ -101,6 +125,8 @@ export class BattleHost {
   leave(id) {
     const p = this.players.get(id); if (!p) return;
     this.players.delete(id);
+    this.out.delete(id);
+    if (this.coTeam.delete(id) && this.sim.coGone) this.sim.coGone(id);
     this.sim.forget(id);
     if (this.specs.delete(id)) { if (this.sim.specGone) this.sim.specGone(id); if (this.phase === 'lobby') this.sendLobby(); else this.list(); if (!this.players.size && !this.emptySince) this.emptySince = this.now(); return; }
     if (this.phase === 'lobby') {
@@ -114,31 +140,56 @@ export class BattleHost {
   heard(id) { const P = this.players.get(id); if (P) P.heard = this.now(); }   // a keep-alive ('ping') from the socket
   // a frame from a player: "|<json>" records joined by "\n"
   frame(id, msg) {
-    if (typeof msg !== 'string' || msg.length > MAX_FRAME || !this.players.has(id)) return;
-    this.players.get(id).heard = this.now();
-    for (const r of msg.indexOf('\n') < 0 ? [msg] : msg.split('\n')) {
-      const i = r.indexOf('|'); if (i < 0) continue;
-      let m; try { m = JSON.parse(r.slice(i + 1)); } catch (e) { continue; }
-      if (!m || typeof m !== 'object') continue;
-      try { if (m.k === 'p') this.presence(id, m.p); else if (m.k === 'e') this.event(id, m.t, m.d); } catch (e) { this.log('player message: ' + (e && e.stack || e)); }
+    const P = this.players.get(id);
+    if (typeof msg !== 'string' || msg.length > MAX_FRAME || !P) { this.rlStats.badFrames++; return; }
+    const now = this.now();
+    P.heard = now;
+    if (!this._take(P.fb, 30, 60, now)) {
+      this.rlStats.droppedFrames++;
+      if (P.fb.drop > 400) { this.closeRaw(id, 1008, 'rate limit'); this.leave(id); }
+      return;
     }
-    this.flush();
+    const recs = msg.indexOf('\n') < 0 ? [msg] : msg.split('\n', 33);
+    if (recs.length > 32) { this.rlStats.badFrames++; recs.length = 32; }
+    for (const r of recs) {
+      const i = r.indexOf('|'); if (i < 0) continue;
+      let m; try { m = JSON.parse(r.slice(i + 1)); } catch (e) { this.rlStats.badFrames++; continue; }
+      if (!m || typeof m !== 'object' || Array.isArray(m)) { this.rlStats.badFrames++; continue; }
+      try { if (m.k === 'p') this.presence(id, m.p); else if (m.k === 'e') this.event(id, m.t, m.d); else this.rlStats.badFrames++; } catch (e) { this.log('player message: ' + (e && e.stack || e)); }
+    }
+    if (this.out.size) this.flush();
   }
   presence(id, p) {
-    if (!p || typeof p !== 'object') return;
-    const P = this.players.get(id); P.pres = p;
-    if (p.hi && p.hi.id && typeof p.hi.id === 'object') {   // cosmetic only: the player's colour + emblem, cleaned here and sent with 'start'
-      const q = p.hi.id, c = typeof q.c === 'string' && /^#[0-9a-fA-F]{6}$/.test(q.c) ? q.c.toLowerCase() : '', e = typeof q.e === 'string' && /^[a-z]{3,10}$/.test(q.e) ? q.e : '';
+    if (!p || typeof p !== 'object' || Array.isArray(p)) { this.rlStats.badFrames++; return; }
+    const P = this.players.get(id);
+    let pres = p;
+    if (Array.isArray(p.cq) && p.cq.length) {
+      const now = this.now(), cq = [];
+      for (let i = 0; i < p.cq.length; i++) {
+        if (this._take(P.cb, 25, 40, now)) cq.push(p.cq[i]);
+        else this.rlStats.droppedCmds++;
+      }
+      if (cq.length !== p.cq.length) pres = { ...p, cq: cq.length ? cq : undefined };
+    }
+    P.pres = pres;
+    if (pres.hi && typeof pres.hi === 'object' && pres.hi.id && typeof pres.hi.id === 'object') {   // cosmetic only: the player's colour + emblem, cleaned here and sent with 'start'
+      const q = pres.hi.id, c = typeof q.c === 'string' && /^#[0-9a-fA-F]{6}$/.test(q.c) ? q.c.toLowerCase() : '', e = typeof q.e === 'string' && /^[a-z]{3,10}$/.test(q.e) ? q.e : '';
       P.idc = c || e ? { c, e } : null;
     }
-    this.sim.pres(id, p, (peer, by, f, tok) => this.hello(peer, f, tok));
+    this.sim.pres(id, pres, (peer, by, f, tok) => this.hello(peer, f, tok));
     // this player's loading screen has closed: noted for their side (a page that reconnected keeps its side)
-    if (p.rd) { P.rd = 1; if (this.phase === 'battle') { const k = this.sim.teamOf(id); if (k >= 0) this.rd[k] = 1; } }
+    if (pres.rd) { P.rd = 1; if (this.phase === 'battle') { const k = this.sim.teamOf(id); if (k >= 0) this.rd[k] = 1; } }
   }
   event(id, t, d) {
-    if (t === 'hello') { if (d && typeof d === 'object') { if (d.sp) this.spec(id); else this.hello(id, d.f, null); } }
-    else if (t === 'cmd') { if (this.phase === 'battle') this.sim.cmd(id, d); }
-    else if (t === 'pick') { if (this.phase === 'lobby' && d && typeof d === 'object') this.pick(id, d); }
+    if (t === 'hello') { if (d && typeof d === 'object' && !Array.isArray(d)) { if (d.sp) this.spec(id); else this.hello(id, d.f, null); } else this.rlStats.badFrames++; }
+    else if (t === 'cmd') {
+      if (this.phase !== 'battle') return;
+      if (!d || typeof d !== 'object' || Array.isArray(d)) { this.rlStats.badFrames++; return; }
+      const P = this.players.get(id);
+      if (P && !this._take(P.cb, 25, 40, this.now())) { this.rlStats.droppedCmds++; return; }
+      this.sim.cmd(id, d);
+    }
+    else if (t === 'pick') { if (this.phase === 'lobby' && d && typeof d === 'object' && !Array.isArray(d)) this.pick(id, d); }
     else if (t === 'bset') { if (this.phase === 'lobby' && id === this.owner) this.configure(d || {}); }
   }
   // a friend in the lobby: nation, wanted team and Ready (the page's 'pick'); the leader's Start waits for everyone's Ready
@@ -158,8 +209,16 @@ export class BattleHost {
   hello(id, f, tok) {
     const P = this.players.get(id); if (!P) return;
     if (tok) P.tok = String(tok).slice(0, 16);
-    if (this.phase === 'battle') {   // a reconnect; anyone else is told the game is full (it has started)
-      if (P.tok && this.sim.hasTok(P.tok)) { P.full = 0; this.sim.rejoin(id, P.tok); } else { P.full = 1; this.emit('lobby', { n: 0, to: id, full: 1 }); }
+    if (this.phase === 'battle') {   // a reconnect; co-commander if allowCoop; anyone else is told the game is full
+      if (P.tok && this.sim.hasTok(P.tok)) { P.full = 0; this.sim.rejoin(id, P.tok); return; }
+      if (this.allowCoop && this.sim.coJoin) {
+        const n = Math.max(1, (this.facs && this.facs.length) || 2);
+        let slot = P.pres && P.pres.hi && Number.isInteger(P.pres.hi.co) ? P.pres.hi.co : -1;
+        if (slot < 0 || slot >= n) { const cur = this.coTeam.get(id); slot = cur != null ? cur : (n === 1 ? 0 : 1 + (this.coTeam.size % (n - 1))); }
+        P.full = 0; P.co = slot; this.coTeam.set(id, slot); this.sim.coJoin(id, slot);
+        return;
+      }
+      P.full = 1; this.emit('lobby', { n: 0, to: id, full: 1 });
       return;
     }
     if (this.phase !== 'lobby') return;
@@ -241,12 +300,20 @@ export class BattleHost {
     Promise.resolve().then(() => this.claim()).then(ok => done(ok === true), () => done(false));
   }
   sendLobby() {
-    const seats = this.seats(), why = this.check();
-    for (const id of this.players.keys()) {
-      this.emit('blob', { to: id, c: this.code, pv: this.sim.pv, own: id === this.owner ? 1 : 0, you: this.order.indexOf(id), map: this.map, ...(this.cmCode && /^cm_/.test(this.map) ? { cm: this.cmCode } : {}), mx: this.mx(), w: this.w, bm: this.bm, seats, ok: why ? 0 : 1, why: why || this.note || '', ns: this.specs.size, ...(this.specs.has(id) ? { sp: 1 } : {}) });
-    }
-    this.flush();
-    this.list();
+    if (this._lobPend || this.phase !== 'lobby') return;
+    this._lobPend = true;
+    queueMicrotask(() => {
+      this._lobPend = false;
+      if (this.phase !== 'lobby') return;
+      const seats = this.seats(), why = this.check();
+      const cm = this.cmCode && /^cm_/.test(this.map) ? { cm: this.cmCode } : {};
+      const mx = this.mx(), ns = this.specs.size;
+      for (const id of this.players.keys()) {
+        this.emit('blob', { to: id, c: this.code, pv: this.sim.pv, own: id === this.owner ? 1 : 0, you: this.order.indexOf(id), map: this.map, ...cm, mx, w: this.w, bm: this.bm, seats, ok: why ? 0 : 1, why: why || this.note || '', ns, ...(this.specs.has(id) ? { sp: 1 } : {}) });
+      }
+      this.flush();
+      this.list();
+    });
   }
   // the game-list entry (published to /lobby by the caller)
   entry() {
@@ -268,6 +335,7 @@ export class BattleHost {
 
   // ---- battle
   startBattle() {
+    this._lobPend = false;
     const ais = this.ais.slice(0, Math.max(0, this.mx() - this.order.length));
     const facs = [...this.order.map(id => this.players.get(id).f), ...ais.map(a => a.f)];
     const tm = [...this.order.map((_, i) => this.tm[i] | 0), ...ais.map(a => a.tm | 0)];
@@ -365,6 +433,9 @@ export class BattleHost {
   shut(why) {
     if (this.phase === 'battle') this.save(null);
     this.phase = 'closed';
+    this._lobPend = false;
+    this.out.clear();
+    this.coTeam.clear();
     for (const id of [...this.players.keys()]) { this.sendRaw(id, '!l ' + this.hostId); this.closeRaw(id, 4002, why); }
     this.players.clear();
     this.list(true);
@@ -384,7 +455,7 @@ const pctl = a => { if (!a.length) return {}; const s = a.slice().sort((x, y) =>
 export async function runBench(sim, o, { now, yieldFn, write = () => {}, cpu = null }) {
   const facs = o.facs.slice(0, o.players);
   let msgs = 0, bytes = 0;
-  sim.room({ emit: (t, d) => { msgs++; bytes += JSON.stringify(d).length; return Promise.resolve(); }, buffered: () => 0 });
+  sim.room({ emit: (t, d) => { msgs++; bytes += JSON.stringify(d).length; return Promise.resolve(); }, emitRaw: (to, t, raw) => { msgs++; bytes += raw.length + 14; }, buffered: () => 0 });
   const t0 = now();
   const st = sim.benchStart({ seed: o.seed, facs, map: o.map, diff: o.diff });
   await yieldFn();

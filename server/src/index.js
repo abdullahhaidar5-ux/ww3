@@ -211,8 +211,15 @@ async function turn(env, cors) {
 }
 
 // token bucket on any key; lives in memory (resets if the object sleeps, which only happens when nobody is sending)
+function pruneBuckets(map, now) {
+  if (!(map instanceof Map) || map.size <= 128) return;
+  if (map._pAt && now - map._pAt < 60000) return;
+  map._pAt = now;
+  for (const [k, b] of map) if (now - b.at > 180000) map.delete(k);
+}
 function allow(map, key, [rate, burst]) {
   const now = Date.now();
+  pruneBuckets(map, now);
   let b = map.get(key);
   if (!b) { b = { t: burst, at: now, drop: 0 }; map.set(key, b); }
   b.t = Math.min(burst, b.t + (now - b.at) * rate / 1000); b.at = now;
@@ -281,20 +288,22 @@ export class GameRoom extends DurableObject {
     this.usage = new Usage(env);
     this.host = undefined;              // cached host socket (undefined = rebuild from the sockets on next use)
     this.byId = null;                   // cached player id -> socket
+    this.ipCounts = null;               // cached ip -> open socket count
     this.pwGuard = new PwGuard();       // wrong-password guesses (password.js)
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
   info(ws) { let m = this.meta.get(ws); if (!m) { try { m = ws.deserializeAttachment(); } catch (e) {} m = m || {}; this.meta.set(ws, m); } return m; }
   index() {
-    if (this.byId) return;
-    this.byId = new Map(); this.host = null;
+    if (this.byId && this.ipCounts) return;
+    this.byId = new Map(); this.host = null; this.ipCounts = new Map();
     for (const w of this.ctx.getWebSockets()) {
       if (!isOpen(w)) continue;
       const m = this.info(w);
+      if (m.ip) this.ipCounts.set(m.ip, (this.ipCounts.get(m.ip) || 0) + 1);
       if (m.role === 'host') this.host = w; else if (m.role === 'c') this.byId.set(m.id, w);
     }
   }
-  dirty() { this.byId = null; this.host = undefined; }
+  dirty() { this.byId = null; this.host = undefined; this.ipCounts = null; }
   liveHost() { this.index(); return this.host && isOpen(this.host) ? this.host : null; }
 
   async fetch(req) {
@@ -308,10 +317,10 @@ export class GameRoom extends DurableObject {
     if (await this.usage.used() >= STOP_RELAY) return refuse('busy');
     const hostId = 'ww3-' + code;
     this.index();
-    const all = this.ctx.getWebSockets().filter(isOpen);
-    if (all.filter(w => this.info(w).ip === ip).length >= MAX_PER_IP_ROOM) return refuse('limit');
+    if ((this.ipCounts.get(ip) || 0) >= MAX_PER_IP_ROOM) return refuse('limit');
     if (role === 'host') {
       const key = u.searchParams.get('key');
+      const all = this.ctx.getWebSockets().filter(isOpen);
       const old = all.filter(w => this.info(w).role === 'host');
       if (old.some(w => this.info(w).key !== key)) return refuse('taken');
       // a password-protected game: the host's password, kept only as a salted hash on its socket (survives hibernation)
@@ -320,6 +329,7 @@ export class GameRoom extends DurableObject {
       this.ctx.acceptWebSocket(s, ['host']);
       const m = { role: 'host', id: hostId, key, ip, at: Date.now(), pw };
       s.serializeAttachment(m); this.meta.set(s, m);
+      this.ipCounts.set(ip, (this.ipCounts.get(ip) || 0) + 1);
       // the same host coming back after a blip replaces its old connection and gets its players back
       for (const w of old) { this.info(w).replaced = 1; safeClose(w, 4001, 'replaced'); }
       this.dirty();
@@ -347,6 +357,7 @@ export class GameRoom extends DurableObject {
     const m = { role: 'c', id, host: hostId, ip, at: Date.now() };
     s.serializeAttachment(m); this.meta.set(s, m);
     this.byId.set(id, s);
+    this.ipCounts.set(ip, (this.ipCounts.get(ip) || 0) + 1);
     s.send('!w ' + hostId);
     safeSend(host, '!j ' + id);
     return new Response(null, { status: 101, webSocket: c });
@@ -374,6 +385,7 @@ export class GameRoom extends DurableObject {
   async gone(ws) {
     const m = this.info(ws);
     if (m.done) return; m.done = 1;
+    if (m.ip && this.ipCounts) { const n = (this.ipCounts.get(m.ip) || 0) - 1; if (n > 0) this.ipCounts.set(m.ip, n); else this.ipCounts.delete(m.ip); }
     this.dirty();
     if (m.role === 'c') { const h = this.liveHost(); if (h) safeSend(h, '!l ' + m.id); }
     else if (m.role === 'host' && !m.replaced && !this.liveHost()) {
@@ -492,12 +504,13 @@ export class Lobby extends DurableObject {
     const ip = ipOf(req);
     if (!allow(this.ipBuckets, ip, RATE.ipConnect)) return refuse('limit');
     if (await this.usage.used() >= STOP_LOBBY) return refuse('busy');
-    const socks = this.ctx.getWebSockets().filter(isOpen);
-    if (socks.filter(w => this.att(w).ip === ip).length >= MAX_LOBBY_PER_IP) return refuse('limit');
+    if (!this.ipCounts) { this.ipCounts = new Map(); for (const w of this.ctx.getWebSockets()) if (isOpen(w)) { const i = this.att(w).ip; if (i) this.ipCounts.set(i, (this.ipCounts.get(i) || 0) + 1); } }
+    if ((this.ipCounts.get(ip) || 0) >= MAX_LOBBY_PER_IP) return refuse('limit');
     const [c, s] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(s);
     const id = 'v' + crypto.randomUUID().replace(/-/g, '').slice(0, 12);
     s.serializeAttachment({ id, g: null, ip, at: Date.now() });
+    this.ipCounts.set(ip, (this.ipCounts.get(ip) || 0) + 1);
     s.send('!w ' + id);
     s.send(this.frame());
     if (Object.keys(this.bat).length) s.send(this.bframe());
@@ -519,13 +532,15 @@ export class Lobby extends DurableObject {
   async webSocketError(ws) { this.left(ws); }
   left(ws) {
     const a = this.att(ws);
+    if (a.done) return; a.done = 1;
+    if (a.ip && this.ipCounts) { const n = (this.ipCounts.get(a.ip) || 0) - 1; if (n > 0) this.ipCounts.set(a.ip, n); else this.ipCounts.delete(a.ip); }
     if (a.g) { a.g = null; try { ws.serializeAttachment(a); } catch (e) {} this.broadcast(); }
   }
   async alarm() {
     this.usage.event(false);
     const now = Date.now();
     sweep(this.ctx, w => this.att(w), now);
-    this.cache = null;
+    this.cache = null; this.ipCounts = null;
     { const b0 = this.bcache; this.bcache = null; if (this.bframe() !== b0 && b0) this.bbroadcast(); }   // lapsed battles
     await this.usage.report();
     if (this.ctx.getWebSockets().some(isOpen)) await this.ctx.storage.setAlarm(now + SWEEP_MS);
@@ -582,11 +597,14 @@ export class BattleRoom extends DurableObject {
     this.host = null;                   // BattleHost while a lobby or battle exists
     this.socks = new Map();             // player id -> socket
     this.ips = new Map();               // player id -> address
+    this.ipCounts = new Map();          // address -> open socket count
     this.buckets = new WeakMap();
     this.ipBuckets = new Map();
     this.timer = null; this.lastRep = Date.now(); this.lastList = 0; this.benching = false;
     this.pwGuard = new PwGuard();       // wrong-password guesses (password.js)
   }
+  _ipInc(ip) { this.ipCounts.set(ip, (this.ipCounts.get(ip) || 0) + 1); }
+  _ipDec(ip) { const n = (this.ipCounts.get(ip) || 0) - 1; if (n > 0) this.ipCounts.set(ip, n); else this.ipCounts.delete(ip); }
 
   async fetch(req) {
     this.usage.event(false);
@@ -614,7 +632,7 @@ export class BattleRoom extends DurableObject {
         this.loop(0);
       }
     }
-    if ([...this.ips.values()].filter(x => x === ip).length >= MAX_BATTLE_SOCKETS_PER_IP) return refuse('limit');
+    if ((this.ipCounts.get(ip) || 0) >= MAX_BATTLE_SOCKETS_PER_IP) return refuse('limit');
     // password-protected: everyone but the battle's owner (its key) needs the right password. Not once the battle runs:
     // then a socket gets a side only with its player's reconnect token (anyone else is told "full"), so reconnects are
     // never held up by someone else's wrong guesses (review R7)
@@ -627,7 +645,7 @@ export class BattleRoom extends DurableObject {
     if (why) return refuse(why);
     const [c, s] = Object.values(new WebSocketPair());
     s.accept();
-    this.socks.set(id, s); this.ips.set(id, ip);
+    this.socks.set(id, s); this.ips.set(id, ip); this._ipInc(ip);
     s.addEventListener('message', ev => {
       this.usage.event(true);
       const m = ev.data;
@@ -638,7 +656,8 @@ export class BattleRoom extends DurableObject {
       if (!allow(this.buckets, s, RATE.c)) { if (this.buckets.get(s).drop > 200) safeClose(s, 1008, 'too many messages'); return; }
       this.host.frame(id, m);
     });
-    const bye = () => { if (this.socks.get(id) !== s) return; this.socks.delete(id); this.ips.delete(id); if (this.host) this.host.leave(id); };
+    let closed = false;
+    const bye = () => { if (closed) return; closed = true; if (this.socks.get(id) === s) this.socks.delete(id); const prevIp = this.ips.get(id); if (prevIp) { this._ipDec(prevIp); this.ips.delete(id); } if (this.host) this.host.leave(id); };
     // answer the player's close at once (ordinary sockets don't do it by themselves at this compatibility date), so the
     // page sees its connection end now and reconnects, instead of waiting 5 s of silence
     s.addEventListener('close', ev => { safeClose(s, 1000, 'bye'); bye(); });
@@ -653,7 +672,7 @@ export class BattleRoom extends DurableObject {
     return { now: () => Date.now(), log: m => console.log(m), publish: g => this.publish(g), readyMs, overrunGuard: this.env.OVERRUN_GUARD !== '0',
       claim: async () => { if (await this.usage.used() >= STOP_BATTLE || !this.code || !(await this.usage.claim(this.code))) return false; this.slot = this.code; return true; },
       send: (pid, f) => { const w = this.socks.get(pid); if (w) safeSend(w, f); },
-      close: (pid, c, why) => { const w = this.socks.get(pid); this.socks.delete(pid); this.ips.delete(pid); if (w) safeClose(w, c, why); },
+      close: (pid, c, why) => { const w = this.socks.get(pid); this.socks.delete(pid); const prevIp = this.ips.get(pid); if (prevIp) { this._ipDec(prevIp); this.ips.delete(pid); } if (w) safeClose(w, c, why); },
       // the latest checkpoint (every 8 s while players are connected; ~10-40 KB): one storage write each
       save: rec => { (rec ? this.ctx.storage.put('ck', rec) : this.ctx.storage.delete('ck')).catch(() => {}); } };
   }
@@ -706,7 +725,7 @@ export class BattleRoom extends DurableObject {
     if (this.timer) { clearTimeout(this.timer); this.timer = null; }
     if (this.host && this.host.phase !== 'closed') this.host.shut('closed');
     for (const w of this.socks.values()) safeClose(w, 4002, 'closed');
-    this.socks.clear(); this.ips.clear();
+    this.socks.clear(); this.ips.clear(); this.ipCounts.clear();
     this.host = null;
     this.usage.wake(); this.usage.report(this.slot ? { bat: this.slot, off: 1 } : undefined).catch(() => {});
     this.slot = null;

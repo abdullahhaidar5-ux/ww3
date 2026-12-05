@@ -11,9 +11,11 @@ const FLG={built:1,cargo:2,dis:4,chg:8,hack:16,plant:32,land:64,hid:128,mem:256,
 // per-player streams and bundles (online edition / servers) vs one broadcast per topic (claude.ai artifact room)
 function hostP2P(){return NET.p2p!=null?!!NET.p2p:typeof window!=='undefined'&&!!window.WW3_P2P;}
 const CMD_T=['ldr','go','atk','atkOil','fld','q','dq','cb','bld','bldGo','tun','unl','board','up','sup','buy','pow','rally','stop','gar','atkCiv','ungar','give','def','line','ret','spoof','stance','resup','doc','dbuy','dig','wall','clr','atkDam','fix','hab','lg','ping','spy','auto'];
-function cleanCmd(a){if(!a||typeof a!=='object'||!CMD_T.includes(a.t))return null;const o={t:a.t};const num=v=>typeof v==='number'&&isFinite(v)?v:0;
-  if(Array.isArray(a.ids))o.ids=a.ids.slice(0,300).map(v=>num(v)|0);o.x=Math.max(0,Math.min(MAPW,num(a.x)));o.y=Math.max(0,Math.min(MAPH,num(a.y)));o.tid=num(a.tid)|0;o.ti=Math.max(0,num(a.ti)|0);o.r=Math.max(0,Math.min(3,num(a.r)|0));o.fi=num(a.fi)|0;o.dz=num(a.dz)|0;o.ci=Math.max(0,num(a.ci)|0);o.to=Math.max(0,num(a.to)|0);o.amt=Math.max(0,Math.min(1e6,num(a.amt)));
-  if(typeof a.k==='string'&&a.k.length<20)o.k=a.k;o.mode=a.mode==='amove'?'amove':'move';o.fm=a.fm?1:0;o.q=a.q?1:0;o.at=a.at?1:0;o.x2=Math.max(0,Math.min(MAPW,num(a.x2)));o.y2=Math.max(0,Math.min(MAPH,num(a.y2)));return o;}
+const CMD_SET=new Set(CMD_T);
+function cleanCmd(a){if(!a||typeof a!=='object'||!CMD_SET.has(a.t))return null;const o={t:a.t};const num=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
+  if(Array.isArray(a.ids)){const ids=[];for(let i=0;i<a.ids.length&&ids.length<300;i++){const v=a.ids[i];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)ids.push(v|0);}if(ids.length)o.ids=ids;}
+  o.x=Math.max(0,Math.min(MAPW,num(a.x)));o.y=Math.max(0,Math.min(MAPH,num(a.y)));o.tid=num(a.tid)|0;o.ti=Math.max(0,Math.min(15,num(a.ti)|0));o.r=Math.max(0,Math.min(3,num(a.r)|0));o.fi=num(a.fi)|0;o.dz=num(a.dz)|0;o.ci=Math.max(0,Math.min(256,num(a.ci)|0));o.to=Math.max(0,Math.min(15,num(a.to)|0));o.amt=Math.max(0,Math.min(1e6,num(a.amt)));
+  if(typeof a.k==='string'&&a.k.length>0&&a.k.length<20)o.k=a.k;o.mode=a.mode==='amove'?'amove':'move';o.fm=a.fm?1:0;o.q=a.q?1:0;o.at=a.at?1:0;o.x2=Math.max(0,Math.min(MAPW,num(a.x2)));o.y2=Math.max(0,Math.min(MAPH,num(a.y2)));return o;}
 const NET_PV=9;   // 7 = Conquest (towns, tax command, rebel team); 9 = one game: Battle only, supply lines, no towns (2026-11-14)
 // A 'start' message for a battle where players picked start spots ('st') carries NET_PVS instead: an older game, which
 // would ignore the picks and put the bases elsewhere, refuses it as another version (close and reopen) instead.
@@ -29,69 +31,124 @@ function tokHash(t){t='ww3tok|'+String(t);let a=0x811c9dc5|0,b=0x9e3779b9|0;for(
   for(let r=0;r<4;r++){a=Math.imul(a^(a>>>15),0x85ebca6b)^b;b=Math.imul(b^(b>>>16),0xc2b2ae35)^a;}return (a>>>0).toString(36)+'.'+(b>>>0).toString(36);}
 function tokIx(tok){if(!tok||typeof tok!=='string'||tok.startsWith('h:')||!NET.toks)return -1;let ix=NET.toks.indexOf(tok);if(ix<0){const h='h:'+tokHash(tok);ix=NET.toks.indexOf(h);}return ix;}
 function tokSafe(){return NET.toks?NET.toks.map(t=>typeof t==='string'&&t?(t.startsWith('h:')?t:'h:'+tokHash(t)):null):null;}
+function teamOfPeer(peer){if(NET.peerTeam&&NET.peerTeam.has(peer))return NET.peerTeam.get(peer);const ix=NET.peers?NET.peers.indexOf(peer):-1;if(ix>=0){if(!NET.peerTeam)NET.peerTeam=new Map();NET.peerTeam.set(peer,ix);}return ix;}
+function netForgetPeer(peer){if(!peer)return;for(const k of ['seen','lastHi','lastPg','lastKr','lastKrT','edOf','hpOf','ldOf','pings','cseq','vp','isSpec','cs'])if(NET[k])delete NET[k][peer];
+  if(NET.peerTeam)NET.peerTeam.delete(peer);if(NET.coPeers)for(const [k,S] of NET.coPeers){S.delete(peer);if(!S.size)NET.coPeers.delete(k);}
+  const ck='c:'+peer,sk='s:'+peer;for(const m of ['sc','kf','kt','sseq'])if(NET[m]){delete NET[m][peer];delete NET[m][ck];delete NET[m][sk];}}
+function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(!(slot>=0&&slot<G.teams.length)||slot===ME)return false;
+  if(!NET.peerTeam)NET.peerTeam=new Map();if(!NET.coPeers)NET.coPeers=new Map();NET.peerTeam.set(peer,slot);let S=NET.coPeers.get(slot);if(!S)NET.coPeers.set(slot,S=new Set());S.add(peer);
+  const ck='c:'+peer;if(NET.cs)delete NET.cs[peer];if(NET.sc)delete NET.sc[ck];if(NET.kf)NET.kf[ck]=0;if(NET.kt)NET.kt[ck]=0;if(NET.sseq)delete NET.sseq[ck];if(NET.lastKrT)delete NET.lastKrT[peer];
+  const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
+  NET.game.emit('start',Object.assign({pv:st.st?NET_PVS:NET_PV,seed:si.seed,facs:si.facs,slot,to:peer,map:si.map,tm:si.tm,w:si.w|0,bm:si.bm?1:0},ME<0||si.sv?{sv:1}:{},st,si.cm?{cm:si.cm}:{})).catch(()=>{});return true;}
+function hostCoGone(peer){netForgetPeer(peer);}
 function hostRejoin(peer,tok){if(!tok||!NET.toks||!G)return;const ix=tokIx(tok);if(ix<0||ix===ME)return;const old=NET.peers[ix];if(old===peer)return;NET.peers[ix]=peer;NET.toks[ix]=tok;NET.cseq[peer]=Math.max(NET.cseq[peer]||0,NET.cseq[old]||0,((NET.cseqSlot||[])[ix]||0));
+  if(old&&NET.peerTeam&&NET.peerTeam.get(old)===ix)NET.peerTeam.delete(old);if(old&&old!==peer)netForgetPeer(old);(NET.peerTeam||(NET.peerTeam=new Map())).set(peer,ix);if(NET.cs)delete NET.cs[peer];
   const T=G.teams[ix];T.discT=0;if(NET.tgS)delete NET.tgS[ix];if(T.aiTook){T.ai=null;T.aiTook=0;}if(NET.kf)NET.kf[ix]=0;if(NET.kf)NET.kf.all=0;const S=NET.startInfo;if(S)NET.game.emit('start',Object.assign({pv:S.st?NET_PVS:NET_PV,seed:S.seed,facs:S.facs,slot:ix,to:peer,map:S.map,tm:S.tm,w:S.w|0,bm:S.bm?1:0},S.sv?{sv:1}:{},S.st?{st:S.st}:{},S.cm?{cm:S.cm}:{})).catch(()=>{});
   for(const O of G.teams)log(O.id,`${T.F.name}'s commander reconnected.`,'g');
   // P2P: the rejoined player starts from a fresh map, so collapsed city blocks are re-sent as they come into view
   if(hostP2P()){(NET.gq=NET.gq||[])[ix]=[];(NET.civQ=NET.civQ||[])[ix]=(G.civ||[]).map((c,i)=>c.dead?i:-1).filter(i=>i>=0);}}
 function discTick(){if(!NET.peers||!G)return;const now=performance.now();
   // the host's own page froze (loading, a slow PC): what queued up meanwhile is not the players' silence, so that gap is not counted
-  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k];if(k===ME||!p)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!G.teams[k].discT&&!G.teams[k].ai){NET.peers[k]=null;playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
+  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k];if(k===ME||!p)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!G.teams[k].discT&&!G.teams[k].ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
 function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai)return;T.discT=G.t;for(const O of G.teams)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
 /* ---------- host: what players send (shared by the browser host's wireHost and the server host) ----------
    A server-hosted battle has no side of its own (ME=-1), so every slot is a player; a browser host is slot ME=0. */
 // a player's order (their presence order queue, or a 'cmd' message): only for their own side, while it is in the battle
-function hostCmd(peer,data){if(MODE!=='host')return;const ix=NET.peers?NET.peers.indexOf(peer):-1;if(ix<0||ix===ME)return;if(G&&G.teams[ix]&&G.teams[ix].out)return;const a=cleanCmd(data);if(a)act(ix,a);}
+function hostCmd(peer,data){if(MODE!=='host')return;const ix=teamOfPeer(peer);if(ix<0||ix===ME)return;if(G&&G.teams[ix]&&G.teams[ix].out)return;const a=cleanCmd(data);if(a)act(ix,a);}
+function parseVp(v){if(!Array.isArray(v)||v.length<4)return null;const x0=+v[0],y0=+v[1],x1=+v[2],y1=+v[3];
+  if(!Number.isFinite(x0)||!Number.isFinite(y0)||!Number.isFinite(x1)||!Number.isFinite(y1)||!(x1>x0)||!(y1>y0))return null;
+  return[Math.max(0,Math.min(MAPW,x0)),Math.max(0,Math.min(MAPH,y0)),Math.max(0,Math.min(MAPW,x1)),Math.max(0,Math.min(MAPH,y1))];}
 // one player's presence (q: {peer,by,presence}): heard-from time, may-host flag, reconnects, the hello (hello(peer,by,
 // nation,token): the lobby greeting, or a reconnect once the battle runs), ping answers, the numbered order queue
 // (de-duplicated), and requests for a full snapshot
 // (order numbers start at Date.now()/10, past 32 bits: never "|0" them, or acknowledgements and checkpoints garble them)
-function hostPres(q,hello){const pr=q.presence;(NET.seen=NET.seen||{})[q.peer]=performance.now();
+function hostPres(q,hello){if(!q||!q.peer||!q.presence||typeof q.presence!=='object')return;const pr=q.presence,now=performance.now();(NET.seen=NET.seen||{})[q.peer]=now;
   if(specIs(q.peer,pr)){specPres(q,pr);return;}
-  if(pr.hi&&pr.hi.ed!=null)(NET.edOf=NET.edOf||{})[q.peer]=pr.hi.ed?1:0;
-  if(pr.hi&&typeof pr.hi.hp==='number'&&pr.hi.hp>0)(NET.hpOf=NET.hpOf||{})[q.peer]=Math.min(1e5,pr.hi.hp);   // host benchmark (07b sbPick)
+  if(pr.hi&&typeof pr.hi==='object'){if(pr.hi.ed!=null)(NET.edOf=NET.edOf||{})[q.peer]=pr.hi.ed?1:0;
+    if(typeof pr.hi.hp==='number'&&Number.isFinite(pr.hi.hp)&&pr.hi.hp>0)(NET.hpOf=NET.hpOf||{})[q.peer]=Math.min(1e5,pr.hi.hp);}   // host benchmark (07b sbPick)
   if(pr.ld!=null)(NET.ldOf=NET.ldOf||{})[q.peer]=pr.ld?1:0;
   // a player the heartbeat marked as gone (e.g. their PC stalled while loading) is linked back as soon as they are heard from again
-  if(MODE==='host'&&NET.peers&&pr.hi&&typeof pr.hi.tok==='string'&&NET.peers.indexOf(q.peer)<0)hostRejoin(q.peer,pr.hi.tok.slice(0,16));
-  if(pr.hi&&(MODE==='single'||MODE==='host')&&(NET.lastHi||{})[q.peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[q.peer]=pr.hi.n;hello(q.peer,q.by,pr.hi.f,typeof pr.hi.tok==='string'?pr.hi.tok.slice(0,16):null);}
-  if(typeof pr.pg==='number'&&(NET.lastPg||{})[q.peer]!==pr.pg){(NET.lastPg=NET.lastPg||{})[q.peer]=pr.pg;NET.game.emit('pong',{to:q.peer,t:pr.pg}).catch(()=>{});if(typeof pr.pi==='number')(NET.pings=NET.pings||{})[q.peer]=pr.pi;}
-  if(Array.isArray(pr.cq)&&MODE==='host'){let last=NET.cseq[q.peer]||0;for(const c of pr.cq){if(!c||typeof c.s!=='number'||c.s<=last)continue;last=c.s;hostCmd(q.peer,c.a);}NET.cseq[q.peer]=last;const ix=NET.peers?NET.peers.indexOf(q.peer):-1;if(ix>=0&&ix!==ME)(NET.cseqSlot=NET.cseqSlot||[])[ix]=Math.max(((NET.cseqSlot||[])[ix]||0),last);}
-  if(typeof pr.kr==='number'&&MODE==='host'&&NET.peers&&(NET.lastKr||{})[q.peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[q.peer]=pr.kr;const ix=NET.peers.indexOf(q.peer);if(ix>=0&&ix!==ME&&NET.kf)NET.kf[ix]=0;}}
+  if(MODE==='host'&&NET.peers&&pr.hi&&typeof pr.hi==='object'&&typeof pr.hi.tok==='string'&&teamOfPeer(q.peer)<0)hostRejoin(q.peer,pr.hi.tok.slice(0,16));
+  if(pr.hi&&typeof pr.hi==='object'&&(MODE==='single'||MODE==='host')&&(NET.lastHi||{})[q.peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[q.peer]=pr.hi.n;hello(q.peer,q.by,pr.hi.f,typeof pr.hi.tok==='string'?pr.hi.tok.slice(0,16):null);}
+  if(typeof pr.pg==='number'&&Number.isFinite(pr.pg)&&(NET.lastPg||{})[q.peer]!==pr.pg){(NET.lastPg=NET.lastPg||{})[q.peer]=pr.pg;NET.game.emit('pong',{to:q.peer,t:pr.pg}).catch(()=>{});if(typeof pr.pi==='number'&&Number.isFinite(pr.pi)&&pr.pi>=0&&pr.pi<60000)(NET.pings=NET.pings||{})[q.peer]=pr.pi|0;}
+  if(pr.vp!==undefined){const vp=parseVp(pr.vp);if(vp)(NET.vp=NET.vp||{})[q.peer]=vp;}
+  if(Array.isArray(pr.cq)&&MODE==='host'){let last=NET.cseq[q.peer]||0,cn=0;for(const c of pr.cq){if(++cn>24)break;if(!c||typeof c.s!=='number'||!Number.isFinite(c.s)||c.s<=last)continue;last=c.s;hostCmd(q.peer,c.a);}NET.cseq[q.peer]=last;const ix=teamOfPeer(q.peer);if(ix>=0&&ix!==ME)(NET.cseqSlot=NET.cseqSlot||[])[ix]=Math.max(((NET.cseqSlot||[])[ix]||0),last);}
+  if(typeof pr.kr==='number'&&Number.isFinite(pr.kr)&&MODE==='host'&&NET.peers&&(NET.lastKr||{})[q.peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[q.peer]=pr.kr;const lkt=(NET.lastKrT=NET.lastKrT||{})[q.peer]||0;if(now-lkt>=1500){NET.lastKrT[q.peer]=now;const ix=teamOfPeer(q.peer);if(ix>=0&&ix!==ME&&NET.kf){if(NET.peers[ix]===q.peer)NET.kf[ix]=0;else NET.kf['c:'+q.peer]=0;}}}}
 // a player's connection closed during the battle: 30 s to come back before the AI takes their side (playerLeft)
-function hostGone(peer){specGone(peer);if(MODE!=='host'||!NET.peers)return;const ix=NET.peers.indexOf(peer);if(ix>=0&&ix!==ME){NET.peers[ix]=null;playerLeft(ix);}}
+function hostGone(peer){specGone(peer);if(MODE!=='host')return;const ix=teamOfPeer(peer);if(NET.peers&&ix>=0&&ix!==ME&&NET.peers[ix]===peer){NET.peers[ix]=null;if(NET.sc)delete NET.sc[ix];if(NET.kt)delete NET.kt[ix];if(NET.kf)delete NET.kf[ix];if(NET.sseq)delete NET.sseq[ix];playerLeft(ix);}else if(NET.coPeers&&ix>=0){const S=NET.coPeers.get(ix);if(S)S.delete(peer);}netForgetPeer(peer);}
 /* ---------- host: send ---------- */
 let KIND_IX=null,KIND_N=0;
 function kindIx(k){if(!KIND_IX||KIND_N!==KINDS.length){KIND_IX=Object.create(null);for(let i=0;i<KINDS.length;i++)KIND_IX[KINDS[i]]=i;KIND_N=KINDS.length;}const i=KIND_IX[k];return i===undefined?-1:i;}
 function encEnt(e,mem){let f=0,x=0;if(e.isB){if(e.rep)f|=FLG.rout;if(e.sell)f|=FLG.shak;if(e.built<1){f|=FLG.built;x=Math.round(e.built*100);}if(e.dis>G.t)f|=FLG.dis;if(e.charge)f|=FLG.chg;if(e.kind==='uplink'){x=Math.round(G.teams[e.team].charge/G.teams[e.team].sup.charge*100);}if(e.kind==='garrison'&&e.civ){x=e.civ.occ.length*16+e.civ.cap;}if(e.kind==='factory'&&(e.q&&e.q.length))f|=FLG.busy;if(mem)f|=FLG.mem;if(e.nd&&e.built<1)f|=FLG.nd;if(e.stall&&e.built<1)f|=FLG.stall;}
   else{if(e.cargo)f|=FLG.cargo;if(e.hacking)f|=FLG.hack;if(e.planting)f|=FLG.plant;if(e.landed)f|=FLG.land;if(e.hid)f|=FLG.hid;if(G.t-(e.mv||-9)<.25)f|=FLG.mov;if(e.building)f|=FLG.busy;if((e.supp||0)>.5)f|=FLG.supp;if(e.rout>G.t)f|=FLG.rout;else if(e.s&&canRout(e)&&(e.fear||0)>courageOf(e)*.65)f|=FLG.shak;if(e.mark>G.t)f|=FLG.mark;if(e.last>G.t)f|=FLG.last;if(e.aband)f|=FLG.aband;f|=((e.st|0)&3)*2097152;f|=(e.rank||0)<<9;if(e.am!==undefined&&e.amx)f|=(e.am<=0?1:Math.max(2,1+Math.round(e.am/e.amx*126)))<<23;if(e.sup)f|=1<<30;{const m=moraleOf(e);x=m?(m.st==='fearless'?101:Math.round(m.v*20)*5):-1;x=(x+1)+128*((e.crit|0)&7);}}
-  return[e.id,kindIx(e.kind),e.team,Math.round(e.x),Math.round(e.y),Math.round((e.va||0)*100),Math.round((e.tang||0)*100),Math.round(e.hp),Math.round(e.max),f,x];}
-function sendSnap(key,to,items,bit){NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+(bit?4+((key|0)%8)*.25:2);const old=NET.sc[key];let c=old;if(!c||full)c=NET.sc[key]=new Map();
-  // the keep-alive list (ids of unchanged entities) only needs to beat the client's expiry, so it goes out every 0.5 s, not every tick
-  const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+(bit?.4:0);
+  return[e.id,kindIx(e.kind),e.team,Math.round(e.x),Math.round(e.y),Math.round((e.va||0)*20)*5,Math.round((e.tang||0)*20)*5,Math.round(e.hp),Math.round(e.max),f,x];}
+function sendSnap(key,to,items,bit){NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+(bit?4+((key|0)%8)*.25:2);const old=NET.sc[key];let c=old;if(!c||full)c=NET.sc[key]=new Map();
+  // the keep-alive list (ids of unchanged entities) only needs to beat the client's expiry, so it goes out every 0.8 s, not every tick
+  const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+(bit?.8:0);
   const ch=[],keep=[],seen=new Set();for(const a of items){seen.add(a[0]);const s=a.join(',');if(c.get(a[0])===s){if(sendKeep){if(bit)keep.push(a[0]);else keep.push(a[0],a[11]|a[12]);}}else{c.set(a[0],s);ch.push(a);}}
   const dr=[];if(old)for(const id of old.keys())if(!seen.has(id)){if(old===c)c.delete(id);dr.push(id);}
-  const base={t:+G.t.toFixed(2),iv:+NET.snapT.toFixed(2)};if(to)base.to=to;if(full)base.f=1;
+  const base={t:+G.t.toFixed(2),iv:+NET.snapT.toFixed(2),sq};if(to)base.to=to;if(full)base.f=1;
   if(ch.length||!keep.length&&sendKeep||dr.length)snapOut(base,ch,snapDrops(dr));const per=bit?1400:700;for(let i=0;i<keep.length;i+=per)NET.game.emit('snap',Object.assign({},base,{e:[],k:keep.slice(i,i+per)},bit?{kb:1}:{})).catch(()=>{});}
-// P2P: each entity's state is encoded and compared ONCE per tick (a version number per entity), then each player's
-// cache only stores version*2+remembered-bit - no per-player strings, so the host's cost barely grows with player count.
+// P2P: each entity's state is encoded and compared ONCE per tick (full vs kinematic version per entity), then each player's
+// cache only stores versions + remembered-bit and reuses pre-serialized full/delta JSON strings across all recipients.
 function verItems(items){const V=NET.ver||(NET.ver=new Map());const st=NET.verSt=(NET.verSt|0)+1;
-  for(const a of items){let r=V.get(a[0]);if(!r){r=[a,1,st];V.set(a[0],r);}else{const p=r[0];if(p[1]!==a[1]||p[2]!==a[2]||p[3]!==a[3]||p[4]!==a[4]||p[5]!==a[5]||p[6]!==a[6]||p[7]!==a[7]||p[8]!==a[8]||p[9]!==a[9]||p[10]!==a[10]){r[0]=a;r[1]++;}r[2]=st;}a._v=r[1];}
-  if(V.size>items.length*1.5+64)for(const [id,r] of V)if(r[2]!==st)V.delete(id);}
-function sendSnapP(k,to,items,skey){const all=k<0,b=all?0:1<<k,key=all?skey:k;NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+16+(k>=0?(k%8)*1.5:0);const old=NET.sc[key];let c=old;if(!c||full)c=NET.sc[key]=new Map();
-  const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+.4;const ch=[],keep=[];let n=0,dv=null;
-  for(const a of items){if(!all&&!((a[11]|a[12])&b))continue;n++;const mem=!all&&!(a[11]&b),code=a._v*2+(mem?1:0);if(c.get(a[0])===code){if(sendKeep)keep.push(a[0]);continue;}
-    c.set(a[0],code);const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);ch.push(r);}
-  const dr=[];if(old&&(old!==c||c.size>n)){const seen=new Set();for(const a of items)if(all||(a[11]|a[12])&b)seen.add(a[0]);for(const [id,ov] of old)if(!seen.has(id)){if(old===c)c.delete(id);dr.push(id);if(ov%2===0)(dv||(dv=new Set())).add(id);}}
-  const base={t:+G.t.toFixed(2),iv:+NET.snapT.toFixed(2)};if(to)base.to=to;if(full)base.f=1;
+  for(const a of items){let r=V.get(a[0]);if(!r){r=[a,1,1,st,null,null,null];V.set(a[0],r);}
+    else{const p=r[0];const fd=p[1]!==a[1]||p[2]!==a[2]||p[7]!==a[7]||p[8]!==a[8]||p[9]!==a[9]||p[10]!==a[10];
+      const kd=p[3]!==a[3]||p[4]!==a[4]||p[5]!==a[5]||p[6]!==a[6];
+      if(fd){r[0]=a;r[1]++;r[2]++;r[4]=null;r[5]=null;r[6]=null;}
+      else if(kd){r[0]=a;r[2]++;r[4]=null;r[5]=null;r[6]=null;}
+      r[3]=st;}
+    a._fv=r[1];a._kv=r[2];a._r=r;}
+  if(V.size>items.length*1.5+64)for(const [id,r] of V)if(r[3]!==st)V.delete(id);}
+function fullStr(a,mem){const r=a._r,idx=mem?5:4;let s=r[idx];if(s==null){const row=a.slice(0,11);row[9]=mem?(row[9]|FLG.mem):(row[9]&~FLG.mem);s=r[idx]='['+row.join(',')+']';}return s;}
+function deltaStr(a){const r=a._r;return r[6]||(r[6]='['+a[0]+','+a[3]+','+a[4]+','+a[5]+','+a[6]+']');}
+function peerSeed(s){let h=0;const str=String(s);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h)%12;}
+const _snapSeen=new Set();
+function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1<<k,key=all?skey:(skey!=null?skey:k);
+  NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);
+  const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+16+(k>=0?((typeof key==='string'?peerSeed(key):(k%8)*1.5)):0);
+  const old=NET.sc[key];let c=old;if(!c||!c.f||full)c=NET.sc[key]={f:new Map(),k:new Map()};
+  const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+.8;
+  const ch=[],de=[],keep=[],seen=_snapSeen;seen.clear();let n=0,dv=null;
+  const rawOk=!!(NET.game&&typeof NET.game.emitRaw==='function');
+  const step=a=>{if(!all&&!((a[11]|a[12])&b))return;const id=a[0];if(seen.has(id))return;seen.add(id);n++;
+    const mem=!all&&!(a[11]&b),curF=a._fv*2+(mem?1:0),prevF=c.f.get(id);
+    if(prevF!==curF){c.f.set(id,curF);c.k.set(id,a._kv);if(rawOk)ch.push(fullStr(a,mem));else{const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);ch.push(r);}}
+    else if(c.k.get(id)!==a._kv){c.k.set(id,a._kv);if(rawOk)de.push(deltaStr(a));else de.push([id,a[3],a[4],a[5],a[6]]);}
+    else if(sendKeep)keep.push(id);};
+  if(vp&&sg){const pad=220,x0=vp[0]-pad,y0=vp[1]-pad,x1=vp[2]+pad,y1=vp[3]+pad;
+    if(bItems)for(let i=0;i<bItems.length;i++)step(bItems[i]);
+    const cx0=Math.max(0,x0>>9),cy0=Math.max(0,y0>>9),cx1=Math.min(sgW-1,x1>>9),cy1=Math.min(sgH-1,y1>>9);
+    for(let cy=cy0;cy<=cy1;cy++){const row=cy*sgW;for(let cx=cx0;cx<=cx1;cx++){const cell=sg[row+cx];if(!cell)continue;for(let i=0;i<cell.length;i++){const a=cell[i];if(a[3]>=x0&&a[3]<=x1&&a[4]>=y0&&a[4]<=y1)step(a);}}}}
+  else{for(let i=0;i<items.length;i++)step(items[i]);}
+  const dr=[];if(old&&old.f&&(old!==c||old.f.size>n)){for(const [id,ov] of old.f)if(!seen.has(id)){if(old===c){c.f.delete(id);c.k.delete(id);}dr.push(id);if(ov%2===0)(dv||(dv=new Set())).add(id);}}
   // a remembered building that died out of this player's sight stays on their map until they see the spot ('gone' queue)
   if(!all&&dr.length&&NET.gq&&NET.gq[k]&&NET.gq[k].length){const q=new Set(NET.gq[k].map(g=>g[0]));for(let i=dr.length-1;i>=0;i--)if(q.has(dr[i]))dr.splice(i,1);}
-  if(ch.length||!keep.length&&sendKeep||dr.length)snapOut(base,ch,snapDrops(dr));for(let i=0;i<keep.length;i+=1400)NET.game.emit('snap',Object.assign({},base,{e:[],k:keep.slice(i,i+1400),kb:1})).catch(()=>{});
+  const dy=dr.length?snapDrops(dr):null;
+  if(rawOk){const baseStr='"t":'+(+G.t.toFixed(2))+',"iv":'+(+NET.snapT.toFixed(2))+',"sq":'+sq+(full?',"f":1':'');
+    let firstDr=dy?'"dr":['+dy.dr.join(',')+']':null;
+    if(ch.length||de.length||firstDr||(!keep.length&&sendKeep)){
+      if(!ch.length&&!de.length){NET.game.emitRaw(to,'snap','{'+baseStr+(firstDr?','+firstDr:'')+',"e":[]}');}
+      else{const emitC=(eArr,dArr)=>{const parts=[baseStr];if(firstDr){parts.push(firstDr);firstDr=null;}parts.push('"e":['+eArr.join(',')+']');if(dArr.length)parts.push('"de":['+dArr.join(',')+']');NET.game.emitRaw(to,'snap','{'+parts.join(',')+'}');};
+        let cE=[],cD=[],len=firstDr?firstDr.length:0;
+        for(const s of ch){const sl=s.length+1;if(len+sl>3400&&(cE.length||cD.length)){emitC(cE,cD);cE=[];cD=[];len=0;}cE.push(s);len+=sl;}
+        for(const s of de){const sl=s.length+1;if(len+sl>3400&&(cE.length||cD.length)){emitC(cE,cD);cE=[];cD=[];len=0;}cD.push(s);len+=sl;}
+        if(cE.length||cD.length||firstDr)emitC(cE,cD);}}
+    for(let i=0;i<keep.length;i+=1400)NET.game.emitRaw(to,'snap','{'+baseStr+',"e":[],"k":['+keep.slice(i,i+1400).join(',')+'],"kb":1}');}
+  else{const base={t:+G.t.toFixed(2),iv:+NET.snapT.toFixed(2),sq};if(to)base.to=to;if(full)base.f=1;
+    if(ch.length||de.length||!keep.length&&sendKeep||dy){
+      if(!ch.length&&!de.length)NET.game.emit('snap',Object.assign({},base,dy||{},{e:[]})).catch(()=>{});
+      else{let first=dy,cE=[],cD=[],len=first?JSON.stringify(first).length:0;
+        const fl=()=>{if(cE.length||cD.length||first){const msg=Object.assign({},base,first||{},{e:cE},cD.length?{de:cD}:{});NET.game.emit('snap',msg).catch(()=>{});first=null;cE=[];cD=[];len=0;}};
+        for(const it of ch){const s=JSON.stringify(it).length+1;if(len+s>3400&&(cE.length||cD.length))fl();cE.push(it);len+=s;}
+        for(const it of de){const s=JSON.stringify(it).length+1;if(len+s>3400&&(cE.length||cD.length))fl();cD.push(it);len+=s;}fl();}}
+    for(let i=0;i<keep.length;i+=1400)NET.game.emit('snap',Object.assign({},base,{e:[],k:keep.slice(i,i+1400),kb:1})).catch(()=>{});}
   // just-died units left out of the drop list are still on this player's screen until their 'die' arrives (dieWho)
-  if(!all&&dr.length&&NET.dyC){const dy=NET.dyC.s;for(const id of dr)if(dy.has(id)&&dv&&dv.has(id))dhSet(k).add(id);}}
+  if(!all&&dr.length&&NET.dyC){const dye=NET.dyC.s;for(const id of dr)if(dye.has(id)&&dv&&dv.has(id))dhSet(k).add(id);}}
 function dhSet(k){if(NET.dhG!==G){NET.dhG=G;NET.dh=[];}const D=NET.dh;return D[k]||(D[k]=new Set());}
 // P2P: one copy per player, so the two visibility masks are folded into that player's 'remembered' flag and dropped
 function forPlayer(items,k){const b=1<<k,out=[];for(const a of items){if(!((a[11]|a[12])&b))continue;const c=a.slice(0,11);c[9]=(a[11]&b)?(c[9]&~FLG.mem):(c[9]|FLG.mem);out.push(c);}return out;}
-// a player who sees nothing at all (their side was wiped out) still gets an empty snapshot every 0.4 s: it moves their
+// a player who sees nothing at all (their side was wiped out) still gets an empty snapshot every 0.8 s: it moves their
 // clock on, so enemies that were in sight fade out instead of lingering as stale ghosts (it was sent as nothing)
 function snapOut(base,ch,first){if(ch.length||first)sendChunks('snap',base,ch,first);else NET.game.emit('snap',{...base,e:[]}).catch(()=>{});}
 // first (optional): extra fields carried by the first message only (a snapshot's drop list); sent even with no items
@@ -101,7 +158,7 @@ function sendChunks(topic,base,items,first){let cur=[],len=first?JSON.stringify(
 // screen drops them at once - before, they lingered up to ~1 s until the client's own expiry noticed the silence.
 // Anything that just died is left out: its 'die' event (explosion, wreck) is still on its way and removes it.
 function snapDrops(dr){if(!dr.length)return null;let c=NET.dyC;if(!c||c.t!==G.t||c.n!==G.out.length){const s=new Set();for(const v of G.out)if(Array.isArray(v)&&v[0]==='die')s.add(v[1]);c=NET.dyC={t:G.t,n:G.out.length,s};}const dy=c.s;
-  const o=dr.filter(id=>!dy.has(id));return o.length?{dr:o.slice(0,400)}:null;}
+  const o=dr.filter(id=>!dy.has(id));return o.length?{dr:o.slice(0,600)}:null;}
 // map-wide state (resource fields, oil derricks, who is out) is built once per flush and sent to a player only when it
 // changed since what they last got, or once a second as a refresh - it was resent to everyone 4x a second
 function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>[o.owner,o.cp.map(v=>+v.toFixed(1)),o.dead?1:0,Math.round(o.hp)]),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd},js:JSON.stringify([fa,oil,out,lg,sf,gd])};}
@@ -113,34 +170,55 @@ function teamEntScan(){const N=G.teams.length,qs=Array.from({length:N},()=>({}))
     if(e.isB){if(CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally)){const T=G.teams[tid];qs[tid][e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];}}
     else if(e.kind==='champ')hcs[tid].push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}
   return{qs,hcs};}
-function teamMsg(T,pre){let q,hc;if(pre){q=pre.qs[T.id]||{};hc=pre.hcs[T.id]||[];}else{q={};hc=[];for(const e of G.ents){if(e.dead||e.team!==T.id)continue;if(e.isB&&CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally))q[e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];else if(!e.isB&&e.kind==='champ')hc.push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}}
+function teamMsg(T,pre,withTo){let q,hc;if(pre){q=pre.qs[T.id]||{};hc=pre.hcs[T.id]||[];}else{q={};hc=[];for(const e of G.ents){if(e.dead||e.team!==T.id)continue;if(e.isB&&CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally))q[e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];else if(!e.isB&&e.kind==='champ')hc.push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}}
   const rq={};for(const c in T.rq)if(T.rq[c])rq[c]=[T.rq[c].key,+(T.rq[c].t/UPG[T.rq[c].key].time).toFixed(2)];
   const pw={};for(const k in T.pw)pw[k]=[Math.ceil(T.pw[k].cd),T.pw[k].lv||1];
-  return{au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:(T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0,hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,c:Math.floor(T.credits),q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv:T.reveals.map(r=>[r.x|0,r.y|0,r.r,+r.t.toFixed(1)]),rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,...teamGlobals(T.id),ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn:fortN(T.id),fk:fortKinds(T.id),ac:G.teams.filter(O=>O.id!==T.id&&ally(O.id,T.id)).map(O=>[O.id,Math.floor(O.credits)]),wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn:(G.mines||[]).filter(m=>m.team===T.id||(m.nav&&(ally(m.team,T.id)||(m.dt&&m.dt[T.id]>G.t)))).map(m=>[m.x,m.y,m.team,m.nav?1:0,m.team!==T.id&&!ally(m.team,T.id)?1:0]),...(dgPack(T)||{}),...(wdPack(T)||{}),...(damPack(T)||{}),gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0,to:NET.peers[T.id]};}
+  const m={au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:(T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0,hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,c:Math.floor(T.credits),q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv:T.reveals.map(r=>[r.x|0,r.y|0,r.r,+r.t.toFixed(1)]),rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,...teamGlobals(T.id),ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn:fortN(T.id),fk:fortKinds(T.id),ac:G.teams.filter(O=>O.id!==T.id&&ally(O.id,T.id)).map(O=>[O.id,Math.floor(O.credits)]),wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn:(G.mines||[]).filter(m=>m.team===T.id||(m.nav&&(ally(m.team,T.id)||(m.dt&&m.dt[T.id]>G.t)))).map(m=>[m.x,m.y,m.team,m.nav?1:0,m.team!==T.id&&!ally(m.team,T.id)?1:0]),...(dgPack(T)||{}),...(wdPack(T)||{}),...(damPack(T)||{}),gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
+  if(withTo!==false)m.to=NET.peers[T.id];return m;}
 // P2P: everything a player gets in one tick (snapshot chunks, effects, panel) travels as ONE bundle ('b') - about 10
 // messages a second per connection instead of ~17-24, less per-message overhead, and effects arrive with their snapshot.
-function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return netTick0(dt);const g=NET.game,real=g.emit,B=new Map();
-  g.emit=(t,d)=>{const to=d&&typeof d==='object'&&d.to;if(!to||t==='ck')return real.call(g,t,d);let L=B.get(to);if(!L){L=[];B.set(to,L);}const dd=Object.assign({},d);delete dd.to;L.push([t,dd]);if(L.length>=4)real.call(g,'b',{to,m:L.splice(0)}).catch(()=>{});return Promise.resolve();};
-  try{netTick0(dt);}finally{g.emit=real;for(const [to,L] of B)if(L.length)real.call(g,'b',{to,m:L}).catch(()=>{});}}
-function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();if(NET.ckOut)ckFlush();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;const live=[];for(let k=0;k<NET.peers.length;k++)if(k!==ME&&NET.peers[k]&&!G.teams[k].ai)live.push(k);const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!live.length&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
+function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return netTick0(dt);const g=NET.game,real=g.emit,realRaw=g.emitRaw,B=new Map(),R=realRaw?new Map():null;
+  const flB=(to)=>{if(R){const L=R.get(to);if(L&&L.length)realRaw.call(g,to,'b','{"m":['+L.splice(0).join(',')+']}');}const L=B.get(to);if(L&&L.length)real.call(g,'b',{to,m:L.splice(0)}).catch(()=>{});};
+  g.emit=(t,d)=>{const to=d&&typeof d==='object'&&d.to;if(!to||t==='ck')return real.call(g,t,d);
+    if(R){const dd=Object.assign({},d);delete dd.to;let L=R.get(to);if(!L)R.set(to,L=[]);L.push('["'+t+'",'+JSON.stringify(dd)+']');if(L.length>=4)flB(to);return Promise.resolve();}
+    let L=B.get(to);if(!L)B.set(to,L=[]);const dd=Object.assign({},d);delete dd.to;L.push([t,dd]);if(L.length>=4)flB(to);return Promise.resolve();};
+  if(realRaw)g.emitRaw=(to,t,raw)=>{if(!to)return;let L=R.get(to);if(!L)R.set(to,L=[]);L.push('["'+t+'",'+raw+']');if(L.length>=4)flB(to);};
+  try{netTick0(dt);}finally{g.emit=real;if(realRaw)g.emitRaw=realRaw;if(R){for(const [to,L] of R)if(L.length)realRaw.call(g,to,'b','{"m":['+L.join(',')+']}');}for(const [to,L] of B)if(L.length)real.call(g,'b',{to,m:L}).catch(()=>{});}}
+function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();if(NET.ckOut)ckFlush();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
+  const live=[],coOn=NET.coPeers&&NET.coPeers.size>0;let hasLive=false;
+  for(let k=0;k<NET.peers.length;k++){if(k===ME||G.teams[k].ai)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;}}
+  const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!hasLive&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
   // The room allows each sender about 40 messages a second, so with many players the host BROADCASTS one snapshot and
   // one event stream to everyone (each entity tagged with which players can see it, each client keeps only its own)
   // instead of one copy per player; team panels go out round-robin.
   // Delta snapshots: an entity whose state has not changed since the last copy that player got is listed only by id
   // (keeps it alive on their screen); full copies go out only for what changed, plus a full keyframe every 2 s that
   // also repairs anything a dropped message missed. Typical armies are mostly idle, so this cuts traffic several-fold.
-  if(NET.snapT<=0){const items=[],SK=hostP2P()?(NET.sk=NET.sk||new Map()):null;
+  if(NET.snapT<=0){const items=[],bItems=[],SK=hostP2P()?(NET.sk=NET.sk||new Map()):null;
+    const sgW=(MAPW>>9)+2,sgH=(MAPH>>9)+2,sgLen=sgW*sgH;
+    let sg=NET._sg;if(!sg||sg.length!==sgLen){sg=NET._sg=Array.from({length:sgLen},()=>[]);}else{for(let i=0;i<sgLen;i++)if(sg[i].length)sg[i].length=0;}
     for(const e of G.ents){if(e.dead)continue;let vm=0,mm=0;for(const k of live){const v=e.team===k||(e.vs&&e.vs[k]);if(e.isB){if(v)vm|=1<<k;else if((e.sn|0)&(1<<k))mm|=1<<k;}else if(v)vm|=1<<k;}
-      if(!vm&&!mm&&!SP)continue;if(SK&&(vm||mm))skNote(SK,e,vm,mm,live);const a=encEnt(e,false);a.push(vm,mm);items.push(a);}
+      if(!vm&&!mm&&!SP)continue;if(SK&&(vm||mm))skNote(SK,e,vm,mm,live);const a=encEnt(e,false);a.push(vm,mm);items.push(a);
+      if(e.isB)bItems.push(a);else{const cx=Math.max(0,Math.min(sgW-1,a[3]>>9)),cy=Math.max(0,Math.min(sgH-1,a[4]>>9));sg[cy*sgW+cx].push(a);}}
     NET.snapT=hostP2P()?.1:Math.max(.2,Math.min(.6,Math.ceil(items.length/150)*.1));
-    if(hostP2P()){verItems(items);for(const k of live){const to=NET.peers[k];if(NET.game.buffered&&NET.game.buffered(to)>12000)continue;sendSnapP(k,to,items);(NET.snapTo=NET.snapTo||[])[k]=G.t;}if(SP)for(const s of SP){if(NET.game.buffered&&NET.game.buffered(s.peer)>12000)continue;sendSnapP(-1,s.peer,items,'s:'+s.peer);}}else sendSnap('all',null,items);}
+    if(hostP2P()){verItems(items);const VPs=NET.vp||{},buf=NET.game.buffered;
+      for(const k of live){const to=NET.peers[k];if(to&&(!buf||buf(to)<=12000)){sendSnapP(k,to,items,k,VPs[to],sg,sgW,sgH,bItems);(NET.snapTo=NET.snapTo||[])[k]=G.t;}
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){if(buf&&buf(cp)>12000)continue;sendSnapP(k,cp,items,'c:'+cp,VPs[cp],sg,sgW,sgH,bItems);}}
+      if(SP)for(const s of SP){if(buf&&buf(s.peer)>12000)continue;sendSnapP(-1,s.peer,items,'s:'+s.peer,VPs[s.peer],sg,sgW,sgH,bItems);}}
+    else sendSnap('all',null,items);}
   if(NET.evT<=0){NET.evT=hostP2P()?.1:.15;let evs=G.out;G.out=[];
     // P2P: one filtered stream per player (sendEvtP2P); room mode: one broadcast stream as before
     if(hostP2P()){if(SP&&evs.length)specEvts(evs,SP);sendEvtP2P(evs,live);}else if(evs.length){let len=JSON.stringify(evs).length;if(len>3400){const imp=evs.filter(v=>v[0]!=='muz'&&v[0]!=='tr');const lo=evs.filter(v=>v[0]==='muz'||v[0]==='tr');evs=imp;len=JSON.stringify(evs).length;for(const v of lo){const s=JSON.stringify(v).length+1;if(len+s>3400)break;evs.push(v);len+=s;}}
     if(JSON.stringify(evs).length>3400)sendChunks('evt',{},evs);else if(evs.length)NET.game.emit('evt',{e:evs}).catch(()=>{});}}
   let pre=null;
-  if(SP){NET.specTT=(NET.specTT||0)-dt;if(NET.specTT<=0){NET.specTT=hostP2P()?.5:1;pre=teamEntScan();for(const s of SP){const T=G.teams[s.sv];if(T)NET.game.emit('team',Object.assign(teamMsg(T,pre),{to:s.peer,sb:0,ak:0})).catch(()=>{});}}}
-  if(NET.teamT<=0&&live.length){NET.teamT=.25;const per=hostP2P()?live.length:Math.min(live.length,3);NET.trr=NET.trr||0;if(!pre)pre=teamEntScan();for(let n=0;n<per;n++){const k=live[(NET.trr++)%live.length];NET.game.emit('team',teamMsg(G.teams[k],pre)).catch(()=>{});}}}
+  if(SP){NET.specTT=(NET.specTT||0)-dt;if(NET.specTT<=0){NET.specTT=hostP2P()?.5:1;pre=teamEntScan();for(const s of SP){const T=G.teams[s.sv];if(T)NET.game.emit('team',Object.assign(teamMsg(T,pre,false),{to:s.peer,sb:0,ak:0})).catch(()=>{});}}}
+  if(NET.teamT<=0&&live.length){NET.teamT=coOn?.3:.25;const per=hostP2P()?live.length:Math.min(live.length,3);NET.trr=NET.trr||0;if(!pre)pre=teamEntScan();const rawOk=typeof NET.game.emitRaw==='function';
+    for(let n=0;n<per;n++){const k=live[(NET.trr++)%live.length];const baseM=teamMsg(G.teams[k],pre,false);const prim=NET.peers[k];
+      if(rawOk){delete baseM.ak;const head=JSON.stringify(baseM).slice(0,-1);
+        if(prim){const ak=NET.cseq?Math.min((NET.cseq[prim]||0),NET.ckAk?(NET.ckAk[k]||0):0):0;NET.game.emitRaw(prim,'team',head+',"ak":'+ak+'}');}
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){const ak=(NET.cseq&&NET.cseq[cp])||0;NET.game.emitRaw(cp,'team',head+',"ak":'+ak+'}');}}
+      else{if(prim)NET.game.emit('team',Object.assign({},baseM,{to:prim})).catch(()=>{});
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co)NET.game.emit('team',Object.assign({},baseM,{ak:(NET.cseq&&NET.cseq[cp])||0,to:cp})).catch(()=>{});}}}}
 
 /* ---------- host: per-player event streams (P2P only) ----------
    In P2P every player is sent their own copy of the event stream anyway, so each copy carries only what that player
@@ -200,27 +278,35 @@ function skNote(SK,e,vm,mm,live){let r=SK.get(e.id);if(!r)SK.set(e.id,r={t:[],m:
 // A remembered building never expires on the client, so if it dies out of sight it is queued as a silent 'gone'.
 function dieWho(v,live){const id=v[1],x=v[2],y=v[3],ki=v[4],isB=v[5];let m=visAt(x,y,isB?120:30);const r=NET.sk&&NET.sk.get(id);
   const dh=NET.dhG===G?NET.dh:null;let held=0;if(dh)for(const k of live)if(dh[k]&&dh[k].delete(id))held|=1<<k;
-  if(r){NET.sk.delete(id);const sc=NET.sc||{};for(const k of live){const b=1<<k;if(m&b)continue;const t=r.t[k];
-    if(t!=null&&((held&b)||sc[k]&&sc[k].get(id)%2===0)&&G.t-t<=8.5)m|=b;
+  if(r){NET.sk.delete(id);const sc=NET.sc||{};for(const k of live){const b=1<<k;if(m&b)continue;const t=r.t[k],fk=sc[k]&&(sc[k].f?sc[k].f.get(id):sc[k].get(id));
+    if(t!=null&&((held&b)||fk%2===0)&&G.t-t<=8.5)m|=b;
     else if(isB&&(r.m&b)){const q=NET.gq[k]=NET.gq[k]||[];q.push([id,x,y,ki]);if(q.length>300)q.shift();}}}
   return m;}
 // a city block collapsing changes the map (passability, cover), so every player must get it eventually: now if they see
 // it, otherwise quietly (no explosion) once they do
 function civWho(v,live){const c=G.civ&&G.civ[v[1]];if(!c)return 255;const m=visAt(c.x,c.y,60);for(const k of live)if(!(m&(1<<k)))(NET.civQ[k]=NET.civQ[k]||[]).push(v[1]);return m;}
+function evXY(v){const k=v[0];if(k==='muz'||k==='tr'||k==='pj'||k==='salvo'||k==='boom'||k==='smoke'||k==='heal'||k==='halo'||k==='hack'||k==='flag'||k==='chf'||k==='ping')return[v[1],v[2]];if(k==='rank')return[v[3],v[4]];return null;}
+function evInVp(xy,vp){if(!xy||!vp)return true;return xy[0]>=vp[0]-220&&xy[0]<=vp[2]+220&&xy[1]>=vp[1]-220&&xy[1]<=vp[3]+220;}
+function evEmitList(to,L,rawOk){const cap=3400;let len=1,out=L;
+  for(let i=0;i<L.length;i++)len+=L[i][1].length+1;
+  if(len>cap){out=[];len=1;const lo=[];for(const x of L){const k=x[0][0];if(k==='muz'||k==='tr'||k==='smoke'||k==='pj')lo.push(x);else{out.push(x);len+=x[1].length+1;}}
+    for(const x of lo){if(len+x[1].length+1>cap)break;out.push(x);len+=x[1].length+1;}}
+  if(!out.length)return;
+  if(rawOk){let cur=[],cl=0;const flush=()=>{if(cur.length){NET.game.emitRaw(to,'evt','{"e":['+cur.join(',')+']}');cur=[];cl=0;}};
+    for(const x of out){const s=x[1],sl=s.length+1;if(cl+sl>cap&&cur.length)flush();cur.push(s);cl+=sl;}flush();}
+  else{const e=out.map(x=>x[0]);if(len>cap)sendChunks('evt',{to},e);else NET.game.emit('evt',{e,to}).catch(()=>{});}}
 function sendEvtP2P(evs,live){const gq=NET.gq=NET.gq||[],vq=NET.civQ=NET.civQ||[];let lm=0,pend=evs.length;
   for(const k of live){lm|=1<<k;pend+=(gq[k]||[]).length+(vq[k]||[]).length;}if(!pend)return;
   visGrid();const per=[];for(const k of live)per[k]=[];
   for(const v of evs){if(!Array.isArray(v))continue;const m=(v[0]==='die'||v[0]==='gone'?dieWho(v,live):v[0]==='civd'?civWho(v,live):evWho(v))&lm;if(!m)continue;
-    const s=JSON.stringify(v);for(const k of live)if(m&(1<<k))per[k].push([v,s]);}
-  for(const k of live){const b=1<<k,L=per[k],add=v=>L.push([v,JSON.stringify(v)]);
+    const s=JSON.stringify(v),xy=evXY(v);for(const k of live)if(m&(1<<k))per[k].push([v,s,xy]);}
+  const rawOk=!!(NET.game&&typeof NET.game.emitRaw==='function'),VPs=NET.vp||{};
+  for(const k of live){const b=1<<k,L=per[k],add=v=>L.push([v,JSON.stringify(v),evXY(v)]);
     if(gq[k]&&gq[k].length)gq[k]=gq[k].filter(g=>{if(!(visAt(g[1],g[2],40)&b))return true;add(['gone',...g]);return false;});
     if(vq[k]&&vq[k].length)vq[k]=vq[k].filter(i=>{const c=G.civ&&G.civ[i];if(!c)return false;if(!(visAt(c.x,c.y,60)&b))return true;add(['civd',i,1]);return false;});
-    if(!L.length)continue;const to=NET.peers[k];
-    // same budget per player as the broadcast had: ~3.4 KB per 0.15 s, muzzle flashes and tracers dropped first
-    let len=1;for(const x of L)len+=x[1].length+1;let out=L;
-    if(len>3400){out=[];len=1;const lo=[];for(const x of L){if(x[0][0]==='muz'||x[0][0]==='tr')lo.push(x);else{out.push(x);len+=x[1].length+1;}}
-      for(const x of lo){if(len+x[1].length+1>3400)break;out.push(x);len+=x[1].length+1;}}
-    const e=out.map(x=>x[0]);if(len>3400)sendChunks('evt',{to},e);else NET.game.emit('evt',{e,to}).catch(()=>{});}
+    if(!L.length)continue;
+    const prim=NET.peers&&NET.peers[k];if(prim){const vp=VPs[prim];evEmitList(prim,vp?L.filter(x=>evInVp(x[2],vp)):L,rawOk);}
+    const co=NET.coPeers&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){const vp=VPs[cp];evEmitList(cp,vp?L.filter(x=>evInVp(x[2],vp)):L,rawOk);}}
   if(NET.sk&&!(NET.skP>G.t)){NET.skP=G.t+5;for(const [id,r] of NET.sk)if(G.t-r.s>15&&!G.byId.has(id))NET.sk.delete(id);}}
 
 /* ---------- spectators (Abdullah 2026-11-03): friends watch an online battle, at most SPEC_MAX at a time ----------
@@ -231,22 +317,23 @@ function sendEvtP2P(evs,live){const gq=NET.gq=NET.gq||[],vq=NET.civQ=NET.civQ||[
    copies of what it already builds for the players, so a spectator joining or leaving changes nothing for them.
    Lobby bookkeeping is the host's own (NET.onSpec: the browser lobby in 07-net, the server's BattleHost.spec). */
 const SPEC_MAX=4;
-function specIs(peer,pr){if(NET.peers&&NET.peers.indexOf(peer)>=0)return false;if(pr&&pr.hi&&pr.hi.sp){(NET.isSpec=NET.isSpec||{})[peer]=1;return true;}return !!(NET.isSpec&&NET.isSpec[peer]);}
+function specIs(peer,pr){if(teamOfPeer(peer)>=0)return false;if(pr&&pr.hi&&typeof pr.hi==='object'&&pr.hi.sp){(NET.isSpec=NET.isSpec||{})[peer]=1;return true;}return !!(NET.isSpec&&NET.isSpec[peer]);}
 function specOf(peer){return (NET.specs||[]).find(s=>s.peer===peer)||null;}
 // the battle is running: add the spectator (if there is room) and send them the battle's start
-function specJoin(peer){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(NET.peers&&NET.peers.indexOf(peer)>=0)return false;NET.specs=NET.specs||[];
+function specJoin(peer){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(teamOfPeer(peer)>=0)return false;NET.specs=NET.specs||[];
   if(!specOf(peer)){if(NET.specs.length>=SPEC_MAX){NET.game.emit('lobby',{n:0,to:peer,full:1,spec:1}).catch(()=>{});return false;}NET.specs.push({peer,sv:0});}
   const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
   NET.game.emit('start',Object.assign({pv:st.st?NET_PVS:NET_PV,seed:si.seed,facs:si.facs,slot:0,to:peer,map:si.map,tm:si.tm,w:si.w|0,bm:si.bm?1:0,sp:1},ME<0||si.sv?{sv:1}:{},st)).catch(()=>{});
   if(NET.kf)NET.kf['s:'+peer]=0;return true;}
 function specGone(peer){if(NET.isSpec)delete NET.isSpec[peer];if(!NET.specs)return;const i=NET.specs.findIndex(s=>s.peer===peer);if(i<0)return;NET.specs.splice(i,1);
-  const k='s:'+peer;for(const m of ['sc','kf','kt'])if(NET[m])delete NET[m][k];if(NET.onSpecGone)try{NET.onSpecGone(peer);}catch(e){}}
-function specPres(q,pr){const peer=q.peer;
-  if(pr.hi&&(NET.lastHi||{})[peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[peer]=pr.hi.n;if(NET.onSpec)NET.onSpec(peer);else if(MODE==='host')specJoin(peer);}
-  if(typeof pr.pg==='number'&&(NET.lastPg||{})[peer]!==pr.pg&&NET.game){(NET.lastPg=NET.lastPg||{})[peer]=pr.pg;NET.game.emit('pong',{to:peer,t:pr.pg}).catch(()=>{});}
-  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&G&&pr.sv>=0&&pr.sv<G.teams.length)s.sv=pr.sv|0;
-  if(typeof pr.kr==='number'&&(NET.lastKr||{})[peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[peer]=pr.kr;if(NET.kf)NET.kf['s:'+peer]=0;}}
+  const k='s:'+peer;for(const m of ['sc','kf','kt','sseq'])if(NET[m])delete NET[m][k];if(NET.vp)delete NET.vp[peer];if(NET.lastKrT)delete NET.lastKrT[peer];if(NET.onSpecGone)try{NET.onSpecGone(peer);}catch(e){}}
+function specPres(q,pr){const peer=q.peer;if(!pr||typeof pr!=='object')return;const now=performance.now();
+  if(pr.hi&&typeof pr.hi==='object'&&(NET.lastHi||{})[peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[peer]=pr.hi.n;if(NET.onSpec)NET.onSpec(peer);else if(MODE==='host')specJoin(peer);}
+  if(typeof pr.pg==='number'&&Number.isFinite(pr.pg)&&(NET.lastPg||{})[peer]!==pr.pg&&NET.game){(NET.lastPg=NET.lastPg||{})[peer]=pr.pg;NET.game.emit('pong',{to:peer,t:pr.pg}).catch(()=>{});}
+  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length)s.sv=pr.sv|0;
+  if(pr.vp!==undefined){const vp=parseVp(pr.vp);if(vp)(NET.vp=NET.vp||{})[peer]=vp;}
+  if(typeof pr.kr==='number'&&Number.isFinite(pr.kr)&&(NET.lastKr||{})[peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[peer]=pr.kr;const lkt=(NET.lastKrT=NET.lastKrT||{})[peer]||0;if(now-lkt>=1500){NET.lastKrT[peer]=now;if(NET.kf)NET.kf['s:'+peer]=0;}}}
 // every effect to every spectator (same ~3.4 KB budget per flush as a player's stream: muzzle flashes / tracers go first)
-function specEvts(evs,SP){let e=evs.filter(v=>Array.isArray(v)),len=JSON.stringify(e).length;
-  if(len>3400){const imp=e.filter(v=>v[0]!=='muz'&&v[0]!=='tr'),lo=e.filter(v=>v[0]==='muz'||v[0]==='tr');e=imp;len=JSON.stringify(e).length;for(const v of lo){const s=JSON.stringify(v).length+1;if(len+s>3400)break;e.push(v);len+=s;}}
-  if(!e.length)return;for(const s of SP){if(len>3400)sendChunks('evt',{to:s.peer},e);else NET.game.emit('evt',{e,to:s.peer}).catch(()=>{});}}
+function specEvts(evs,SP){let L=[];for(const v of evs){if(!Array.isArray(v))continue;L.push([v,JSON.stringify(v),evXY(v)]);}if(!L.length)return;
+  const rawOk=!!(NET.game&&typeof NET.game.emitRaw==='function'),VPs=NET.vp||{};
+  for(const s of SP){const vp=VPs[s.peer];evEmitList(s.peer,vp?L.filter(x=>evInVp(x[2],vp)):L,rawOk);}}
