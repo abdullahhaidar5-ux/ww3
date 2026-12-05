@@ -104,7 +104,7 @@ function fullStr(a,mem){const r=a._r,idx=mem?5:4;let s=r[idx];if(s==null){const 
 function deltaStr(a){const r=a._r;return r[6]||(r[6]='['+a[0]+','+a[3]+','+a[4]+','+a[5]+','+a[6]+']');}
 function peerSeed(s){let h=0;const str=String(s);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h)%12;}
 const _snapSeen=new Set();
-function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1<<k,key=all?skey:(skey!=null?skey:k);
+function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems,ownList){const all=k<0,b=all?0:1<<k,key=all?skey:(skey!=null?skey:k);
   NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);
   const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+16+(k>=0?((typeof key==='string'?peerSeed(key):(k%8)*1.5)):0);
   const old=NET.sc[key];let c=old;
@@ -113,7 +113,7 @@ function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1
   const rkf=c.rkf;
   const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+.8;
   const ch=[],de=[],keep=[],seen=_snapSeen;seen.clear();let n=0,dv=null,kfB=0;
-  const buf=NET.game&&NET.game.buffered,kfLim=(buf&&buf(to)>6000)?0:3400;
+  const buf=NET.game&&NET.game.buffered,kfLim=(buf&&buf(to)>6000)?0:(items.length<=120?16000:3400);
   const rawOk=!!(NET.game&&typeof NET.game.emitRaw==='function');
   const step=a=>{if(!all&&!((a[11]|a[12])&b))return;const id=a[0];if(seen.has(id))return;seen.add(id);n++;
     const mem=!all&&!(a[11]&b),curF=a._fv*2+(mem?1:0),prevF=c.f.get(id);
@@ -128,8 +128,9 @@ function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1
       else{const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);kfB+=60;ch.push(r);}}
     else if(c.k.get(id)!==a._kv){c.k.set(id,a._kv);if(rawOk)de.push(deltaStr(a));else de.push([id,a[3],a[4],a[5],a[6]]);}
     else if(sendKeep)keep.push(id);};
-  if(vp&&sg){const pad=220,x0=vp[0]-pad,y0=vp[1]-pad,x1=vp[2]+pad,y1=vp[3]+pad;
+  if(vp&&sg&&items.length>160){const pad=220,x0=vp[0]-pad,y0=vp[1]-pad,x1=vp[2]+pad,y1=vp[3]+pad;
     if(bItems)for(let i=0;i<bItems.length;i++)step(bItems[i]);
+    if(!all&&ownList&&ownList.length<=200)for(let i=0;i<ownList.length;i++)step(ownList[i]);
     const cx0=Math.max(0,x0>>9),cy0=Math.max(0,y0>>9),cx1=Math.min(sgW-1,x1>>9),cy1=Math.min(sgH-1,y1>>9);
     for(let cy=cy0;cy<=cy1;cy++){const row=cy*sgW;for(let cx=cx0;cx<=cx1;cx++){const cell=sg[row+cx];if(!cell)continue;for(let i=0;i<cell.length;i++){const a=cell[i];if(a[3]>=x0&&a[3]<=x1&&a[4]>=y0&&a[4]<=y1)step(a);}}}}
   else{for(let i=0;i<items.length;i++)step(items[i]);}
@@ -208,17 +209,17 @@ function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTic
   // Delta snapshots: an entity whose state has not changed since the last copy that player got is listed only by id
   // (keeps it alive on their screen); full copies go out only for what changed, plus a full keyframe every 2 s that
   // also repairs anything a dropped message missed. Typical armies are mostly idle, so this cuts traffic several-fold.
-  if(NET.snapT<=0){const items=[],bItems=[],SK=hostP2P()?(NET.sk=NET.sk||new Map()):null;
+  if(NET.snapT<=0){const items=[],bItems=[],ownItems=[],SK=hostP2P()?(NET.sk=NET.sk||new Map()):null;
     const sgW=(MAPW>>9)+2,sgH=(MAPH>>9)+2,sgLen=sgW*sgH;
     let sg=NET._sg;if(!sg||sg.length!==sgLen){sg=NET._sg=Array.from({length:sgLen},()=>[]);}else{for(let i=0;i<sgLen;i++)if(sg[i].length)sg[i].length=0;}
     for(const e of G.ents){if(e.dead)continue;let vm=0,mm=0;for(const k of live){const v=e.team===k||(e.vs&&e.vs[k]);if(e.isB){if(v)vm|=1<<k;else if((e.sn|0)&(1<<k))mm|=1<<k;}else if(v)vm|=1<<k;}
       if(!vm&&!mm&&!SP)continue;if(SK&&(vm||mm))skNote(SK,e,vm,mm,live);const a=encEnt(e,false);a.push(vm,mm);items.push(a);
-      if(e.isB)bItems.push(a);else{const cx=Math.max(0,Math.min(sgW-1,a[3]>>9)),cy=Math.max(0,Math.min(sgH-1,a[4]>>9));sg[cy*sgW+cx].push(a);}}
+      if(e.isB)bItems.push(a);else{const t=a[2];(ownItems[t]||(ownItems[t]=[])).push(a);const cx=Math.max(0,Math.min(sgW-1,a[3]>>9)),cy=Math.max(0,Math.min(sgH-1,a[4]>>9));sg[cy*sgW+cx].push(a);}}
     NET.snapT=hostP2P()?.1:Math.max(.2,Math.min(.6,Math.ceil(items.length/150)*.1));
     if(hostP2P()){verItems(items);const VPs=NET.vp||{},buf=NET.game.buffered;
-      for(const k of live){const to=NET.peers[k];if(to&&(!buf||buf(to)<=12000)){sendSnapP(k,to,items,k,VPs[to],sg,sgW,sgH,bItems);(NET.snapTo=NET.snapTo||[])[k]=G.t;}
-        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){if(buf&&buf(cp)>12000)continue;sendSnapP(k,cp,items,'c:'+cp,VPs[cp],sg,sgW,sgH,bItems);}}
-      if(SP)for(const s of SP){if(buf&&buf(s.peer)>12000)continue;sendSnapP(-1,s.peer,items,'s:'+s.peer,VPs[s.peer],sg,sgW,sgH,bItems);}}
+      for(const k of live){const to=NET.peers[k];if(to&&(!buf||buf(to)<=12000)){sendSnapP(k,to,items,k,VPs[to],sg,sgW,sgH,bItems,ownItems[k]);(NET.snapTo=NET.snapTo||[])[k]=G.t;}
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){if(buf&&buf(cp)>12000)continue;sendSnapP(k,cp,items,'c:'+cp,VPs[cp],sg,sgW,sgH,bItems,ownItems[k]);}}
+      if(SP)for(const s of SP){if(buf&&buf(s.peer)>12000)continue;sendSnapP(-1,s.peer,items,'s:'+s.peer,VPs[s.peer],sg,sgW,sgH,bItems,null);}}
     else sendSnap('all',null,items);}
   if(NET.evT<=0){NET.evT=hostP2P()?.1:.15;let evs=G.out;G.out=[];
     // P2P: one filtered stream per player (sendEvtP2P); room mode: one broadcast stream as before
