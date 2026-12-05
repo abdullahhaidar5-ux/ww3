@@ -111,8 +111,8 @@ function idGuidePage(){const o=idOv('idGuide','Unit guide'),b=o.querySelector('.
 /* ---------- wiring: menu buttons, Settings > colourblind, styles ---------- */
 function idInit(){if(document.getElementById('idCss'))return;const st=document.createElement('style');st.id='idCss';st.textContent=`
 #idToasts{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99;display:flex;flex-direction:column;gap:8px;pointer-events:none;max-width:92vw}
-.idToast{display:flex;align-items:center;gap:10px;background:rgba(18,24,21,.96);border:1px solid #c9a24a;border-radius:10px;padding:6px 14px 6px 8px;box-shadow:0 6px 24px #000a;animation:idin .35s}
-.idToast b{display:block;color:#e3b341;font-size:12px;letter-spacing:.08em;text-transform:uppercase}.idToast span{font-size:16px}@keyframes idin{from{opacity:0;transform:translateY(-14px)}}
+.idToast{display:flex;align-items:center;gap:10px;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(232,194,82,.42);border-top:2px solid #e8c252;border-radius:10px;padding:8px 14px 8px 10px;box-shadow:0 10px 28px rgba(0,0,0,.55);animation:idin .35s}
+.idToast b{display:block;color:#f3cf65;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase}.idToast span{font-size:15px;color:#f4efe2}@keyframes idin{from{opacity:0;transform:translateY(-14px)}}
 .idcard{background:var(--panel,#141a17);padding:14px 16px;max-width:720px;width:min(94vw,720px);max-height:92vh;overflow:hidden;display:flex;flex-direction:column}.idbody{overflow:auto;flex:1;text-align:left;-webkit-overflow-scrolling:touch;padding:2px}
 .idgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}.idm{display:flex;gap:10px;align-items:center;padding:6px;border:1px solid var(--line);border-radius:8px;opacity:.7}.idm.on{opacity:1;border-color:#c9a24a}
 .idm span,.idm i{display:block;font-size:12px;opacity:.8;font-style:normal}.idh{font-size:13px;padding:2px 0}

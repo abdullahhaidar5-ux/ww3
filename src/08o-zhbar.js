@@ -121,21 +121,22 @@ html body #side kbd,html body #side .hk,#tstrip .hk,.orddock kbd,.abc{display:no
 }
 
 /* ★ = the general's window on the right (Abdullah 16:34 "Have the stars when selected open a completely new menu window on the right hand side") */
-#zhPow{position:fixed;right:12px;z-index:40;width:clamp(320px,24vw,430px);max-height:62vh;display:flex;flex-direction:column;border-radius:6px;overflow:hidden;font:14px/1.35 system-ui,Segoe UI,sans-serif;color:#eef3f6;
- background:linear-gradient(180deg,#14202a,#0a1219);box-shadow:0 0 0 2px #cfd7de,0 0 0 4px var(--tc,#4f88c6),0 10px 30px rgba(0,0,0,.6)}
+#zhPow{position:fixed;right:12px;z-index:40;width:clamp(320px,24vw,430px);max-height:62vh;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e6eef2;
+ background:linear-gradient(180deg,rgba(18,24,29,.96),rgba(10,14,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.22);border-top:3px solid var(--tc,#e8c252);box-shadow:0 14px 36px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.07)}
 #zhPow[hidden]{display:none}
-#zhPow .zph{display:flex;align-items:center;gap:8px;padding:8px 12px;background:linear-gradient(180deg,#d9e0e6,#8d98a3);color:#101418;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-#zhPow .zph span{flex:1}#zhPow .zph button{border:0;background:none;font:900 18px system-ui;cursor:pointer;color:#101418}
-#zhPow .zpb{overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
-#zhPow .zrk{color:#ffd23a;font-weight:700}
-#zhPow .zsw{padding:10px;border-radius:4px;background:#0c171f;box-shadow:inset 0 0 0 1px #2f4352;display:flex;align-items:center;gap:10px}
-#zhPow .zsw div{flex:1}#zhPow .zsw b{display:block}#zhPow .zsw small{color:#f4d96a}
-#zhPow .zsw button{font:800 13px system-ui;letter-spacing:.1em;padding:8px 14px;border-radius:4px;border:1px solid #2a0d08;color:#fff;background:linear-gradient(180deg,#d65a3c,#8f2a18);cursor:pointer}
-#zhPow button:disabled{filter:grayscale(.9) brightness(.6);cursor:default}
-#zhPow .zsub{margin-top:4px;font:800 12px system-ui;letter-spacing:.08em;text-transform:uppercase;color:#9fb3c2}
-#zhPow .zp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:7px 10px;border-radius:4px;border:1px solid #2f4352;background:linear-gradient(180deg,#1d2c38,#122029);color:#eef3f6;cursor:pointer}
-#zhPow .zp:hover:not(:disabled){box-shadow:inset 0 0 0 2px #fff}
-#zhPow .zp b{font-size:14px}#zhPow .zp i{font-style:normal;color:#f4d96a;font-size:12px}#zhPow .zp span{font-size:12px;color:#b9c7d2}
+#zhPow .zph{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.1);color:#f4efe2;font:700 13px/1 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+#zhPow .zph span{flex:1}#zhPow .zph button{border:0;background:transparent;width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font:700 15px/1 system-ui;cursor:pointer;color:#b8c5ce;transition:background .12s,color .12s}
+#zhPow .zph button:hover{background:rgba(255,255,255,.1);color:#fff}
+#zhPow .zpb{overflow-y:auto;padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}
+#zhPow .zrk{color:#f3cf65;font-weight:700;font-size:13px}
+#zhPow .zsw{padding:10px 12px;border-radius:7px;background:rgba(14,22,28,.85);border:1px solid rgba(195,212,224,.15);display:flex;align-items:center;gap:10px}
+#zhPow .zsw div{flex:1}#zhPow .zsw b{display:block;color:#f4efe2}#zhPow .zsw small{color:#f3cf65}
+#zhPow .zsw button{font:800 12.5px system-ui;letter-spacing:.08em;padding:7px 14px;border-radius:6px;border:1px solid rgba(255,154,122,.35);color:#fff;background:linear-gradient(180deg,#d65a3c,#942d1a);cursor:pointer}
+#zhPow button:disabled{filter:grayscale(.85) brightness(.65);cursor:default}
+#zhPow .zsub{margin-top:4px;font:700 11.5px system-ui;letter-spacing:.09em;text-transform:uppercase;color:#98abb8}
+#zhPow .zp{display:flex;flex-direction:column;align-items:flex-start;text-align:left;padding:9px 12px;border-radius:7px;border:1px solid rgba(195,212,224,.15);background:linear-gradient(180deg,rgba(30,42,50,.85),rgba(18,27,33,.9));color:#eef3f6;cursor:pointer;transition:border-color .14s,background .14s,box-shadow .14s}
+#zhPow .zp:hover:not(:disabled){border-color:rgba(232,194,82,.7);background:linear-gradient(180deg,rgba(38,54,64,.95),rgba(22,33,40,.95));box-shadow:0 4px 12px rgba(0,0,0,.35)}
+#zhPow .zp b{font-size:14px;color:#f6f2e4}#zhPow .zp i{font-style:normal;color:#f3cf65;font-size:12px}#zhPow .zp span{font-size:12.5px;color:#b8c7d2;margin-top:2px}
 
 /* power meter on the top edge of the bar, left of the money (Zero Hour style; Abdullah 16:36 "Where is power level?") */
 html body #side #zhPw{position:absolute;top:-9px;right:calc(50% + 96px);z-index:3;width:clamp(160px,13vw,240px);height:18px;display:flex;align-items:center;gap:6px;padding:0 8px;border-radius:3px;
@@ -173,10 +174,7 @@ html body #side #panel .btn.zhSR.zhSell{background-image:url("data:image/svg+xml
 html body #side #panel .btn.zhSR.zhRep{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='26' fill='%23263c52' stroke='%238fd0ff' stroke-width='4'/%3E%3Cpath d='M41 14a10 10 0 0 0-11 13L15 42a4 4 0 0 0 6 6l15-15a10 10 0 0 0 13-11l-6 6-5-1-1-5z' fill='%238fd0ff'/%3E%3C/svg%3E")!important}
 html body #side #panel .btn.zhSR.on{box-shadow:inset 0 0 0 2px #8fd0ff,0 0 10px #8fd0ff!important}
 html body #side #panel .btn.zhSR:disabled{filter:grayscale(.9) brightness(.5)!important}
-html body #side #panel .btn.zhL.rdy{box-shadow:inset 0 0 0 2px #ffd23a,0 0 12px #ff7a3a!important;animation:zhPulse 1.2s ease-in-out infinite}
-#zhTip{position:fixed;left:10px;z-index:60;width:clamp(240px,22vw,380px);pointer-events:none;padding:10px 14px;border-radius:4px;color:#e9efdc;font:14px/1.4 system-ui,sans-serif;
- background:linear-gradient(180deg,rgba(14,22,40,.95),rgba(8,14,30,.95));box-shadow:inset 0 0 0 1px #000,inset 0 0 0 2px #3a5ea8,0 4px 14px rgba(0,0,0,.6)}
-#zhTip b{display:block;text-align:center;font-size:16px;margin-bottom:4px}#zhTip .zc{color:#f4d96a;font-weight:700}#zhTip .zd{color:#c9d3bd;margin-top:3px}#zhTip .zw{color:#ff9a7a;margin-top:3px}`;document.head.append(st);}
+html body #side #panel .btn.zhL.rdy{box-shadow:inset 0 0 0 2px #ffd23a,0 0 12px #ff7a3a!important;animation:zhPulse 1.2s ease-in-out infinite}`;document.head.append(st);}
 
 const ZH={star:false,sig:'',pow:0};
 /* which grid the selection gets: Construction Vehicle -> buildings; a production building -> its units; any other own building -> upgrades;
@@ -248,13 +246,6 @@ function zhPowWin(){let w=$('zhPow');if(!ZH.star||!G){if(w)w.hidden=true;return;
     if(up&&up.style.display!=='none'){const u=document.createElement('i');u.className='zup';const m=/(\d+) point/.exec(up.textContent||'');u.textContent='▲ Level up · '+(m?m[1]:'')+' point'+(m&&m[1]>1?'s':'');x.append(u);}
     x.title=b.title||'';x.onclick=()=>{(canUp&&b.disabled?up:b).click();setTimeout(()=>{w.dataset.sig='';zhPowWin();},50);};body.append(x);}}
 if(typeof updateUI==='function'){const _zhU=updateUI;updateUI=function(){_zhU.apply(this,arguments);try{zhCtx();}catch(e){}};}
-/* hover card above the minimap */
-{let tip=null;const show=b=>{if(!tip){tip=document.createElement('div');tip.id='zhTip';document.body.append(tip);}const sd=$('side'),r=sd?sd.getBoundingClientRect():null;
-    const nm=b.dataset.nm||(b.querySelector('.n')||{}).textContent||b.getAttribute('aria-label')||b.title||'',c=(b.querySelector('.c')||{}).textContent||'',d=b.dataset.desc||'',why=b.disabled&&b.title&&b.title!==d?b.title:'';
-    tip.innerHTML='';const h=document.createElement('b');h.textContent=nm;tip.append(h);if(c){const x=document.createElement('div');x.className='zc';x.textContent=/^\$|^\d/.test(c)?'Cost: '+c:c;tip.append(x);}
-    if(d){const x=document.createElement('div');x.className='zd';x.textContent=d;tip.append(x);}if(why){const x=document.createElement('div');x.className='zw';x.textContent=why;tip.append(x);}
-    tip.style.bottom=(r?innerHeight-r.top+18:300)+'px';tip.hidden=false;};
-  document.addEventListener('mouseover',e=>{const b=e.target&&e.target.closest&&e.target.closest('#panel .btn,.orddock.zhin button');if(b&&innerWidth>=900)show(b);else if(tip&&!tip.hidden)tip.hidden=true;},true);}
 /* PICTURE BUTTONS ("Pictures + hover card"): every Build/Units button and the portrait show a small rendered picture of the real 3D model the battle
    uses (three-quarter view, the player's colour, over a sky-and-ground backdrop), like the Zero Hour cameos. Drawn once per kind with the battle's own
    renderer into an off-screen target, one picture per idle moment (never inside a busy frame), cached for the visit. The flat icon stays until then. */

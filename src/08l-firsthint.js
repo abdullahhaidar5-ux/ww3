@@ -12,10 +12,13 @@ function fhClose(mark){const el=document.getElementById('fhint');if(!el)return f
 function fhMode(){try{if(G&&!G.over&&!G.tut&&G.teams&&G.teams[ME]&&typeof modeName==='function'){const m=modeName();if(m)return m;}}catch(e){}
   return '';}
 function fhShow(force,mode){mode=mode||fhMode();const T=FH_TEXT[mode];if(!T)return false;if(document.getElementById('fhint')){fhClose(true);if(force)return false;}
+  if(typeof HUDS!=='undefined'&&HUDS.open){HUDS.open=false;HUDS.sig='';if(typeof hudTick==='function')hudTick(true);}
   const el=document.createElement('div');el.id='fhint';el.dataset.m=mode;el.setAttribute('role','dialog');
-  el.style.cssText='position:fixed;left:50%;top:64px;transform:translateX(-50%);width:min(520px,92vw);z-index:8500;background:#101c2aee;border:1px solid #5a7a96;border-radius:10px;color:#e8e4d8;font:15px/1.5 system-ui,sans-serif;padding:12px 16px 10px;box-shadow:0 6px 24px #0008';
-  el.innerHTML='<div style="font-weight:700;font-size:16px;margin-bottom:6px;color:#ffe6a8">'+T[0]+'</div>'+T[1].split('|').map(s=>'<div style="margin:3px 0">• '+s+'</div>').join('')
-    +'<div style="text-align:right;margin-top:8px"><span style="opacity:.6;font-size:12px;margin-right:10px">Reopen any time with the ? button</span><button type="button" id="fhOk" style="padding:4px 14px;border-radius:6px;border:1px solid #c9a35a;background:#3a3020;color:#ffe6a8;cursor:pointer;font-size:14px">Got it</button></div>';
+  let topY=typeof topHudBottom==='function'?topHudBottom()+8:68;
+  const tutEl=document.getElementById('tut');if(tutEl&&!tutEl.hidden){const tr=tutEl.getBoundingClientRect();if(tr.height>0)topY=Math.max(topY,Math.ceil(tr.bottom+8));}
+  el.style.cssText='position:fixed;left:50%;top:'+topY+'px;transform:translateX(-50%);width:min(500px,calc(100vw - 28px));z-index:8500;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.22);border-top:2px solid #e8c252;border-radius:10px;color:#cfd8de;font:13.5px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px 18px 12px;box-shadow:0 14px 36px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.07)';
+  el.innerHTML='<div style="font-weight:700;font-size:15.5px;margin-bottom:7px;color:#f6f2e4;letter-spacing:.01em">'+T[0]+'</div>'+T[1].split('|').map(s=>'<div style="margin:4px 0;padding-left:10px;border-left:2px solid rgba(232,194,82,.35)">'+s+'</div>').join('')
+    +'<div style="display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)"><span style="opacity:.65;font-size:12px">Reopen any time with the ? button</span><button type="button" id="fhOk" style="padding:5px 15px;border-radius:6px;border:1px solid rgba(232,194,82,.55);background:rgba(232,194,82,.18);color:#f9e49e;cursor:pointer;font:600 13px system-ui,sans-serif">Got it</button></div>';
   document.body.appendChild(el);el.querySelector('#fhOk').onclick=()=>fhClose(true);return true;}
 if(!window._fhInit){window._fhInit=1;
   addEventListener('keydown',ev=>{if(ev.key==='Escape'&&document.getElementById('fhint')){ev.stopPropagation();ev.preventDefault();fhClose(true);}},true);
