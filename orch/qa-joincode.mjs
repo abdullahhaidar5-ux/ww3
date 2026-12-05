@@ -12,7 +12,7 @@ const { ctx, page } = await openPage(browser, origin, VP, errs, { allowHosts: [S
 await guardContext(ctx, SRV.url);
 await ctx.addInitScript((u) => { window.WW3_SERVER = u; }, SRV.url);
 await toMenu(page, url); await sleep(3000);
-for (const [label, code] of [['empty', ''], ['wrong code', 'qqqqqq'], ['invite link', 'https://abdullahhaidar5-ux.github.io/ww3/#join=abc123'], ['spaces+caps', '  ABC 123 ']]) {
+for (const [label, code] of [['empty', ''], ['wrong code', 'qqqqqq'], ['invite link', 'https://worldwar3.abdullah-haidar5.workers.dev/#join=abc123'], ['spaces+caps', '  ABC 123 ']]) {
   await page.fill('#jcode', code);
   const b = await page.$('.joinrow button'); await b.scrollIntoViewIfNeeded(); VP.startsWith('phone') ? await b.tap() : await b.click();
   await sleep(9000);

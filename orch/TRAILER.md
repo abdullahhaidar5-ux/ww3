@@ -1,7 +1,7 @@
 # WORLD WAR 3 trailer (2026-11-04/05)
 
 Output: `trailer/ww3-trailer.mp4` (1080p H.264 + AAC, ~65 s, ~23 MB, ~-15 LUFS) and `trailer/poster.jpg`.
-Served by Pages at https://abdullahhaidar5-ux.github.io/ww3/trailer/ww3-trailer.mp4 (poster: `.../trailer/poster.jpg`).
+Served at https://worldwar3.abdullah-haidar5.workers.dev/trailer/ww3-trailer.mp4 (poster: `.../trailer/poster.jpg`).
 All footage is real in-game rendering (headless Chromium, software GL, PC High look, HUD hidden); no `src/` changes.
 
 ## Shot list (in order)

@@ -1,8 +1,8 @@
 # BRIEF — one-page state of World War 3 (onegame helper, 2026-11-14)
 
 ## What the game is now
-Browser RTS in the style of C&C Generals Zero Hour, live at https://abdullahhaidar5-ux.github.io/ww3/ (also the ww3 Worker and the
-claude.ai artifact). PC only. **One game: Battle** (+ Test range, story Missions, one Tutorial) — Abdullah 2026-11-13 20:18 "Abandon
+Browser RTS in the style of C&C Generals Zero Hour, live at https://worldwar3.abdullah-haidar5.workers.dev (also the ww3 Worker and the
+claude.ai artifact; GitHub Pages switched off 2026-12-04). PC only. **One game: Battle** (+ Test range, story Missions, one Tutorial) — Abdullah 2026-11-13 20:18 "Abandon
 conquest and campaign entirely remove them from the game". Vision (20:38): "a super super polished and smooth and beautiful battle game
 and test range" — polish, smoothness and beauty before new features. Battles are hosted on Cloudflare (servers update automatically).
 

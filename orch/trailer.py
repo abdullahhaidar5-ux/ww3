@@ -12,7 +12,7 @@ FONT = '/usr/share/fonts/truetype/google-fonts/Poppins-Bold.ttf'
 FONTL = '/usr/share/fonts/truetype/google-fonts/Poppins-Medium.ttf'
 if not os.path.exists(FONTL): FONTL = FONT
 CAP = 15
-URL = 'https://abdullahhaidar5-ux.github.io/ww3/'
+URL = 'https://worldwar3.abdullah-haidar5.workers.dev/'
 MUSIC = ('mus/st/combat-06.mp3', 'Act of War', 'Alexandr Zhelanov', 'CC-BY 3.0')
 
 # (dir, titles [(text, t0, t1, size, y-from-centre)], beds)   duration comes from the number of frames

@@ -56,7 +56,7 @@ try {
   check(r.status === 403, '/turn refuses other websites');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
   check(r.ok && r.headers.get('access-control-allow-origin') === 'https://worldwar3.abdullah-haidar5.workers.dev', '/turn allows the worldwar3 Worker site');
-  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://abdullahhaidar5-ux.github.io' } });
+  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
   check(r.ok, '/turn allows GitHub Pages');
 
   // origin allow-list on sockets

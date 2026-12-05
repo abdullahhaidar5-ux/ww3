@@ -1,7 +1,7 @@
 # World War 3 — current rules for every agent working in this repo
 
-Browser RTS in the style of C&C Generals Zero Hour — one game, **Battle**, with supply lines. Live at https://abdullahhaidar5-ux.github.io/ww3/ (GitHub Pages
-serves `main`). The owner, Abdullah, shares it with friends on Discord, so **whatever lands on `main` is what his friends
+Browser RTS in the style of C&C Generals Zero Hour — one game, **Battle**, with supply lines. Live at https://worldwar3.abdullah-haidar5.workers.dev (Cloudflare,
+deployed from `main`; GitHub Pages is switched off since 2026-12-04). The owner, Abdullah, shares it with friends on Discord, so **whatever lands on `main` is what his friends
 play next**. All development is directed by **ORCH** — read `orch/ORCH.md` first, then `orch/BRIEF.md` (one-page state).
 **Full history of every decision (dates, his quotes, superseded wording): [`orch/DECISIONS.md`](orch/DECISIONS.md)** — append-only; read it
 only when you need the why. **Abdullah's taste (look, sound, UI, pace, trailers): [`orch/TASTE.md`](orch/TASTE.md) — read it before any art, UI, audio or video work.** Everything below is the current rule; don't reverse it unless Abdullah asks.
