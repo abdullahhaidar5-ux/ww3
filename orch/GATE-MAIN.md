@@ -18,3 +18,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-05 03:47Z 5448eed7 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,smooth-mp,superfreeze,tutorial — fix(hud,fx,audio): declutter HUD, shorten fire/smoke, and repair dialo
 - 2026-12-05 04:09Z 1c1bcfda **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — feat(OB): Hamas gets a real tunnel network instead of hidden firing po
 - 2026-12-05 04:32Z ce215854 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — chore: remove the GitHub Pages address; the game lives only on Cloudfl
+- 2026-12-05 04:56Z 94597f0a **RED** (28 gates) failing: audio,check,controls,decisions,ew,loadfreeze,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(audio): stream YouTube playlists for Shia factions, menus, and ot
