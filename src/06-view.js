@@ -110,24 +110,8 @@ function rgTick(m,ud,W,on,c0,o){
   if(ud.rgA)return;if((ud.rgS=(ud.rgS||0)+1)<2||RGQ>=12)return;RGQ++;
   if(rgBuild(m)){ud.rgA=1;m.updateMatrixWorld=rgUMW;}else ud.rgS=-60;}   // rebuilt every time a figure settles: the pose it settles in is the one measured
 function umwVis(f){if(!this.visible){this.matrixWorldNeedsUpdate=true;return;}Object.getPrototypeOf(this).updateMatrixWorld.call(this,f);}
-const _liveSet=new Set(),_selSet=new Set();let _syncFr=0;const MK_BUDGET=16;
-function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);const live=_liveSet;RGQ=0;_syncFr++;let mkN=0;
-  /* haze limit (Abdullah 2026-11-15 00:40 "Keep camera, add haze limit"): with the low cinematic camera the view reaches the horizon, so units and
-     buildings deep in the haze (75% fogged and beyond) are not drawn - nor shadowed or depth-passed. View only. */
-  const FGo=SCN&&SCN.fog,FDc=FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:1e9,FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
-  // one object that fails to update must never freeze the whole picture: skip it (logged once) and draw the rest
-  for(const e of G.ents){try{if(e.dead)continue;live.add(e.id);
-    const v=vis(e),dxC=e.x-CPx,dzC=e.y-CPz,d2C=dxC*dxC+dzC*dzC;
-    // off-screen units and buildings are neither drawn nor have their 3D parts (49 bones per soldier) recomputed; the
-    // margin keeps shadows cast from just outside the view
-    const eh=e.isB?groundH(e.x,e.y)+12:(e.s&&e.s.dom==='air'?unitH(e):groundH(e.x,e.y)+8);
-    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,e.isB?.65:(cam.dist<280?.75:.4));
-    let o=OBJ.get(e.id);if(o&&o.userData.tm!==undefined&&o.userData.tm!==e.team){SCN.remove(o);OBJ.delete(e.id);o=null;}
-    if(!on){if(o){o.visible=false;o.matrixWorldAutoUpdate=false;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;o.userData._off=1;o.userData.sx=undefined;}if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}
-    if(!o&&PARK.size){const pk=PARK.get(e.id);if(pk){PARK.delete(e.id);if(pk.o.userData.tm===e.team){o=pk.o;o.visible=true;OBJ.set(e.id,o);}else SCN.remove(pk.o);}}
-    if(!o){if(!e.isB){if(mkN>=MK_BUDGET){e.lx=e.x;e.ly=e.y;continue;}mkN++;}o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);}
-    // a unit that had to start as a simple box figure (its 3D model was still loading - slow PC or connection) gets the real model as soon as it lands
-    else if(o.userData.bg!==undefined&&o.userData.bg!==(MODELS.gen|0)){if(e.isB||mkN<MK_BUDGET){if(!e.isB)mkN++;o.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(o);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);}else if(m2)SCN.remove(m2);}}
+const _liveSet=new Set(),_selSet=new Set(),_mkE=[],_mkD=[],_mkU=[],_mkD2=[];let _syncFr=0;const MK_BUDGET=12;
+function syncEnt(e,o,dt,d2C,on){
     o.visible=true;o.matrixWorldAutoUpdate=true;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;
     const P=o.userData.parts,gh=unitH(e);{let ex=e.x,ey=e.y;if(MODE!=='client'&&!e.isB&&e.ox!=null){const dx=e.x-e.ox,dy=e.y-e.oy;if(dx*dx+dy*dy<900){const a=G.alpha??1;ex=e.ox+dx*a;ey=e.oy+dy*a;}}o.position.set(ex,gh-(G.dugN&&!e.isB?holeDrop(e):0),ey);if(o.userData.walker&&!o.userData.toss){/* drawing only: foot soldiers glide through small position/height jitter (crowd pushes, bridge ends, snapshot steps) - never touches the simulation */const ud=o.userData;if(ud.sx===undefined||Math.abs(ud.sx-ex)>24||Math.abs(ud.sz-ey)>24){ud.sx=ex;ud.sz=ey;ud.sh=gh;}else{const k=1-Math.exp(-dt*26);ud.sx+=(ex-ud.sx)*k;ud.sz+=(ey-ud.sz)*k;const dh=gh-ud.sh;ud.sh=Math.abs(dh)>9?gh:ud.sh+dh*(1-Math.exp(-dt*16));}o.position.set(ud.sx,ud.sh,ud.sz);}}{const ts=o.userData.toss;if(ts){ts.vh-=260*dt;ts.h+=ts.vh*dt;ts.r+=ts.sp*dt;if(ts.h<=0){o.userData.toss=null;if(P.body)P.body.rotation.z=0;}else{o.position.y+=ts.h;if(P.body)P.body.rotation.z=ts.r;}}}
     if(!e.isB&&P.pennant&&d2C<520*520&&((e.id^_syncFr)&1)===0){const g=P.pennant.geometry.attributes.position,b=P.pennant.userData.base,t=G.t*(7+(e.v||0)*.08)+e.id;for(let i=0;i<g.count;i++){const x=b[i*3];g.array[i*3+2]=Math.sin(x*.9-t)*x*.12;}g.needsUpdate=true;}
@@ -208,7 +192,40 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
         if(s.dom==='naval'&&dd>0&&Math.random()<dt*14){const ca=Math.cos(e.va),sa=Math.sin(e.va),sp=Math.min(1,dd/Math.max(dt,1e-3)/60),big=e.r>18?1.6:1;for(const sd of [-1,1])part({x:e.x-ca*e.r+sa*sd*e.r*.4,y:e.y-sa*e.r-ca*sd*e.r*.4,h:WL+1,vx:sa*sd*14,vy:-ca*sd*14,c:[.85,.92,.95],s:rnd(2.2,3.5)*big,g:5,d:.75,a:.34});
           part({x:e.x-ca*e.r*1.05+rnd(-2,2),y:e.y-sa*e.r*1.05+rnd(-2,2),h:WL+.6,vx:-ca*8,vy:-sa*8,f:.6,c:[.8,.88,.9],s:rnd(2.2,3.5)*big,g:3*big,d:rnd(.45,.7),a:.13*(.4+sp*.6)});
           if(sp>.4)for(const sd of [-1,1])part({x:e.x+ca*e.r*.75+sa*sd*e.r*.25,y:e.y+sa*e.r*.75-ca*sd*e.r*.25,h:WL+2,vx:sa*sd*rnd(20,40)+ca*10,vy:-ca*sd*rnd(20,40)+sa*10,vh:rnd(10,30),grav:1,f:.7,c:[.92,.96,1],s:rnd(1.5,2.5)*big,g:6,d:rnd(.3,.5),a:.32});}}
-      e.lx=e.x;e.ly=e.y;}}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+      e.lx=e.x;e.ly=e.y;}}
+function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);const live=_liveSet;RGQ=0;_syncFr++;
+  _mkE.length=0;_mkD.length=0;_mkU.length=0;_mkD2.length=0;
+  const unlim=!!window.LOADING||!G._syncInit;
+  const camX=typeof cam!=='undefined'?cam.x:CAM.position.x,camY=typeof cam!=='undefined'?cam.y:CAM.position.z;
+  /* haze limit (Abdullah 2026-11-15 00:40 "Keep camera, add haze limit"): with the low cinematic camera the view reaches the horizon, so units and
+     buildings deep in the haze (75% fogged and beyond) are not drawn - nor shadowed or depth-passed. View only. */
+  const FGo=SCN&&SCN.fog,FDc=FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:1e9,FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
+  // one object that fails to update must never freeze the whole picture: skip it (logged once) and draw the rest
+  for(const e of G.ents){try{if(e.dead)continue;live.add(e.id);
+    const v=vis(e),dxC=e.x-CPx,dzC=e.y-CPz,d2C=dxC*dxC+dzC*dzC;
+    // off-screen units and buildings are neither drawn nor have their 3D parts (49 bones per soldier) recomputed; the
+    // margin keeps shadows cast from just outside the view
+    const eh=e.isB?groundH(e.x,e.y)+12:(e.s&&e.s.dom==='air'?unitH(e):groundH(e.x,e.y)+8);
+    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,e.isB?.65:(cam.dist<280?.75:.4));
+    let o=OBJ.get(e.id);if(o&&o.userData.tm!==undefined&&o.userData.tm!==e.team){SCN.remove(o);OBJ.delete(e.id);o=null;}
+    if(!on){if(o){o.visible=false;o.matrixWorldAutoUpdate=false;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;o.userData._off=1;o.userData.sx=undefined;}if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}
+    if(!o&&PARK.size){const pk=PARK.get(e.id);if(pk){PARK.delete(e.id);if(pk.o.userData.tm===e.team){o=pk.o;o.visible=true;OBJ.set(e.id,o);}else SCN.remove(pk.o);}}
+    if(!o){if(unlim){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);}
+      else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(null);_mkD2.push(d2C);if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}}
+    // a unit that had to start as a simple box figure (its 3D model was still loading - slow PC or connection) gets the real model as soon as it lands
+    else if(o.userData.bg!==undefined&&o.userData.bg!==(MODELS.gen|0)){if(unlim){o.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(o);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);}else if(m2)SCN.remove(m2);}
+      else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(o);_mkD2.push(d2C);}}
+    syncEnt(e,o,dt,d2C,on);}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+  const qn=_mkE.length;
+  if(qn){const lim=qn<=MK_BUDGET?qn:MK_BUDGET;
+    for(let step=0;step<lim;step++){let bi=step;
+      if(qn>MK_BUDGET){let bd=_mkD[step];for(let j=step+1;j<qn;j++)if(_mkD[j]<bd){bd=_mkD[j];bi=j;}
+        if(bi!==step){const te=_mkE[step],td=_mkD[step],tu=_mkU[step],t2=_mkD2[step];_mkE[step]=_mkE[bi];_mkD[step]=_mkD[bi];_mkU[step]=_mkU[bi];_mkD2[step]=_mkD2[bi];_mkE[bi]=te;_mkD[bi]=td;_mkU[bi]=tu;_mkD2[bi]=t2;}}
+      const e=_mkE[step],prev=_mkU[step],d2C=_mkD2[step];
+      try{let o;if(!prev){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}
+        else{prev.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(prev);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}else if(m2)SCN.remove(m2);}}
+      catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}}
+  if(!window.LOADING&&OBJ.size>0)G._syncInit=true;
   for(const [id,o] of OBJ)if(!live.has(id)){OBJ.delete(id);if(o.userData.walker&&!o.userData.sinking&&PARK.size<160){o.visible=false;PARK.set(id,{o,t:performance.now()});}else SCN.remove(o);}
   if(PARK.size){const now=performance.now();for(const [id,p] of PARK)if(now-p.t>90000){SCN.remove(p.o);PARK.delete(id);}}
   sdDumpTick();

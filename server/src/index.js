@@ -672,6 +672,7 @@ export class BattleRoom extends DurableObject {
     return { now: () => Date.now(), log: m => console.log(m), publish: g => this.publish(g), readyMs, overrunGuard: this.env.OVERRUN_GUARD !== '0',
       claim: async () => { if (await this.usage.used() >= STOP_BATTLE || !this.code || !(await this.usage.claim(this.code))) return false; this.slot = this.code; return true; },
       send: (pid, f) => { const w = this.socks.get(pid); if (w) safeSend(w, f); },
+      buffered: pid => { const w = this.socks.get(pid); return w && typeof w.bufferedAmount === 'number' ? w.bufferedAmount : 0; },
       close: (pid, c, why) => { const w = this.socks.get(pid); this.socks.delete(pid); const prevIp = this.ips.get(pid); if (prevIp) { this._ipDec(prevIp); this.ips.delete(pid); } if (w) safeClose(w, c, why); },
       // the latest checkpoint (every 8 s while players are connected; ~10-40 KB): one storage write each
       save: rec => { (rec ? this.ctx.storage.put('ck', rec) : this.ctx.storage.delete('ck')).catch(() => {}); } };

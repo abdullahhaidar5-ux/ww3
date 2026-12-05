@@ -12661,24 +12661,8 @@ function rgTick(m,ud,W,on,c0,o){
   if(ud.rgA)return;if((ud.rgS=(ud.rgS||0)+1)<2||RGQ>=12)return;RGQ++;
   if(rgBuild(m)){ud.rgA=1;m.updateMatrixWorld=rgUMW;}else ud.rgS=-60;}   // rebuilt every time a figure settles: the pose it settles in is the one measured
 function umwVis(f){if(!this.visible){this.matrixWorldNeedsUpdate=true;return;}Object.getPrototypeOf(this).updateMatrixWorld.call(this,f);}
-const _liveSet=new Set(),_selSet=new Set();let _syncFr=0;const MK_BUDGET=16;
-function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);const live=_liveSet;RGQ=0;_syncFr++;let mkN=0;
-  /* haze limit (Abdullah 2026-11-15 00:40 "Keep camera, add haze limit"): with the low cinematic camera the view reaches the horizon, so units and
-     buildings deep in the haze (75% fogged and beyond) are not drawn - nor shadowed or depth-passed. View only. */
-  const FGo=SCN&&SCN.fog,FDc=FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:1e9,FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
-  // one object that fails to update must never freeze the whole picture: skip it (logged once) and draw the rest
-  for(const e of G.ents){try{if(e.dead)continue;live.add(e.id);
-    const v=vis(e),dxC=e.x-CPx,dzC=e.y-CPz,d2C=dxC*dxC+dzC*dzC;
-    // off-screen units and buildings are neither drawn nor have their 3D parts (49 bones per soldier) recomputed; the
-    // margin keeps shadows cast from just outside the view
-    const eh=e.isB?groundH(e.x,e.y)+12:(e.s&&e.s.dom==='air'?unitH(e):groundH(e.x,e.y)+8);
-    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,e.isB?.65:(cam.dist<280?.75:.4));
-    let o=OBJ.get(e.id);if(o&&o.userData.tm!==undefined&&o.userData.tm!==e.team){SCN.remove(o);OBJ.delete(e.id);o=null;}
-    if(!on){if(o){o.visible=false;o.matrixWorldAutoUpdate=false;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;o.userData._off=1;o.userData.sx=undefined;}if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}
-    if(!o&&PARK.size){const pk=PARK.get(e.id);if(pk){PARK.delete(e.id);if(pk.o.userData.tm===e.team){o=pk.o;o.visible=true;OBJ.set(e.id,o);}else SCN.remove(pk.o);}}
-    if(!o){if(!e.isB){if(mkN>=MK_BUDGET){e.lx=e.x;e.ly=e.y;continue;}mkN++;}o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);}
-    // a unit that had to start as a simple box figure (its 3D model was still loading - slow PC or connection) gets the real model as soon as it lands
-    else if(o.userData.bg!==undefined&&o.userData.bg!==(MODELS.gen|0)){if(e.isB||mkN<MK_BUDGET){if(!e.isB)mkN++;o.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(o);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);}else if(m2)SCN.remove(m2);}}
+const _liveSet=new Set(),_selSet=new Set(),_mkE=[],_mkD=[],_mkU=[],_mkD2=[];let _syncFr=0;const MK_BUDGET=12;
+function syncEnt(e,o,dt,d2C,on){
     o.visible=true;o.matrixWorldAutoUpdate=true;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;
     const P=o.userData.parts,gh=unitH(e);{let ex=e.x,ey=e.y;if(MODE!=='client'&&!e.isB&&e.ox!=null){const dx=e.x-e.ox,dy=e.y-e.oy;if(dx*dx+dy*dy<900){const a=G.alpha??1;ex=e.ox+dx*a;ey=e.oy+dy*a;}}o.position.set(ex,gh-(G.dugN&&!e.isB?holeDrop(e):0),ey);if(o.userData.walker&&!o.userData.toss){/* drawing only: foot soldiers glide through small position/height jitter (crowd pushes, bridge ends, snapshot steps) - never touches the simulation */const ud=o.userData;if(ud.sx===undefined||Math.abs(ud.sx-ex)>24||Math.abs(ud.sz-ey)>24){ud.sx=ex;ud.sz=ey;ud.sh=gh;}else{const k=1-Math.exp(-dt*26);ud.sx+=(ex-ud.sx)*k;ud.sz+=(ey-ud.sz)*k;const dh=gh-ud.sh;ud.sh=Math.abs(dh)>9?gh:ud.sh+dh*(1-Math.exp(-dt*16));}o.position.set(ud.sx,ud.sh,ud.sz);}}{const ts=o.userData.toss;if(ts){ts.vh-=260*dt;ts.h+=ts.vh*dt;ts.r+=ts.sp*dt;if(ts.h<=0){o.userData.toss=null;if(P.body)P.body.rotation.z=0;}else{o.position.y+=ts.h;if(P.body)P.body.rotation.z=ts.r;}}}
     if(!e.isB&&P.pennant&&d2C<520*520&&((e.id^_syncFr)&1)===0){const g=P.pennant.geometry.attributes.position,b=P.pennant.userData.base,t=G.t*(7+(e.v||0)*.08)+e.id;for(let i=0;i<g.count;i++){const x=b[i*3];g.array[i*3+2]=Math.sin(x*.9-t)*x*.12;}g.needsUpdate=true;}
@@ -12759,7 +12743,40 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
         if(s.dom==='naval'&&dd>0&&Math.random()<dt*14){const ca=Math.cos(e.va),sa=Math.sin(e.va),sp=Math.min(1,dd/Math.max(dt,1e-3)/60),big=e.r>18?1.6:1;for(const sd of [-1,1])part({x:e.x-ca*e.r+sa*sd*e.r*.4,y:e.y-sa*e.r-ca*sd*e.r*.4,h:WL+1,vx:sa*sd*14,vy:-ca*sd*14,c:[.85,.92,.95],s:rnd(2.2,3.5)*big,g:5,d:.75,a:.34});
           part({x:e.x-ca*e.r*1.05+rnd(-2,2),y:e.y-sa*e.r*1.05+rnd(-2,2),h:WL+.6,vx:-ca*8,vy:-sa*8,f:.6,c:[.8,.88,.9],s:rnd(2.2,3.5)*big,g:3*big,d:rnd(.45,.7),a:.13*(.4+sp*.6)});
           if(sp>.4)for(const sd of [-1,1])part({x:e.x+ca*e.r*.75+sa*sd*e.r*.25,y:e.y+sa*e.r*.75-ca*sd*e.r*.25,h:WL+2,vx:sa*sd*rnd(20,40)+ca*10,vy:-ca*sd*rnd(20,40)+sa*10,vh:rnd(10,30),grav:1,f:.7,c:[.92,.96,1],s:rnd(1.5,2.5)*big,g:6,d:rnd(.3,.5),a:.32});}}
-      e.lx=e.x;e.ly=e.y;}}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+      e.lx=e.x;e.ly=e.y;}}
+function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);const live=_liveSet;RGQ=0;_syncFr++;
+  _mkE.length=0;_mkD.length=0;_mkU.length=0;_mkD2.length=0;
+  const unlim=!!window.LOADING||!G._syncInit;
+  const camX=typeof cam!=='undefined'?cam.x:CAM.position.x,camY=typeof cam!=='undefined'?cam.y:CAM.position.z;
+  /* haze limit (Abdullah 2026-11-15 00:40 "Keep camera, add haze limit"): with the low cinematic camera the view reaches the horizon, so units and
+     buildings deep in the haze (75% fogged and beyond) are not drawn - nor shadowed or depth-passed. View only. */
+  const FGo=SCN&&SCN.fog,FDc=FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:1e9,FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
+  // one object that fails to update must never freeze the whole picture: skip it (logged once) and draw the rest
+  for(const e of G.ents){try{if(e.dead)continue;live.add(e.id);
+    const v=vis(e),dxC=e.x-CPx,dzC=e.y-CPz,d2C=dxC*dxC+dzC*dzC;
+    // off-screen units and buildings are neither drawn nor have their 3D parts (49 bones per soldier) recomputed; the
+    // margin keeps shadows cast from just outside the view
+    const eh=e.isB?groundH(e.x,e.y)+12:(e.s&&e.s.dom==='air'?unitH(e):groundH(e.x,e.y)+8);
+    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,e.isB?.65:(cam.dist<280?.75:.4));
+    let o=OBJ.get(e.id);if(o&&o.userData.tm!==undefined&&o.userData.tm!==e.team){SCN.remove(o);OBJ.delete(e.id);o=null;}
+    if(!on){if(o){o.visible=false;o.matrixWorldAutoUpdate=false;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;o.userData._off=1;o.userData.sx=undefined;}if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}
+    if(!o&&PARK.size){const pk=PARK.get(e.id);if(pk){PARK.delete(e.id);if(pk.o.userData.tm===e.team){o=pk.o;o.visible=true;OBJ.set(e.id,o);}else SCN.remove(pk.o);}}
+    if(!o){if(unlim){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);}
+      else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(null);_mkD2.push(d2C);if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}}
+    // a unit that had to start as a simple box figure (its 3D model was still loading - slow PC or connection) gets the real model as soon as it lands
+    else if(o.userData.bg!==undefined&&o.userData.bg!==(MODELS.gen|0)){if(unlim){o.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(o);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);}else if(m2)SCN.remove(m2);}
+      else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(o);_mkD2.push(d2C);}}
+    syncEnt(e,o,dt,d2C,on);}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+  const qn=_mkE.length;
+  if(qn){const lim=qn<=MK_BUDGET?qn:MK_BUDGET;
+    for(let step=0;step<lim;step++){let bi=step;
+      if(qn>MK_BUDGET){let bd=_mkD[step];for(let j=step+1;j<qn;j++)if(_mkD[j]<bd){bd=_mkD[j];bi=j;}
+        if(bi!==step){const te=_mkE[step],td=_mkD[step],tu=_mkU[step],t2=_mkD2[step];_mkE[step]=_mkE[bi];_mkD[step]=_mkD[bi];_mkU[step]=_mkU[bi];_mkD2[step]=_mkD2[bi];_mkE[bi]=te;_mkD[bi]=td;_mkU[bi]=tu;_mkD2[bi]=t2;}}
+      const e=_mkE[step],prev=_mkU[step],d2C=_mkD2[step];
+      try{let o;if(!prev){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}
+        else{prev.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(prev);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}else if(m2)SCN.remove(m2);}}
+      catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}}
+  if(!window.LOADING&&OBJ.size>0)G._syncInit=true;
   for(const [id,o] of OBJ)if(!live.has(id)){OBJ.delete(id);if(o.userData.walker&&!o.userData.sinking&&PARK.size<160){o.visible=false;PARK.set(id,{o,t:performance.now()});}else SCN.remove(o);}
   if(PARK.size){const now=performance.now();for(const [id,p] of PARK)if(now-p.t>90000){SCN.remove(p.o);PARK.delete(id);}}
   sdDumpTick();
@@ -13661,7 +13678,7 @@ function askPw(p,msg){if(!p||NET.game)return;const code=String(p.presence.g.c||'
   r.append(i,go,no);box.append(t,r);el.append(box);setTimeout(()=>{try{i.focus();}catch(e){}},0);}
 function oppLeft(){if(!G||G.over)return;pushLog('The connection to the battle was lost.','w');showEnd(-1,'The connection to the battle was lost, so the battle has ended.');}
 // a keep-alive list named units this client doesn't have (a missed update): ask the host for a full copy (at most every 2 s)
-function askKeyframe(force){const w=performance.now();if(!force&&NET.krW&&w-NET.krW<2000)return;NET.krW=w;if(NET.game)NET.game.presence({kr:Math.round(w)}).catch(()=>{});}
+function askKeyframe(force){if(typeof RP!=='undefined'&&RP.on)return;const w=performance.now();if(!force&&NET.krW&&w-NET.krW<2000)return;NET.krW=w;if(NET.game)NET.game.presence({kr:Math.round(w)}).catch(()=>{});}
 function doAct(a){if(RP.on||NET.spec)return;if(MODE==='client'){if(!NET.game)return;
     // orders travel in this player's presence (any invited player may set it): a rolling, numbered queue the host
     // reads and de-duplicates, trimmed to the presence size limit
@@ -13709,10 +13726,12 @@ function netSyncVp(dt){if(MODE!=='client'||!NET.game||typeof cam==='undefined')r
   if(!L||(moved&&NET._vpT>=.15)||NET._vpT>=.6){NET._vpT=0;NET._vpLast=vp;NET.game.presence({vp}).catch(()=>{});}}
 function clientTabResume(){if(MODE!=='client'||!G||G.over)return;const w=performance.now();NET.stW=w;NET.ldW=w;NET.rxW=0;NET.srvT=0;
   for(const e of G.ents){e.seenL=G.t;if(!e.isB){e._ibN=0;e._ex=0;e._ey=0;}}askKeyframe(true);}
-function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;
+function netInVp(x,y){const vp=NET._vpLast;if(vp)return x>=vp[0]-220&&x<=vp[2]+220&&y>=vp[1]-220&&y<=vp[3]+220;if(typeof cam==='undefined')return true;const d=Math.max(260,Math.min(1200,cam.dist||400)),hw=Math.max(420,Math.round(d*1.35))+220,hh=Math.max(340,Math.round(d*1.05))+220;return Math.abs(x-(cam.x||MAPW*.5))<=hw&&Math.abs(y-(cam.y||MAPH*.5))<=hh;}
+function netCullNote(id){const C=NET._culled||(NET._culled=new Map());C.set(id,G?G.t:0);if(C.size>400){const cut=(G?G.t:0)-6;for(const [k,t] of C)if(t<cut||C.size>300)C.delete(k);}}
+function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;let needKf=false;
   if(typeof d.sq==='number'){if(d.sq<(NET.lastSeq||0)){NET.oooDropCnt=(NET.oooDropCnt|0)+1;return;}
     if(d.sq>(NET.lastSeq||0)){if(NET.lastSeq&&d.sq>NET.lastSeq+1)NET.dropCnt=(NET.dropCnt|0)+(d.sq-NET.lastSeq-1);
-      if(NET.lastSeq&&d.sq-NET.lastSeq>=6)askKeyframe();NET.lastSeq=d.sq;}}
+      if(NET.lastSeq&&d.sq-NET.lastSeq>=6)needKf=true;NET.lastSeq=d.sq;}}
   else if(typeof d.t==='number'&&d.t+1e-6<(NET.lastSnapT||0)&&!d.f){NET.oooDropCnt=(NET.oooDropCnt|0)+1;return;}
   if(typeof d.t==='number'){NET.lastSnapT=Math.max(NET.lastSnapT||0,d.t);
     if(!NET.srvT)NET.srvT=d.t;else if(d.t>NET.srvT){const dlt=d.t-NET.srvT;NET.srvT+=dlt>.6?dlt:dlt*.25;}
@@ -13721,11 +13740,12 @@ function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;
   const st=typeof d.t==='number'?d.t:(NET.lastSnapT||0);
   // arrival-interval & jitter estimate (for smooth interpolation): keep burst catch-up gaps so TCP stalls don't bias ia high
   {const w=performance.now()/1000;if(!(d.e.length===0&&!(d.de&&d.de.length)&&d.k)&&st>(NET.prevT||0)){if(NET.rxW&&st-(NET.prevT||0)<=1.5*Math.max(.1,NET.iv||.1)){const iv0=NET.iv||.1,gap=Math.max(0,Math.min(.6,w-NET.rxW));NET.iaDev=NET.ia?(NET.iaDev||0)*.88+Math.min(.2,Math.abs(gap-iv0))*.12:0;NET.ia=NET.ia?NET.ia*.88+gap*.12:Math.max(iv0,gap);}NET.rxW=w;NET.prevT=st;}}
-  if(Array.isArray(d.k)&&d.kb){let miss=0;for(const id of d.k){const e=G.byId.get(id);if(e){e.seenAt=st;e.seenL=now;}else miss++;}if(miss)askKeyframe();}
+  if(Array.isArray(d.dr))for(const id of d.dr){netCullNote(id);const e=G.byId.get(id);if(e&&!e.dead)e.gone=true;}
+  if(Array.isArray(d.k)&&d.kb){const C=NET._culled;let miss=0;for(const id of d.k){const e=G.byId.get(id);if(e){e.seenAt=st;e.seenL=now;}else if(!C||!C.has(id))miss++;}if(miss)needKf=true;}
   else if(Array.isArray(d.k)){const b=NET.spec?-1:1<<ME;for(let i=0;i+1<d.k.length;i+=2){if(!((d.k[i+1]|0)&b))continue;const e=G.byId.get(d.k[i]);if(e){e.seenAt=st;e.seenL=now;}}}
-  if(Array.isArray(d.dr))for(const id of d.dr){const e=G.byId.get(id);if(e&&!e.dead)e.gone=true;}
   const rT=(NET.srvT||st)-(NET.interpD||.125);
-  for(const a of d.e){if(!Array.isArray(a)||a.length<11)continue;if(a.length>=13&&NET.spec)a[9]&=~FLG.mem;else if(a.length>=13){const b=1<<ME;if(!(a[11]&b)&&!(a[12]&b)){const o=G.byId.get(a[0]);if(o&&!o.dead)o.gone=true;continue;}a[9]=(a[11]&b)?(a[9]&~FLG.mem):(a[9]|FLG.mem);}const [id,ki,team,x,y,va,ta,hp,mx_,f,ex]=a;const kind=KINDS[ki];if(!kind||!(team>=0&&team<G.teams.length))continue;
+  for(const a of d.e){if(!Array.isArray(a)||a.length<11)continue;let f=a[9];if(a.length>=13&&NET.spec)f&=~FLG.mem;else if(a.length>=13){const b=1<<ME;if(!(a[11]&b)&&!(a[12]&b)){netCullNote(a[0]);const o=G.byId.get(a[0]);if(o&&!o.dead)o.gone=true;continue;}f=(a[11]&b)?(f&~FLG.mem):(f|FLG.mem);}const [id,ki,team,x,y,va,ta,hp,mx_,,ex]=a;const kind=KINDS[ki];if(!kind||!(team>=0&&team<G.teams.length))continue;
+    if(NET._culled)NET._culled.delete(id);
     let e=G.byId.get(id);const isB=!!STRUCT[kind];
     if(!e){const T=G.teams[team];const s=isB?bstats(T.fac,kind):stats(T.fac,kind);e={id,isB,team,kind,s,x,y,va:va/100,tang:ta/100,hp,max:mx_,r:isB?s.size/2:s.r,size:isB?s.size:0,vs:new Array(G.teams.length).fill(true),_ex:0,_ey:0,authX:x,authY:y};G.ents.push(e);G.byId.set(id,e);if(!isB)ibPush(e,st,x,y,va/100,ta/100);}
     else{e.gone=false;if(e.team!==team&&!isB){e.team=team;const T=G.teams[team];try{e.s=stats(T.fac,kind);}catch(err){}}
@@ -13733,9 +13753,9 @@ function applySnap(d){if(!G||!Array.isArray(d.e))return;const now=G.t;
     if(!(e.fbT>G.t))e.tva=va/100;e.tta=ta/100;e.hp=hp;e.max=mx_;e.seenAt=st;e.seenL=now;e.ut=st;e.vis=true;
     if(isB){e.built=f&FLG.built?ex/100:1;e.rep=f&FLG.rout?1:0;e.sell=f&FLG.shak?1:0;e.disv=!!(f&FLG.dis);e.dis=0;e.chv=!!(f&FLG.chg);e.mem=!!(f&FLG.mem);e.busy=!!(f&FLG.busy);e.nd=!!(f&FLG.nd);e.stall=!!(f&FLG.stall);if(kind==='uplink')e.chg=ex/100;if(kind==='garrison'){e.occN=ex>>4;e.capN=ex&15;e.built=1;{const cd=civAtXYAny(x,y);if(cd&&cd.dug){e.size=26;e.r=13;if(!e.s.dugout)e.s=Object.assign({},e.s,{name:'Dugout',size:26,dugout:1});}}}e.ang=e.tta;e.x=x;e.y=y;}
     else{e.cargo=f&FLG.cargo?1:0;e.hacking=!!(f&FLG.hack);e.planting=!!(f&FLG.plant);e.landed=!!(f&FLG.land);e.hid=!!(f&FLG.hid);e.mvC=f&FLG.mov?1:0;e.building=!!(f&FLG.busy);e.supp=f&FLG.supp?1:0;e.routV=!!(f&FLG.rout);e.shakV=!!(f&FLG.shak);e.markV=!!(f&FLG.mark);e.lastV=!!(f&FLG.last);e.aband=f&FLG.aband?1:0;e.rank=(f>>9)&3;{const q=(f>>>23)&127;if(q){if(!e.amx)e.amx=ammoCap(e.s);e.am=q<=1?0:(q-1)/126*e.amx;}else e.am=undefined;const sp=(f>>>30)&1;e.sup=sp;}e.st=(f>>21)&3;e.mor=(ex&127)-1;e.crit=ex>>7;}}
-  if(Array.isArray(d.de)&&d.de.length){let missDe=false;for(const row of d.de){if(!Array.isArray(row)||row.length<5)continue;const [id,x,y,va,ta]=row;const e=G.byId.get(id);if(!e){missDe=true;continue;}e.gone=false;e.vis=true;e.seenAt=st;e.seenL=now;
-    if(e.isB){e.x=x;e.y=y;e.ang=ta/100;e.tta=e.ang;}else{e.authX=x;e.authY=y;if(!(e.fbT>G.t))e.tva=va/100;e.tta=ta/100;const prevX=e.x,prevY=e.y;if(Math.hypot(x-e.x,y-e.y)>140){e._ibN=0;e.x=x;e.y=y;e._ex=0;e._ey=0;ibPush(e,st,x,y,va/100,ta/100);}else{ibPush(e,st,x,y,va/100,ta/100);if(ibSample(e,rT,_ibOut)){const dx=prevX-_ibOut[0],dy=prevY-_ibOut[1],d2=dx*dx+dy*dy;if(d2<14400){if(d2>.25){e._ex=Math.max(-100,Math.min(100,dx));e._ey=Math.max(-100,Math.min(100,dy));}else{e._ex=0;e._ey=0;}}}}e.ut=st;e.mvC=1;}}
-    if(missDe)askKeyframe();}}
+  if(Array.isArray(d.de)&&d.de.length){const C=NET._culled;for(const row of d.de){if(!Array.isArray(row)||row.length<5)continue;const [id,x,y,va,ta]=row;const e=G.byId.get(id);if(!e){if(netInVp(x,y)&&(!C||!C.has(id)))needKf=true;continue;}e.gone=false;e.vis=true;e.seenAt=st;e.seenL=now;
+    if(e.isB){e.x=x;e.y=y;e.ang=ta/100;e.tta=e.ang;}else{e.authX=x;e.authY=y;if(!(e.fbT>G.t))e.tva=va/100;e.tta=ta/100;const prevX=e.x,prevY=e.y;if(Math.hypot(x-e.x,y-e.y)>140){e._ibN=0;e.x=x;e.y=y;e._ex=0;e._ey=0;ibPush(e,st,x,y,va/100,ta/100);}else{ibPush(e,st,x,y,va/100,ta/100);if(ibSample(e,rT,_ibOut)){const dx=prevX-_ibOut[0],dy=prevY-_ibOut[1],d2=dx*dx+dy*dy;if(d2<14400){if(d2>.25){e._ex=Math.max(-100,Math.min(100,dx));e._ey=Math.max(-100,Math.min(100,dy));}else{e._ex=0;e._ey=0;}}}}e.ut=st;e.mvC=1;}}}
+  if(needKf&&(!NET.krW||performance.now()-NET.krW>=1500))askKeyframe();}
 function clientTick(dt){dt=Math.min(.05,Math.max(0,dt||0));NET._fxFrameN=0;G.t+=dt;if(NET.srvT)NET.srvT+=dt;else if(NET.lastSnapT)NET.srvT=NET.lastSnapT;const now=G.t;
   const targetD=Math.max(.105,Math.min(.24,Math.max(NET.iv||.1,(NET.ia||NET.iv||.11))+1.5*(NET.iaDev||0)));
   NET.interpD=NET.interpD?NET.interpD+(targetD-NET.interpD)*Math.min(1,dt*2):targetD;
@@ -13756,7 +13776,7 @@ function clientTick(dt){dt=Math.min(.05,Math.max(0,dt||0));NET._fxFrameN=0;G.t+=
     e.va=lerpA(e.va,e.tva!=null?e.tva:e.va,dt*10);e.tang=lerpA(e.tang,e.tta!=null?e.tta:e.tang,dt*10);if(e.mvC)e.mv=now;}
   const ttl=Math.max(3.5,(NET.iv||.2)*8),ref=NET.lastSnapT||0;let anyGone=false;
   for(const e of G.ents){const sl=now-(e.seenL==null?now:e.seenL);if(e.isB){if(!e.mem&&(ref-e.seenAt>Math.max(5,ttl*2)||sl>16))e.gone=true;}else if(ref-e.seenAt>ttl||sl>10)e.gone=true;if(e.gone)anyGone=true;}
-  if(anyGone){for(const e of G.ents)if(e.gone&&G.byId.get(e.id)===e){G.byId.delete(e.id);}G.ents=G.ents.filter(e=>!e.gone);G.sel=G.sel.filter(e=>!e.gone);}
+  if(anyGone){for(const e of G.ents)if(e.gone){if(G.byId.get(e.id)===e)G.byId.delete(e.id);if(!netInVp(e.x,e.y))netCullNote(e.id);}G.ents=G.ents.filter(e=>!e.gone);G.sel=G.sel.filter(e=>!e.gone);}
   netSyncVp(dt);}
 function applyEvents(d){if(!d||!Array.isArray(d.e))return;const hasCam=typeof cam!=='undefined',cx=hasCam?cam.x:0,cy=hasCam?cam.y:0,chw=hasCam?Math.max(680,(cam.dist||400)*1.75):1e6,chh=hasCam?Math.max(540,(cam.dist||400)*1.4):1e6;
   const near=(x,y)=>!hasCam||(Math.abs(x-cx)<=chw&&Math.abs(y-cy)<=chh);
@@ -13765,9 +13785,25 @@ function applyEvents(d){if(!d||!Array.isArray(d.e))return;const hasCam=typeof ca
     else if(type==='log'&&args[0]!==ME)continue;
     else if(COSMETIC_FX.has(type)){if(hasCam&&typeof args[0]==='number'&&!near(args[0],args[1])&&((type!=='tr'&&type!=='pj'&&type!=='salvo')||!near(args[3],args[4])))continue;if((NET._fxFrameN||0)>=45)continue;NET._fxFrameN=(NET._fxFrameN||0)+1;}
     try{FXH[type](...args);}catch(e){}}}
-function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Array.isArray(d.dg))dgApply(d.dg);if(Array.isArray(d.wd))wdApply(d.wd);if(Array.isArray(d.dm))damApply(d.dm);G.ewv=d.ew?Object.assign(d.ew,{rt:G.t}):null;if(typeof d.ak==='number'&&NET.cq&&NET.cq.length&&NET.cq[0].s<=d.ak){NET.cq=NET.cq.filter(c=>c.s>d.ak);if(NET.game)NET.game.presence({cq:NET.cq}).catch(()=>{});}if(typeof d.mg==='number')NET.gen=Math.max(NET.gen||0,d.mg|0);if(d.sb===0&&NET.isStandby){NET.isStandby=false;NET.lastCk=null;}const T=G.teams[ME];T.credits=d.c|0;T.auto=bfAuUnpack(d.au);for(const e of G.ents)if(e.isB&&e.team===T.id&&CATS.includes(e.kind)){const z=d.q&&d.q[e.id];e.q=z?z[0].map(([k,p,c])=>({kind:k,t:p*prodTime(T,stats(T.fac,k)),p,c})):[];e.rally=z&&z[1]?{x:z[1][0],y:z[1][1]}:null;};
-  T.rq={};for(const c in (d.rq||{})){const [k,p]=d.rq[c];if(UPG[k])T.rq[c]={key:k,t:p*UPG[k].time};}T.upg={};for(const k of d.u||[])if(UPG[k])T.upg[k]=true;upgReset(T);T.charge=+d.ch||0;T.sanc=d.sn>0?G.t+d.sn:0;T.mart=d.mo>0?G.t+d.mo:0;T.rebuy=d.rb>0?G.t+d.rb:0;T.hrb=d.hb>0?G.t+d.hb:0;if(Array.isArray(d.ld)){const L=ldState(T);L.c1=G.t+d.ld[0];L.c2=G.t+d.ld[1];L.mm=G.t+d.ld[2];}if(Array.isArray(d.hc))for(const [hi,hc] of d.hc){const hu=G.byId.get(hi);if(hu)hu.habT=G.t+hc;}T.tunN=d.tn|0;if(Array.isArray(d.ac))for(const [i,c] of d.ac)if(G.teams[i])G.teams[i].credits=+c||0;T.tunK=d.tk&&typeof d.tk==='object'?d.tk:{};T.fortN=d.fn|0;T.fortK=d.fk&&typeof d.fk==='object'?d.fk:{};if(WEATHER[d.wx]){G.wx=G.wx||{t:0,next:1e9};G.wx.k=d.wx;}if(Array.isArray(d.mn))G.mines=d.mn.map(([x,y,tm,nv,det])=>({x,y,team:tm==null?ME:tm,arm:0,nav:nv?1:0,dt:det?{[ME]:1e9}:{}}));T.gxp=d.gx|0;T.rank=d.rk|0||1;T.spent=d.sp|0;{const nd=d.dc||'',np=d.dp?d.dp.split(','):[];if(nd!==T.gdoc||np.length!==Object.keys(T.gperk||{}).length){T.gdoc=nd;T.gperk={};for(const k of np)if(GDOC_PERKS[k])T.gperk[k]=1;T._uk=null;}}
-  T.pw={};for(const k in (d.pw||{}))if(POWERS[k]){const v=d.pw[k];T.pw[k]=Array.isArray(v)?{cd:+v[0]||0,lv:+v[1]||1}:{cd:+v||0,lv:1};}T.reveals=(d.rv||[]).map(([x,y,r,t])=>({x,y,r,t}));T.rally=d.rl?{x:d.rl[0],y:d.rl[1]}:null;
+function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Array.isArray(d.dg))dgApply(d.dg);if(Array.isArray(d.wd))wdApply(d.wd);if(Array.isArray(d.dm))damApply(d.dm);G.ewv=d.ew?Object.assign({},d.ew,{rt:G.t}):null;if(typeof d.ak==='number'&&NET.cq&&NET.cq.length&&NET.cq[0].s<=d.ak){NET.cq=NET.cq.filter(c=>c.s>d.ak);if(NET.game)NET.game.presence({cq:NET.cq}).catch(()=>{});}if(typeof d.mg==='number')NET.gen=Math.max(NET.gen||0,d.mg|0);if(d.sb===0&&NET.isStandby){NET.isStandby=false;NET.lastCk=null;}const T=G.teams[ME];T.credits=d.c|0;T.auto=bfAuUnpack(d.au);
+  for(const e of G.ents)if(e.isB&&e.team===T.id&&CATS.includes(e.kind)){const z=d.q&&d.q[e.id];
+    if(!z){if(!e.q||e.q.length)e.q=[];if(e.rally)e.rally=null;}
+    else{const q0=z[0];let qSame=e.q&&e.q.length===q0.length;
+      if(qSame)for(let i=0;i<q0.length;i++){const a=e.q[i],b=q0[i];if(a.kind!==b[0]||a.p!==b[1]||a.c!==b[2]){qSame=false;break;}}
+      if(!qSame){const nq=new Array(q0.length);for(let i=0;i<q0.length;i++){const [k,p,c]=q0[i];nq[i]={kind:k,t:p*prodTime(T,stats(T.fac,k)),p,c};}e.q=nq;}
+      const r1=z[1];if(!r1){if(e.rally)e.rally=null;}else if(!e.rally||e.rally.x!==r1[0]||e.rally.y!==r1[1])e.rally={x:r1[0],y:r1[1]};}}
+  T.rq={};for(const c in (d.rq||{})){const [k,p]=d.rq[c];if(UPG[k])T.rq[c]={key:k,t:p*UPG[k].time};}
+  {const uArr=Array.isArray(d.u)?d.u:[];let uCnt=0,uChg=false;
+    for(let i=0;i<uArr.length;i++){const k=uArr[i];if(UPG[k]){uCnt++;if(!T.upg||!T.upg[k])uChg=true;}}
+    if(!T.upg||uChg||uCnt!==(T._uCnt|0)){T.upg={};for(let i=0;i<uArr.length;i++){const k=uArr[i];if(UPG[k])T.upg[k]=true;}T._uCnt=uCnt;upgReset(T);}}
+  T.charge=+d.ch||0;T.sanc=d.sn>0?G.t+d.sn:0;T.mart=d.mo>0?G.t+d.mo:0;T.rebuy=d.rb>0?G.t+d.rb:0;T.hrb=d.hb>0?G.t+d.hb:0;if(Array.isArray(d.ld)){const L=ldState(T);L.c1=G.t+d.ld[0];L.c2=G.t+d.ld[1];L.mm=G.t+d.ld[2];}if(Array.isArray(d.hc))for(const [hi,hc] of d.hc){const hu=G.byId.get(hi);if(hu)hu.habT=G.t+hc;}T.tunN=d.tn|0;if(Array.isArray(d.ac))for(const [i,c] of d.ac)if(G.teams[i])G.teams[i].credits=+c||0;T.tunK=d.tk&&typeof d.tk==='object'?d.tk:{};T.fortN=d.fn|0;T.fortK=d.fk&&typeof d.fk==='object'?d.fk:{};if(WEATHER[d.wx]){G.wx=G.wx||{t:0,next:1e9};G.wx.k=d.wx;}
+  if(Array.isArray(d.mn)){const mn=d.mn;let mSame=G.mines&&G.mines.length===mn.length;
+    if(mSame)for(let i=0;i<mn.length;i++){const m=G.mines[i],r=mn[i],tm=r[2]==null?ME:r[2];if(m.x!==r[0]||m.y!==r[1]||m.team!==tm||m.nav!==(r[3]?1:0)||!!(m.dt&&m.dt[ME])!==!!r[4]){mSame=false;break;}}
+    if(!mSame){if(!mn.length)G.mines=[];else G.mines=mn.map(([x,y,tm,nv,det])=>({x,y,team:tm==null?ME:tm,arm:0,nav:nv?1:0,dt:det?{[ME]:1e9}:{}}));}}
+  T.gxp=d.gx|0;T.rank=d.rk|0||1;T.spent=d.sp|0;{const nd=d.dc||'',np=d.dp?d.dp.split(','):[];if(nd!==T.gdoc||np.length!==Object.keys(T.gperk||{}).length){T.gdoc=nd;T.gperk={};for(const k of np)if(GDOC_PERKS[k])T.gperk[k]=1;T._uk=null;}}
+  T.pw={};for(const k in (d.pw||{}))if(POWERS[k]){const v=d.pw[k];T.pw[k]=Array.isArray(v)?{cd:+v[0]||0,lv:+v[1]||1}:{cd:+v||0,lv:1};}
+  if(!d.rv||!d.rv.length){if(!T.reveals||T.reveals.length)T.reveals=[];}else T.reveals=d.rv.map(([x,y,r,t])=>({x,y,r,t}));
+  T.rally=d.rl?{x:d.rl[0],y:d.rl[1]}:null;
   if(Array.isArray(d.oil))d.oil.forEach((v,i)=>{const o=G.oil[i];if(o&&Array.isArray(v)){o.owner=v[0];if(Array.isArray(v[1]))o.cp=v[1].map(x=>+x||0);o.dead=!!v[2];o.hp=+v[3]||0;}});if(Array.isArray(d.out))d.out.forEach((x,i)=>{if(G.teams[i]&&x&&!G.teams[i].out){G.teams[i].out=true;if(i===ME&&!NET.spec)showElim();}});
   if(d.lg&&G.lgd)lgApply(d.lg);
   if(Array.isArray(d.sf))G.sfd=d.sf;
@@ -13788,10 +13824,10 @@ function browserSpec(peer){if(!NET.game)return;if(NET.peers&&NET.peers.indexOf(p
    same code can run in a host's browser today and in a server (Node or a Cloudflare Durable Object) for Stage 2.
    No DOM, no window, no Three.js here: orch/headless.mjs --hostsnap loads 01+02+03+07a+07b in plain Node.
    NET.p2p (true/false) overrides the transport style; unset = the page's own (window.WW3_P2P, the online edition). */
-const NET={room:null,user:null,game:null,code:null,opp:null,hostPeer:null,myPeer:null,snapT:0,bT:0,evT:0,teamT:0,helloI:null,names:{}};
+const NET={room:null,user:null,game:null,code:null,opp:null,hostPeer:null,myPeer:null,snapT:0,bT:0,evT:.05,teamT:.125,ckT:4.03,helloI:null,names:{}};
 const FLG={built:1,cargo:2,dis:4,chg:8,hack:16,plant:32,land:64,hid:128,mem:256,mov:2048,busy:4096,nd:8192,stall:16384,supp:32768,mark:65536,rout:131072,shak:262144,last:524288,aband:1048576};
 // per-player streams and bundles (online edition / servers) vs one broadcast per topic (claude.ai artifact room)
-function hostP2P(){return NET.p2p!=null?!!NET.p2p:typeof window!=='undefined'&&!!window.WW3_P2P;}
+function hostP2P(){return NET.p2p!=null?!!NET.p2p:typeof window!=='undefined'&&!!(window&&window.WW3_P2P);}
 const CMD_T=['ldr','go','atk','atkOil','fld','q','dq','cb','bld','bldGo','tun','unl','board','up','sup','buy','pow','rally','stop','gar','atkCiv','ungar','give','def','line','ret','spoof','stance','resup','doc','dbuy','dig','wall','clr','atkDam','fix','hab','lg','ping','spy','auto'];
 const CMD_SET=new Set(CMD_T);
 function cleanCmd(a){if(!a||typeof a!=='object'||!CMD_SET.has(a.t))return null;const o={t:a.t};const num=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
@@ -13889,13 +13925,25 @@ const _snapSeen=new Set();
 function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1<<k,key=all?skey:(skey!=null?skey:k);
   NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);
   const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+16+(k>=0?((typeof key==='string'?peerSeed(key):(k%8)*1.5)):0);
-  const old=NET.sc[key];let c=old;if(!c||!c.f||full)c=NET.sc[key]={f:new Map(),k:new Map()};
+  const old=NET.sc[key];let c=old;
+  if(!c||!c.f)c=NET.sc[key]={f:new Map(),k:new Map(),rkf:null};
+  else if(full){if(!c.rkf)c.rkf=new Set();for(const id of c.f.keys())c.rkf.add(id);}
+  const rkf=c.rkf;
   const sendKeep=full||!(NET.kt[key]>G.t);if(sendKeep)NET.kt[key]=G.t+.8;
-  const ch=[],de=[],keep=[],seen=_snapSeen;seen.clear();let n=0,dv=null;
+  const ch=[],de=[],keep=[],seen=_snapSeen;seen.clear();let n=0,dv=null,kfB=0;
+  const buf=NET.game&&NET.game.buffered,kfLim=(buf&&buf(to)>6000)?0:3400;
   const rawOk=!!(NET.game&&typeof NET.game.emitRaw==='function');
   const step=a=>{if(!all&&!((a[11]|a[12])&b))return;const id=a[0];if(seen.has(id))return;seen.add(id);n++;
     const mem=!all&&!(a[11]&b),curF=a._fv*2+(mem?1:0),prevF=c.f.get(id);
-    if(prevF!==curF){c.f.set(id,curF);c.k.set(id,a._kv);if(rawOk)ch.push(fullStr(a,mem));else{const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);ch.push(r);}}
+    if(prevF!==curF){
+      if(prevF===undefined&&c.f.size>=20&&kfB>=kfLim)return;
+      c.f.set(id,curF);c.k.set(id,a._kv);if(rkf)rkf.delete(id);
+      if(rawOk){const s=fullStr(a,mem);if(prevF===undefined)kfB+=s.length+1;ch.push(s);}
+      else{const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);if(prevF===undefined)kfB+=60;ch.push(r);}}
+    else if(rkf&&rkf.has(id)&&kfB<kfLim){
+      rkf.delete(id);c.k.set(id,a._kv);
+      if(rawOk){const s=fullStr(a,mem);kfB+=s.length+1;ch.push(s);}
+      else{const r=a.slice(0,11);r[9]=mem?(r[9]|FLG.mem):(r[9]&~FLG.mem);kfB+=60;ch.push(r);}}
     else if(c.k.get(id)!==a._kv){c.k.set(id,a._kv);if(rawOk)de.push(deltaStr(a));else de.push([id,a[3],a[4],a[5],a[6]]);}
     else if(sendKeep)keep.push(id);};
   if(vp&&sg){const pad=220,x0=vp[0]-pad,y0=vp[1]-pad,x1=vp[2]+pad,y1=vp[3]+pad;
@@ -13903,7 +13951,8 @@ function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems){const all=k<0,b=all?0:1
     const cx0=Math.max(0,x0>>9),cy0=Math.max(0,y0>>9),cx1=Math.min(sgW-1,x1>>9),cy1=Math.min(sgH-1,y1>>9);
     for(let cy=cy0;cy<=cy1;cy++){const row=cy*sgW;for(let cx=cx0;cx<=cx1;cx++){const cell=sg[row+cx];if(!cell)continue;for(let i=0;i<cell.length;i++){const a=cell[i];if(a[3]>=x0&&a[3]<=x1&&a[4]>=y0&&a[4]<=y1)step(a);}}}}
   else{for(let i=0;i<items.length;i++)step(items[i]);}
-  const dr=[];if(old&&old.f&&(old!==c||old.f.size>n)){for(const [id,ov] of old.f)if(!seen.has(id)){if(old===c){c.f.delete(id);c.k.delete(id);}dr.push(id);if(ov%2===0)(dv||(dv=new Set())).add(id);}}
+  const dr=[];if(old&&old.f&&(old!==c||old.f.size>n)){for(const [id,ov] of old.f)if(!seen.has(id)){if(old===c){c.f.delete(id);c.k.delete(id);if(rkf)rkf.delete(id);}dr.push(id);if(ov%2===0)(dv||(dv=new Set())).add(id);}}
+  if(rkf&&!rkf.size)c.rkf=null;
   // a remembered building that died out of this player's sight stays on their map until they see the spot ('gone' queue)
   if(!all&&dr.length&&NET.gq&&NET.gq[k]&&NET.gq[k].length){const q=new Set(NET.gq[k].map(g=>g[0]));for(let i=dr.length-1;i>=0;i--)if(q.has(dr[i]))dr.splice(i,1);}
   const dy=dr.length?snapDrops(dr):null;
@@ -13952,10 +14001,10 @@ function teamEntScan(){const N=G.teams.length,qs=Array.from({length:N},()=>({}))
     if(e.isB){if(CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally)){const T=G.teams[tid];qs[tid][e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];}}
     else if(e.kind==='champ')hcs[tid].push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}
   return{qs,hcs};}
-function teamMsg(T,pre,withTo){let q,hc;if(pre){q=pre.qs[T.id]||{};hc=pre.hcs[T.id]||[];}else{q={};hc=[];for(const e of G.ents){if(e.dead||e.team!==T.id)continue;if(e.isB&&CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally))q[e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];else if(!e.isB&&e.kind==='champ')hc.push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}}
+function teamMsg(T,pre,withTo,tgKey){let q,hc;if(pre){q=pre.qs[T.id]||{};hc=pre.hcs[T.id]||[];}else{q={};hc=[];for(const e of G.ents){if(e.dead||e.team!==T.id)continue;if(e.isB&&CATS.includes(e.kind)&&((e.q&&e.q.length)||e.rally))q[e.id]=[(e.q||[]).map(i=>[i.kind,+(i.t/prodTime(T,stats(T.fac,i.kind))).toFixed(2),i.c||0]),e.rally?[e.rally.x|0,e.rally.y|0]:0];else if(!e.isB&&e.kind==='champ')hc.push([e.id,Math.max(0,+((e.habT||0)-G.t).toFixed(1))]);}}
   const rq={};for(const c in T.rq)if(T.rq[c])rq[c]=[T.rq[c].key,+(T.rq[c].t/UPG[T.rq[c].key].time).toFixed(2)];
   const pw={};for(const k in T.pw)pw[k]=[Math.ceil(T.pw[k].cd),T.pw[k].lv||1];
-  const m={au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:(T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0,hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,c:Math.floor(T.credits),q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv:T.reveals.map(r=>[r.x|0,r.y|0,r.r,+r.t.toFixed(1)]),rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,...teamGlobals(T.id),ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn:fortN(T.id),fk:fortKinds(T.id),ac:G.teams.filter(O=>O.id!==T.id&&ally(O.id,T.id)).map(O=>[O.id,Math.floor(O.credits)]),wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn:(G.mines||[]).filter(m=>m.team===T.id||(m.nav&&(ally(m.team,T.id)||(m.dt&&m.dt[T.id]>G.t)))).map(m=>[m.x,m.y,m.team,m.nav?1:0,m.team!==T.id&&!ally(m.team,T.id)?1:0]),...(dgPack(T)||{}),...(wdPack(T)||{}),...(damPack(T)||{}),gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
+  const m={au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:(T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0,hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,c:Math.floor(T.credits),q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv:T.reveals.map(r=>[r.x|0,r.y|0,r.r,+r.t.toFixed(1)]),rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,...teamGlobals(tgKey!=null?tgKey:T.id),ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn:fortN(T.id),fk:fortKinds(T.id),ac:G.teams.filter(O=>O.id!==T.id&&ally(O.id,T.id)).map(O=>[O.id,Math.floor(O.credits)]),wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn:(G.mines||[]).filter(m=>m.team===T.id||(m.nav&&(ally(m.team,T.id)||(m.dt&&m.dt[T.id]>G.t)))).map(m=>[m.x,m.y,m.team,m.nav?1:0,m.team!==T.id&&!ally(m.team,T.id)?1:0]),...(dgPack(T)||{}),...(wdPack(T)||{}),...(damPack(T)||{}),gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
   if(withTo!==false)m.to=NET.peers[T.id];return m;}
 // P2P: everything a player gets in one tick (snapshot chunks, effects, panel) travels as ONE bundle ('b') - about 10
 // messages a second per connection instead of ~17-24, less per-message overhead, and effects arrive with their snapshot.
@@ -13965,8 +14014,9 @@ function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return 
     if(R){const dd=Object.assign({},d);delete dd.to;let L=R.get(to);if(!L)R.set(to,L=[]);L.push('["'+t+'",'+JSON.stringify(dd)+']');if(L.length>=4)flB(to);return Promise.resolve();}
     let L=B.get(to);if(!L)B.set(to,L=[]);const dd=Object.assign({},d);delete dd.to;L.push([t,dd]);if(L.length>=4)flB(to);return Promise.resolve();};
   if(realRaw)g.emitRaw=(to,t,raw)=>{if(!to)return;let L=R.get(to);if(!L)R.set(to,L=[]);L.push('["'+t+'",'+raw+']');if(L.length>=4)flB(to);};
-  try{netTick0(dt);}finally{g.emit=real;if(realRaw)g.emitRaw=realRaw;if(R){for(const [to,L] of R)if(L.length)realRaw.call(g,to,'b','{"m":['+L.join(',')+']}');}for(const [to,L] of B)if(L.length)real.call(g,'b',{to,m:L}).catch(()=>{});}}
-function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();if(NET.ckOut)ckFlush();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
+  try{netTick0(dt);}finally{g.emit=real;if(realRaw)g.emitRaw=realRaw;if(R){for(const [to,L] of R)if(L.length)realRaw.call(g,to,'b','{"m":['+L.join(',')+']}');}for(const [to,L] of B)if(L.length)real.call(g,'b',{to,m:L}).catch(()=>{});}
+  if(NET.ckOut)ckFlush();}
+function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
   const live=[],coOn=NET.coPeers&&NET.coPeers.size>0;let hasLive=false;
   for(let k=0;k<NET.peers.length;k++){if(k===ME||G.teams[k].ai)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;}}
   const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!hasLive&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
@@ -13992,15 +14042,20 @@ function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTic
     // P2P: one filtered stream per player (sendEvtP2P); room mode: one broadcast stream as before
     if(hostP2P()){if(SP&&evs.length)specEvts(evs,SP);sendEvtP2P(evs,live);}else if(evs.length){let len=JSON.stringify(evs).length;if(len>3400){const imp=evs.filter(v=>v[0]!=='muz'&&v[0]!=='tr');const lo=evs.filter(v=>v[0]==='muz'||v[0]==='tr');evs=imp;len=JSON.stringify(evs).length;for(const v of lo){const s=JSON.stringify(v).length+1;if(len+s>3400)break;evs.push(v);len+=s;}}
     if(JSON.stringify(evs).length>3400)sendChunks('evt',{},evs);else if(evs.length)NET.game.emit('evt',{e:evs}).catch(()=>{});}}
-  let pre=null;
-  if(SP){NET.specTT=(NET.specTT||0)-dt;if(NET.specTT<=0){NET.specTT=hostP2P()?.5:1;pre=teamEntScan();for(const s of SP){const T=G.teams[s.sv];if(T)NET.game.emit('team',Object.assign(teamMsg(T,pre,false),{to:s.peer,sb:0,ak:0})).catch(()=>{});}}}
-  if(NET.teamT<=0&&live.length){NET.teamT=coOn?.3:.25;const per=hostP2P()?live.length:Math.min(live.length,3);NET.trr=NET.trr||0;if(!pre)pre=teamEntScan();const rawOk=typeof NET.game.emitRaw==='function';
+  let pre=null;const rawOk=typeof NET.game.emitRaw==='function',rawHeads=rawOk&&SP?{}:null;
+  if(NET.teamT<=0&&live.length){NET.teamT=coOn?.3:.25;const per=hostP2P()?live.length:Math.min(live.length,3);NET.trr=NET.trr||0;pre=teamEntScan();
     for(let n=0;n<per;n++){const k=live[(NET.trr++)%live.length];const baseM=teamMsg(G.teams[k],pre,false);const prim=NET.peers[k];
-      if(rawOk){delete baseM.ak;const head=JSON.stringify(baseM).slice(0,-1);
-        if(prim){const ak=NET.cseq?Math.min((NET.cseq[prim]||0),NET.ckAk?(NET.ckAk[k]||0):0):0;NET.game.emitRaw(prim,'team',head+',"ak":'+ak+'}');}
-        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){const ak=(NET.cseq&&NET.cseq[cp])||0;NET.game.emitRaw(cp,'team',head+',"ak":'+ak+'}');}}
+      if(rawOk){delete baseM.ak;const sb=baseM.sb?1:0;delete baseM.sb;const head=JSON.stringify(baseM).slice(0,-1);
+        if(rawHeads){const spS=NET.tgS&&NET.tgS['sp:'+k],C=NET.tgC;if(baseM.fa!==undefined){rawHeads[k]=head;NET.tgS['sp:'+k]=NET.tgS[k];}else if(spS&&C&&spS.js===C.js&&G.t-spS.t<1)rawHeads[k]=head;}
+        if(prim){const ak=NET.cseq?Math.min((NET.cseq[prim]||0),NET.ckAk?(NET.ckAk[k]||0):0):0;NET.game.emitRaw(prim,'team',head+',"sb":'+sb+',"ak":'+ak+'}');}
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){const ak=(NET.cseq&&NET.cseq[cp])||0;NET.game.emitRaw(cp,'team',head+',"sb":'+sb+',"ak":'+ak+'}');}}
       else{if(prim)NET.game.emit('team',Object.assign({},baseM,{to:prim})).catch(()=>{});
-        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co)NET.game.emit('team',Object.assign({},baseM,{ak:(NET.cseq&&NET.cseq[cp])||0,to:cp})).catch(()=>{});}}}}
+        const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co)NET.game.emit('team',Object.assign({},baseM,{ak:(NET.cseq&&NET.cseq[cp])||0,to:cp})).catch(()=>{});}}}
+  if(SP){NET.specTT=(NET.specTT||0)-dt;if(NET.specTT<=0){NET.specTT=hostP2P()?.5:1;if(!pre)pre=teamEntScan();
+    for(const s of SP){const T=G.teams[s.sv];if(!T)continue;
+      if(rawOk){let head=rawHeads[s.sv];if(!head){const m=teamMsg(T,pre,false,'sp:'+s.sv);delete m.ak;delete m.sb;head=rawHeads[s.sv]=JSON.stringify(m).slice(0,-1);}NET.game.emitRaw(s.peer,'team',head+',"sb":0,"ak":0}');}
+      else NET.game.emit('team',Object.assign(teamMsg(T,pre,false,'sp:'+s.sv),{to:s.peer,sb:0,ak:0})).catch(()=>{});}}}
+  if(!hostP2P()&&NET.ckOut)ckFlush();}
 
 /* ---------- host: per-player event streams (P2P only) ----------
    In P2P every player is sent their own copy of the event stream anyway, so each copy carries only what that player
@@ -14009,17 +14064,27 @@ function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTic
    them. Vision is a coarse grid of team bitmasks rebuilt at each 0.15 s flush from the same sources as updateVis:
    every unit's and building's sight radius (shared with allies), each team's own reveals, plus the cell of anything a
    team currently sees (counter-battery reveals and the like). One lookup answers for all players at once. */
-const VG={c:64,w:0,h:0,a:null,t:-1,AM:[]};
-function visGrid(){if(VG.t===G.t&&VG.a)return;const c=VG.c,w=Math.ceil(MAPW/c)+1,h=Math.ceil(MAPH/c)+1,N=G.teams.length;
-  if(!VG.a||VG.w!==w||VG.h!==h){VG.a=new Uint8Array(w*h);VG.w=w;VG.h=h;}else VG.a.fill(0);const a=VG.a,AM=VG.AM;AM.length=N;
-  for(let i=0;i<N;i++){let m=0;for(let j=0;j<N;j++)if(sameTm(i,j))m|=1<<j;AM[i]=m;}
+const VG={c:64,w:0,h:0,a:null,t:-1,g:null,cnt:-1,h1:0,h2:0,AM:[]};
+function visGrid(){if(VG.g===G&&VG.t===G.t&&VG.a)return;const c=VG.c,w=Math.ceil(MAPW/c)+1,h=Math.ceil(MAPH/c)+1,N=G.teams.length,AM=VG.AM;AM.length=N;
+  let h1=N|0,h2=(w*73856093^h*19349663)|0,cnt=0;
+  for(let i=0;i<N;i++){let m=0;for(let j=0;j<N;j++)if(sameTm(i,j))m|=1<<j;AM[i]=m;h1=Math.imul(h1^m,0x9e3779b1);}
+  const E=G.ents;for(let i=0,n=E.length;i<n;i++){const e=E[i];if(e.dead||!(e.team>=0&&e.team<N))continue;cnt++;
+    const r=Math.round(e._vr||visR(e))|0,ex=Math.round(e.x)|0,ey=Math.round(e.y)|0;
+    let vm=0;if(e.vs){for(let k=0;k<N;k++)if(e.vs[k])vm|=1<<k;}
+    h1=Math.imul(h1^e.id,0x85ebca6b);h1=Math.imul(h1^(ex^(ey<<12)),0xc2b2ae35);h1=Math.imul(h1^(r^(e.team<<16)^(vm<<20)),0x27d4eb2f);
+    h2=Math.imul(h2^(e.id+ex*31+ey*131),0x165667b1);h2=Math.imul(h2^(r+vm*17+e.team*7),0x9e3779b1);}
+  for(let i=0;i<N;i++){const rv=G.teams[i].reveals;if(rv&&rv.length)for(let j=0;j<rv.length;j++){const r=rv[j];cnt++;
+    const rx=Math.round(r.x)|0,ry=Math.round(r.y)|0,rr=Math.round(r.r)|0;
+    h1=Math.imul(h1^(rx^(ry<<10)^(rr<<20)^i),0x9e3779b1);h2=Math.imul(h2^(rx*17+ry*31+rr+i),0x85ebca6b);}}
+  if(VG.g===G&&VG.a&&VG.w===w&&VG.h===h&&VG.cnt===cnt&&VG.h1===h1&&VG.h2===h2){VG.t=G.t;return;}
+  if(!VG.a||VG.w!==w||VG.h!==h){VG.a=new Uint8Array(w*h);VG.w=w;VG.h=h;}else VG.a.fill(0);const a=VG.a;
   // a cell counts as seen when its centre is within sight radius + half a cell (the client's own fog hole is drawn 8%
   // wider than the sight radius with a soft edge, so this matches what the player actually sees within a few metres)
   const disc=(x,y,R,m)=>{if(!m||!(R>0))return;const R2=(R+c*.5)**2,x0=Math.max(0,Math.floor((x-R)/c)),x1=Math.min(w-1,Math.floor((x+R)/c)),y0=Math.max(0,Math.floor((y-R)/c)),y1=Math.min(h-1,Math.floor((y+R)/c));
     for(let cy=y0;cy<=y1;cy++){const dy=(cy+.5)*c-y,dy2=dy*dy;if(dy2>R2)continue;const row=cy*w;for(let cx=x0;cx<=x1;cx++){const dx=(cx+.5)*c-x;if(dx*dx+dy2<=R2)a[row+cx]|=m;}}};
-  for(const e of G.ents){if(e.dead||!(e.team>=0&&e.team<N))continue;disc(e.x,e.y,e._vr||visR(e),AM[e.team]);
+  for(let i=0,n=E.length;i<n;i++){const e=E[i];if(e.dead||!(e.team>=0&&e.team<N))continue;disc(e.x,e.y,e._vr||visR(e),AM[e.team]);
     if(e.vs){let m=0;for(let k=0;k<N;k++)if(e.vs[k])m|=1<<k;const cx=Math.floor(e.x/c),cy=Math.floor(e.y/c);if(m&&cx>=0&&cy>=0&&cx<w&&cy<h)a[cy*w+cx]|=m;}}
-  for(const T of G.teams)for(const r of T.reveals||[])disc(r.x,r.y,r.r,1<<T.id);VG.t=G.t;}
+  for(const T of G.teams)for(const r of T.reveals||[])disc(r.x,r.y,r.r,1<<T.id);VG.g=G;VG.t=G.t;VG.cnt=cnt;VG.h1=h1;VG.h2=h2;}
 // bitmask of the teams that see any part of the circle (x,y,m)
 function visAt(x,y,m){const c=VG.c,w=VG.w,h=VG.h,a=VG.a,cx=Math.floor(x/c),cy=Math.floor(y/c);
   if(!(m>c*.5))return cx>=0&&cy>=0&&cx<w&&cy<h?a[cy*w+cx]:0;
@@ -14106,13 +14171,13 @@ function specJoin(peer){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return f
   if(!specOf(peer)){if(NET.specs.length>=SPEC_MAX){NET.game.emit('lobby',{n:0,to:peer,full:1,spec:1}).catch(()=>{});return false;}NET.specs.push({peer,sv:0});}
   const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
   NET.game.emit('start',Object.assign({pv:st.st?NET_PVS:NET_PV,seed:si.seed,facs:si.facs,slot:0,to:peer,map:si.map,tm:si.tm,w:si.w|0,bm:si.bm?1:0,sp:1},ME<0||si.sv?{sv:1}:{},st)).catch(()=>{});
-  if(NET.kf)NET.kf['s:'+peer]=0;return true;}
+  if(NET.kf)NET.kf['s:'+peer]=0;if(NET.tgS)delete NET.tgS['sp:0'];return true;}
 function specGone(peer){if(NET.isSpec)delete NET.isSpec[peer];if(!NET.specs)return;const i=NET.specs.findIndex(s=>s.peer===peer);if(i<0)return;NET.specs.splice(i,1);
   const k='s:'+peer;for(const m of ['sc','kf','kt','sseq'])if(NET[m])delete NET[m][k];if(NET.vp)delete NET.vp[peer];if(NET.lastKrT)delete NET.lastKrT[peer];if(NET.onSpecGone)try{NET.onSpecGone(peer);}catch(e){}}
 function specPres(q,pr){const peer=q.peer;if(!pr||typeof pr!=='object')return;const now=performance.now();
   if(pr.hi&&typeof pr.hi==='object'&&(NET.lastHi||{})[peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[peer]=pr.hi.n;if(NET.onSpec)NET.onSpec(peer);else if(MODE==='host')specJoin(peer);}
   if(typeof pr.pg==='number'&&Number.isFinite(pr.pg)&&(NET.lastPg||{})[peer]!==pr.pg&&NET.game){(NET.lastPg=NET.lastPg||{})[peer]=pr.pg;NET.game.emit('pong',{to:peer,t:pr.pg}).catch(()=>{});}
-  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length)s.sv=pr.sv|0;
+  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length){const nv=pr.sv|0;if(s.sv!==nv){s.sv=nv;if(NET.tgS)delete NET.tgS['sp:'+nv];}}
   if(pr.vp!==undefined){const vp=parseVp(pr.vp);if(vp)(NET.vp=NET.vp||{})[peer]=vp;}
   if(typeof pr.kr==='number'&&Number.isFinite(pr.kr)&&(NET.lastKr||{})[peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[peer]=pr.kr;const lkt=(NET.lastKrT=NET.lastKrT||{})[peer]||0;if(now-lkt>=1500){NET.lastKrT[peer]=now;if(NET.kf)NET.kf['s:'+peer]=0;}}}
 // every effect to every spectator (same ~3.4 KB budget per flush as a player's stream: muzzle flashes / tracers go first)
@@ -14133,24 +14198,46 @@ const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 const ckSafe=(k,v)=>k==='oil'?undefined:v;   /* an order aimed at an oil derrick points at the derrick row, which points back at its target (circular): leave the row out when comparing */
 /* underscore fields are caches and are not saved, EXCEPT these, which the simulation reads to decide things (2026-11-14 savesync: a loaded save or a migrated host played on differently): _fc, artillery first-shot clock _arT (damage), cover cache _cvT/_cvK (who sees whom), AI target spreading _dv/_dvT/_dvTg */
 const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail']);
-function ckEncode(live){const ids=new Map();for(const e of G.ents)if(!e.inTun)ids.set(e,e.id);const fi=new Map(G.fields.map((f,i)=>[f,i])),oi=new Map(G.oil.map((o,i)=>[o,i])),ci=new Map((G.civ||[]).map((c,i)=>[c,i]));
+function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(!e.inTun)ids.set(e,e.id);}
+  const fi=new Map();for(let i=0;i<G.fields.length;i++)fi.set(G.fields[i],i);
+  const oi=new Map();for(let i=0;i<G.oil.length;i++)oi.set(G.oil[i],i);
+  const civArr=G.civ||[],ci=new Map();for(let i=0;i<civArr.length;i++)ci.set(civArr[i],i);
   const S=[],SI=new Map();const sref=s=>{let i=SI.get(s);if(i==null){i=S.length;SI.set(s,i);S.push(s);}return i;};
   const seen=new WeakSet();
-  const enc=(v,depth)=>{if(v==null||typeof v!=='object')return typeof v==='function'?undefined:v;if(v.isObject3D||v.isMaterial||v.isBufferGeometry)return undefined;
+  const enc=(v,depth)=>{if(v==null||typeof v!=='object')return typeof v==='function'?undefined:v;
+    if(Array.isArray(v)){const n=v.length;if(!n)return [];if(depth>7||seen.has(v))return undefined;seen.add(v);
+      const out=new Array(n);for(let i=0;i<n;i++){const x=v[i];if(x==null||typeof x!=='object')out[i]=typeof x==='function'?null:x;else{const y=enc(x,depth+1);out[i]=y===undefined?null:y;}}seen.delete(v);return out;}
+    if(v.isObject3D||v.isMaterial||v.isBufferGeometry)return undefined;
     if(ids.has(v)&&depth>0)return {$e:ids.get(v)};if(fi.has(v))return {$f:fi.get(v)};if(oi.has(v))return {$o:oi.get(v)};if(ci.has(v)&&depth>0)return {$c:ci.get(v)};
     if(v instanceof Map||v instanceof Set||v instanceof WeakSet||ArrayBuffer.isView(v))return undefined;if(depth>7||seen.has(v))return undefined;seen.add(v);
     // a unit kept off the map (inside a tunnel or the Mountain Fortress) shares its stat block through the table too
-    const unit=!Array.isArray(v)&&typeof v.id==='number'&&typeof v.kind==='string'&&v.s&&typeof v.s==='object'&&!ids.has(v);
-    let out;if(Array.isArray(v)){out=v.map(x=>{const y=enc(x,depth+1);return y===undefined?null:y;});}else{out={};for(const k in v){if(unit&&(k==='s'||k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))){if(k==='s')out.$s=sref(v.s);continue;}const y=enc(v[k],depth+1);if(y!==undefined)out[k]=y;}}seen.delete(v);return out;};
-  const ents=G.ents.filter(e=>!e.dead&&!e.inTun).map(e=>{const o={};for(const k in e){if(k==='s'){o.$s=sref(e.s);continue;}if(k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))continue;const y=enc(e[k],1);if(y!==undefined)o[k]=y;}if(e.vs){let m=0;for(let i=0;i<e.vs.length&&i<31;i++)if(e.vs[i])m|=1<<i;o.$vs=m;}return o;});  // who sees it: the AI decides from this, and it is only refreshed every few ticks
-  const teams=G.teams.map(T=>{const o={};for(const k in T){if(CK_TEAM_SKIP.has(k))continue;const y=enc(T[k],1);if(y!==undefined)o[k]=y;}o.$ai=!!T.ai;o.$aiD=T.ai?T.ai.d+10*(T.ai.p|0):null;o.$aiS=T.ai?enc(T.ai,1):null;o.aiTook=!!T.aiTook;return o;});
-  const g={};for(const k of CK_G)if(G[k]!==undefined){const y=enc(G[k],1);if(y!==undefined)g[k]=y;}
+    const unit=typeof v.id==='number'&&typeof v.kind==='string'&&v.s&&typeof v.s==='object'&&!ids.has(v);
+    const out={};for(const k in v){if(unit&&(k==='s'||k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))){if(k==='s')out.$s=sref(v.s);continue;}
+      const x=v[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=enc(x,depth+1);if(y!==undefined)out[k]=y;}}
+    seen.delete(v);return out;};
+  const encPlain=v=>{if(v==null||typeof v!=='object')return typeof v==='function'?undefined:v;
+    if(Array.isArray(v)){const n=v.length;if(!n)return [];const out=new Array(n);for(let i=0;i<n;i++){const x=v[i];out[i]=x==null||typeof x!=='object'?(typeof x==='function'?null:x):encPlain(x);}return out;}
+    const out={};for(const k in v){const x=v[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=encPlain(x);if(y!==undefined)out[k]=y;}}return out;};
+  const ents=[];for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.inTun)continue;const o={};
+    for(const k in e){if(k==='s'){o.$s=sref(e.s);continue;}if(k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))continue;
+      const x=e[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
+    if(e.vs){let m=0;for(let j=0;j<e.vs.length&&j<31;j++)if(e.vs[j])m|=1<<j;o.$vs=m;}ents.push(o);}  // who sees it: the AI decides from this, and it is only refreshed every few ticks
+  const teams=new Array(G.teams.length);for(let i=0;i<G.teams.length;i++){const T=G.teams[i],o={};
+    for(const k in T){if(CK_TEAM_SKIP.has(k))continue;const x=T[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
+    o.$ai=!!T.ai;o.$aiD=T.ai?T.ai.d+10*(T.ai.p|0):null;o.$aiS=T.ai?enc(T.ai,1):null;o.aiTook=!!T.aiTook;teams[i]=o;}
+  const g={};for(const k of CK_G){const x=G[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')g[k]=x;}else{const y=enc(x,1);if(y!==undefined)g[k]=y;}}
   const fields=G.fields.map(f=>({amt:f.amt,owner:f.owner}));
-  const oil=G.oil.map(o=>{const r={};for(const k in o){if(k==='tg')continue;const y=enc(o[k],1);if(y!==undefined&&(typeof y!=='object'||Array.isArray(y)||y===null||y.$e!=null))r[k]=y;}return r;});
-  const civ=(G.civ||[]).map(c=>{const r={};for(const k in c){if(k==='obj'||k==='mesh')continue;const y=enc(c[k],2);if(y!==undefined)r[k]=y;}return r;});
-  const okRef=v=>v&&(ids.has(v)||fi.has(v)||oi.has(v)||ci.has(v));const proj=(G.proj||[]).filter(p=>p&&ids.has(p.src)&&okRef(p.tgt)).map(p=>{const o={};for(const k in p){const y=enc(p[k],1);if(y!==undefined)o[k]=y;}return o;});
-  const camp=G.camp?(()=>{const o={};for(const k in G.camp){if(k==='m'||k==='R')continue;const y=enc(G.camp[k],1);if(y!==undefined)o[k]=y;}return o;})():null;
-  const L=G.lg,lgc=L?{sig:L.sig,cvT:L.cvT,cvs:L.cvs,csig:L.csig,rcA:L.rcA,lgv:G.lgv,reach:L.reach?L.reach.map(a=>a?Array.from(a):null):null,trade:L.trade?L.trade.map(a=>a?Array.from(a):null):null,cov:L.cov?enc(L.cov,1):null,bead:L.bead?enc(L.bead,1):null}:null;   /* redfixE: the supply network as last worked out (it is refreshed once a second, so a fresh rebuild on load differs) */
+  const oil=G.oil.map(o=>{const r={};for(const k in o){if(k==='tg')continue;const x=o[k];const y=(x==null||typeof x!=='object')?(typeof x==='function'?undefined:x):enc(x,1);if(y!==undefined&&(typeof y!=='object'||Array.isArray(y)||y===null||y.$e!=null))r[k]=y;}return r;});
+  const civ=new Array(civArr.length);for(let i=0;i<civArr.length;i++){const c=civArr[i],r={};
+    for(const k in c){if(k==='obj'||k==='mesh')continue;const x=c[k];
+      if(x==null||typeof x!=='object'){if(typeof x!=='function')r[k]=x;}
+      else if(k==='occ'&&Array.isArray(x)&&!x.length){r.occ=[];}
+      else if(k==='b'&&Array.isArray(x)){r.b=x.slice();}
+      else{const y=enc(x,2);if(y!==undefined)r[k]=y;}}
+    civ[i]=r;}
+  const okRef=v=>v&&(ids.has(v)||fi.has(v)||oi.has(v)||ci.has(v));const proj=(G.proj||[]).filter(p=>p&&ids.has(p.src)&&okRef(p.tgt)).map(p=>{const o={};for(const k in p){const x=p[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}return o;});
+  const camp=G.camp?(()=>{const o={};for(const k in G.camp){if(k==='m'||k==='R')continue;const x=G.camp[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}return o;})():null;
+  const L=G.lg,lgc=L?{sig:L.sig,cvT:L.cvT,cvs:L.cvs,csig:L.csig,rcA:L.rcA,lgv:G.lgv,reach:L.reach?L.reach.map(a=>a?Array.from(a):null):null,trade:L.trade?L.trade.map(a=>a?Array.from(a):null):null,cov:L.cov?(live?L.cov:encPlain(L.cov)):null,bead:L.bead?(live?L.bead:encPlain(L.bead)):null}:null;   /* redfixE: the supply network as last worked out (it is refreshed once a second, so a fresh rebuild on load differs) */
   const ffc=live?null:ckFfcSave();
   return {v:2,lgc,ffc,proj,camp,ents,S:S.map(s=>enc(s,1)),teams,g,fields,oil,civ,toks:tokSafe(),start:NET.startInfo||null,me:ME,cs:NET.peers?NET.peers.map((p,i)=>Math.max(p&&NET.cseq?(NET.cseq[p]||0):0,((NET.cseqSlot||[])[i]||0))):null};}
 /* redfixE: the route fields the units follow (FFC in 03-sim, last 8 goals) are part of what the battle does next (a fresh one costs route budget, a stale
@@ -14204,13 +14291,13 @@ function migRoom(gen){return gen>0?NET.baseCode+'-m'+gen:NET.baseCode;}
 function sbScore(k){const q=NET.peers[k],hp=(NET.hpOf||{})[q],pi=(NET.pings||{})[q];return (hp>0?hp:50)/(1+(pi>0?Math.min(pi,2000):100)/200);}
 function sbPick(live){const c=live.filter(k=>(NET.edOf||{})[NET.peers[k]]!==0);if(!c.length)return null;let b=c[0];for(const k of c)if(sbScore(k)>sbScore(b))b=k;
   const cur=NET.sbSlot;return cur!=null&&cur!==b&&c.includes(cur)&&sbScore(cur)>=.85*sbScore(b)?cur:b;}
-function ckTick(dt,live){NET.ckT=(NET.ckT==null?4:NET.ckT)-dt;if(NET.ckT>0||NET.ckBusy||NET.ckOut||!live.length||!NET.game)return;NET.ckT=8;
+function ckTick(dt,live){NET.ckT=(NET.ckT==null?4.03:NET.ckT)-dt;if(NET.ckT>0||NET.ckBusy||NET.ckOut||!live.length||!NET.game)return;NET.ckT=8;
   const sb=sbPick(live);if(sb==null)return;const to=NET.peers[sb];NET.ckBusy=true;
   let ck;try{ck=ckEncode(1);ck.gen=NET.gen||0;}catch(e){console.warn('checkpoint',e);NET.ckBusy=false;return;}
   // packing (JSON + gzip) waits for the next turn of the event loop: a separate slice from the step that took the checkpoint
   new Promise(r=>setTimeout(r,0)).then(()=>ckPack(ck)).then(s=>{if(!NET.game)return;const id=(NET.ckId=(NET.ckId||0)+1),n=Math.ceil(s.length/3000);NET.ckOut={to,sb,id,n,s,i:0,cs:ck.cs};}).catch(()=>{}).finally(()=>{NET.ckBusy=false;});}
-// the checkpoint trickles out 2 chunks per tick (it used to go in one ~30 KB burst that delayed that player's snapshots)
-function ckFlush(){const O=NET.ckOut;if(!O||!NET.game){NET.ckOut=null;return;}if(NET.game.buffered&&NET.game.buffered(O.to)>12000)return;for(let k=0;k<2&&O.i<O.n;k++,O.i++)NET.game.emit('ck',{to:O.to,id:O.id,i:O.i,n:O.n,d:O.s.slice(O.i*3000,(O.i+1)*3000)}).catch(()=>{});if(O.i>=O.n){NET.ckAk=O.cs;NET.sbSlot=O.sb;NET.ckOut=null;}}  // the standby flag moves only once the new standby holds a whole checkpoint
+// the checkpoint trickles out 1 chunk per tick when link buffer <= 4000 so it never starves snapshots
+function ckFlush(){const O=NET.ckOut;if(!O||!NET.game){NET.ckOut=null;return;}if(NET.game.buffered&&NET.game.buffered(O.to)>4000)return;if(O.i<O.n){NET.game.emit('ck',{to:O.to,id:O.id,i:O.i,n:O.n,d:O.s.slice(O.i*3000,(O.i+1)*3000)}).catch(()=>{});O.i++;}if(O.i>=O.n){NET.ckAk=O.cs;NET.sbSlot=O.sb;NET.ckOut=null;}}  // the standby flag moves only once the new standby holds a whole checkpoint
 function ckReceive(d){if(!d||typeof d.d!=='string'||!(d.n>0)||d.n>400)return;const P=NET.ckParts||(NET.ckParts={});let e=P[d.id];if(!e){e=P[d.id]={n:d.n,got:0,a:new Array(d.n)};for(const k in P)if(+k<d.id-2)delete P[k];}
   if(e.a[d.i]==null){e.a[d.i]=d.d;e.got++;}if(e.got===e.n){NET.lastCk=e.a.join('');NET.isStandby=true;delete P[d.id];}}
 async function promoteToHost(){let ck;try{ck=await ckUnpack(NET.lastCk);}catch(e){console.warn('checkpoint unpack',e);return false;}
@@ -14231,10 +14318,10 @@ async function promoteToHost(){let ck;try{ck=await ckUnpack(NET.lastCk);}catch(e
   // already there, steps back and simply rejoins as a player.
   const cl=[+(ck.g&&ck.g.t)||0,me],beats=c=>Array.isArray(c)&&(+c[0]>cl[0]+1e-6||Math.abs(+c[0]-cl[0])<=1e-6&&(c[1]|0)<me);
   const rival=()=>g.peers().some(q=>!q.sameTab&&q.presence&&(q.presence.h||beats(q.presence.cl)));
-  for(let k=0,kn=window.WW3_P2P?4:10;k<kn&&!rival();k++){g.presence({cl}).catch(()=>{});await new Promise(r=>setTimeout(r,200));}
+  for(let k=0,kn=(typeof window!=='undefined'&&window&&window.WW3_P2P)?4:10;k<kn&&!rival();k++){g.presence({cl}).catch(()=>{});await new Promise(r=>setTimeout(r,200));}
   if(rival()||MODE!=='client'||!G||G.over){console.info('takeover: another player is taking over');NET.code='join';try{g.leave().catch(()=>{});}catch(e){}return false;}
   try{ckRestore(ck);}catch(e){console.warn('checkpoint restore',e);NET.code='join';try{g.leave().catch(()=>{});}catch(_){}return false;}
-  MODE='host';ME=me;NET.gen=gen;NET.toks=ck.toks||[];NET.startInfo=ck.start;NET.peers=new Array(G.teams.length).fill(null);NET.cseq={};NET.cseqSlot=Array.isArray(ck.cs)?ck.cs.slice():[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.sc={};NET.kt={};NET.kf={};NET.isStandby=false;NET.lastCk=null;NET.edOf={};try{if(NET.room&&NET.startInfo)NET.room.presence({g:{c:NET.baseCode||NET.jcode,f:G.teams[me].fac,s:'full',n:G.teams.length,m:NET.startInfo.map}}).catch(()=>{});}catch(e){}
+  MODE='host';ME=me;NET.gen=gen;NET.toks=ck.toks||[];NET.startInfo=ck.start;NET.peers=new Array(G.teams.length).fill(null);NET.cseq={};NET.cseqSlot=Array.isArray(ck.cs)?ck.cs.slice():[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.sc={};NET.kt={};NET.kf={};NET.snapT=0;NET.evT=.05;NET.teamT=.125;NET.ckT=4.03;NET.isStandby=false;NET.lastCk=null;NET.edOf={};try{if(NET.room&&NET.startInfo)NET.room.presence({g:{c:NET.baseCode||NET.jcode,f:G.teams[me].fac,s:'full',n:G.teams.length,m:NET.startInfo.map}}).catch(()=>{});}catch(e){}
   const oldHost=ck.me|0;for(let k=0;k<G.teams.length;k++){const T=G.teams[k];if(k===ME){T.ai=null;T.discT=0;continue;}if(k===oldHost){if(!T.ai){T.ai=mkAI(1);T.aiTook=1;}continue;}if(!T.ai&&!T.out)T.discT=G.t;}
   // the host flag goes out again each second for 10 s, so a claimant that only reaches the room now still sees it
   // In its first 10 s a new host that sees another host with a better claim (the two never saw each other's claims in
@@ -15640,7 +15727,7 @@ function startSandbox(c){c=c&&c.p?c:trLoad();setup.p=c.p;setup.a=c.a;if(MAPS[c.m
   const facs=[setup.p,setup.a];
   MODE='single';ME=0;
   TERR_DEFER=true;try{newGame({seed:setup.seed||((Math.random()*1e9)|0),facs,ai:[false,false],map:setup.map,w:setup.w|0,tm:[0,1],bs:1,slot:setup.slot==null?-1:setup.slot,sandbox:true});}finally{TERR_DEFER=false;}afterStart();}
-function startMP(mode,seed,facs,slot,map,tm,aiD,st,ids,rl,bm,pc){IDS_PEND=Array.isArray(ids)&&ids.length===facs.length?ids:null;NET.lastSnapT=0;NET.sc={};NET.kf={};NET.kt={};NET.cseq={};NET.cseqSlot=[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.ia=0;NET.rxW=0;NET.prevT=0;NET.lastSeq=0;NET.srvT=0;NET.interpD=.125;NET.dropCnt=0;NET.oooDropCnt=0;NET._vpLast=null;NET._vpT=0;NET._fxFrameN=0;MODE=mode;ME=slot|0;const isAI=i=>mode==='host'&&Array.isArray(aiD)&&aiD[i]!=null;TERR_DEFER=true;try{newGame(Object.assign({seed,facs,ai:facs.map((_,i)=>isAI(i)),map,tm,w:setup.w|0,real:rl?1:0,battle:bm?1:0},st?{st}:{},pc?{pc}:{}));}finally{TERR_DEFER=false;}if(mode==='host')G.teams.forEach((T,i)=>{if(!T.reb&&isAI(i))T.ai=mkAI(aiD[i]);});afterStart();$('mpstatus').textContent='';}
+function startMP(mode,seed,facs,slot,map,tm,aiD,st,ids,rl,bm,pc){IDS_PEND=Array.isArray(ids)&&ids.length===facs.length?ids:null;NET.lastSnapT=0;NET.sc={};NET.kf={};NET.kt={};NET.cseq={};NET.cseqSlot=[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.ia=0;NET.rxW=0;NET.prevT=0;NET.lastSeq=0;NET.srvT=0;NET.interpD=.125;NET.dropCnt=0;NET.oooDropCnt=0;NET._vpLast=null;NET._vpT=0;NET._fxFrameN=0;NET._culled=null;NET.snapT=0;NET.evT=.05;NET.teamT=.125;NET.ckT=4.03;MODE=mode;ME=slot|0;const isAI=i=>mode==='host'&&Array.isArray(aiD)&&aiD[i]!=null;TERR_DEFER=true;try{newGame(Object.assign({seed,facs,ai:facs.map((_,i)=>isAI(i)),map,tm,w:setup.w|0,real:rl?1:0,battle:bm?1:0},st?{st}:{},pc?{pc}:{}));}finally{TERR_DEFER=false;}if(mode==='host')G.teams.forEach((T,i)=>{if(!T.reb&&isAI(i))T.ai=mkAI(aiD[i]);});afterStart();$('mpstatus').textContent='';}
 
 /* ---------- menu ---------- */
 function facCards(){const el=$('pickP');if(!el)return;const fk=FKEYS.join(','),flReady=!!esFlag(FKEYS[0]);
@@ -16428,24 +16515,31 @@ async function rpUnzip(seg){if(!seg.z)return new TextDecoder().decode(seg.b);
   const st=new Blob([seg.b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(st).text();}
 /* ---------- recording ---------- */
 function rpRecStart(o){if(RP.loading||RP.on)return;const si={};for(const k of ['seed','facs','map','tm','w','st','bs','slot','sandbox'])if(o[k]!==undefined)si[k]=Array.isArray(o[k])?o[k].slice():o[k];
-  RP.rec={si,g:null,mode:null,full:false,lines:[],segs:[],segT:0,snapT:-1,kfT:-1,teamT:-1,ev:[],at:Date.now(),t:0,n:0};}
+  RP.rec={si,g:null,mode:null,full:false,lines:[],q:[],qi:0,segs:[],segT:0,snapT:-1,kfT:-1,teamT:-1,ev:[],at:Date.now(),t:0,n:0};}
+function rpDrain(R,lim){const q=R.q;if(!q||R.qi>=q.length)return;const end=Math.min(q.length,R.qi+lim);for(let i=R.qi;i<end;i++){const it=q[i];try{R.lines.push(it[0]+JSON.stringify(it[1]));}catch(e){}}R.qi=end;if(R.qi>=q.length){q.length=0;R.qi=0;}}
 // called each frame (08-ui loop) after the battle step
 function rpRecTick(){const R=RP.rec;if(!R||RP.on||!G)return;if(!R.g){R.g=G;R.mode=MODE;R.me=ME;R.full=MODE!=='client'||!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;
   R.t=Math.max(R.t,G.t);if(MODE!=='client'){if(R.ev.length){rpLine(R,'E',{e:R.ev});R.ev=[];}
     if(G.t>=R.snapT){R.snapT=G.t+RP.SNAP_DT;rpSnapS(R,G.t>=R.kfT);}
     if(G.t>=R.teamT){R.teamT=G.t+RP.TEAM_DT;rpLine(R,'T',{c:G.teams.map(T=>Math.floor(T.credits||0)),o:G.teams.map(T=>T.out?1:0),oil:(G.oil||[]).map(o=>[o.owner,o.dead?1:0]),fa:(G.fields||[]).map(f=>f.amt|0),wx:G.wx?G.wx.k:'clear'});}}
+  else rpDrain(R,4);
   if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}
 function rpSnapS(R,kf){if(kf)R.kfT=G.t+RP.KF_DT;const last=R.last||(R.last=new Map()),seen=new Set(),e=[];
   for(const x of G.ents){if(x.dead)continue;let a;try{a=encEnt(x,false);}catch(err){continue;}seen.add(a[0]);const s=a.join(',');if(kf||last.get(a[0])!==s){last.set(a[0],s);e.push(a);}}
   const dr=[];for(const id of last.keys())if(!seen.has(id)){dr.push(id);last.delete(id);}
   const d={t:+G.t.toFixed(2),iv:RP.SNAP_DT,e};if(kf)d.f=1;if(dr.length)d.dr=dr;rpLine(R,'S',d);}
-function rpLine(R,k,d){R.lines.push((G?G.t:0).toFixed(2)+'|'+k+'|'+JSON.stringify(d));R.n++;}
-function rpSeg(R){R.segT=G?G.t:0;if(!R.lines.length)return;const s=R.lines.join('\n');R.lines=[];R.segs.push(rpZip(s));}
+function rpLine(R,k,d){R.lines.push((G?G.t:0).toFixed(2)+'|'+k+'|'+(typeof d==='string'?d:JSON.stringify(d)));R.n++;}
+function rpSeg(R){rpDrain(R,1e9);R.segT=G?G.t:0;if(!R.lines.length)return;const s=R.lines.join('\n');R.lines=[];R.segs.push(rpZip(s));}
+function rpCopy(x){if(x==null||typeof x!=='object')return typeof x==='function'?undefined:x;if(Array.isArray(x)){const a=new Array(x.length);for(let i=0;i<x.length;i++){const y=x[i];a[i]=y&&typeof y==='object'?rpCopy(y):(y===undefined||typeof y==='function'?null:y);}return a;}const o={};for(const k in x){const y=x[k];if(y!==undefined&&typeof y!=='function')o[k]=y&&typeof y==='object'?rpCopy(y):y;}return o;}
 // every visual effect of a skirmish / browser-hosted battle (03-sim FXE), noted for the 'E' frames
 function rpFx(type,args,own){const R=RP.rec;if(!R||RP.on||!G||MODE==='client'||type==='end'||R.g&&R.g!==G)return;if(R.ev.length>=RP.EV_MAX&&(type==='muz'||type==='tr'))return;
-  try{const v=[type,...args];if(own!=null)v.own=own;R.ev.push(JSON.parse(JSON.stringify(v)));}catch(e){}}
-// an online player: what arrived from the battle, as it arrived
-function rpIn(k,d){const R=RP.rec;if(!R||RP.on||!G||MODE!=='client'||!d)return;if(!R.g){R.g=G;R.mode='client';R.me=ME;R.full=!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;R.t=Math.max(R.t,G.t);try{rpLine(R,k,d);}catch(e){}}
+  const v=new Array(args.length+1);v[0]=type;for(let i=0;i<args.length;i++){const x=args[i];v[i+1]=x&&typeof x==='object'?rpCopy(x):(x===undefined||typeof x==='function'?null:x);}R.ev.push(v);}
+// an online player: what arrived from the battle, as it arrived (deferred JSON.stringify off the packet hot path)
+function rpIn(k,d){const R=RP.rec;if(!R||RP.on||RP.off||!G||MODE!=='client'||!d)return;if(!R.g){R.g=G;R.mode='client';R.me=ME;R.full=!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;R.t=Math.max(R.t,G.t);
+  const pfx=(G?G.t:0).toFixed(2)+'|'+k+'|';
+  if(typeof d==='string'){R.lines.push(pfx+d);R.n++;}
+  else if(typeof d._raw==='string'){R.lines.push(pfx+d._raw);R.n++;}
+  else{R.q.push([pfx,d]);R.n++;if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}}
 {const _fxe=FXE;FXE=function(type,args,own){try{rpFx(type,args,own);}catch(e){}return _fxe(type,args,own);};}
 {const _ng=newGame;newGame=function(o){const r=_ng.apply(this,arguments);try{rpRecStart(o);}catch(e){}return r;};}
 {const _s=applySnap,_e=applyEvents,_t=applyTeam;RP._s=_s;RP._e=_e;RP._t=_t;

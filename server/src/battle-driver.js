@@ -35,7 +35,7 @@ export function BATTLE_DRIVER() {
   //      st: [picked start spot | -1 per slot] or none}
   B.start = o => {
     Object.assign(NET, { lastSnapT: 0, sc: {}, kf: {}, kt: {}, cseq: {}, cseqSlot: [], ckAk: null, ckOut: null, sbSlot: null, iaDev: 0, tgC: null, tgS: null, ver: null, sk: null, gq: [], civQ: [], snapTo: [], ia: 0, rxW: 0, prevT: 0,
-      snapT: 0, evT: 0, teamT: 0, bT: 0, verSt: 0, skP: 0, dhG: null, dh: null, dyC: null, trr: 0, ckT: null, ckBusy: false, ckId: 0,
+      snapT: 0, evT: 0.05, teamT: 0.125, bT: 0, verSt: 0, skP: 0, dhG: null, dh: null, dyC: null, trr: 0, ckT: 4.03, ckBusy: false, ckId: 0,
       cs: {}, sseq: {}, offT: {}, vp: {}, lastKrT: {}, coPeers: new Map(), peerTeam: new Map() });
     MODE = 'host'; ME = -1;
     if (o.cm) registerCustomMap(o.cm);   // a custom map: known to this battle before the game is built

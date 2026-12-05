@@ -46,8 +46,9 @@ export class BattleHost {
   // overrunGuard: hand the battle to the standby player when it falls behind real time (OVERRUN_RATIO; the Durable Object)
   // claim(): async, true when one of the battle slots is free for this battle; asked at Start (a lobby holds no slot, so
   // idle lobbies can't lock everyone out of battles: review R2). Without it Start is immediate (tests).
-  constructor({ sim, code, ownKey, send, close, now, publish = () => {}, save = () => {}, log = () => {}, seed, readyMs = READY_MAX_MS, pw = null, claim = null, overrunGuard = false, maxClients = MAX_PLAYERS + SPEC_MAX, allowCoop = false }) {
+  constructor({ sim, code, ownKey, send, close, now, buffered = null, publish = () => {}, save = () => {}, log = () => {}, seed, readyMs = READY_MAX_MS, pw = null, claim = null, overrunGuard = false, maxClients = MAX_PLAYERS + SPEC_MAX, allowCoop = false }) {
     Object.assign(this, { sim, code, ownKey, sendRaw: send, closeRaw: close, now, publish, save, log, readyMs, pw, claim, overrunGuard, maxClients, allowCoop: !!allowCoop });
+    this.bufferedRaw = typeof buffered === 'function' ? buffered : null;
     this.hostId = 'ww3-' + code;
     this.phase = 'lobby';                    // lobby -> battle -> over -> closed
     this.players = new Map();                // id -> {id, pres, f, tok, at, seat}
@@ -62,7 +63,18 @@ export class BattleHost {
     this.coTeam = new Map();                 // co-commander peer id -> team slot
     this.rlStats = { droppedFrames: 0, droppedCmds: 0, badFrames: 0 };
     this._lobPend = false;
-    sim.room({ emit: (t, d) => { this.emit(t, d); return Promise.resolve(); }, emitRaw: (to, t, raw) => this.emitRaw(to, t, raw), buffered: () => 0 });
+    sim.room({
+      emit: (t, d) => { this.emit(t, d); return Promise.resolve(); },
+      emitRaw: (to, t, raw) => this.emitRaw(to, t, raw),
+      buffered: id => {
+        let n = this.bufferedRaw ? (this.bufferedRaw(id) || 0) : 0;
+        if (this.out.size) {
+          const q = this.out.get(id); if (q) for (let i = 0; i < q.length; i++) n += q[i].length;
+          const a = this.out.get(''); if (a) for (let i = 0; i < a.length; i++) n += a[i].length;
+        }
+        return n;
+      },
+    });
     this.specs = new Set();                  // spectators' ids (no seat, no side; at most SPEC_MAX, src/07a-hostsnap.js)
     if (sim.onSpec) sim.onSpec(id => this.spec(id), id => this.specs.delete(id));
   }
@@ -327,10 +339,14 @@ export class BattleHost {
   // that hold no side (told "full"; a real reconnect greets with its token and gets its side back at once)
   sweep(now) {
     this.swept = now;
-    for (const [id, P] of [...this.players]) {
+    let drop = null;
+    for (const [id, P] of this.players) {
       const unseated = this.phase === 'battle' && P.full && !P.spec && now - P.at > UNSEATED_MS;
-      if ((now - P.heard > SILENT_MS && (this.phase !== 'battle' || this.go)) || unseated) { this.closeRaw(id, 4003, unseated ? 'full' : 'silent'); this.leave(id); }
+      if ((now - P.heard > SILENT_MS && (this.phase !== 'battle' || this.go)) || unseated) {
+        (drop || (drop = [])).push(id, unseated ? 'full' : 'silent');
+      }
     }
+    if (drop) for (let i = 0; i < drop.length; i += 2) { this.closeRaw(drop[i], 4003, drop[i + 1]); this.leave(drop[i]); }
   }
 
   // ---- battle
@@ -377,7 +393,9 @@ export class BattleHost {
     if (now - (this.swept || 0) > 1000) {   // once a second: sockets told "full" (no side) don't keep the battle going
       this.sweep(now);
       // spectators don't keep a battle going: with no player left it ends (EMPTY_MS later) and the spectators are let go
-      if ([...this.players.values()].some(P => !P.full && !P.spec)) this.emptySince = 0; else if (!this.emptySince) this.emptySince = now;
+      let any = false;
+      for (const P of this.players.values()) if (!P.full && !P.spec) { any = true; break; }
+      if (any) this.emptySince = 0; else if (!this.emptySince) this.emptySince = now;
     }
     if (this.emptySince && now - this.emptySince > EMPTY_MS) return this.shut('everyone left');
     if (now - this.startedAt > MAX_BATTLE_MS) return this.shut('time limit');
@@ -396,7 +414,7 @@ export class BattleHost {
     while (this.acc >= STEP - 1e-6 && n < MAX_STEPS_PER_TICK) { this.sim.step(STEP); this.acc -= STEP; n++; this.steps++; }
     if (this.overrunGuard && this.overrun(now, real, n)) return this.shut('server busy');
     if (real > 0) this.sim.net(real);
-    this.flush();
+    if (this.out.size) this.flush();
     const ck = this.sim.ckFresh();
     if (ck) this.save({ code: this.code, own: this.ownKey, si: this.si, s: ck, at: now, pw: this.pw, rz: this.rz || [] });
     const info = n && this.sim.over() ? this.sim.info() : null;   // (info() walks every entity: only once, at the end)
@@ -436,7 +454,7 @@ export class BattleHost {
     this._lobPend = false;
     this.out.clear();
     this.coTeam.clear();
-    for (const id of [...this.players.keys()]) { this.sendRaw(id, '!l ' + this.hostId); this.closeRaw(id, 4002, why); }
+    for (const id of this.players.keys()) { this.sendRaw(id, '!l ' + this.hostId); this.closeRaw(id, 4002, why); }
     this.players.clear();
     this.list(true);
     return -1;

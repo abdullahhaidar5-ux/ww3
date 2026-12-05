@@ -25,24 +25,31 @@ async function rpUnzip(seg){if(!seg.z)return new TextDecoder().decode(seg.b);
   const st=new Blob([seg.b]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(st).text();}
 /* ---------- recording ---------- */
 function rpRecStart(o){if(RP.loading||RP.on)return;const si={};for(const k of ['seed','facs','map','tm','w','st','bs','slot','sandbox'])if(o[k]!==undefined)si[k]=Array.isArray(o[k])?o[k].slice():o[k];
-  RP.rec={si,g:null,mode:null,full:false,lines:[],segs:[],segT:0,snapT:-1,kfT:-1,teamT:-1,ev:[],at:Date.now(),t:0,n:0};}
+  RP.rec={si,g:null,mode:null,full:false,lines:[],q:[],qi:0,segs:[],segT:0,snapT:-1,kfT:-1,teamT:-1,ev:[],at:Date.now(),t:0,n:0};}
+function rpDrain(R,lim){const q=R.q;if(!q||R.qi>=q.length)return;const end=Math.min(q.length,R.qi+lim);for(let i=R.qi;i<end;i++){const it=q[i];try{R.lines.push(it[0]+JSON.stringify(it[1]));}catch(e){}}R.qi=end;if(R.qi>=q.length){q.length=0;R.qi=0;}}
 // called each frame (08-ui loop) after the battle step
 function rpRecTick(){const R=RP.rec;if(!R||RP.on||!G)return;if(!R.g){R.g=G;R.mode=MODE;R.me=ME;R.full=MODE!=='client'||!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;
   R.t=Math.max(R.t,G.t);if(MODE!=='client'){if(R.ev.length){rpLine(R,'E',{e:R.ev});R.ev=[];}
     if(G.t>=R.snapT){R.snapT=G.t+RP.SNAP_DT;rpSnapS(R,G.t>=R.kfT);}
     if(G.t>=R.teamT){R.teamT=G.t+RP.TEAM_DT;rpLine(R,'T',{c:G.teams.map(T=>Math.floor(T.credits||0)),o:G.teams.map(T=>T.out?1:0),oil:(G.oil||[]).map(o=>[o.owner,o.dead?1:0]),fa:(G.fields||[]).map(f=>f.amt|0),wx:G.wx?G.wx.k:'clear'});}}
+  else rpDrain(R,4);
   if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}
 function rpSnapS(R,kf){if(kf)R.kfT=G.t+RP.KF_DT;const last=R.last||(R.last=new Map()),seen=new Set(),e=[];
   for(const x of G.ents){if(x.dead)continue;let a;try{a=encEnt(x,false);}catch(err){continue;}seen.add(a[0]);const s=a.join(',');if(kf||last.get(a[0])!==s){last.set(a[0],s);e.push(a);}}
   const dr=[];for(const id of last.keys())if(!seen.has(id)){dr.push(id);last.delete(id);}
   const d={t:+G.t.toFixed(2),iv:RP.SNAP_DT,e};if(kf)d.f=1;if(dr.length)d.dr=dr;rpLine(R,'S',d);}
-function rpLine(R,k,d){R.lines.push((G?G.t:0).toFixed(2)+'|'+k+'|'+JSON.stringify(d));R.n++;}
-function rpSeg(R){R.segT=G?G.t:0;if(!R.lines.length)return;const s=R.lines.join('\n');R.lines=[];R.segs.push(rpZip(s));}
+function rpLine(R,k,d){R.lines.push((G?G.t:0).toFixed(2)+'|'+k+'|'+(typeof d==='string'?d:JSON.stringify(d)));R.n++;}
+function rpSeg(R){rpDrain(R,1e9);R.segT=G?G.t:0;if(!R.lines.length)return;const s=R.lines.join('\n');R.lines=[];R.segs.push(rpZip(s));}
+function rpCopy(x){if(x==null||typeof x!=='object')return typeof x==='function'?undefined:x;if(Array.isArray(x)){const a=new Array(x.length);for(let i=0;i<x.length;i++){const y=x[i];a[i]=y&&typeof y==='object'?rpCopy(y):(y===undefined||typeof y==='function'?null:y);}return a;}const o={};for(const k in x){const y=x[k];if(y!==undefined&&typeof y!=='function')o[k]=y&&typeof y==='object'?rpCopy(y):y;}return o;}
 // every visual effect of a skirmish / browser-hosted battle (03-sim FXE), noted for the 'E' frames
 function rpFx(type,args,own){const R=RP.rec;if(!R||RP.on||!G||MODE==='client'||type==='end'||R.g&&R.g!==G)return;if(R.ev.length>=RP.EV_MAX&&(type==='muz'||type==='tr'))return;
-  try{const v=[type,...args];if(own!=null)v.own=own;R.ev.push(JSON.parse(JSON.stringify(v)));}catch(e){}}
-// an online player: what arrived from the battle, as it arrived
-function rpIn(k,d){const R=RP.rec;if(!R||RP.on||!G||MODE!=='client'||!d)return;if(!R.g){R.g=G;R.mode='client';R.me=ME;R.full=!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;R.t=Math.max(R.t,G.t);try{rpLine(R,k,d);}catch(e){}}
+  const v=new Array(args.length+1);v[0]=type;for(let i=0;i<args.length;i++){const x=args[i];v[i+1]=x&&typeof x==='object'?rpCopy(x):(x===undefined||typeof x==='function'?null:x);}R.ev.push(v);}
+// an online player: what arrived from the battle, as it arrived (deferred JSON.stringify off the packet hot path)
+function rpIn(k,d){const R=RP.rec;if(!R||RP.on||RP.off||!G||MODE!=='client'||!d)return;if(!R.g){R.g=G;R.mode='client';R.me=ME;R.full=!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;R.t=Math.max(R.t,G.t);
+  const pfx=(G?G.t:0).toFixed(2)+'|'+k+'|';
+  if(typeof d==='string'){R.lines.push(pfx+d);R.n++;}
+  else if(typeof d._raw==='string'){R.lines.push(pfx+d._raw);R.n++;}
+  else{R.q.push([pfx,d]);R.n++;if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}}
 {const _fxe=FXE;FXE=function(type,args,own){try{rpFx(type,args,own);}catch(e){}return _fxe(type,args,own);};}
 {const _ng=newGame;newGame=function(o){const r=_ng.apply(this,arguments);try{rpRecStart(o);}catch(e){}return r;};}
 {const _s=applySnap,_e=applyEvents,_t=applyTeam;RP._s=_s;RP._e=_e;RP._t=_t;
