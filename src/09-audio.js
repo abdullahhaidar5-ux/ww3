@@ -101,7 +101,8 @@ function limit(k,n,win=.12){const t=AU.ctx.currentTime;let a=AU.rate[k];if(!a)a=
 function nz(dst,t,dur,type,f1,f2,gain,q=.8,src){const c=AU.ctx,s=c.createBufferSource();s.buffer=src||AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f1,t);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t+dur);f.Q.value=q;
   const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);g.connect(dst);s.start(t,Math.random()*1.5);s.stop(t+dur+.05);}
 function osc(dst,t,type,f1,f2,dur,gain,att=.003){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+.05);}
-function sfxShot(x,y,s){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02){AU.farH=Math.min(8,(AU.farH||0)+(s>8?.5:.1));return;}if(!limit('all',typeof fxPH==='function'&&fxPH()?7:14,.15))return;const t=AU.ctx.currentTime+Math.random()*.01;
+function auHeat(v){AU.heat=Math.min(1,(AU.heat||0)+v);}
+function sfxShot(x,y,s){if(!auOn())return;const sp=spatial(x,y);if(!sp||sp.v<.02){if(AU.sfxOn)AU.farH=Math.min(8,(AU.farH||0)+(s>8?.5:.1));return;}auHeat(s>8?.03:s>5?.018:.006);if(!AU.sfxOn||!limit('all',typeof fxPH==='function'&&fxPH()?7:14,.15))return;const t=AU.ctx.currentTime+Math.random()*.01;
   const rec=sfxEnsure();
   if(s<=5){if(!limit('gun',6))return;const b=bus(sp);const n=1+(Math.random()*3|0);if(rec){for(let i=0;i<n;i++)sfxClip(n>2&&Math.random()<.5?'mg':'rifle',b,.9,1,i*.075+sp.far*.12);return;}for(let i=0;i<n;i++){const ti=t+i*.075;nz(b,ti,.05,'highpass',1600,0,.5,.7);nz(b,ti,.09,'bandpass',900+Math.random()*400,300,.35,1.2);osc(b,ti,'sine',190,70,.05,.25);}}
   else if(s<=8){if(!limit('msl',3))return;const b=bus(sp);if(rec){sfxClip('rocket',b,.8,1,sp.far*.15);return;}nz(b,t,.08,'highpass',2500,0,.4);nz(b,t,.9,'bandpass',350,3200,.32,1.6);osc(b,t,'sawtooth',90,40,.5,.06);}
@@ -177,16 +178,16 @@ function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)re
   envLoop('wind',on?wind*.5:0);envLoop('rain',on&&k==='rain'?.45:0);envLoop('rumble',on?(.05+Math.min(.45,AU.heat*.45))*.5:0);if(typeof ambTick==='function')ambTick(on);}
 function sfxUI(f){AU.uiT=performance.now();if(!auOn()||!AU.sfxOn)return;AU.uiN=(AU.uiN||0)+1;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;osc(d,t,'sine',f||880,0,.07,.08);osc(d,t+.05,'sine',(f||880)*1.5,0,.08,.05);}
 // ---- missile strikes: motor roar at the launch site, incoming whistle at the target, deep blast thump ----
-function sfxLaunch(x,y,cruise){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mlaunch',3,.25))return;const t=AU.ctx.currentTime,b=bus(sp);
+function sfxLaunch(x,y,cruise){if(!auOn())return;auHeat(cruise?.2:.26);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mlaunch',3,.25))return;const t=AU.ctx.currentTime,b=bus(sp);
   nz(b,t,.05,'highpass',1800,0,.8);nz(b,t,3,'lowpass',2600,260,.95,.7);nz(b,t+.05,3.4,'bandpass',cruise?900:520,140,.55,.9,AU.brown);osc(b,t,'sine',cruise?70:55,34,3.2,1.1,.02);
   for(let i=0;i<10;i++)nz(b,t+.1+Math.random()*1.8,.04+Math.random()*.05,'bandpass',900+Math.random()*2600,0,.1*Math.random(),3);}
 function sfxWhistle(x,y,dur){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('whis',2,.5))return;const t=AU.ctx.currentTime,b=bus(sp),d=Math.max(.8,Math.min(2.2,dur));
   osc(b,t,'sine',2300,820,d,.2,.3);osc(b,t,'triangle',2330,850,d,.07,.3);nz(b,t,d,'bandpass',3300,1100,.26,7);}
 function sfxFallBomb(x,y){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('fallb',2,.5))return;const t=AU.ctx.currentTime,b=bus(sp);nz(b,t,1.4,'bandpass',700,2600,.3,1.2);osc(b,t,'sawtooth',180,70,1.4,.12,.3);}
-function sfxMega(x,y,S){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mboom',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp),k=Math.min(1.4,.5+S/60);
+function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mboom',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp),k=Math.min(1.4,.5+S/60);
   osc(b,t,'sine',52,18,2.6,1.5*k,.004);nz(b,t,.5,'lowpass',900,100,1.1*k,.7);nz(b,t+.12,4,'lowpass',260,45,.9*k,.6,AU.brown);
   for(let i=0;i<8;i++)nz(b,t+.4+Math.random()*2.2,.05+Math.random()*.1,'lowpass',500+Math.random()*900,120,.18*k*Math.random(),1.5);}
-function sfxAlarm(){if(!auOn()||!AU.sfxOn)return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(t+i*.6);o.stop(t+i*.6+.6);}}
+function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn)return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(t+i*.6);o.stop(t+i*.6+.6);}}
 /* ---------- voices ---------- */
 const PHR={
   en:[['Ready.','Awaiting orders.','Standing by.'],['Moving out.','On my way.','Roger that.'],['Engaging!','Target acquired.','Weapons free!'],['Unit ready.','Reporting for duty.'],['Our base is under attack!']],
@@ -538,7 +539,7 @@ function stOff(d,sec){if(!d||!d.on)return;d.on=false;sec=sec==null?ST.fade:sec;t
 function stPick(pool){const L=ST_POOL[pool]||[];let c=L.filter(k=>k!==ST.id&&k!==ST.last[pool]);if(!c.length)c=L.filter(k=>k!==ST.id);if(!c.length)c=L;return c[Math.random()*c.length|0];}
 function stBattlePool(){ST.mode='battle';return AU.heat>ST.hot?'combat':'calm';}
 // crossfade into a new track from a pool: the new deck fades in (and the old one out) once it actually starts playing
-function stPlay(pool,fade){if(!AU.ctx)return;if(typeof ytStop==='function'&&typeof YT_MUS!=='undefined'&&(YT_MUS.want||YT_MUS.on))ytStop();let D;try{D=stDecks();}catch(e){audioErr('soundtrack',e);return stFallback();}
+function stPlay(pool,fade,keepYt){if(!AU.ctx)return;if(!keepYt&&!(typeof YT_MUS!=='undefined'&&(YT_MUS.standby||YT_MUS.fadingOut||YT_MUS.xfade))&&typeof ytStop==='function'&&typeof YT_MUS!=='undefined'&&(YT_MUS.want||YT_MUS.on))ytStop();let D;try{D=stDecks();}catch(e){audioErr('soundtrack',e);return stFallback();}
   if(!AU.musicOn){ST.pool=pool;ST.off=1;for(const d of D)if(d.on)stOff(d,.3);return;}
   const id=stPick(pool);if(!id)return;const old=D[ST.cur],d=D[ST.cur===0?1:0],c=AU.ctx;
   d.tok++;d.on=true;d.started=false;d.adv=false;d.id=id;d.pool=pool;d.fade=fade==null?ST.fade:fade;d.t0=performance.now();d.tryAt=0;d.held=0;d.blocked=0;d.old=old&&old.on?old:null;
@@ -568,8 +569,10 @@ function stAnthem(buf,then){const c=AU.ctx,src=c.createBufferSource(),g=c.create
   src.connect(g);g.connect(AU.musBus);src.start(t);src.stop(t+L+.05);const d=ST.decks[ST.cur];if(d&&d.on)stOff(d,1.5);ST.an={src,g,end:t+L,then,next:0};}
 function stAnStop(){ST.anWait=null;const a=ST.an;ST.an=null;if(!a||!AU.ctx)return;const c=AU.ctx;try{a.g.gain.cancelScheduledValues(c.currentTime);a.g.gain.setTargetAtTime(.0001,c.currentTime,.2);a.src.stop(c.currentTime+.8);}catch(e){}}
 function stHalt(){ST.mode=null;stAnStop();for(const d of ST.decks)if(d.on)stOff(d,.8);ST.id=null;ST.pool=null;ST.off=0;}
-function stGo(style,calm){stCtx();try{AU.musRev.gain.setTargetAtTime(.08,AU.ctx.currentTime,.2);}catch(e){}// recorded tracks bring their own hall
+function stFadeOut(sec){ST.mode=null;stAnStop();for(const d of ST.decks)if(d.on)stOff(d,sec==null?2.2:sec);ST.id=null;ST.pool=null;ST.off=0;}
+function stGo(style,calm,forceCalm){stCtx();try{AU.musRev.gain.setTargetAtTime(.08,AU.ctx.currentTime,.2);}catch(e){}// recorded tracks bring their own hall
   if(calm){if((ST.mode==='menu'||ST.mode==='end')&&(ST.decks.some(d=>d.on)||ST.an||ST.anWait||ST.off))return;ST.mode='menu';stAnStop();return stPlay('menu');}
+  if(forceCalm){if(ST.mode==='battle'&&ST.pool==='calm'&&(ST.decks.some(d=>d.on)||ST.off))return;ST.mode='battle';ST.fac=style;stAnStop();return stPlay('calm',2.4,true);}
   if(ST.mode==='battle'&&ST.fac===style&&(ST.decks.some(d=>d.on)||ST.an||ST.anWait||ST.off))return;
   ST.mode='battle';ST.fac=style;AU.heat=0;stAnStop();
   if(AN_FAC[style]&&ST.anG!==G&&AU.musicOn){ST.anG=G;stAnthemQ(style,stBattlePool);}else stPlay(stBattlePool());}
@@ -588,7 +591,7 @@ function stTick(){try{AU.heat=Math.max(0,AU.heat-.006);if(!AU.ctx)return;
   if(!run)return;
   if(ST.anWait){const w=ST.anWait,e=ANB[w.fac];if(e&&e.st==='ok'){ST.anWait=null;stAnthem(e.buf,w.then);}else if(!e||e.st==='fail'||now>w.until){ST.anWait=null;stPlay(w.then(),2);}return;}
   if(ST.an){if(!ST.an.next&&c.currentTime>=ST.an.end-ST.fade){ST.an.next=1;stPlay(ST.an.then(),ST.fade);}if(c.currentTime>ST.an.end+.5)ST.an=null;return;}
-  if(ST.mode==='battle'&&(ST.pool==='calm'||ST.pool==='combat')){const want=ST.pool==='calm'?(AU.heat>ST.hot?'combat':'calm'):(AU.heat<ST.cool?'calm':'combat');
+  if(ST.mode==='battle'&&(ST.pool==='calm'||ST.pool==='combat')&&!(ST.pool==='calm'&&typeof ytHandlesCombat==='function'&&ytHandlesCombat())){const want=ST.pool==='calm'?(AU.heat>ST.hot?'combat':'calm'):(AU.heat<ST.cool?'calm':'combat');
     if(want!==ST.pool&&now-ST.since>=ST.dwell[ST.pool]){stPlay(want);return;}}
   const d=ST.decks[ST.cur];if(d&&d.on&&d.started&&!d.adv&&isFinite(d.el.duration)&&d.el.duration>0&&d.el.currentTime>d.el.duration-ST.fade-.25)stNext(d);
 }catch(e){audioErr('soundtrack',e);}}

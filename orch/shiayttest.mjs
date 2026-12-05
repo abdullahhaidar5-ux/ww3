@@ -119,10 +119,19 @@ const MOCK_YT_JS = `(() => {
   const M = window.__YT_MOCK = window.__YT_MOCK || { apiLoads: 0, ctor: 0, destroys: 0, opts: [], calls: [], players: [] };
   M.apiLoads++;
   const PS = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
-  function setListFor(p, listId) {
+  function setListFor(p, listId, videoId) {
     if (listId === 'RDGUDgc5_MJj0') {
       p._playlist = ['gen_vid_1', 'gen_vid_2'];
       p._titles = ['Main Track 1', 'Main Track 2'];
+    } else if (listId === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ') {
+      p._playlist = ['shia_vid_1', 'shia_vid_2', 'shia_vid_3'];
+      p._titles = ['Shia Track 1', 'Shia Track 2', 'Shia Track 3'];
+    } else if (listId) {
+      p._playlist = [listId + '_v1', listId + '_v2'];
+      p._titles = ['Custom List ' + listId + ' 1', 'Custom List ' + listId + ' 2'];
+    } else if (videoId) {
+      p._playlist = [videoId];
+      p._titles = ['Custom Video ' + videoId];
     } else {
       p._playlist = ['shia_vid_1', 'shia_vid_2', 'shia_vid_3'];
       p._titles = ['Shia Track 1', 'Shia Track 2', 'Shia Track 3'];
@@ -138,7 +147,7 @@ const MOCK_YT_JS = `(() => {
       this._ifr = document.createElement('div');
       this._ifr.id = 'mockYtIfr_' + M.ctor;
       if (this._el && this._el.parentNode) this._el.parentNode.replaceChild(this._ifr, this._el);
-      setListFor(this, (opts.playerVars && opts.playerVars.list) || '');
+      setListFor(this, (opts.playerVars && opts.playerVars.list) || '', opts.videoId || '');
       this._idx = 0;
       this._state = PS.UNSTARTED;
       this._vol = 100;
@@ -333,7 +342,7 @@ async function openAndBoot() {
   await loaded;
   await until(cdp, `typeof SET === 'object' && typeof startSingle === 'function' && typeof YT_MUS === 'object' && typeof ST === 'object'`, 30000);
   await cdp.ev(`try{localStorage.removeItem('ww3_sndtrk');localStorage.removeItem('ww3_settings');localStorage.removeItem('ww3_audio');}catch(e){}
-    SET.gfx='low'; SET.mus=70; SET.ytMus=1; SET.shiaYt=1; AU.musicOn=true; try{applyGfx();}catch(e){}
+    SET.gfx='low'; SET.mus=70; SET.ytMus=1; SET.shiaYt=1; SET.ytDyn=1; SET.ytShiaCalm=''; SET.ytShiaCombat=''; SET.ytGenCalm=''; SET.ytGenCombat=''; AU.musicOn=true; try{applyGfx();}catch(e){}
     try{warmShadersChunked=null;}catch(e){}
     if(!window.__lhHooked){window.__lhHooked=1;const _lh=loadHide;loadHide=function(){window.__stopLoop=true;return _lh.apply(this,arguments);};}`);
   log('booted menu');
@@ -395,13 +404,35 @@ try {
     menuSt.ref === 'strict-origin-when-cross-origin' && /Main Track/.test(menuSt.tit),
     JSON.stringify(menuSt));
 
-  // 3) startBattleAs('US'): seamlessly continues on 'gen' without recreating player (ctor === 1)
+  // 3) startBattleAs('US') in default Match-action mode: starts in built-in calm, detects combat heat, crossfades to YouTube
   await startBattleAs('US');
-  await until(cdp, `YT_MUS.want&&YT_MUS.playing&&YT_MUS.kind==='gen'&&!YT_MUS.calm&&ST.mode===null`, 10000);
-  const usSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, calm:YT_MUS.calm, playing:YT_MUS.playing, st:ST.mode, vis:!document.getElementById('ytMus').hidden, top:getComputedStyle(document.getElementById('ytMus')).top})`);
-  ok('A3) US battle keeps playing main YouTube mix seamlessly without recreating player',
-    usSt.ctor === 1 && usSt.kind === 'gen' && !usSt.calm && usSt.playing && usSt.st === null && usSt.vis && usSt.top === '6px',
-    JSON.stringify(usSt));
+  const stbOk = await until(cdp, `YT_MUS.want&&YT_MUS.standby&&YT_MUS.phase==='calm'&&ST.mode==='battle'&&ST.pool==='calm'&&!YT_MUS.playing`, 10000);
+  const stbSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, standby:YT_MUS.standby, phase:YT_MUS.phase, playing:YT_MUS.playing, pool:ST.pool, vis:!document.getElementById('ytMus').hidden, top:getComputedStyle(document.getElementById('ytMus')).top, tit:document.getElementById('ytTit').textContent})`);
+  const heatProbe = await cdp.ev(`(() => {
+    AU.heat=0; sfxShot(cam.x,cam.y,10); const shot=AU.heat;
+    AU.heat=0; sfxLaunch(cam.x,cam.y,false); const launch=AU.heat;
+    AU.heat=0; sfxMega(cam.x,cam.y,40); const mega=AU.heat;
+    AU.heat=0; sfxAlarm(); const alarm=AU.heat;
+    AU.heat=0; pushLog('Our base is under attack!','r:base'); const base=AU.heat;
+    return { shot, launch, mega, alarm, base };
+  })()`);
+  const combOk = await until(cdp, `YT_MUS.want&&!YT_MUS.standby&&YT_MUS.phase==='combat'&&YT_MUS.playing&&!YT_MUS.xfade&&YT_MUS.fade===1&&ST.mode===null`, 10000);
+  const usSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, phase:YT_MUS.phase, playing:YT_MUS.playing, st:ST.mode, fade:YT_MUS.fade, energy:YT_MUS.energy, hotCls:document.getElementById('ytMus').classList.contains('hot')})`);
+  ok('A3) Match-action US battle starts in calm score, detects shots/missiles/base attacks, and crossfades to YouTube combat',
+    !!stbOk && stbSt.ctor === 1 && stbSt.standby && stbSt.pool === 'calm' && /Calm/.test(stbSt.tit) && stbSt.top === '6px' &&
+    heatProbe.shot > 0 && heatProbe.launch >= 0.25 && heatProbe.mega >= 0.44 && heatProbe.alarm >= 0.34 && heatProbe.base >= 0.54 &&
+    !!combOk && usSt.ctor === 1 && usSt.kind === 'gen' && usSt.phase === 'combat' && usSt.playing && usSt.st === null && usSt.hotCls,
+    JSON.stringify({ stbSt, heatProbe, usSt }));
+
+  // 3b) Combat -> Calm cooldown crossfade
+  await cdp.ev(`AU.heat=0; YT_MUS.phaseAt-=50000;`);
+  const coolOk = await until(cdp, `YT_MUS.want&&YT_MUS.standby&&YT_MUS.phase==='calm'&&!YT_MUS.playing&&!YT_MUS.fadingOut&&ST.mode==='battle'&&ST.pool==='calm'`, 10000);
+  ok('A3b) Cooling AU.heat after combat dwell fades back to built-in calm score and puts YouTube on standby', !!coolOk, coolOk ? 'calm standby' : 'timeout');
+
+  // 3c) Manual ▶ click during calm standby enters YouTube combat immediately
+  await cdp.ev(`document.getElementById('ytPlay').click();`);
+  const manOk = await until(cdp, `YT_MUS.want&&YT_MUS.manualCombat&&YT_MUS.phase==='combat'&&YT_MUS.playing&&!YT_MUS.standby&&!YT_MUS.xfade&&YT_MUS.fade===1&&ST.mode===null`, 10000);
+  ok('A3c) Clicking #ytPlay in calm standby launches YouTube combat manually', !!manOk, manOk ? 'manual combat active' : 'timeout');
 
   // 4) Switching to OB stays on 'gen'
   await cdp.ev(`G.teams[ME].fac='OB'; startMusic('OB');`);
@@ -409,28 +440,51 @@ try {
   const obSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, playing:YT_MUS.playing, st:ST.mode})`);
   ok('A4) OB battle stays on main YouTube mix', obSt.ctor === 1 && obSt.kind === 'gen' && obSt.loadedKind === 'gen' && obSt.playing && obSt.st === null, JSON.stringify(obSt));
 
-  // 5) Switching to IR destroys gen player & builds fresh Shia player; RS/DW/RV reuse it
+  // 5) IR starts in calm standby (destroying stale gen player), then combat crossfades into fresh Shia player; RS/DW/RV reuse it
+  await cdp.ev(`AU.heat=0; YT_MUS.manualCombat=false; G.teams[ME].fac='IR'; startMusic('IR');`);
+  const irCalmOk = await until(cdp, `YT_MUS.want&&YT_MUS.standby&&YT_MUS.kind==='shia'&&!YT_MUS.player&&ST.pool==='calm'`, 5000);
+  await cdp.ev(`pushLog('Our base is under attack!','r:base');`);
   for (let i = 0; i < 4; i++) {
     const fac = ['IR', 'RS', 'DW', 'RV'][i];
-    await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac=${JSON.stringify(fac)}; startMusic(${JSON.stringify(fac)});`);
-    const p = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&ST.mode===null`, 5000);
+    if (i > 0) await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac=${JSON.stringify(fac)}; startMusic(${JSON.stringify(fac)});`);
+    const p = await until(cdp, `YT_MUS.want&&!YT_MUS.standby&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&!YT_MUS.xfade&&ST.mode===null`, 10000);
     const sInfo = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, ctor:window.__YT_MOCK.ctor, destroys:window.__YT_MOCK.destroys, opt:window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1]})`);
     const freshCheck = i === 0
-      ? (sInfo.ctor === 2 && sInfo.destroys === 1 && sInfo.opt && sInfo.opt.videoId === '' && sInfo.opt.playerVars && sInfo.opt.playerVars.list === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ')
+      ? (!!irCalmOk && sInfo.ctor === 2 && sInfo.destroys === 1 && sInfo.opt && sInfo.opt.videoId === '' && sInfo.opt.playerVars && sInfo.opt.playerVars.list === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ')
       : (sInfo.ctor === 2);
     ok(`A5) ${fac} switches to Shia YouTube playlist`, !!p && freshCheck && /Shia Track/.test(sInfo.tit), JSON.stringify(sInfo));
   }
 
   // 5b) Switching gen -> shia while gen onReady is still pending still switches to Shia playlist cleanly
-  await cdp.ev(`ytDestroyPlayer(); ytStop(); window.__YT_MOCK_DELAY_READY=250; G.teams[ME].fac='US'; startMusic('US');`);
+  await cdp.ev(`SET.ytDyn=0; ytDestroyPlayer(); ytStop(); window.__YT_MOCK_DELAY_READY=250; G.teams[ME].fac='US'; startMusic('US');`);
   await sleep(30);
   await cdp.ev(`G.teams[ME].fac='IR'; startMusic('IR');`);
   const raceOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&ST.mode===null`, 5000);
   const raceSt = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, playing:YT_MUS.playing, destroys:window.__YT_MOCK.destroys})`);
-  await cdp.ev(`window.__YT_MOCK_DELAY_READY=0;`);
+  await cdp.ev(`window.__YT_MOCK_DELAY_READY=0; SET.ytDyn=1;`);
   ok('A5b) Switching to IR before gen onReady completes cleanly loads Shia playlist',
     !!raceOk && raceSt.kind === 'shia' && raceSt.loadedKind === 'shia' && raceSt.playing && /Shia Track/.test(raceSt.tit),
     JSON.stringify(raceSt));
+
+  // 5c) Custom Calm & Combat YouTube URLs in Settings > Audio
+  await cdp.ev(`AU.heat=0; YT_MUS.manualCombat=false; openSettings();
+    document.getElementById('ytInShiaCalm').value='https://www.youtube.com/playlist?list=PLcustomCalm999';
+    document.getElementById('ytInShiaComb').value='https://www.youtube.com/watch?v=abcDEF12345';
+    document.getElementById('ytCustApply').click();
+    document.getElementById('settings').hidden=true;`);
+  const custCalmOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia_calm'&&YT_MUS.loadedKind==='shia_calm'&&YT_MUS.playing&&ST.mode===null`, 8000);
+  const custCalmSt = await cdp.ev(`({kind:YT_MUS.kind, phase:YT_MUS.phase, tit:document.getElementById('ytTit').textContent, inAud:!!(document.getElementById('setBody')._ukP&&document.getElementById('setBody')._ukP.aud.contains(document.getElementById('sYtDyn')))})`);
+  await cdp.ev(`AU.heat=1; YT_MUS.phaseAt-=10000;`);
+  const custCombOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&!YT_MUS.xfade&&YT_MUS.vid==='abcDEF12345'`, 10000);
+  const custCombSt = await cdp.ev(`({kind:YT_MUS.kind, phase:YT_MUS.phase, tit:document.getElementById('ytTit').textContent, opt:window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1]})`);
+  await cdp.ev(`openSettings(); document.getElementById('ytCustReset').click(); document.querySelector('#sYtDyn button[data-v="0"]').click(); document.getElementById('settings').hidden=true;`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.vid!=='abcDEF12345'&&YT_MUS.playing`, 8000);
+  ok('A5c) Custom Calm playlist + single-video Combat links work in Settings > Audio and Reset restores defaults',
+    !!custCalmOk && custCalmSt.inAud && /PLcustomCalm999/.test(custCalmSt.tit) &&
+    !!custCombOk && /Custom Video abcDEF12345/.test(custCombSt.tit) &&
+    custCombSt.opt && custCombSt.opt.playerVars && custCombSt.opt.playerVars.playlist === 'abcDEF12345' &&
+    await cdp.ev(`SET.ytShiaCalm===''&&SET.ytShiaCombat===''&&SET.ytDyn===0`),
+    JSON.stringify({ custCalmSt, custCombSt }));
 
   // 6) Switching back to US destroys Shia player and builds fresh gen player (RDGUDgc5_MJj0)
   const ctorBeforeUs = await cdp.ev(`window.__YT_MOCK.ctor`);
@@ -554,7 +608,7 @@ try {
   await cdp.ev(`YT_MUS.api='idle'; YT_MUS.failKind={}; startMusic('IR');`);
   await until(cdp, `YT_MUS.want&&YT_MUS.playing`, 5000);
 
-  // 10) showEnd(ME), quitGame() from Shia -> resumes 'gen' on menu, quitGame() from US -> keeps 'gen' playing on menu
+  // 10) showEnd(ME), quitGame() from Shia combat, US combat, and Match-action Calm standby -> menu 'gen'
   await cdp.ev(`showEnd(ME);`);
   await until(cdp, `ST.pool==='victory'`, 5000);
   const endSt = await cdp.ev(`({want:YT_MUS.want, hid:document.getElementById('ytMus').hidden, pool:ST.pool})`);
@@ -570,30 +624,39 @@ try {
   await cdp.ev(`document.querySelector('#sYtMus button[data-v="1"]').click(); document.getElementById('settings').hidden=true;`);
   const menuBack = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.calm&&YT_MUS.playing&&ST.mode===null`, 5000);
 
-  // Quit from US battle keeps 'gen' continuously playing without recreating player
+  // Quit from US combat battle (Always YouTube) keeps 'gen' continuously playing without recreating player
   await cdp.ev(`document.getElementById('menu').hidden=true; G={teams:[{fac:'US'}],over:false,paused:false,t:0}; ME=0; startMusic('US');`);
   await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&!YT_MUS.calm&&YT_MUS.playing`, 5000);
   const ctorBeforeQt = await cdp.ev(`window.__YT_MOCK.ctor`);
   await cdp.ev(`quitGame();`);
   await sleep(100);
   const qtUs = await cdp.ev(`({want:YT_MUS.want, kind:YT_MUS.kind, calm:YT_MUS.calm, playing:YT_MUS.playing, ctor:window.__YT_MOCK.ctor})`);
-  ok('A10) showEnd plays victory; quitGame switches Shia->gen and keeps US->gen seamless on menu; menu Off/On works',
+
+  // Quit from Match-action Calm standby halts ST and resumes menu YouTube
+  await cdp.ev(`SET.ytDyn=1; AU.heat=0; document.getElementById('menu').hidden=true; G={teams:[{fac:'IR'}],over:false,paused:false,t:1}; ME=0; startMusic('IR');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.standby&&ST.pool==='calm'`, 5000);
+  await cdp.ev(`quitGame();`);
+  const qtStb = await until(cdp, `YT_MUS.want&&!YT_MUS.standby&&YT_MUS.kind==='gen'&&YT_MUS.calm&&YT_MUS.playing&&ST.mode===null`, 5000);
+
+  ok('A10) showEnd plays victory; quitGame handles Shia/US combat and calm standby cleanly; menu Off/On works',
     !endSt.want && endSt.hid && endSt.pool === 'victory' && !!qtShia && !menuOff.want && menuOff.st === 'menu' && !!menuBack &&
-    qtUs.want && qtUs.kind === 'gen' && qtUs.calm && qtUs.playing && qtUs.ctor === ctorBeforeQt,
-    JSON.stringify({ endSt, qtShia: !!qtShia, menuOff, menuBack: !!menuBack, qtUs }));
+    qtUs.want && qtUs.kind === 'gen' && qtUs.calm && qtUs.playing && qtUs.ctor === ctorBeforeQt && !!qtStb,
+    JSON.stringify({ endSt, qtShia: !!qtShia, menuOff, menuBack: !!menuBack, qtUs, qtStb: !!qtStb }));
 
   // ===== Phase B: Offline / Blocked YouTube =====
   ytMode = 'fail';
   await openAndBoot();
   await cdp.ev(`initAudio(); menuMusic();`);
-  const fbMenu = await until(cdp, `YT_MUS.api==='fail'&&ST.mode==='menu'`, 15000);
+  const fbMenu = await until(cdp, `YT_MUS.api==='fail'&&ST.mode==='menu'&&ST.decks[ST.cur]&&ST.decks[ST.cur].started`, 15000);
   const bmSt = await cdp.ev(`({api:YT_MUS.api, want:YT_MUS.want, st:ST.mode, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden, auErr:AU.err||''})`);
   ok('B1) Blocked YouTube on menu falls back silently to ST.mode=menu without AU.err', !!fbMenu && bmSt.api === 'fail' && !bmSt.want && bmSt.st === 'menu' && bmSt.hid && bmSt.auErr === '', JSON.stringify(bmSt));
 
   await startBattleAs('IR');
   const fbBat = await until(cdp, `YT_MUS.api==='fail'&&ST.mode==='battle'`, 15000);
-  const bbSt = await cdp.ev(`({api:YT_MUS.api, want:YT_MUS.want, st:ST.mode, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden, auErr:AU.err||''})`);
-  ok('B2) Blocked YouTube in IR battle falls back silently to ST.mode=battle without AU.err', !!fbBat && bbSt.api === 'fail' && !bbSt.want && bbSt.st === 'battle' && bbSt.hid && bbSt.auErr === '', JSON.stringify(bbSt));
+  await cdp.ev(`AU.heat=1; ST.since-=31000;`);
+  const fbComb = await until(cdp, `ST.mode==='battle'&&ST.pool==='combat'`, 5000);
+  const bbSt = await cdp.ev(`({api:YT_MUS.api, want:YT_MUS.want, st:ST.mode, pool:ST.pool, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden, auErr:AU.err||''})`);
+  ok('B2) Blocked YouTube in IR battle falls back silently to ST calm->combat without AU.err', !!fbBat && !!fbComb && bbSt.api === 'fail' && !bbSt.want && bbSt.st === 'battle' && bbSt.pool === 'combat' && bbSt.hid && bbSt.auErr === '', JSON.stringify(bbSt));
 
   ok('Zero uncaught page errors', pageErrs.length === 0, pageErrs.join(' ; '));
 } catch (e) {
