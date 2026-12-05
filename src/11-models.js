@@ -795,9 +795,9 @@ const GEARG={};let GEARVM=null;
 function gearVCMat(){return GEARVM||(GEARVM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.05});if(typeof weather==='function')weather(m,.8,0);if(typeof lookTag==='function')lookTag(m,'canvas');return m;})());}
 function mergeGear(B,key){for(const bn of ['head','chest','hips']){const bone=B[bn];if(!bone)continue;const gear=bone.children.filter(c=>c.userData.gear);if(!gear.length)continue;
     let geo=GEARG[key+'|'+bn];
-    if(!geo){bone.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(bone.matrixWorld).invert(),parts=[];for(const g of gear)g.traverse(q=>{if(q.isMesh&&q.geometry&&q.geometry.attributes.normal){const M=new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld);const fg=floatGeo(q.geometry,['position','normal']);fg.applyMatrix4(M);parts.push([fg,q.material.color||new THREE.Color(1,1,1)]);}});
+    if(!geo){bone.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(bone.matrixWorld).invert(),parts=[];for(const g of gear)g.traverse(q=>{if(q.isMesh&&q.geometry&&q.geometry.attributes.normal){const M=new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld);const fg=floatGeo(q.geometry,q.geometry.attributes.color?['position','normal','color']:['position','normal']);fg.applyMatrix4(M);parts.push([fg,q.material.color||new THREE.Color(1,1,1)]);}});
       if(!parts.length)continue;let n=0;for(const [g] of parts)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),C=new Float32Array(n*3);let o=0;
-      for(const [g,c] of parts){const cnt=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);for(let i=0;i<cnt;i++){C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b;}o+=cnt;g.dispose();}
+      for(const [g,c] of parts){const cnt=g.attributes.position.count,ca=g.attributes.color;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);if(ca)for(let i=0;i<cnt;i++){C[(o+i)*3]=c.r*ca.getX(i);C[(o+i)*3+1]=c.g*ca.getY(i);C[(o+i)*3+2]=c.b*ca.getZ(i);}else for(let i=0;i<cnt;i++){C[(o+i)*3]=c.r;C[(o+i)*3+1]=c.g;C[(o+i)*3+2]=c.b;}o+=cnt;g.dispose();}
       geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('color',new THREE.BufferAttribute(C,3));geo.computeBoundingSphere();GEARG[key+'|'+bn]=geo;}
     for(const g of gear)bone.remove(g);const mesh=new THREE.Mesh(geo,gearVCMat());mesh.castShadow=true;mesh.userData.gear=2;bone.add(mesh);}}
 function soldierGear(m,fac,kind){const inner=m.userData.inner;if(!inner)return;inner.updateMatrixWorld(true);const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;});if(!B.head||!B.chest)return;
@@ -941,35 +941,90 @@ function spyKit(B,attach,hand,hp,hv,cp,V,k){const HC=hp.clone().add(V(0,1.35*k,0
 //  Dear Leader (KP): a middle-aged head of state - dark high-collared tunic suit, neat short dark hair,
 //  small gold collar stars, arms at his sides, upright.
 // (face and hands keep the soldier model's own skin texture: C.keep)
-const LDRLOOK={IR:{c:{top:'#8e897d',arm:'#2b241f',fore:'#2b241f',leg:'#8e897d',shoe:'#1b1815',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#7d7a75',beard:'#8f8a82',sq:{dz:.3,r:.95,hy:.12}},skin:'#b8896a'},
+const LDRLOOK={IR:{c:{top:'#241d18',arm:'#261f1a',fore:'#261f1a',leg:'#a6a092',shoe:'#1a1714',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#17181c',tuck:1,sq:{dz:.22,r:.82,hy:.14}},skin:'#c69775'},
   KP:{c:{top:'#2c3033',arm:'#2c3033',fore:'#2c3033',leg:'#2a2d30',shoe:'#121212',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#1f1b18',sq:{dz:.3,r:.95,hy:.05}},skin:'#caa283'}};
 function leaderKit(B,attach,hand,hp,hv,cp,V,k,fac){const DL=fac==='KP',HC=hp.clone().add(V(0,1.35*k,0)),H=new THREE.Group(),Cg=new THREE.Group(),Hp=new THREE.Group();
   const mk=(geo,col,x,y,z,g)=>{const o=new THREE.Mesh(geo,gearMat(col));o.position.set(x*k,y*k,z*k);g.add(o);return o;};
   const box=(w,h,d)=>new THREE.BoxGeometry(w*k,h*k,d*k),sph=(r,ws,hs)=>new THREE.SphereGeometry(r*k,ws||12,hs||8),hip=(x,y,z)=>hv.clone().add(V(x*k,y*k,z*k));
+  const ss=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
+  const mkSurf=(nu,nv,fn,flip,g)=>{const P=[],C=[],I=[],c=new THREE.Color();
+    for(let j=0;j<=nv;j++){const v=j/nv;for(let i=0;i<=nu;i++){const q=fn(i/nu,v);P.push(q[0]*k,q[1]*k,q[2]*k);c.copy(lin(q[3]));C.push(c.r,c.g,c.b);}}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d0=a+(nu+1),d=d0+1;if(flip)I.push(a,d0,b,b,d0,d);else I.push(a,b,d0,b,d,d0);}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(P,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(C,3));geo.setIndex(I);geo.computeVertexNormals();
+    const o=new THREE.Mesh(geo,gearMat('#ffffff'));g.add(o);return o;};
+  const mixC=(a,b,t)=>{const c=lin(a).lerp(lin(b),Math.max(0,Math.min(1,t)));return '#'+c.clone().convertLinearToSRGB().getHexString();};
   // ground under the feet (the hem stops just above it)
   const fy=B.footL?new THREE.Vector3().setFromMatrixPosition(B.footL.matrixWorld).y:hv.y-7*k,drop=(hv.y-fy)/k+.35;
   if(!DL){
-    // (head pieces are placed on the skull's real centre, .3 forward of the neck line; the face reaches z 1.15-1.4)
-    // turban: wraps of black cloth crossing a little, set on the forehead, a soft rounded crown, a tail of cloth at the back
-    for(let i=0;i<3;i++){const t=mk(new THREE.TorusGeometry(.9*k,(.3-i*.03)*k,8,26),i===1?'#1c1c1e':'#141416',0,.2+i*.22,.25,H);t.scale.set(.98-i*.05,1.2-i*.06,.8);t.rotation.x=Math.PI/2+(i===1?.14:-.1);t.rotation.y=i===1?.1:-.06;}
-    mk(sph(.9,16,10),'#18181a',0,.62,.24,H).scale.set(.95,.72,1.14);mk(box(.42,.7,.14),'#1a1a1c',0,-.1,-.92,H).rotation.x=.14;
-    // grey hair showing below the turban at the back and sides
-    {const g=new THREE.SphereGeometry(.9*k,14,8,Math.PI*.5+1.4,Math.PI*2-2.8,Math.PI*.45,Math.PI*.2);const h=mk(g,'#8d8984',0,-.05,.25,H);h.scale.set(.95,1,1.12);}
-    // full beard, grey-white: painted onto the face (LDRLOOK.IR beard, spyPaint) and given body below the chin here
-    {const c=mk(sph(.42,14,10),'#86827b',0,-1.3,.88,H);c.scale.set(1.05,1.2,.78);}
-    // aba: an open-fronted dark cloak from the shoulders to the ankles, thin gold edge down both sides of the opening
-    {const top=4.55,len=top+drop-.6,g=new THREE.CylinderGeometry(1.55*k,2.6*k,len*k,20,6,true,.42,Math.PI*2-.84);const a=mk(g,'#2b241f',0,top-len/2,-.08,Cg);a.scale.z=.86;
-      const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const x=pa.getX(i),z=pa.getZ(i),y=pa.getY(i),f=1+.05*Math.sin(Math.atan2(x,z)*7)*(.5-y/(len*k));pa.setX(i,x*f);pa.setZ(i,z*f);}g.computeVertexNormals();
-      for(const sd of[-1,1]){const t=mk(box(.1,len-.2,.14),'#b89a4e',0,0,0,Cg);const a0=.42,r0=(1.55+2.6)/2;t.position.set(Math.sin(a0)*r0*k*sd,(top-len/2)*k,(Math.cos(a0)*r0*.86-.08)*k);t.rotation.x=-Math.atan2(.8,len)*.95;t.rotation.z=sd*.04;}
-      mk(sph(1.5,16,8),'#2b241f',0,top-.2,-.1,Cg).scale.set(1.08,.4,.88);
-      // the qaba's front under the open cloak: a smooth closed robe body over the soldier's chest rig, a white collar band
-      {const t=mk(new THREE.CylinderGeometry(1.38*k,1.55*k,4.3*k,16,1,true),'#8e897d',0,2.25,.1,Cg);t.scale.z=.88;mk(box(.12,4.1,.08),'#77726a',0,2.2,1.43,Cg);}
-      attach(B.chest,Cg,hv.clone());}
-    // qaba: the long light robe below the waist, closed, to the ankles
-    {const g=new THREE.CylinderGeometry(1.5*k,1.95*k,(drop-.5)*k,16,1,true);mk(g,'#8e897d',0,-(drop-.5)/2,0,Hp).scale.z=.9;}
-    // hands folded in front at the waist, a string of dark prayer beads hanging from them
-    hand('R',hip(-.3,1.25,1.75),V(-1,-.6,-.2),V(.6,.2,.8));hand('L',hip(.3,1.15,1.7),V(1,-.6,-.2),V(-.6,.2,.8));solCurl(B,'R',.8);solCurl(B,'L',.8);
-    for(let q=0;q<11;q++){const a=q/10*Math.PI;mk(sph(.1,6,4),'#4a2c18',-.05+Math.cos(a)*.22,.7-Math.sin(a)*.95,1.85,Hp);}mk(box(.12,.3,.12),'#b89a4e',.17,-.35+.05,1.85,Hp);
+    // Turban (Sayyid black amamah): taller rounded crown + 4 diagonally overlapping cloth folds centered on real skull + rear tail
+    mkSurf(28,8,(u,v)=>{const th=u*Math.PI*2,ph=v*Math.PI*.5,rp=Math.cos(ph),ri=1+.020*Math.sin(th*5+v*3);
+      return[Math.sin(th)*rp*1.02*ri,.26+Math.sin(ph)*.82,.20+Math.cos(th)*rp*1.12*ri,mixC('#141519','#30333d',v*.9)];},false,H);
+    const wraps=[[.14,.09,-.40,1.08,1.17,.22,.17], [.34,.11,.42,1.13,1.23,.21,.16], [.54,.09,-.30,1.07,1.17,.20,.15], [.74,.07,.38,.95,1.05,.18,.14]];
+    for(let w=0;w<wraps.length;w++){const [yb,tl,po,rx,rz,tr,ty]=wraps[w];
+      mkSurf(28,8,(u,v)=>{const th=u*Math.PI*2,pv=(v-.5)*Math.PI*2,cs=Math.cos(pv),sn=Math.sin(pv),fl=1+.022*Math.sin(th*4+w*1.7);
+        const yc=yb+tl*Math.cos(th+po)+(w===0&&Math.cos(th)>0?-.07*Math.pow(Math.cos(th),2):0);
+        return[Math.sin(th)*(rx+tr*cs)*fl,yc+ty*sn,.20+Math.cos(th)*(rz+tr*cs)*fl,mixC('#111216','#343742',.42+.58*Math.max(0,cs*.65+sn*.35))];},false,H);}
+    mkSurf(8,5,(u,v)=>{const th=(u-.5)*.45;return[Math.sin(th)*.42,.18-v*.54,-.74-v*.16+.04*Math.sin(u*Math.PI),mixC('#25272d','#141519',v)];},false,H);
+    // Silver-grey sideburns and back hairline wrapping ears cleanly beneath the turban rim
+    mkSurf(20,5,(u,v)=>{const th=.42*Math.PI+u*(2-2*.42)*Math.PI,y=.08-v*.92*(1-.26*Math.pow(Math.cos(th),2)),r=1-.10*v;
+      return[Math.sin(th)*.84*r,y,.22+Math.cos(th)*.92*r,mixC('#8c867c','#b8b2a8',.35+.65*(1-v))];},true,H);
+    // Sculpted silver-ivory clerical beard: clears sol_m chin/jaw with flush cheek fit and light inner backing
+    const beardFn=(u,v,ins)=>{const s=u*2-1,ang=s*1.44,ca=Math.cos(ang),sa=Math.sin(ang);
+      const cheek=Math.min(1,Math.max(0,(Math.abs(s)-.20)/.46));
+      const y0=-.90+cheek*.44,y1=-2.00+.58*s*s,y=y0+(y1-y0)*v;
+      const rx=(.80-.18*v)*(1-.06*s*s),sw=(1.02+.10*Math.sin(Math.PI*Math.min(1,v*1.05))-.18*v*v)*(ins?.68:1);
+      const rip=ins?0:.022*Math.sin(s*19)*Math.sin(Math.PI*v);
+      const x=sa*rx,z=(ins?.16:.24)+ca*(sw+rip);
+      const col=ins?'#b8b2a8':mixC('#a49e94','#ebe7df',Math.max(0,Math.min(1,.40+.50*ca*(1-.40*v)+.14*Math.sin(s*19)*Math.sin(Math.PI*v))));
+      return[x,y,z,col];};
+    mkSurf(22,10,(u,v)=>beardFn(u,v,0),true,H);mkSurf(14,6,(u,v)=>beardFn(u,v,1),false,H);
+    // Moustache & subtle silver-grey eyebrows
+    mkSurf(14,3,(u,v)=>{const s=u*2-1,ang=s*.48,ca=Math.cos(ang),sa=Math.sin(ang);
+      const y=-.72-.09*s*s-v*(.15-.05*s*s),z=.26+ca*(1.07+.04*Math.sin(v*Math.PI));
+      return[sa*.74,y,z,mixC('#bab4aa','#ece8e0',Math.sin(v*Math.PI)*.85+.15)];},true,H);
+    for(const sd of[-1,1])mkSurf(6,2,(u,v)=>{const x=sd*(.15+u*.28),y=-.08+.04*Math.sin(u*Math.PI)-v*.07;
+      return[x,y,1.22+.04*Math.sin(u*Math.PI)-.14*u*u,mixC('#a29c92','#d4cfc6',1-v*.5)];},sd>0,H);
+    // Spine centerline helper: sol_m chest/neck leans slightly back (z=-0.46k at neck) relative to hips (0)
+    const zSp=y=>-.46*Math.max(0,Math.min(1,y/4.55));
+    // Crisp white stand-collar (yakh-e akhundi) & tailored qaba chest curving cleanly up to the neck
+    mkSurf(22,4,(u,v)=>{const th=u*Math.PI*2,y=4.32+v*.76,r=.75+.03*v;
+      return[Math.sin(th)*r,y,zSp(4.55)+.05+Math.cos(th)*r*1.04,mixC('#dad5ca','#f8f6f0',.35+.65*v)];},false,Cg);
+    const qabaZ=(y)=>{const v=Math.max(0,Math.min(1,(y+.15)/4.67)),neckT=v>.70?ss((v-.70)/.30):0,rz=(1.24+.06*Math.sin(v*Math.PI))*(1-neckT)+.74*neckT;return zSp(y)+.05+rz*1.018;};
+    mkSurf(26,11,(u,v)=>{const th=u*Math.PI*2,y=-.15+v*4.67,neckT=v>.70?ss((v-.70)/.30):0;
+      const rx=(1.48+.08*Math.sin(v*Math.PI))*(1-neckT)+.76*neckT;
+      const rz=(1.24+.06*Math.sin(v*Math.PI))*(1-neckT)+.74*neckT;
+      const pl=1+.018*Math.cos(th*12)*(1-neckT);
+      return[Math.sin(th)*rx*pl,y,zSp(y)+.05+Math.cos(th)*rz*pl,mixC('#9e988c','#cbc5b7',.45+.35*Math.max(0,Math.cos(th))+.2*Math.cos(th*12))];},false,Cg);
+    mkSurf(2,10,(u,v)=>{const y=.45+v*3.70;return[(u-.5)*.14,y,qabaZ(y)+.02,mixC('#8c8579','#a69f92',.5)];},false,Cg);
+    for(let i=0;i<4;i++){const yb=1.15+i*.82;mk(sph(.065,6,4),'#e0dbd0',0,yb,qabaZ(yb)+.04,Cg);}
+    // Woven waist sash
+    mkSurf(22,3,(u,v)=>{const th=u*Math.PI*2,y=-.15+v*.68,cr=1+.025*Math.sin(v*Math.PI*3);
+      return[Math.sin(th)*1.53*cr,y,.05+Math.cos(th)*1.29*cr,mixC('#867f72','#aca597',Math.sin(v*Math.PI))];},false,Cg);
+    // Floor-length lower qaba skirt on Hp
+    mkSurf(26,9,(u,v)=>{const th=u*Math.PI*2,y=-(drop-.52)*(1-v)+.14*v,t=1-v;
+      const rx=1.50+.52*t,rz=1.26+.66*t,fl=1+.038*Math.sin(th*9)*t;
+      return[Math.sin(th)*rx*fl,y,-.08*t+.04+Math.cos(th)*rz*fl,mixC('#969083','#c4beb0',.4+.35*Math.max(0,Math.cos(th))+.25*Math.sin(th*9))];},false,Hp);
+    // Draped dark espresso-umber aba cloak: slopes naturally from neck over shoulders down to ankles (outer + inner lining)
+    const lenA=4.68+drop-.58;
+    const abaPt=(u,v,ins)=>{const y=-(drop-.58)+v*lenA,a0=.48-.08*v,th=a0+u*(Math.PI*2-2*a0);
+      const tTop=Math.max(0,Math.min(1,(4.68-y)/1.05)),sh=Math.sin(tTop*Math.PI*.5),tLow=y<3.63?(3.63-y)/(3.63+drop-.58):0;
+      const rx=(.88+1.34*sh+.50*tLow)-(ins?.06:0),rz=(.82+.75*sh+.72*tLow)-(ins?.06:0);
+      const zc=-.44+.10*sh+.16*tLow,fl=1+.040*Math.sin(th*7)*(.15+.85*tTop);
+      const col=ins?'#19130f':mixC('#261e18','#483b30',.40+.35*(.5+.5*Math.sin(th*7))+.25*v*(1-tTop*.5));
+      return[Math.sin(th)*rx*fl,y,zc+Math.cos(th)*rz*fl,col];};
+    mkSurf(28,14,(u,v)=>abaPt(u,v,0),false,Cg);mkSurf(24,10,(u,v)=>abaPt(u,v,1),true,Cg);
+    // Edge-conforming antique gold zari embroidery along both front lapels + back neck braid
+    for(const sd of[0,1])mkSurf(2,14,(u,v)=>{const ua=sd?1-.032+u*.032:u*.032,p=abaPt(ua,v,0),a0=.48-.08*v,th=a0+ua*(Math.PI*2-2*a0);
+      return[p[0]+Math.sin(th)*.03,p[1],p[2]+Math.cos(th)*.03,mixC('#9b7d33','#dfb956',.35+.65*(sd?u:1-u))];},false,Cg);
+    mkSurf(14,2,(u,v)=>{const th=.40+u*(Math.PI*2-.80),y=4.56+v*.13;
+      return[Math.sin(th)*.90,y,-.44+Math.cos(th)*.84,mixC('#9b7d33','#d6b152',Math.sin(v*Math.PI))];},false,Cg);
+    attach(B.chest,Cg,hv.clone());
+    // Hands folded calmly at waist holding dark polished prayer beads (tasbih) with gold spacer & tassel
+    hand('R',hip(-.30,1.25,1.82),V(-1,-.6,-.2),V(.6,.2,.8));hand('L',hip(.30,1.15,1.77),V(1,-.6,-.2),V(-.6,.2,.8));solCurl(B,'R',.82);solCurl(B,'L',.82);
+    for(const sd of['R','L'])if(B['forearm'+sd]&&B['hand'+sd]){const fb=B['forearm'+sd];fb.updateWorldMatrix(true,true);const fa=new THREE.Vector3().setFromMatrixPosition(fb.matrixWorld),hb=new THREE.Vector3().setFromMatrixPosition(B['hand'+sd].matrixWorld),dir=hb.clone().sub(fa).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      attach(fb,new THREE.Mesh(new THREE.CylinderGeometry(.29*k,.33*k,.62*k,10),gearMat('#beb8ab')),hb.clone().addScaledVector(dir,-.34*k),q);}
+    for(let q=0;q<15;q++){const a=q/14*Math.PI;mk(sph(.085,7,5),q%2?'#522915':'#6a371c',-.04+Math.cos(a)*.24,.72-Math.sin(a)*1.05,1.92,Hp);}
+    mk(sph(.11,7,5),'#cca74c',.18,-.36,1.92,Hp);mk(box(.09,.28,.09),'#a68334',.18,-.52,1.92,Hp);
   }else{
     // neat short dark hair (the painted scalp plus a soft volume over the top, sides and back)
     {const g=new THREE.SphereGeometry(.97*k,18,9,Math.PI*.5+.75,Math.PI*2-1.5,0,Math.PI*.5);mk(g,'#1f1b18',0,.02,.28,H).scale.set(.88,.95,1.08);
@@ -1003,7 +1058,9 @@ function spyPaint(geo,skel,tex,C0,SK0,nSk){const C=C0||SPYC,SKC=SK0||SPYSKIN,pa=
   // no helmet: whatever the soldier wears on its head is pulled in under the hair / cap (top of the head only, the face stays)
   {const bp=nm=>{const i=skel.bones.findIndex(b=>b.name===nm);return i<0?null:new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skel.boneInverses[i]).invert());},hb=bp('head'),hi=bp('hips');
     if(hb&&hi){const kb=hb.distanceTo(hi)/5.2,up=hb.clone().sub(hi).normalize()/* hips to neck: the rigs' head-top joints are not reliable */,c=hb.clone().add(up.clone().multiplyScalar(1.35*kb)),v=new THREE.Vector3(),rm=(C.sq?C.sq.r:.9)*kb;if(C.sq)c.z+=C.sq.dz*kb;/* leaders: the skull's real centre sits forward of the neck (bind space faces +z) */
-      const hc2=C.hair2?lin(C.hair2):null,bc=C.beard?lin(C.beard):null;for(let i=0;i<n;i++){if(R[i]!=='head')continue;v.fromBufferAttribute(pa,i).sub(c);if(C.sq&&ua.getX(i)<-2){if(v.dot(up)>=-.12*kb)pa.setXYZ(i,c.x,c.y,c.z);continue;}/* leaders: the soldier's goggles on the cap go (untextured parts above the brows) */const vu=v.dot(up);if(hc2&&(vu>=(C.sq?C.sq.hy:-.02)*kb||skn&&C.sq&&vu>=-.12*kb&&ua.getX(i)>-2&&!skn(ua.getX(i),ua.getY(i)))){ca.setXYZ(i,hc2.r,hc2.g,hc2.b);ua.setXY(i,-4,-4);}if(bc){const x=Math.abs(v.x)/kb,y=vu/kb,z=v.z/kb,line=x<.26?-.86:Math.min(-.42,-.86+(x-.26)/.22*.44),mo=y>-.79&&y<-.67&&x<.32&&z>.82;if(z>-.2&&y>-1.75&&(y<line&&!(y>-.9&&x<.26&&z>.9)||mo)){const f=(.7+.45*Math.min(1.2,Lm[i]))*(.84+.3*Math.abs(Math.sin(v.x*91.7+v.y*57.3+v.z*33.1)));ca.setXYZ(i,bc.r*f,bc.g*f,bc.b*f);ua.setXY(i,-4,-4);}}/* a full beard painted onto the face itself, so it follows the jaw exactly */if(vu<.12*kb)continue;const d=v.length();/* leaders: the cap's texture under the hair / turban becomes hair */if(d>rm){v.multiplyScalar(rm/d).add(c);pa.setXYZ(i,v.x,v.y,v.z);}}pa.needsUpdate=true;}}
+      const hc2=C.hair2?lin(C.hair2):null,bc=C.beard?lin(C.beard):null;for(let i=0;i<n;i++){if(R[i]!=='head')continue;v.fromBufferAttribute(pa,i).sub(c);if(C.sq&&ua.getX(i)<-2){if(v.dot(up)>=-.12*kb)pa.setXYZ(i,c.x,c.y,c.z);continue;}/* leaders: the soldier's goggles on the cap go (untextured parts above the brows) */const vu=v.dot(up);if(hc2&&(vu>=(C.sq?C.sq.hy:-.02)*kb||skn&&C.sq&&vu>=-.12*kb&&ua.getX(i)>-2&&!skn(ua.getX(i),ua.getY(i)))){ca.setXYZ(i,hc2.r,hc2.g,hc2.b);ua.setXY(i,-4,-4);}if(bc){const x=Math.abs(v.x)/kb,y=vu/kb,z=v.z/kb,line=x<.26?-.86:Math.min(-.42,-.86+(x-.26)/.22*.44),mo=y>-.79&&y<-.67&&x<.32&&z>.82;if(z>-.2&&y>-1.75&&(y<line&&!(y>-.9&&x<.26&&z>.9)||mo)){const f=(.7+.45*Math.min(1.2,Lm[i]))*(.84+.3*Math.abs(Math.sin(v.x*91.7+v.y*57.3+v.z*33.1)));ca.setXYZ(i,bc.r*f,bc.g*f,bc.b*f);ua.setXY(i,-4,-4);}}/* a full beard painted onto the face itself, so it follows the jaw exactly */if(vu<.12*kb)continue;const d=v.length();/* leaders: the cap's texture under the hair / turban becomes hair */if(d>rm){v.multiplyScalar(rm/d).add(c);pa.setXYZ(i,v.x,v.y,v.z);}}
+      if(C.tuck){const lim=nSk!=null?nSk:n;for(let i=0;i<lim;i++){if(R[i]!=='top')continue;v.fromBufferAttribute(pa,i).sub(hi);const yh=v.dot(up)/kb;if(yh<-.6||yh>4.55)continue;const nt=yh>3.1?Math.min(1,(yh-3.1)/1.45):0,rx=(1.36*(1-nt)+.68*nt)*kb,rz=(1.10*(1-nt)+.66*nt)*kb,zc=(-.35*Math.max(0,Math.min(1,yh/4.5)))*kb,tx=v.x-hi.x*0,tz=v.z-zc,q=Math.hypot(tx/rx,tz/rz);if(q>1){pa.setX(i,hi.x+tx/q);pa.setZ(i,hi.z+zc+tz/q);}}}
+      pa.needsUpdate=true;}}
   ca.needsUpdate=true;ua.needsUpdate=true;}
 // the owner's "this one is hidden" mark: a small eye above the spy (one instanced draw for every spy on the map; 06-view shows it)
 function spyEyeGeo(){const P=[],I=[],N=18,ring=(f,w)=>{const b=P.length/3;for(let i=0;i<=N;i++){const a=i/N*Math.PI*2,x=Math.cos(a),y=Math.sin(a);for(const s of[1,1-w]){const q=f(x,y);P.push(q[0]*s,q[1]*s,0);}}for(let i=0;i<N;i++){const a=b+i*2;I.push(a,a+1,a+2,a+1,a+3,a+2);}};
@@ -1175,49 +1232,53 @@ function setupWalk(m){const inner=m.userData.inner;if(!inner)return null;const B
   // each joint keeps its rest rotation and two axes in its parent's frame: lat (the soldier's left-right line: pitch, legs
   // swing forward/back about it) and up (yaw)
   const mk=b=>{if(!b)return null;b.parent.getWorldQuaternion(q);q.invert();return{b,q0:b.quaternion.clone(),ax:lat.clone().applyQuaternion(q).normalize(),up:up.clone().applyQuaternion(q).normalize()};};
-  const W={uL:mk(B.uplegL),uR:mk(B.uplegR),lL:mk(B.legL),lR:mk(B.legR),hip:mk(B.hips),sp:mk(B.spine),ch:mk(B.chest),fL:mk(B.footL),fR:mk(B.footR)};
+  const W={uL:mk(B.uplegL),uR:mk(B.uplegR),lL:mk(B.legL),lR:mk(B.legR),hip:mk(B.hips),sp:mk(B.spine),ch:mk(B.chest),hd:mk(B.head),fL:mk(B.footL),fR:mk(B.footR)};
   // the rest leg in the soldier's side view (z forward, y up): hip->knee and knee->ankle, so the hip height that keeps a
   // planted foot on the ground can be worked out exactly for any thigh angle and knee bend (walkPose)
   const lp=b=>m.worldToLocal(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)),h=lp(B.uplegL),kn=lp(B.legL),an=lp(B.footL);
   W.hz=kn.z-h.z;W.hy=kn.y-h.y;W.kz=an.z-kn.z;W.ky=an.y-kn.y;W.D0=-(W.hy+W.ky);
   return W;}
 // Gait. The soldier's legs, hips and upper body follow one phase u (0..1 per two steps, left foot lands at 0, right at .5).
-// A planted foot sweeps back in a straight line at exactly the ground speed (no sliding); the free foot swings forward
-// with the knee bent. Speed sets everything (see gaitStep in 06-view): slow = walk, the usual infantry speed = a jog with a
-// short airborne moment, forward lean and a longer stride. The rifle stays in both hands at low-ready; it only bobs
-// up/down and fore-aft with the steps (chest pitch) - nothing in the upper body sways sideways, and the body never rolls.
+// A planted foot sweeps back along the ground with natural weight-acceptance knee yield and heel-to-toe roll; the free leg
+// bends cleanly for clearance, swings smoothly through with slight pre-landing retraction, and lands heel-first. Pelvis yaw
+// is countered by the spine so the chest/rifle stay square and the head remains level, with zero sideways body roll.
 const WQ=new THREE.Quaternion(),WQ2=new THREE.Quaternion();
 function wSet(j,a,y){if(!j)return;WQ.setFromAxisAngle(j.ax,a);if(y){WQ2.setFromAxisAngle(j.up,y);WQ.multiply(WQ2);}{const q=j.b.quaternion,x=q._x,y1=q._y,z=q._z,w=q._w;q.copy(WQ).multiply(j.q0);if(q._x!==x||q._y!==y1||q._z!==z||q._w!==w)WCH++;}}
+const gSS=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t);};
 // Side view of one leg (z forward, y up, from the rest leg measured in setupWalk): ankle forward offset and depth below
 // the hip for a thigh angle th (forward +) and knee bend kn.
 function gFz(W,th,kn){return W.hz*Math.cos(th)-W.hy*Math.sin(th)+W.kz*Math.cos(th-kn)-W.ky*Math.sin(th-kn);}
 function gDepth(W,th,kn){return-(W.hz*Math.sin(th)+W.hy*Math.cos(th)+W.kz*Math.sin(th-kn)+W.ky*Math.cos(th-kn));}
 // how far the body travels per planted step (the foot's sweep from landing to push-off): sets the cadence (06-view)
-function gSweep(W,a,run){return gFz(W,a,.1+.18*run)-gFz(W,-a,0);}
-// One leg at phase u (0..1; the foot lands at 0) with stance fraction s. Planted (u<s): the ankle moves back in a straight
-// line at constant speed (thigh solved for it, two Newton steps) with the knee landing slightly bent and giving a little
-// mid-stance. Swinging: heel kicks up, knee stays bent while the thigh comes through, then reaches out to land.
-const GL={th:0,kn:0},GR={th:0,kn:0};
-function gLeg(W,u,s,a,run,o){const KC=.1+.18*run;
-  if(u<s){const t=u/s,kn=KC*(1-t)+run*.2*Math.sin(Math.PI*t),z0=gFz(W,a,KC),zt=z0+(gFz(W,-a,0)-z0)*t;let th=a*(1-2*t);
-    for(let i=0;i<2;i++)th-=(gFz(W,th,kn)-zt)/Math.max(1,gDepth(W,th,kn));o.th=th;o.kn=kn;return;}
-  const w=(u-s)/(1-s),KM=.85+.8*run;o.th=-a*Math.cos(Math.PI*Math.min(1,w/.8));
-  o.kn=w<.4?KM*Math.sin(Math.PI/2*w/.4):w<.78?KM:KC+(KM-KC)*(.5+.5*Math.cos(Math.PI*(w-.78)/.22));}
+function gSweep(W,a,run){return gFz(W,a*1.10,.10+.10*run)-gFz(W,-a*.90,0);}
+// One leg at phase u (0..1; the foot lands at 0) with stance fraction s. Planted (u<s): ankle sweeps cleanly with natural
+// early-stance knee cushion, heel strike, flat mid-stance and toe push-off. Swinging: natural clearance bend and pawback.
+const GL={th:0,kn:0,an:0},GR={th:0,kn:0,an:0};
+function gLeg(W,u,s,a,run,amt,o){const thF=a*1.10,thB=-a*.90,KC=(.10+.10*run)*amt;
+  if(u<s){const t=u/s,kn=KC*(1-t)+(.07+.13*run)*amt*Math.sin(Math.PI*t),z0=gFz(W,thF,KC),zt=z0+(gFz(W,thB,0)-z0)*t;let th=thF+(thB-thF)*t;
+    for(let i=0;i<3;i++)th-=(gFz(W,th,kn)-zt)/Math.max(1,gDepth(W,th,kn));
+    const heel=t<.18?.12*amt*(1-gSS(t/.18)):t>.65?-(.16+.14*run)*amt*gSS((t-.65)/.35):0;
+    o.th=th;o.kn=kn;o.an=(kn-th)+heel;return;}
+  const w=(u-s)/(1-s),KM=(.92+.44*run)*amt;
+  o.th=w<.80?thB+(thF*1.04-thB)*gSS(w/.80):thF*1.04+(thF-thF*1.04)*gSS((w-.80)/.20);
+  o.kn=w<.34?KM*Math.sin(Math.PI*.5*w/.34):w<.82?KM+.06*amt*Math.sin(Math.PI*(w-.34)/.48):KC+(KM-KC)*(.5+.5*Math.cos(Math.PI*(w-.82)/.18));
+  const an0=-thB-(.16+.14*run)*amt,an1=(KC-thF)+.12*amt;
+  o.an=an0*(1-w)+an1*w+.14*amt*Math.sin(Math.PI*w);}
 // u: phase, amt: 0..1 blend from standing, a: thigh swing (radians), s: stance fraction, run: 0 walk .. 1 jog, br: breath.
-// Poses the bones and returns the hip height (0 = standing) that keeps the planted foot on the ground: lower with the leg
-// swung out or the knee bent, a little higher while both feet are off the ground (jogging). Two bobs per stride.
+// Poses the bones and returns the hip height (0 = standing) that keeps the planted foot on the ground without below-ground clip.
 function walkPose(m,u,amt,a,s,run,br){const W=m.userData.legs;if(!W||!W.uL)return 0;a*=amt;run*=amt;const uR=(u+.5)%1;
-  gLeg(W,u,s,a,run,GL);gLeg(W,uR,s,a,run,GR);
+  gLeg(W,u,s,a,run,amt,GL);gLeg(W,uR,s,a,run,amt,GR);
   wSet(W.uL,GL.th,0);wSet(W.uR,GR.th,0);wSet(W.lL,-GL.kn,0);wSet(W.lR,-GR.kn,0);
-  // ankles: a planted foot lies flat on the ground; a swinging foot only half follows the shin (toes don't point at the sky)
-  wSet(W.fL,(GL.kn-GL.th)*(u<s?1:.5),0);wSet(W.fR,(GR.kn-GR.th)*(uR<s?1:.5),0);
-  // pelvis turns a little with the forward leg; the spine turns it back so the chest (and rifle) stays square; the body
-  // leans into the run (negative = forward about the left-right axis)
-  const pv=a>.01?(GL.th-GR.th)/a*.035:0;wSet(W.hip,0,pv);wSet(W.sp,-(.05*amt+.13*run),-pv);
-  // rifle carry: the chest dips as each foot lands (twice per stride), plus a slow breath when standing
-  wSet(W.ch,-.045*run*Math.cos(4*Math.PI*(u-s*.5))+br,0);
-  if(u<s)return gDepth(W,GL.th,GL.kn)-W.D0;if(uR<s)return gDepth(W,GR.th,GR.kn)-W.D0;
-  const w=((u-s)%.5)/Math.max(.01,.5-s),y1=gDepth(W,-a,0)-W.D0,y0=gDepth(W,a,.1+.18*run)-W.D0;return y1+(y0-y1)*w+run*.25*4*w*(1-w);}
+  wSet(W.fL,GL.an,0);wSet(W.fR,GR.an,0);
+  // pelvis turns naturally with the forward leg; the spine counters it so the chest/rifle stay square; head stays level
+  const pv=a>.01?-(GL.th-GR.th)/a*(.025+.012*run):0,sc=Math.cos(4*Math.PI*(u-s*.5));
+  wSet(W.hip,0,pv);wSet(W.sp,-(.035*amt+.09*run)-.018*run*sc,-pv*.9);
+  wSet(W.ch,-.03*(.3*amt+.7*run)*sc+br,-pv*.1);
+  wSet(W.hd,.025*amt+.065*run,0);
+  const dL=gDepth(W,GL.th,GL.kn),dR=gDepth(W,GR.th,GR.kn);
+  if(u<s&&uR<s)return Math.max(dL,dR)-W.D0;if(u<s)return dL-W.D0;if(uR<s)return dR-W.D0;
+  const w=((u-s)%.5)/Math.max(.01,.5-s),y1=gDepth(W,-a*.90,0)-W.D0,y0=gDepth(W,a*1.10,(.10+.10*run)*amt)-W.D0;
+  return Math.max(y1+(y0-y1)*w+run*.28*4*w*(1-w),dL-W.D0,dR-W.D0);}
 // Posture (realism): soldiers crouch in cover, go prone when pinned down, pause to reload and now and then lob a grenade.
 // Render only (the sim is untouched): ps 0 stand .. .5 crouch .. 1 prone, blended per soldier so a squad drops in a ripple.
 function postApply(m,ud,e,k,dt,tg,moving,fire){const W=ud.legs;if(!W||!W.uL)return;const h=((e.id*7+k*13)%10)/10;let T=tg;if(T>=1&&h<.25)T=.5;else if(T>0&&T<1&&h>.85)T=0;
@@ -1231,7 +1292,7 @@ function postApply(m,ud,e,k,dt,tg,moving,fire){const W=ud.legs;if(!W||!W.uL)retu
   wSet(W.uL,thL,0);wSet(W.uR,thR,0);wSet(W.lL,-knL,0);wSet(W.lR,-knR,0);wSet(W.fL,knL-thL,0);wSet(W.fR,knR-thR,0);
   // grenade: wind back, then snap forward; reload: chest bows to the rifle
   const gl=gr>0?(gr<.42?-.32*(gr/.42):gr<.6?-.32+.9*((gr-.42)/.18):.58*(1-(gr-.6)/.4)):0;
-  wSet(W.sp,-(.2*c1+.1*rl+.0)+(gr>0?-gl*.5:0),0);wSet(W.ch,-(.12*c1+.22*rl)-(gr>0?gl:0),0);
+  wSet(W.sp,-(.2*c1+.1*rl+.0)+(gr>0?-gl*.5:0),0);wSet(W.ch,-(.12*c1+.22*rl)-(gr>0?gl:0),0);wSet(W.hd,.22*c1,0);
   const y=0.5*(gDepth(W,thL,knL)+gDepth(W,thR,knR))-W.D0;
   m.position.y=y*(1-pr)+pr*1.25;m.rotation.x=pr*1.5;if(ud.bz===undefined)ud.bz=m.position.z;m.position.z=ud.bz-pr*3.6;ud.pp=1;return 1;}
 // Drones are built by hand so each nation's looks right: a Shahed-style delta wing with a pusher propeller
@@ -1354,7 +1415,7 @@ function clericModel0(e){const T=G.teams[e.team],o=new THREE.Group(),yaw=new THR
   {const g=new THREE.ConeGeometry(.9,2.2,10);g.rotateZ(Math.PI);P(g,.65,11.95,0,beard);}B.box(.35,.32,1.1,1.38,13.32,0,'#e2e0d9');
   for(const sd of [-1,1])B.sph(.42,.25,14.05,1.2*sd,beard,.7,1.3,.6);
   // amamah: wrapped layers of black cloth and a rounded crown
-  for(let k=0;k<4;k++){const g=new THREE.TorusGeometry(1.32-k*.06,.38,8,24);g.rotateX(Math.PI/2);P(g,-.05,14.95+k*.42,0,k%2?'#e2ded2':tur,0,0,(k%2?.06:-.05));}
+  for(let k=0;k<4;k++){const g=new THREE.TorusGeometry(1.32-k*.06,.38,8,24);g.rotateX(Math.PI/2);P(g,-.05,14.95+k*.42,0,k%2?'#232327':'#151518',0,0,(k%2?.06:-.05));}
   B.sph(1.35,-.05,16.1,0,tur,1,.62,1);
   // shoes peeking out of the hem
   for(const sd of [-1,1])B.box(1.3,.45,.7,1.7,.22,.75*sd,'#1c1a18');
