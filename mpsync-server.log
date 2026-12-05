@@ -1,0 +1,25 @@
+game servers running locally at http://127.0.0.1:34629
+[3s] both pages loaded (menu model downloads done after 2s / 2s)
+[3s] host lobby open, code unwoc0
+[4s] client's game list (from the server) shows game UNWOC0: {"role":"server","n":1,"id":"va984435cc7ff","ok":true}
+[4s] client joining
+[5s] client connected via ws: "Joined. 2 players in the lobby. Waiting for the leader to start the battle…"
+[19s] battle: US vs RU on bm_splitridge; client is slot 1
+[84s] both pages finished loading
+[84s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[85s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[111s] client order: 2/2 of the client's units moved on the host
+[147s] check @1.0 min t=60s: host 17 entities, client side sees 9 (own 9); client has 7 (own 7); missing 2, extra 0, off-position 1, mismatched 0; credits host 1915 client 1915
+[238s] check @2.5 min t=150s: host 23 entities, client side sees 15 (own 15); client has 13 (own 13); missing 2, extra 0, off-position 0, mismatched 0; credits host 2450 client 2450
+[350s] check @4.0 min t=240s: host 27 entities, client side sees 26 (own 21); client has 21 (own 19); missing 5, extra 0, off-position 4, mismatched 0; credits host 4105 client 4105
+[367s] traffic host->client 1315 KB in 2688 messages, client->host 108 KB in 543; client lag max 0.10 game-s; 6 ms per 0.1 s step
+[367s] 24 live checks, 0 out of tolerance; up to 8 enemy entities were in the client's view at once
+[367s] relay traffic per player: host->player 661 frames (703 records), 328 KB raw / 104 KB compressed per game-minute; player->host 106 frames, 1.4 KB compressed per minute (orch/out/srv-traffic.json)
+peak memory (node + browser, summed RSS): 4758 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+
+MPSYNC FAIL: check @1.0 min: 2 of the client's own entities are missing on the client: inf#9(team 1), inf#10(team 1) (368s)
+  ✗ check @2.5 min: 2 of the client's own entities are missing on the client: inf#9(team 1), inf#10(team 1)
+  ✗ check @4.0 min: 2 of the client's own entities are missing on the client: harv#2(team 0), inf#9(team 1), inf#10(team 1), harv#13(team 0) (+1 more)
+  ✗ check @4.0 min: 4 entities at the wrong position on the client: harv#14 off by 2.4, harv#23 off by 2.0, harv#25 off by 2.8, harv#28 off by 2.3
