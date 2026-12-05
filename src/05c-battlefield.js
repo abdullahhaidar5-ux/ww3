@@ -3,7 +3,7 @@
    they stay readable from high up), damaged buildings only emit a few smoke / flame puffs a second while on screen, the dam is
    a handful of meshes built once, the flood is ONE translucent mesh rebuilt a few times a second while water is up. No cubes:
    bodies and rocks are blobs, the dam is an arch. */
-const BFX={wb:null,wh:null,wp:null,wtex:null,wg:null,civ:new Set(),civG:null,dam:[],damG:null,fl:null,flG:null,flT:0,wt:0,brk:[]};
+const BFX={wb:null,wh:null,wp:null,wtex:null,wg:null,wT:0,wIds:[],wVis:[],wLen:-1,wNp:-1,wBk:-1,civ:new Set(),civG:null,dam:[],damG:null,fl:null,flG:null,flT:0,wt:0,brk:[]};
 function bfIconTex(){if(BFX.wtex)return BFX.wtex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
   x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(32,32,30,0,6.283);x.fill();x.fillStyle='#f4f4f0';x.beginPath();x.arc(32,32,26,0,6.283);x.fill();
   x.fillStyle='#d62a22';x.fillRect(27,13,10,38);x.fillRect(13,27,38,10);
@@ -12,20 +12,33 @@ function bfWoundInit(){if(BFX.wg===G&&BFX.wb)return;for(const k of ['wb','wh','w
   const geo=new THREE.IcosahedronGeometry(1,1),mat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95,metalness:0});
   for(const k of ['wb','wh']){const m=new THREE.InstancedMesh(geo,mat,96);m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.setColorAt(0,new THREE.Color(1,1,1));SCN.add(m);BFX[k]=m;}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(96*3),3));
-  const p=new THREE.Points(g,new THREE.PointsMaterial({map:bfIconTex(),size:24,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false,alphaTest:.05}));p.frustumCulled=false;p.renderOrder=40;p.visible=false;SCN.add(p);BFX.wp=p;BFX.wg=G;}
+  const p=new THREE.Points(g,new THREE.PointsMaterial({map:bfIconTex(),size:24,sizeAttenuation:false,transparent:true,depthTest:false,depthWrite:false,alphaTest:.05}));p.frustumCulled=false;p.renderOrder=40;p.visible=false;SCN.add(p);BFX.wp=p;BFX.wg=G;BFX.wT=0;BFX.wIds.length=0;BFX.wVis.length=0;BFX.wLen=-1;BFX.wNp=-1;BFX.wBk=-1;}
 const _bq=new THREE.Quaternion(),_be=new THREE.Euler(),_bp=new THREE.Vector3(),_bs=new THREE.Vector3(),_bm=new THREE.Matrix4(),_bc=new THREE.Color(),_bc2=new THREE.Color(),_bcMud=new THREE.Color(.24,.22,.15),_bcHead=new THREE.Color(.55,.42,.33),_bcDam=new THREE.Color(.36,.3,.26),_bfN=[];
-function bfWoundTick(dt){const L=G.wnd;if(!L||!L.length){if(BFX.wp)BFX.wp.visible=false;if(BFX.wb){BFX.wb.count=0;BFX.wh.count=0;BFX.wb.visible=BFX.wh.visible=false;}return;}
-  bfWoundInit();let n=0,np=0;const P=BFX.wp.geometry.attributes.position;
-  for(const w of L){if(n>=96)break;
-    if(MODE!=='client'&&!ally(w.team,ME)){let seen=false;const nb=typeof nearby==='function'?nearby(w.x,w.y,230,_bfN):G.ents;for(let i=0;i<nb.length;i++){const e=nb[i];if(e.team===ME&&!e.dead&&!e.isB&&(e.x-w.x)**2+(e.y-w.y)**2<230*230){seen=true;break;}}if(!seen)continue;}
-    const gy=groundH(w.x,w.y),T=G.teams[w.team],yaw=(w.id*2.399)%6.283;if(T&&T.color)_bc.set(T.color);else _bc.set('#6b705a');
-    _be.set(0,yaw,0);_bq.setFromEuler(_be);_bp.set(w.x,gy+1.1,w.y);_bs.set(5.6,1.5,2.3);_bm.compose(_bp,_bq,_bs);BFX.wb.setMatrixAt(n,_bm);BFX.wb.setColorAt(n,_bc2.copy(_bc).multiplyScalar(.3).lerp(_bcMud,.55));
-    _bp.set(w.x+Math.cos(yaw)*-5.6,gy+1.7,w.y+Math.sin(-yaw)*-5.6);_bs.set(1.9,1.7,1.9);_bm.compose(_bp,_bq,_bs);BFX.wh.setMatrixAt(n,_bm);BFX.wh.setColorAt(n,_bcHead);
-    const left=Math.max(0,w.until-G.t),blink=left<10&&((G.t*(left<5?5:3))%1)<.45;
-    if(!blink||!ally(w.team,ME)){P.setXYZ(np,w.x,gy+16,w.y);np++;}n++;}
-  BFX.wb.count=BFX.wh.count=n;BFX.wb.visible=BFX.wh.visible=n>0;
-  if(n>0){fxUpd(BFX.wb.instanceMatrix,n*16);fxUpd(BFX.wh.instanceMatrix,n*16);if(BFX.wb.instanceColor)fxUpd(BFX.wb.instanceColor,n*3);if(BFX.wh.instanceColor)fxUpd(BFX.wh.instanceColor,n*3);}
-  if(np>0)fxUpd(P,np*3);BFX.wp.geometry.setDrawRange(0,np);BFX.wp.visible=np>0;}
+function bfWoundTick(dt){const L=G.wnd;if(!L||!L.length){if(BFX.wp)BFX.wp.visible=false;if(BFX.wb){BFX.wb.count=0;BFX.wh.count=0;BFX.wb.visible=BFX.wh.visible=false;}BFX.wIds.length=0;BFX.wVis.length=0;BFX.wLen=0;BFX.wNp=0;BFX.wBk=-1;return;}
+  bfWoundInit();
+  BFX.wT-=dt;if(BFX.wT>0&&BFX.wLen===L.length)return;BFX.wT=.2;BFX.wLen=L.length;
+  const vis=BFX.wVis;vis.length=0;let chg=false;
+  for(let i=0;i<L.length&&vis.length<96;i++){const w=L[i];
+    if(MODE!=='client'&&!ally(w.team,ME)){let seen=false;const nb=typeof nearby==='function'?nearby(w.x,w.y,230,_bfN):G.ents;for(let j=0;j<nb.length;j++){const e=nb[j];if(e.team===ME&&!e.dead&&!e.isB&&(e.x-w.x)**2+(e.y-w.y)**2<230*230){seen=true;break;}}if(!seen)continue;}
+    if(!chg&&BFX.wIds[vis.length]!==w.id)chg=true;
+    vis.push(w);}
+  if(vis.length!==BFX.wIds.length)chg=true;
+  const n=vis.length;
+  if(chg){
+    BFX.wIds.length=n;
+    for(let i=0;i<n;i++){const w=vis[i];BFX.wIds[i]=w.id;
+      const gy=groundH(w.x,w.y),T=G.teams[w.team],yaw=(w.id*2.399)%6.283;if(T&&T.color)_bc.set(T.color);else _bc.set('#6b705a');
+      _be.set(0,yaw,0);_bq.setFromEuler(_be);_bp.set(w.x,gy+1.1,w.y);_bs.set(5.6,1.5,2.3);_bm.compose(_bp,_bq,_bs);BFX.wb.setMatrixAt(i,_bm);BFX.wb.setColorAt(i,_bc2.copy(_bc).multiplyScalar(.3).lerp(_bcMud,.55));
+      _bp.set(w.x+Math.cos(yaw)*-5.6,gy+1.7,w.y+Math.sin(-yaw)*-5.6);_bs.set(1.9,1.7,1.9);_bm.compose(_bp,_bq,_bs);BFX.wh.setMatrixAt(i,_bm);BFX.wh.setColorAt(i,_bcHead);}
+    BFX.wb.count=BFX.wh.count=n;BFX.wb.visible=BFX.wh.visible=n>0;
+    if(n>0){fxUpd(BFX.wb.instanceMatrix,n*16);fxUpd(BFX.wh.instanceMatrix,n*16);if(BFX.wb.instanceColor)fxUpd(BFX.wb.instanceColor,n*3);if(BFX.wh.instanceColor)fxUpd(BFX.wh.instanceColor,n*3);}}
+  let np=0,bk=0;
+  for(let i=0;i<n;i++){const w=vis[i],al=ally(w.team,ME),left=Math.max(0,w.until-G.t),blink=al&&left<10&&((G.t*(left<5?5:3))%1)<.45;
+    if(!blink){np++;}else{bk=(bk*31+(i+1))|0;}}
+  if(chg||np!==BFX.wNp||bk!==BFX.wBk){BFX.wNp=np;BFX.wBk=bk;const P=BFX.wp.geometry.attributes.position;let k=0;
+    for(let i=0;i<n;i++){const w=vis[i],al=ally(w.team,ME),left=Math.max(0,w.until-G.t),blink=al&&left<10&&((G.t*(left<5?5:3))%1)<.45;
+      if(!blink){P.setXYZ(k,w.x,groundH(w.x,w.y)+16,w.y);k++;}}
+    if(k>0)fxUpd(P,k*3);BFX.wp.geometry.setDrawRange(0,k);BFX.wp.visible=k>0;}}
 
 /* ---------- damaged buildings: smoke, flames, collapse dust ---------- */
 function bfDust(x,y,h,big){const k=big?1:.6,hh=Math.min(70,(h||30)*.5);for(let i=0;i<Math.round(26*k);i++){const a=Math.random()*6.283,v=rnd(6,big?34:20);
@@ -38,7 +51,7 @@ function bfCivTick(dt){if(!G.civ)return;if(BFX.civG!==G){BFX.civG=G;BFX.civ.clea
     if(fk>0&&Math.random()<dt*4*fk)part({x:c.x+rnd(-10,10),y:c.y+rnd(-10,10),h:h+rnd(-6,0),vx:rnd(-2,2),vy:rnd(-2,2),rise:rnd(14,24),add:true,c:Math.random()<.5?[2.6,1.1,.3]:[2.9,1.7,.6],s:rnd(4,8)*(.5+.5*fk),g:-3,d:rnd(.3,.7),a:.9*fk});}}
 /* ---------- the dam and the flood ---------- */
 function bfDamBuild(){if(BFX.damG===G)return;for(const o of BFX.dam)SCN.remove(o.g);BFX.dam=[];BFX.damG=G;if(!G.dams)return;
-  const conc=typeof bkMat==='function'?bkMat('concrete','#9c9a92',7):new THREE.MeshStandardMaterial({color:0x9c9a92,roughness:.96,metalness:0});conc.side=THREE.DoubleSide;conc.roughness=.96;
+  const conc=typeof bkMat==='function'?bkMat('concrete','#9c9a92',7).clone():new THREE.MeshStandardMaterial({color:0x9c9a92,roughness:.96,metalness:0});conc.side=THREE.DoubleSide;conc.roughness=.96;
   for(const d of G.dams){const g=new THREE.Group(),R=d.w*1.5,half=Math.asin(Math.min(.98,d.w/R)),H=36,y0=WL-14;
     const arc=(a0,a1,r,h,y,mat)=>{const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,18,1,true,a0,a1-a0),mat);m.position.set(0,y+h/2,-R);m.castShadow=true;m.receiveShadow=true;return m;};
     // the cylinder's angle 0 points to +z; the arc is centred on 0 and bulges toward +z (upstream)
@@ -67,12 +80,13 @@ function bfDamTick(dt){if(!G.dams)return;bfDamBuild();
     if(d.dead&&!o.brk){o.brk=true;o.parts.m.visible=false;}
     if(d.dead&&G.t-d.t0<22&&inView(d.x,d.y,.5)){const q=G.t-d.t0,jets=Math.max(0,1-q/22);   // the breach: a roaring jet of white water and spray
       if(Math.random()<dt*40*jets)part({x:d.x+rnd(-14,14),y:d.y+rnd(-14,14)-d.dir*d.ty*6,h:rnd(2,16),vx:d.dir*d.tx*rnd(40,90),vy:d.dir*d.ty*rnd(40,90),vh:rnd(4,18),rise:rnd(0,6),c:[.86,.9,.94],s:rnd(10,20),g:8,d:rnd(1,2),a:.7,f:.4});}}}
+function bfFloodInit(){if(BFX.flG===G&&BFX.fl)return BFX.fl;if(BFX.fl){SCN.remove(BFX.fl);BFX.fl.geometry.dispose();}const MAXQ=14000,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MAXQ*12),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(MAXQ*16),4));
+  const idx=new Uint32Array(MAXQ*6);for(let q=0;q<MAXQ;q++){const b=q*4;idx.set([b,b+1,b+2,b,b+2,b+3],q*6);}g.setIndex(new THREE.BufferAttribute(idx,1));
+  const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true}));m.frustumCulled=false;m.renderOrder=3;m.visible=false;SCN.add(m);BFX.fl=m;BFX.flG=G;return m;}
 function bfFloodTick(dt){const D=G.dams;let active=false;if(D)for(const d of D)if(d.dead&&!d.fin&&d.fc&&G.t-d.t0<FL_RISE+FL_HOLD+FL_FALL+1){active=true;break;}
   if(!active){if(BFX.fl&&BFX.fl.visible){BFX.fl.visible=false;}return;}
   BFX.flT-=dt;if(BFX.flT>0&&BFX.fl&&BFX.fl.visible)return;BFX.flT=.3;
-  if(BFX.flG!==G||!BFX.fl){if(BFX.fl){SCN.remove(BFX.fl);BFX.fl.geometry.dispose();}const MAXQ=14000,g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(MAXQ*12),3));g.setAttribute('color',new THREE.BufferAttribute(new Float32Array(MAXQ*16),4));
-    const idx=new Uint32Array(MAXQ*6);for(let q=0;q<MAXQ;q++){const b=q*4;idx.set([b,b+1,b+2,b,b+2,b+3],q*6);}g.setIndex(new THREE.BufferAttribute(idx,1));
-    const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:true}));m.frustumCulled=false;m.renderOrder=3;SCN.add(m);BFX.fl=m;BFX.flG=G;}
+  bfFloodInit();
   const P=BFX.fl.geometry.attributes.position,C=BFX.fl.geometry.attributes.color,M=G.map;let q=0;const S=CELL/2,tm=G.t;
   for(const d of D){if(!d.dead||d.fin||!d.fc)continue;const lv=damLevel(d),fr=damFront(d);if(lv<=0)continue;
     for(const k of d.fc.keys()){const c=d.fc.get(k),cx0=(k%GW)*CELL,cy0=((k/GW)|0)*CELL;if(c[0]>fr+10)continue;

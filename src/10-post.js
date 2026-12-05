@@ -47,12 +47,14 @@ function initPost(){try{
   POST.ovr=new THREE.MeshBasicMaterial({colorWrite:false});
   POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.85};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
-function sizePost(){const w=Math.max(2,Math.round(VW*dpr)),h=Math.max(2,Math.round(VH*dpr));if(w===POST.w&&h===POST.h&&POST.rt)return;POST.w=w;POST.h=h;
+function sizePost(){const w=Math.max(2,Math.round(VW*dpr)),h=Math.max(2,Math.round(VH*dpr));
+  const wgl2=R3.capabilities.isWebGL2!==false,lowMed=QUAL.lv>=1||(typeof SET!=='undefined'&&SET&&(SET.gfx==='low'||SET.gfx==='med'));
+  const ms=wgl2?(lowMed?0:2):0;
+  if(w===POST.w&&h===POST.h&&POST.rt&&POST.ms===ms)return;POST.w=w;POST.h=h;POST.ms=ms;
   for(const k of ['rt','bA','bB','bC','bD','dRT','aA','aB'])if(POST[k])POST[k].dispose();
   const opt={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true};
-  // edge smoothing: 4 samples; phones on Auto/Medium/Low use 2 below the top detail level and none from level 3 down
-  // r138+: any render target takes `samples` (WebGLMultisampleRenderTarget is gone); r163+ is WebGL2-only (no isWebGL2 flag)
-  const wgl2=R3.capabilities.isWebGL2!==false,ms=POST.phone?(QUAL.lv<1?4:QUAL.lv<3?2:0):4;POST.rt=new THREE.WebGLRenderTarget(w,h,wgl2&&ms?Object.assign({samples:ms},opt):opt);
+  // edge smoothing: 2 samples on Auto/High/Ultra, 0 on Low/Med (r138+ renderTarget samples)
+  POST.rt=new THREE.WebGLRenderTarget(w,h,ms?Object.assign({samples:ms},opt):opt);
   const s={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
   POST.dRT=new THREE.WebGLRenderTarget(w>>1,h>>1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});POST.dRT.depthTexture=new THREE.DepthTexture(w>>1,h>>1);POST.dRT.depthTexture.type=THREE.UnsignedIntType;
   const s2={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};POST.aA=new THREE.WebGLRenderTarget(w>>1,h>>1,s2);POST.aB=new THREE.WebGLRenderTarget(w>>1,h>>1,s2);
@@ -95,24 +97,33 @@ function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms
 // Ambient occlusion needs a second full pass over the scene (depth). A fast machine at full detail does it every frame; as soon as the
 // machine is struggling (under 50 FPS, or the frame-rate governor has lowered effects) it is redrawn every other frame and the
 // previous result is reused (a 1/60 s old soft shadow in the corners is not visible). View only. (speedS 2026-11-11)
-let _aoN=0,_aoRT=null;function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}let lite=false;try{lite=fxLv()>=1||QUAL.fps<50;}catch(e){}return !lite||(_shN&1)===0||_aoN<4;}   // on the frames the half-rate shadow pass skips (shadowDue runs later this frame and draws when _shN is odd here), so no frame pays for both
+let _aoN=0,_aoRT=null;
+function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<50;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}if(ultra&&!lite)return true;const per=lite?3:2;return (_aoN%per)===0;}
 function pass(mat,target){POST.quad.material=mat;R3.setRenderTarget(target);R3.render(POST.scn,POST.cam);}
-// Every R3.render() walks the whole scene and recomputes every object's matrix (compose + multiply for ~16k objects, ~10 ms each on a mid PC
-// in a 300-unit fight). A frame renders the scene twice (depth pre-pass, then colour + shadows), so the matrices are brought up to date once
-// here and the passes reuse them (nothing moves between the passes). View only. (polishspeed 2026-11-14)
-const _aoHid=[];
-function _aoSkip(o){const m=o.material;if(o.userData.noDepth||o.isPoints||o.isLine||o.isSprite||(m&&(Array.isArray(m)?m[0].transparent:m.transparent))){o.visible=false;_aoHid.push(o);}}
+// Maintained hide-set for the AO depth pre-pass (replaces every-frame SCN.traverseVisible(_aoSkip)):
+// tracked when added/removed on SCN (plus WORLD / RIGB batches), pruning detached entries lazily.
+const _aoSet=new Set(),_aoHid=[];let _aoScn=null;
+function _aoSkipTest(o){const m=o.material;return !!(o.userData.noDepth||o.isPoints||o.isLine||o.isSprite||(m&&(Array.isArray(m)?m[0].transparent:m.transparent)));}
+function aoTrack(root){if(!root||(typeof SOLB!=='undefined'&&root===SOLB.root))return;root.traverse(o=>{if(_aoSkipTest(o))_aoSet.add(o);});}
+function aoUntrack(root){if(!root)return;root.traverse(o=>{_aoSet.delete(o);});}
+function aoHook(){if(typeof SCN==='undefined'||!SCN||SCN.__aoH)return;if(_aoScn!==SCN){_aoSet.clear();_aoScn=SCN;}
+  const add0=SCN.add,rem0=SCN.remove;
+  SCN.add=function(...objs){const r=add0.apply(this,objs);for(const o of objs)if(o)aoTrack(o);return r;};
+  SCN.remove=function(...objs){for(const o of objs)if(o)aoUntrack(o);return rem0.apply(this,objs);};
+  SCN.__aoH=1;aoTrack(SCN);}
 function _blur(src,dst,w,h,x,y){POST.mBlur.uniforms.tex.value=src.texture;POST.mBlur.uniforms.dir.value.set(x/w,y/h);pass(POST.mBlur,dst);}
-function renderPost(){SCN.updateMatrixWorld();SCN.matrixWorldAutoUpdate=false;if(typeof SOLB!=='undefined')SOLB.stamp++;if(typeof decalUpdate==='function')decalUpdate();try{renderPost0();}finally{SCN.matrixWorldAutoUpdate=true;}}
-function renderPost0(){if(!POST.on||!POST.mFinal){softP(false);shadowSnap();R3.setRenderTarget(null);R3.shadowMap.needsUpdate=shadowDue();R3.render(SCN,CAM);return;}
+function renderPost(){aoHook();SCN.updateMatrixWorld();SCN.matrixWorldAutoUpdate=false;if(typeof SOLB!=='undefined')SOLB.stamp++;if(typeof decalUpdate==='function')decalUpdate();try{renderPost0();}finally{SCN.matrixWorldAutoUpdate=true;}}
+function renderPost0(){if(!POST.on||!POST.mFinal){softP(false);const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(null);R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);return;}
   sizePost();if(typeof visionTick==='function')try{visionTick(0);}catch(e){}
   const fogWas=FOGM?FOGM.visible:false;let postFog=false;
-  if(POST.mAO&&POST.aoOn!==false&&!(POST.aoLv!=null&&fxLv()>=POST.aoLv)){if(FOGM&&FOGT){postFog=fogWas;FOGM.visible=false;}if(aoDue()){_aoHid.length=0;if(typeof SOLB!=='undefined'&&SOLB.root&&SOLB.root.visible){SOLB.root.visible=false;_aoHid.push(SOLB.root);}SCN.traverseVisible(_aoSkip);
-    SCN.overrideMaterial=POST.ovr;R3.setRenderTarget(POST.dRT);R3.clear();R3.render(SCN,CAM);SCN.overrideMaterial=null;if(typeof solbAO==='function')solbAO();for(let i=0;i<_aoHid.length;i++)_aoHid[i].visible=true;_aoHid.length=0;
-    const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;const ty=Math.tan(CAM.fov*Math.PI/360);A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=performance.now()/1000;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);
-    pass(POST.mAO,POST.aA);_blur(POST.aA,POST.aB,POST.aA.width,POST.aA.height,1,0);_blur(POST.aB,POST.aA,POST.aB.width,POST.aB.height,0,1);}POST.mFinal.uniforms.fogK.value=postFog?1:0;
+  const aoLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low';
+  if(POST.mAO&&POST.aoOn!==false&&!aoLow&&!(POST.aoLv!=null&&fxLv()>=POST.aoLv)){if(FOGM&&FOGT){postFog=fogWas;FOGM.visible=false;}if(aoDue()){_aoHid.length=0;if(typeof SOLB!=='undefined'&&SOLB.root&&SOLB.root.visible){SOLB.root.visible=false;_aoHid.push(SOLB.root);}
+      for(const o of _aoSet){let q=o;while(q.parent)q=q.parent;if(q!==SCN){_aoSet.delete(o);continue;}if(o.visible){o.visible=false;_aoHid.push(o);}}
+      SCN.overrideMaterial=POST.ovr;R3.setRenderTarget(POST.dRT);R3.clear();R3.render(SCN,CAM);SCN.overrideMaterial=null;if(typeof solbAO==='function')solbAO();for(let i=0;i<_aoHid.length;i++)_aoHid[i].visible=true;_aoHid.length=0;
+      const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;const ty=Math.tan(CAM.fov*Math.PI/360);A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=performance.now()/1000;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);
+      pass(POST.mAO,POST.aA);_blur(POST.aA,POST.aB,POST.aA.width,POST.aA.height,1,0);_blur(POST.aB,POST.aA,POST.aB.width,POST.aB.height,0,1);}POST.mFinal.uniforms.fogK.value=postFog?1:0;
     POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.85;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
-  shadowSnap();R3.setRenderTarget(POST.rt);R3.clear();R3.shadowMap.needsUpdate=shadowDue();R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
+  const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(POST.rt);R3.clear();R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
   POST.mBright.uniforms.tex.value=POST.rt.texture;pass(POST.mBright,POST.bA);
   _blur(POST.bA,POST.bB,POST.bA.width,POST.bA.height,1,0);_blur(POST.bB,POST.bA,POST.bB.width,POST.bB.height,0,1);
   _blur(POST.bA,POST.bC,1,1,0,0);
