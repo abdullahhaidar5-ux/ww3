@@ -8,7 +8,7 @@
              it (more in summer/dry/sandstorm, none in rain-soaked or snowy weather), fire spreads downwind on a 1 s step, burns
              out and leaves scorched ground. Burning cells hurt and frighten infantry, slow every ground unit, and make smoke.
    HULKS     a destroyed tank/vehicle stays as a burned-out wreck: its cell joins the rubble grid (G.rub: tanks must route
-             around it, infantry cross it) and adds cover; smokes ~16-20 s; at most BF_HULK_MAX (96) kept all battle (oldest fades); the rubble
+             around it, infantry cross it) and adds cover; smokes ~5-7 s; at most BF_HULK_MAX (96) kept all battle (oldest fades); the rubble
              clearing orders of Construction Vehicles/Dozers remove it (rubDo -> hulkGone).
    AUTO-BUILD T.auto = {on, list:[{k,n}]}: standing "keep n of kind k" orders, topped up through enqueue() like a click.
    SHOUTS    short combat callouts triggered by real sim events, throttled, sent as FXE('shout',[type,x,y,team,medic]).
@@ -27,11 +27,11 @@ function bfSmokeAt(x,y){const D=G.bfD;if(!D)return 0;const i=Math.floor(x/BF_SC)
 // optical depth along a segment; true when a spotter cannot see through it (close targets are always visible)
 function smokeBlock(x0,y0,x1,y1){if(!G.bfN)return false;const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<100)return false;const n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
   for(let i=1;i<n;i++){sum+=bfSmokeAt(x0+dx*i/n,y0+dy*i/n)*st;if(sum>=.55)return true;}return false;}
-function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2,ax=w.x*dt/BF_SC,ay=w.y*dt/BF_SC,wk=(G.wx&&G.wx.k)||'clear',dec=Math.pow(wk==='rain'?.66:wk==='sandstorm'?.82:.76,dt);let n=0;const S=[];
+function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2,ax=w.x*dt/BF_SC,ay=w.y*dt/BF_SC,wk=(G.wx&&G.wx.k)||'clear',dec=Math.pow(wk==='rain'?.38:wk==='sandstorm'?.55:.46,dt);let n=0;const S=[];
   const g=(x,y)=>x<0||y<0||x>=W||y>=H?0:A[y*W+x];
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const sx=i-ax,sy=j-ay,x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
     let v=g(x0,y0)*(1-fx)*(1-fy)+g(x0+1,y0)*fx*(1-fy)+g(x0,y0+1)*(1-fx)*fy+g(x0+1,y0+1)*fx*fy;
-    const nb=(g(i-1,j)+g(i+1,j)+g(i,j-1)+g(i,j+1))*.25;v=(v*.9+nb*.1)*dec-.012*dt;if(v<.01)v=0;else if(v>1.5)v=1.5;B[j*W+i]=v;if(v>0)S.push(j*W+i,v);if(v>.08)n++;}
+    const nb=(g(i-1,j)+g(i+1,j)+g(i,j-1)+g(i,j+1))*.25;v=(v*.9+nb*.1)*dec-.06*dt;if(v<.01)v=0;else if(v>1.5)v=1.5;B[j*W+i]=v;if(v>0)S.push(j*W+i,v);if(v>.08)n++;}
   B.g=G;G.bfD=B;G.bfD2=A;G.bfN=n;G.bfSmS=S;}
 function bfSmkAdd(x,y,v){const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);if(i<0||j<0||i>=G.bfW||j>=G.bfH)return;const k=j*G.bfW+i;G.bfD[k]=Math.min(1.5,G.bfD[k]+v);}
 // ---------- wildfire ----------
@@ -45,7 +45,7 @@ function bfFuel(){if(G.bfFuel&&G.bfFuel.g===G)return G.bfFuel;const F=new Uint8A
 function bfBurning(){if(!G.bfBurn||G.bfBurn.g!==G){G.bfBurn=new Map();G.bfBurn.g=G;for(const f of G.bfFire)G.bfBurn.set(f.k,f);}return G.bfBurn;}
 function fireAt(x,y){if(!G.bfFN)return 0;const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);return cx>=0&&cy>=0&&cx<GW&&cy<GH&&bfBurning().has(cy*GW+cx)?1:0;}
 function fireIgnite(k,gen=0){const B=bfBurning();if(gen>1||B.has(k)||G.bfFire.length>=BF_FIRE_MAX)return false;const F=bfFuel();if(!F[k])return false;if(G.bocc&&G.bocc[k])return false;
-  const fu=F[k],wk=(G.wx&&G.wx.k)||'clear',dur=(fu*3.5+7.5)*(gen?.6:1)*(wk==='rain'?.5:1),f={k,e:+(G.t+dur).toFixed(1),h:fu,g:gen};G.bfFire.push(f);B.set(k,f);G.bfFN=G.bfFire.length;return true;}
+  const fu=F[k],wk=(G.wx&&G.wx.k)||'clear',dur=(fu*1.4+3.2)*(gen?.5:1)*(wk==='rain'?.45:1),f={k,e:+(G.t+dur).toFixed(1),h:fu,g:gen};G.bfFire.push(f);B.set(k,f);G.bfFN=G.bfFire.length;return true;}
 const BF_HOT={sup:.9,thermo:1,bomb:.4,boom:.35,super:.55,shell:.16,missile:.2,bb:.2,demo:.1,at:.05};
 // called from explode(): a blast may light the ground it lands on
 function fireHit(x,y,r,wpn){if(MODE==='client')return;const dry=bfDry();if(dry<=.02)return;const p=(BF_HOT[wpn]||.08)*dry;if(p<=.01)return;bfInit();const F=bfFuel(),R=Math.min(80,Math.max(20,r*.9)),
@@ -56,7 +56,7 @@ function fireTick(dt,w){const L=G.bfFire;if(!L.length)return;const B=bfBurning()
   const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
   for(let q=0;q<L.length;q++){const f=L[q];const x=(f.k%GW)*CELL+CELL/2,y=((f.k/GW)|0)*CELL+CELL/2;
     if(G.t>=f.e||(wk==='rain'&&bfRnd(f.k,99)<.05*dt)||G.ssn===3){B.delete(f.k);F[f.k]=0;G.bfScorch.push(f.k);(G.bfNewSc=G.bfNewSc||[]).push(f.k);continue;}
-    L[j++]=f;const rem=Math.max(0,Math.min(1,(f.e-G.t)/4));bfSmkAdd(x,y,.3*dt*(f.h>=3?1.4:1)*rem);
+    L[j++]=f;const rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));bfSmkAdd(x,y,.22*dt*(f.h>=3?1.3:1)*rem);
     if(dry>.05&&(f.g|0)<1)for(let n=0;n<8;n++){const cx=(f.k%GW)+NB[n][0],cy=((f.k/GW)|0)+NB[n][1];if(cx<0||cy<0||cx>=GW||cy>=GH)continue;const k=cy*GW+cx;if(!F[k]||B.has(k))continue;
       const dl=Math.hypot(NB[n][0],NB[n][1]),al=(NB[n][0]*ux+NB[n][1]*uy)/dl,wf=Math.max(.12,1+.95*al*ws),pr=.032*F[k]/dl*dry*wf*dt;if(bfRnd(k,100+f.k+n)<pr)fireIgnite(k,(f.g|0)+1);}
     nearby(x,y,34,BF_NB);for(const e of BF_NB){if(e.dead||e.isB||!e.s||e.s.dom!=='ground'||Math.hypot(e.x-x,e.y-y)>30)continue;if(isInf(e.s)){applyDmg(e,5*dt,'gun',null,null,false);e.fear=(e.fear||0)+.05*dt;}else if(e.s.armor==='light')applyDmg(e,1.5*dt,'gun',null,null,false);}}
@@ -79,16 +79,16 @@ function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfF
 function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
   // grenade/screen smoke drifts with the wind (its disc is what hides units inside it) and feeds the grid
   if(G.smokes)for(const S of G.smokes){if(S.t<=G.t)continue;S.x=Math.max(0,Math.min(MAPW,S.x+w.x*st*.7));S.y=Math.max(0,Math.min(MAPH,S.y+w.y*st*.7));const R=Math.ceil(S.r/BF_SC);
-    for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R+1)bfSmkAdd(S.x+i*BF_SC*.9,S.y+j*BF_SC*.9,.55*st);}
-  for(const h of G.bfHulk){const age=G.t-h.t,sDur=h.b?20:16;if(age<sDur){const k=Math.min(1,(sDur-age)/4);bfSmkAdd(h.x,h.y,.16*k*st);}}
+    for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R+1)bfSmkAdd(S.x+i*BF_SC*.9,S.y+j*BF_SC*.9,.75*st);}
+  for(const h of G.bfHulk){const age=G.t-h.t,sDur=h.b?7:5;if(age<sDur){const k=Math.min(1,(sDur-age)/2.5);bfSmkAdd(h.x,h.y,.14*k*st);}}
   // RF14 burning oil: a destroyed derrick/plant belches a thick black column while it burns; a badly hurt one smoulders
-  if(G.oil)for(const o of G.oil){if(o.dead&&o.burn>0){const k=Math.min(1,o.burn/5);bfSmkAdd(o.x,o.y,(.45+.25*Math.min(1,o.burn/22))*k*st);}else if(!o.dead&&o.hp<o.max*.5&&o.hit!=null&&G.t-o.hit<18){const k=Math.min(1,(18-(G.t-o.hit))/4);bfSmkAdd(o.x,o.y,.12*k*st);}}
+  if(G.oil)for(const o of G.oil){if(o.dead&&o.burn>0){const k=Math.min(1,o.burn/3);bfSmkAdd(o.x,o.y,(.38+.2*Math.min(1,o.burn/9))*k*st);}else if(!o.dead&&o.hp<o.max*.5&&o.hit!=null&&G.t-o.hit<7){const k=Math.min(1,(7-(G.t-o.hit))/2.5);bfSmkAdd(o.x,o.y,.1*k*st);}}
   fireTick(st,w);bfSmkStep(st,w);
   if(G.bfScorch.length>1500)G.bfScorch.splice(0,G.bfScorch.length-1500);
-  // effects for every screen (small): wind + densest smoke cells, burning cells, new scorch, every ~1.5 s
-  G.bfFxT=(G.bfFxT||0)-st;if(G.bfFxT<=0){G.bfFxT=1.5;let sm=[];const D=G.bfD;for(let k=0;k<D.length;k++)if(D[k]>.12)sm.push([k,Math.round(D[k]*20)]);
+  // effects for every screen (small): wind + densest smoke cells, burning cells, new scorch, every ~0.9 s
+  G.bfFxT=(G.bfFxT||0)-st;if(G.bfFxT<=0){G.bfFxT=.9;let sm=[];const D=G.bfD;for(let k=0;k<D.length;k++)if(D[k]>.16)sm.push([k,Math.round(D[k]*20)]);
     if(sm.length>130){sm.sort((a,b)=>b[1]-a[1]);sm.length=130;}sm=sm.flat();
-    const fi=[];for(const f of G.bfFire)if(fi.length<240){const rem=Math.max(0,Math.min(1,(f.e-G.t)/4));fi.push(f.k,+(f.h*Math.max(.12,rem)).toFixed(2));}const sc=(G.bfNewSc||[]).splice(0,80);
+    const fi=[];for(const f of G.bfFire)if(fi.length<240){const rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));fi.push(f.k,+(f.h*Math.max(.12,rem)).toFixed(2));}const sc=(G.bfNewSc||[]).splice(0,80);
     if(sm.length||fi.length||sc.length||G.bfSent)FXE('bfx',[+w.x.toFixed(1),+w.y.toFixed(1),sm,fi,sc]);G.bfSent=sm.length||fi.length;}
   bfAutoTick();}
 // ---------- shouts ----------

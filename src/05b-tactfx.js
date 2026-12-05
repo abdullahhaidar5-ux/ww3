@@ -62,6 +62,10 @@ function tactFxTick(dt){if(!G||!SCN||!G.terrain)return;
   for(let i=TACT.trk.length-1;i>=0;i--){const t=TACT.trk[i],e=t.e;if(e.dead||e.gone||!(e.crit&1)||G.byId.get(e.id)!==e){TACT.trk.splice(i,1);TACT.tkv=(TACT.tkv|0)+1;e.trkM=0;}}
   for(const e of G.ents){if(e.isB||e.dead||!e.s||e.s.dom!=='ground')continue;const c=e.crit|0,low=e.hp<e.max*.35&&e.s.armor==='heavy';
     if(c&1&&!e.trkM&&TACT.trk.length<24){e.trkM=1;try{tactTrack(e);}catch(err){}}
-    if(!(c&4)&&!low&&!e.aband)continue;if(!inView(e.x,e.y,.25))continue;const h=unitH(e)+entHeightMid(e)*.7,fr=c&4?1:low?.3:.14;
-    if(Math.random()<dt*14*fr){const x=e.x+rnd(-5,5),y=e.y+rnd(-5,5);part({x,y,h:h+rnd(-2,3),vx:rnd(-4,4),vy:rnd(-4,4),vh:rnd(8,18),rise:rnd(18,32),c:c&4?[.07,.065,.06]:[.3,.29,.27],s:rnd(5,9),g:7,d:rnd(1.4,2.4),a:c&4?.6:.38,f:.5});}
-    if(c&4&&Math.random()<dt*16){const x=e.x+rnd(-4,4),y=e.y+rnd(-4,4);part({x,y,h:h+rnd(-1,2),vx:rnd(-3,3),vy:rnd(-3,3),rise:rnd(14,26),add:true,c:Math.random()<.5?[2.6,1.1,.3]:[2.9,1.7,.6],s:rnd(3,6),g:-3,d:rnd(.3,.6),a:.85});}}}
+    if(!(c&4)&&!low&&!e.aband){e._tfT=null;e._tfHp=e.hp;e._tfBurn=false;continue;}
+    if(e._tfT==null||e.hp<(e._tfHp??e.max)-.5||((c&4)&&!e._tfBurn))e._tfT=G.t;
+    e._tfHp=e.hp;e._tfBurn=!!(c&4);
+    const tf=Math.max(0,Math.min(1,(7-(G.t-e._tfT))/2.2));if(tf<=0||!inView(e.x,e.y,.25))continue;
+    const h=unitH(e)+entHeightMid(e)*.7,fr=c&4?1:low?.3:.14;
+    if(Math.random()<dt*14*fr*tf){const x=e.x+rnd(-5,5),y=e.y+rnd(-5,5);part({x,y,h:h+rnd(-2,3),vx:rnd(-4,4),vy:rnd(-4,4),vh:rnd(8,18),rise:rnd(18,32),c:c&4?[.07,.065,.06]:[.3,.29,.27],s:rnd(5,9),g:7,d:rnd(.65,1.1),a:(c&4?.45:.3)*tf,f:.5});}
+    if((c&4)&&Math.random()<dt*16*tf){const x=e.x+rnd(-4,4),y=e.y+rnd(-4,4);part({x,y,h:h+rnd(-1,2),vx:rnd(-3,3),vy:rnd(-3,3),rise:rnd(14,26),add:true,c:Math.random()<.5?[2.6,1.1,.3]:[2.9,1.7,.6],s:rnd(3,6),g:-3,d:rnd(.3,.6),a:.85*tf});}}}

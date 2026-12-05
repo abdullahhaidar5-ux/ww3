@@ -9,7 +9,7 @@ function impulse0(c,sec,decay){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.s
 // or switching apps "interrupt" the sound engine. Everything below makes sound start on the first tap, ignore the
 // silent switch like any game or video does, and come back by itself after an interruption. Purely local audio.
 // A fresh or damaged save never leaves the game silent: missing or broken volume values fall back to the defaults.
-try{for(const [k,d] of [['mus',70],['fx',100],['vo',100]]){const v=Number(SET[k]);SET[k]=(SET[k]===''||SET[k]==null||!Number.isFinite(v))?d:Math.max(0,Math.min(100,v));}}catch(e){}
+try{for(const [k,d] of [['mus',70],['fx',100],['vo',100],['ann',80]]){const v=Number(SET[k]);SET[k]=(SET[k]===''||SET[k]==null||!Number.isFinite(v))?d:Math.max(0,Math.min(100,v));}}catch(e){}
 const IOSLIKE=(()=>{try{const u=navigator.userAgent||'';return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);}catch(e){return false;}})();
 const PHONE=(()=>{try{return IOSLIKE||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches);}catch(e){return IOSLIKE;}})();
 function audioErr(where,e){AU.err=where+': '+((e&&(e.name||e.message))||e||'error');}
@@ -32,24 +32,31 @@ function silPlay(){if(!IOSLIKE)return;SIL.want=true;try{if(!SIL.el){const a=docu
     if(p&&typeof p.then==='function')p.then(()=>{SIL.ok=true;},e=>{SIL.ok=false;if(e&&e.name!=='NotAllowedError'){audioErr('silent loop',e);SIL.el=null;}});else SIL.ok=!a.paused;}catch(e){SIL.ok=false;SIL.el=null;audioErr('silent loop',e);}}
 function sessionOn(){try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback';}catch(e){}silPlay();}
 // Device speech (used when a recorded voice can't load): iOS needs its first speak() inside a tap; retry until it takes.
-function speechUnlock(){try{const S=window.speechSynthesis;if(!S)return;if(!AU.voices.length)AU.voices=S.getVoices()||[];if(!AU.spHook){AU.spHook=1;S.onvoiceschanged=()=>{AU.voices=S.getVoices()||[];};}
-  if(AU.spOK||(AU.spTry||0)>=6)return;AU.spTry=(AU.spTry||0)+1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.onstart=u.onend=()=>{AU.spOK=1;};S.speak(u);}catch(e){}}
+function speechUnlock(){try{const S=window.speechSynthesis;if(!S){AU.spOK=1;return;}if(!AU.voices.length)AU.voices=S.getVoices()||[];if(!AU.spHook){AU.spHook=1;S.onvoiceschanged=()=>{AU.voices=S.getVoices()||[];};}
+  if(!IOSLIKE){AU.spOK=1;return;}
+  if(AU.spOK||(AU.spTry||0)>=6)return;AU.spTry=(AU.spTry||0)+1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;AU._spU=u;u.onstart=u.onend=u.onerror=()=>{AU.spOK=1;AU._spU=null;};S.speak(u);}catch(e){AU.spOK=1;}}
+function voWarmFac(f){if(!AU.ctx||!f)return;try{voLoad(f);}catch(_){}try{voRLoad(f);}catch(_){}try{if(typeof vohLoad==='function')vohLoad(f);}catch(_){}try{if(typeof vosLoad==='function')vosLoad(f);}catch(_){}try{if(typeof annWarm==='function')annWarm();}catch(_){}}
 // Called synchronously inside touchend / click / keydown / pointerup: create or resume the engine, start a tiny silent
 // buffer (what iOS needs to really open the audio path), start the playback session. Retried on every tap until running.
 function audioUnlock(){if(AU.ctx&&audioHeld())return;sessionOn();initAudio();const c=AU.ctx;if(!c)return;
   if(c.state!=='running'||!AU.warm){try{const b=c.createBuffer(1,1,22050),s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start(0);AU.warm=1;}catch(e){audioErr('warm-up',e);}}
-  speechUnlock();try{const f=(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||(typeof setup!=='undefined'&&setup&&setup.p);if(f)voLoad(f);}catch(e){}}
+  speechUnlock();try{const f=(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||(typeof setup!=='undefined'&&setup&&setup.p);voWarmFac(f);}catch(e){}
+  if(c.state==='running'&&VOQ.q.length)voPump();}
 function audioState(){const c=AU.ctx;if(!c)return;if(c.state==='closed'){setTimeout(audioRebuild,0);return;}
   if(c.state!=='running'&&c.state!=='suspended'&&!document.hidden&&!audioHeld())setTimeout(()=>{try{if(AU.ctx===c&&c.state!=='running'&&c.state!=='closed'){const p=c.resume();if(p&&p.catch)p.catch(()=>{});}}catch(e){}},250);
+  if(c.state==='running'){try{const f=G&&G.teams&&G.teams[ME]&&G.teams[ME].fac;if(f)voWarmFac(f);}catch(_){}if(VOQ.q.length)voPump();}
   sndShow();}
 // back from a call, Siri, an alarm or another app: resume (if that needs a tap, the next tap does it)
 function audioWake(){if(document.hidden)return;if(SIL.want)silPlay();const c=AU.ctx;if(!c)return;if(c.state==='closed'){audioRebuild();return;}
   if(c.state!=='running'&&!audioHeld()){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 // a closed engine (rare, iOS) is rebuilt from scratch; recorded voices are kept
 function audioRebuild(){const old=AU.ctx;if(!old||old.state!=='closed'||(AU.rebuilt||0)>=5)return;AU.rebuilt=(AU.rebuilt||0)+1;
-  AU.ctx=null;AU.warm=0;try{DRS.clear();}catch(e){}
+  AU.ctx=null;AU.warm=0;try{DRS.clear();}catch(e){}if(typeof voReset==='function')voReset();
   try{if(MYM.el){MYM.el.pause();MYM.el=null;MYM.src=null;}}catch(e){}
-  for(const k in VOB)if(typeof VOB[k]==='string')delete VOB[k];
+  const clr=(B,T)=>{if(B)for(const k in B)if(typeof B[k]==='string')delete B[k];if(T)for(const k in T)delete T[k];};
+  clr(VOB,VOT);clr(VORB,VORT);try{if(typeof VOHB!=='undefined')clr(VOHB,typeof VOHT!=='undefined'?VOHT:null);}catch(_){}
+  try{if(typeof VOSB!=='undefined')clr(VOSB,typeof VOST!=='undefined'?VOST:null);}catch(_){}
+  try{if(typeof annClip!=='undefined'&&annClip.B)clr(annClip.B,typeof ANNT!=='undefined'?ANNT:null);}catch(_){}
   initAudio();if(!AU.ctx)return;try{if(G&&!G.over&&G.teams&&G.teams[ME])startMusic(G.teams[ME].fac);else menuMusic();}catch(e){}}
 function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!AU.ctx){const c=audioCtor();if(!c)return;AU.ctx=c;
     try{if(c.addEventListener)c.addEventListener('statechange',audioState);else c.onstatechange=audioState;}catch(e){}
@@ -320,9 +327,10 @@ for(const T of [VO_MAP,VOR,VOH,RADT]){if(T.EU){if(!T.FR)T.FR=T.EU;if(!T.DE)T.DE=
 {const VO_ALIAS={IQ:'SA',SY:'RS',JO:'RS',BI:'SA',OM:'SA',KW:'SA',LY:'EG',SD:'EG',DZ:'EG',MA:'EG',AZ:'TR',KZ:'RU'};for(const T of [VO_MAP,VOR,VOH,RADT])for(const k in VO_ALIAS)if(!T[k]&&T[VO_ALIAS[k]])T[k]=T[VO_ALIAS[k]];for(const k in VO_ALIAS)if(!VO_SHEET[k])VO_SHEET[k]=VO_ALIAS[k];}
 // Role voices (2026-11-03): every unit type speaks its own lines. Unit kind -> voice role; clips live in vo/CODE_r.mp3 (VOR above).
 const VO_ROLE={inf:'inf',at:'at',atk:'at',atgm:'at',tank:'tank',hero:'elite',saka:'elite',guer:'elite',recon:'elite',hacker:'elite',aa:'veh',arty:'veh',mortar:'veh',idome:'veh',ew:'veh',krb:'veh',bmt:'veh',tb2:'elite',fpvt:'at',cbr:'veh',jeep:'veh',raidlead:'veh',heli:'pilot',jet:'pilot',airlift:'pilot',drone:'pilot',boat:'navy',ship:'navy',lander:'navy',dozer:'eng',harv:'eng',sapper:'eng',medic:'eng',cleric:'leader',officer:'leader',commissar:'leader'};
-const VORB={},VORP={},VORL={};
-const VOQ={q:[],t:null,sp:false,spEnd:0,seq:0,gap:.13};
-function voBusy(){const c=AU.ctx;if(c&&AU.voEnd&&c.currentTime<AU.voEnd+.02)return true;if(VOQ.sp&&performance.now()<VOQ.spEnd)return true;try{if(window.speechSynthesis&&speechSynthesis.speaking)return true;}catch(_){}return false;}
+const VORB={},VORP={},VORL={},VORT={};
+const VOQ={q:[],t:null,sp:false,spEnd:0,u:null,src:null,spT:null,endT:null,seq:0,gap:.13};
+function voReset(){VOQ.q.length=0;clearTimeout(VOQ.t);clearTimeout(VOQ.spT);clearTimeout(VOQ.endT);VOQ.t=VOQ.spT=VOQ.endT=null;VOQ.sp=false;VOQ.spEnd=0;VOQ.u=null;try{if(VOQ.src)VOQ.src.stop();}catch(_){}VOQ.src=null;AU.voEnd=0;AU._voWait=0;if(typeof VOSS!=='undefined')VOSS.end=0;if(typeof ANNS!=='undefined')ANNS.busy=0;try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(_){}}
+function voBusy(){const c=AU.ctx;if(c&&AU.voEnd){if(AU.voEnd-c.currentTime>12)AU.voEnd=0;else if(c.currentTime<AU.voEnd+.02)return true;}if(VOQ.sp){if(performance.now()<VOQ.spEnd)return true;VOQ.sp=false;VOQ.spEnd=0;}return false;}
 function voRadioClick(t,isEnd){const c=AU.ctx;if(!c||!AU.sfxOn||!AU.vox||!AU.noise)return;
   try{const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();s.buffer=AU.noise;s.loop=true;
     f.type='bandpass';f.frequency.value=isEnd?1650:2150;f.Q.value=isEnd?2.2:2.8;
@@ -334,18 +342,19 @@ function voPump(){clearTimeout(VOQ.t);VOQ.t=null;if(!VOQ.q.length||!AU.voiceOn)r
   const nowMs=performance.now();
   while(VOQ.q.length&&nowMs>VOQ.q[0].exp)VOQ.q.shift();
   if(!VOQ.q.length)return;
+  if(!auOn()){if(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld()){try{AU.ctx.resume().catch(()=>{});}catch(_){}}if(VOQ.q.some(x=>x.waitReady)){VOQ.t=setTimeout(voPump,120);}return;}
   if(voBusy()){const c=AU.ctx,wMs=Math.max(70,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));return;}
   const it=VOQ.q.shift();let ok=false;try{ok=!!it.play();}catch(_){ok=false;}
-  if(!ok&&VOQ.q.length)VOQ.t=setTimeout(voPump,40);}
+  if(!ok){if(it.waitReady&&performance.now()<it.exp){VOQ.q.unshift(it);VOQ.t=setTimeout(voPump,120);return;}if(VOQ.q.length)VOQ.t=setTimeout(voPump,40);}}
 function voEnqueue(item){if(!AU.voiceOn||!item||typeof item.play!=='function')return false;
-  if(!voBusy()&&!VOQ.q.length)return !!item.play();
-  const nowMs=performance.now(),prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600));
+  if(!voBusy()&&!VOQ.q.length&&auOn()&&!item.waitReady)return !!item.play();
+  const nowMs=performance.now(),prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600)),waitReady=!!item.waitReady;
   if(tag&&VOQ.q.some(x=>x.tag===tag))return true;
   if(prio===1){const ix=VOQ.q.findIndex(x=>x.prio===1);if(ix>=0)VOQ.q.splice(ix,1);}
-  VOQ.q.push({prio,tag,exp,seq:++VOQ.seq,play:item.play});
+  VOQ.q.push({prio,tag,exp,waitReady,seq:++VOQ.seq,play:item.play});
   VOQ.q.sort((a,b)=>(b.prio-a.prio)||(a.seq-b.seq));
   if(VOQ.q.length>3)VOQ.q.length=3;
-  if(!VOQ.t){const c=AU.ctx,wMs=Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}
+  if(!VOQ.t){const c=AU.ctx,wMs=!auOn()&&waitReady?120:Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}
   return true;}
 function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf==='string'||!auOn())return false;
   const rt=rate||1,safeD=Math.min(d,Math.max(.04,buf.duration-o));if(!(safeD>.03))return false;
@@ -355,34 +364,39 @@ function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf
   g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+dur-fo));g.gain.linearRampToValueAtTime(.0001,t0+dur);
   src.connect(g);g.connect(AU.vox||c.destination);
   if(opts&&opts.radio){voRadioClick(Math.max(c.currentTime,t0-.014),false);voRadioClick(t0+dur+.004,true);}
-  AU.voEnd=t0+dur;duck(dur);
-  src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
-  try{src.start(t0,o,safeD);}catch(_){return false;}
+  VOQ.src=src;AU.voEnd=t0+dur;duck(dur);
+  clearTimeout(VOQ.endT);VOQ.endT=setTimeout(()=>{if(VOQ.src===src){VOQ.src=null;VOQ.endT=null;AU.voEnd=0;if(VOQ.q.length&&!VOQ.t)voPump();}},Math.ceil((dur+.45)*1000));
+  src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.src!==src)return;clearTimeout(VOQ.endT);VOQ.endT=null;VOQ.src=null;AU.voEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  try{src.start(t0,o,safeD);}catch(_){clearTimeout(VOQ.endT);VOQ.endT=null;if(VOQ.src===src)VOQ.src=null;AU.voEnd=0;return false;}
   return true;}
 function voSpeakTTS(text,lang,voice,rate,pitch,vol){try{if(!window.speechSynthesis||!text)return false;
+  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(_){}
   if(speechSynthesis.paused)speechSynthesis.resume();
   const u=new SpeechSynthesisUtterance(text);u.lang=lang||'en-US';if(voice)u.voice=voice;
   u.rate=rate||1;u.pitch=pitch||.8;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100));
   const estMs=Math.max(1200,Math.min(6000,700+text.length*75));
-  VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
-  const done=()=>{VOQ.sp=false;VOQ.spEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
-  u.onstart=()=>{VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;duck(estMs/1000);};
+  VOQ.u=u;VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
+  clearTimeout(VOQ.spT);
+  const done=()=>{if(VOQ.u!==u)return;clearTimeout(VOQ.spT);VOQ.spT=null;VOQ.u=null;VOQ.sp=false;VOQ.spEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
+  VOQ.spT=setTimeout(()=>{if(VOQ.u===u){try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel();}catch(_){}done();}},estMs+600);
+  u.onstart=()=>{if(VOQ.u!==u)return;VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;duck(estMs/1000);};
   u.onend=done;u.onerror=done;
-  speechSynthesis.speak(u);duck(estMs/1000);return true;}catch(_){VOQ.sp=false;return false;}}
-function voRLoad(fac){if(!AU.ctx||!VOR[fac]||VORB[fac])return;VORB[fac]='loading';fetch('vo/'+(VO_SHEET[fac]||fac)+'_r.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VORB[fac]=buf;}).catch(e=>{VORB[fac]='fail';});}
-function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!auOn()||!G||!G.sel)return false;const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
+  speechSynthesis.speak(u);duck(estMs/1000);return true;}catch(_){VOQ.u=null;VOQ.sp=false;VOQ.spEnd=0;return false;}}
+function voRLoad(fac){if(!AU.ctx||!VOR[fac])return;if(VORB[fac]==='fail'&&(VORT[fac]||0)<3)delete VORB[fac];if(VORB[fac])return;VORB[fac]='loading';VORT[fac]=(VORT[fac]||0)+1;fetch('vo/'+(VO_SHEET[fac]||fac)+'_r.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VORB[fac]=buf;}).catch(e=>{VORB[fac]='fail';audioErr('voice role '+fac,e);});}
+function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!G||!G.sel)return false;const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(!auOn()&&!susp)return false;if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
   const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;
   const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j];
   const play=()=>{const b=VORB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),1,{radio:true});};
-  return voEnqueue({prio:1,tag:'ord:'+kind,ttl:2500,play});}
+  return voEnqueue({prio:1,tag:'ord:'+kind,ttl:2500,waitReady:susp,play});}
 function voLoad(fac){if(!AU.ctx||!VO_MAP[fac])return null;if(VOB[fac]==='fail'&&(VOT[fac]||0)<2)delete VOB[fac];if(VOB[fac])return VOP[fac]||null;VOB[fac]='loading';VOT[fac]=(VOT[fac]||0)+1;
   return VOP[fac]=fetch(window.VO_INLINE&&VO_INLINE[fac]?'data:audio/mpeg;base64,'+VO_INLINE[fac]:'vo/'+(VO_OWN[fac]?fac:(VO_SHEET[fac]||fac))+'.mp3?v=19').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOB[fac]=buf;return buf;}).catch(e=>{VOB[fac]='fail';audioErr('voice '+fac,e);return null;});}
-function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==='string'||!M||!auOn())return false;let set=(M.l[kind]&&M.l[kind].length)?M.l[kind]:kind<5?M.l[0]:null;if(!set)return false;const cr=M.c&&M.c[kind];if(cr&&cr.length&&Math.random()<(kind===2?.5:.38))set=cr;if(!set||!set.length)return false;
+function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==='string'||!M)return false;const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(!auOn()&&!susp)return false;if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}let set=(M.l[kind]&&M.l[kind].length)?M.l[kind]:kind<5?M.l[0]:null;if(!set)return false;const cr=M.c&&M.c[kind];if(cr&&cr.length&&Math.random()<(kind===2?.5:.38))set=cr;if(!set||!set.length)return false;
   const [o,d]=set[Math.floor(Math.random()*set.length)],prio=kind===4?3:kind>=3?2:1;
   const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),VO_PITCH,{radio:true});};
-  return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,play});}
+  return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,waitReady:susp,play});}
 function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
-  {const fac=G.teams[ME].fac;voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;}
+  {const fac=G.teams[ME].fac,susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
+    if(VO_MAP[fac]&&(VOB[fac]==='loading'||susp)){if(VOP[fac]&&!AU._voWait){AU._voWait=1;VOP[fac].then(b=>{AU._voWait=0;if(b&&G&&AU.voiceOn&&G.teams[ME]&&G.teams[ME].fac===fac)voPlay(fac,kind);}).catch(()=>{AU._voWait=0;});}return;}}
   if(!window.speechSynthesis)return;
   const L=G.teams[ME].F.lang,base=L.split('-')[0];const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();let voice=pickVoice(vs,L),lines=(voice&&PHR_FAC[G.teams[ME].fac])||PHR[base]||PHR.en,lang=L;
   if(!voice&&PHR_ALT[base]){const A=PHR_ALT[base];for(const b of A.v){const v=pickVoice(vs,b==='es'?'es-CU':b);if(v){voice=v;lang=v.lang;if(A.lines&&!(A.keep&&A.keep.includes(b)))lines=A.lines;break;}}}

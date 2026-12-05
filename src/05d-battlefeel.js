@@ -11,10 +11,10 @@ const BFV={wx:0,wy:0,smk:[],fire:[],t:0,G0:null,acc:0};
   FXH.bfh=function(){};
   FXH.shout=function(ty,x,y,team){try{if(typeof bfShoutPlay==='function')bfShoutPlay(ty,x,y,team);}catch(_){}};
 })();
-function bfView(dt){if(!G||BFV.G0!==G||(!BFV.smk.length&&!BFV.fire.length))return;if(G.over||(BFV.t+=dt)>4){BFV.fire.length=0;BFV.smk.length=0;}const B=typeof pBudget==='function'?pBudget():400;if(PARTS.length>B*.85)return;
+function bfView(dt){if(!G||BFV.G0!==G||(!BFV.smk.length&&!BFV.fire.length))return;if(G.over||(BFV.t+=dt)>2.0){BFV.fire.length=0;BFV.smk.length=0;}const B=typeof pBudget==='function'?pBudget():400;if(PARTS.length>B*.85)return;
   const gh=(x,y)=>typeof groundH==='function'?groundH(x,y):0,wx=BFV.wx,wy=BFV.wy;
-  for(const [x,y,d] of BFV.smk){if(!inView(x,y,.3))continue;BFV.acc=0;const sk=Math.max(0,Math.min(1,(d-.1)/.55));if(sk>0&&Math.random()<dt*(.8+4.2*sk)){const sx=x+rnd(-36,36),sy=y+rnd(-36,36);
-    part({x:sx,y:sy,h:gh(sx,sy)+rnd(2,20),vx:wx*.9+rnd(-2,2),vy:wy*.9+rnd(-2,2),vh:rnd(0,3),rise:rnd(4,12),c:d>.7?[.28,.27,.25]:[.52,.51,.49],c2:[.66,.65,.62],ck:.4,s:rnd(26,44)*(.6+.4*sk),g:3,d:rnd(1.6,2.8),a:Math.min(.48,.42*sk)});}}
+  for(const [x,y,d] of BFV.smk){if(!inView(x,y,.3))continue;BFV.acc=0;const sk=Math.max(0,Math.min(1,(d-.15)/.55));if(sk>0&&Math.random()<dt*(.6+3.2*sk)){const sx=x+rnd(-36,36),sy=y+rnd(-36,36);
+    part({x:sx,y:sy,h:gh(sx,sy)+rnd(2,20),vx:wx*.9+rnd(-2,2),vy:wy*.9+rnd(-2,2),vh:rnd(0,3),rise:rnd(4,12),c:d>.7?[.28,.27,.25]:[.52,.51,.49],c2:[.66,.65,.62],ck:.4,s:rnd(20,34)*(.6+.4*sk),g:3,d:rnd(.8,1.4),a:Math.min(.38,.34*sk)});}}
   for(const [x,y,h] of BFV.fire){if(!inView(x,y,.25))continue;const fx=x+rnd(-18,18),fy=y+rnd(-18,18),g0=gh(fx,fy),k=Math.min(1,h/1.4);
-    if(Math.random()<dt*(3+6*h)){part({x:fx,y:fy,h:g0+1,vx:wx*.25,vy:wy*.25,vh:rnd(8,18),rise:rnd(14,24),add:true,c:Math.random()<.5?C_FIRE:C_FIRE2,s:rnd(6,13)*(.45+.55*k)*(h>=2.5?1.25:1),g:-3,d:rnd(.4,.85),a:.8*k});}
-    if(k>0&&Math.random()<dt*2.4*k)part({x:fx,y:fy,h:g0+10,vx:wx*.7,vy:wy*.7,rise:rnd(24,40),c:C_DARK,c2:[.36,.35,.33],ck:.35,s:rnd(12,20)*(.55+.45*k),g:8,d:rnd(1.4,2.4),a:.45*k});}}
+    if(Math.random()<dt*(3+6*h)){part({x:fx,y:fy,h:g0+1,vx:wx*.25,vy:wy*.25,vh:rnd(8,18),rise:rnd(14,24),add:true,c:Math.random()<.5?C_FIRE:C_FIRE2,s:rnd(6,13)*(.45+.55*k)*(h>=2.5?1.25:1),g:-3,d:rnd(.3,.65),a:.8*k});}
+    if(k>0&&Math.random()<dt*1.8*k)part({x:fx,y:fy,h:g0+10,vx:wx*.7,vy:wy*.7,rise:rnd(24,40),c:C_DARK,c2:[.36,.35,.33],ck:.35,s:rnd(12,20)*(.55+.45*k),g:8,d:rnd(.75,1.3),a:.36*k});}}
