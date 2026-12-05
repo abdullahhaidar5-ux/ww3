@@ -598,7 +598,7 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
   const frame=()=>new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r();}};try{requestAnimationFrame(()=>setTimeout(go,0));}catch(e){}setTimeout(go,120);});
   // (the scene's own remove() queues shapes for the periodic GPU clean-up; these temporary groups must not be queued: hundreds of them
   // made that clean-up a long frame, and it would free the strike shapes this warm-up just prepared)
-  const unscene=g=>{THREE.Object3D.prototype.remove.call(SCN,g);if(typeof batchEvict==='function')batchEvict(g);};
+  const unscene=g=>{THREE.Object3D.prototype.remove.call(SCN,g);if(typeof aoUntrack==='function')aoUntrack(g);if(typeof batchEvict==='function')batchEvict(g);};
   const dead=()=>(stop&&stop())||window.GLLOST;
   // textures are sent to the card one by one, a frame given back whenever ~30 ms have passed (a big texture is its own task)
   let tlast=performance.now();
@@ -656,10 +656,10 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
     {const tx=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);tx.needsUpdate=true;for(const [sd,cut] of [[THREE.DoubleSide,0],[THREE.BackSide,0],[THREE.FrontSide,1],[THREE.DoubleSide,1],[THREE.BackSide,2],[THREE.FrontSide,2],[THREE.DoubleSide,2]]){const m=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshStandardMaterial(cut===2?{map:tx,side:sd}:cut?{map:tx,alphaTest:.5,side:sd}:{color:0x808080,side:sd}));m.castShadow=true;grp.add(m);}}   /* + cut-out (alpha-tested) textured parts: the recon plane's shadow */
     // an aircraft's exhaust plume is added when the unit is made (modelFor), not to the model itself: its shader and canvas texture are prepared here
     try{if(typeof jetPlumeMat==='function'){const pl=new THREE.Mesh(jetPlumeGeo(),jetPlumeMat());pl.renderOrder=3;grp.add(pl);}}catch(e){}
-    try{const rn=initRain();const rm=new THREE.LineSegments(rn.geometry,rn.material);rm.frustumCulled=false;grp.add(rm);}catch(e){}
-    try{if(typeof tactMesh==='function'){const tm=tactMesh();const im=new THREE.InstancedMesh(tm.geometry,tm.material,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.setColorAt(0,new THREE.Color(1,1,1));im.receiveShadow=true;im.userData.noDepth=true;grp.add(im);}}catch(e){}
-    try{if(typeof bfFloodInit==='function'){const fl=bfFloodInit();const fm=new THREE.Mesh(fl.geometry,fl.material);fm.frustumCulled=false;fm.renderOrder=3;grp.add(fm);}}catch(e){}
     grp.traverse(c=>{c.frustumCulled=false;});await step('shared',grp);await frame();}
+  if(!dead()){const grp=mk();try{const rn=initRain();const rm=new THREE.LineSegments(rn.geometry,rn.material);rm.frustumCulled=false;grp.add(rm);}catch(e){}if(grp.children.length){await step('fx_rain',grp);await frame();}}
+  if(!dead()){const grp=mk();try{if(typeof tactMesh==='function'){const tm=tactMesh();const im=new THREE.InstancedMesh(tm.geometry,tm.material,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.setColorAt(0,new THREE.Color(1,1,1));im.receiveShadow=true;im.userData.noDepth=true;grp.add(im);}}catch(e){}if(grp.children.length){grp.traverse(c=>{c.frustumCulled=false;});await step('fx_tact',grp);await frame();}}
+  if(!dead()){const grp=mk();try{if(typeof bfFloodInit==='function'){const fl=bfFloodInit();const fm=new THREE.Mesh(fl.geometry,fl.material);fm.frustumCulled=false;fm.renderOrder=3;grp.add(fm);}}catch(e){}if(grp.children.length){grp.traverse(c=>{c.frustumCulled=false;});await step('fx_flood',grp);await frame();}}
   // what a strike shows for the first time (PC): missiles, flames, rock chunks / warning markers, ping rings, rubble, banner / shock rings
   if(!PH&&!dead()){
     {const grp=mk();try{if(typeof mslWarm==='function')mslWarm(grp);for(const cg of chunkGeos()){const rk=new THREE.Mesh(cg,chunkMat('#4a4034'));rk.castShadow=false;rk.userData.noDepth=true;rk.frustumCulled=false;rk.scale.setScalar(2);grp.add(rk);}}catch(e){console.warn('strike warm-up',e);}await qstep('missiles',grp,0,1);}
@@ -678,9 +678,9 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
       grp.traverse(c=>{c.frustumCulled=false;});}catch(e){console.warn('garrison warm-up',e);}await qstep('garrison',grp,0,1);}
     // every side's riflemen and anti-tank teams in all their kit variants, one side per step: a fresh squad from the barracks mid-battle used to merge its soldier shapes (and link their shaders) on the spot
     for(const q of G.teams){if(dead()||!q||!q.fac||!FACTIONS[q.fac]||q.dead)continue;const grp=mk();
-      for(const kd of ['inf','at']){let st=null;try{st=stats(q.fac,kd);}catch(e){}if(!st)continue;
-        for(const id of [1,2,5]){try{const o=makeObj({id:900000+id,kind:kd,team:q.id,isB:false,s:st,x:bx,y:by,hp:1,max:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);o.position.set(0,0,0);grp.add(o);}}catch(e){}}}
-      grp.traverse(c=>{c.frustumCulled=false;});await qstep('soldiers '+q.fac,grp,0,1);}
+      for(const kd of ['inf','at']){if(kd==='at'&&performance.now()-qtl>600){await frame();qtl=performance.now();qpl=npr();}let st=null;try{st=stats(q.fac,kd);}catch(e){}if(!st)continue;
+        for(const id of [1,2,5]){try{const o=makeObj({id:900000+id,kind:kd,team:q.id,isB:false,s:st,x:bx,y:by,hp:1,max:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);if(typeof aoUntrack==='function')aoUntrack(o);o.position.set(0,0,0);grp.add(o);}}catch(e){}}}
+      grp.traverse(c=>{c.frustumCulled=false;});await qstep('soldiers '+q.fac,grp,0,0);}
     /* Test range: the player spawns every unit kind of the nation within seconds, so each kind's own 3D figure (nation kit, team paint, its shaders
        and shapes) is built here, a few kinds per step, instead of in the frame its first unit appears (rangefreeze 2026-11-17: first jets, clerics,
        spies, airlifters and drones stalled 150-900 ms). Battles keep the lighter list above (the AI trains a handful of kinds). */
@@ -688,10 +688,11 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
        stalled the game when it first appeared (0.2-1.6 s). Every kind every side can build is prepared here now, under the loading screen. */
     if(typeof allUnits==='function')for(const q of G.teams){if(dead()||isLate()||!q||!q.fac||!FACTIONS[q.fac]||q.dead)continue;
       const kinds=(q.id===ME||!G.sandbox?allUnits(q.fac):['tank','aa','arty','heli','boat']).filter((k,i,a)=>a.indexOf(k)===i&&k!=='inf'&&k!=='at'&&BASE[k]);
-      for(let i=0;i<kinds.length&&!dead()&&!isLate();i+=3){const grp=mk();
-        for(const kd of kinds.slice(i,i+3)){let st=null;try{st=stats(q.fac,kd);}catch(e){}if(!st)continue;try{const o=makeObj({id:900100+i,kind:kd,team:q.id,isB:false,s:st,x:bx,y:by,hp:1,max:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);o.position.set(0,0,0);grp.add(o);}}catch(e){}}
+      for(let i=0;i<kinds.length&&!dead()&&!isLate();i+=3){const grp=mk(),pair=kinds.slice(i,i+3);
+        for(let ki=0;ki<pair.length;ki++){if(ki>0&&performance.now()-qtl>600){await frame();qtl=performance.now();qpl=npr();}const kd=pair[ki];let st=null;try{st=stats(q.fac,kd);}catch(e){}if(!st)continue;try{const o=makeObj({id:900100+i,kind:kd,team:q.id,isB:false,s:st,x:bx,y:by,hp:1,max:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);if(typeof aoUntrack==='function')aoUntrack(o);o.position.set(0,0,0);grp.add(o);}}catch(e){}}
         {const nbs=new Set();grp.traverse(c=>{c.frustumCulled=false;if(c.isSkinnedMesh&&c.skeleton)nbs.add(c.skeleton.bones.length);});if(typeof bonePoolWarm==='function')for(const nb of nbs)bonePoolWarm(nb,PH?12:48);}   /* heroes and other own rigs: their bone textures ready too */
-        await qstep('range '+q.fac+' '+kinds.slice(i,i+3).join('+'),grp,0,1);}}
+        await qstep('range '+q.fac+' '+pair.join('+'),grp,0,0);}
+      if(!dead()&&!isLate())await flush();}
     if(!dead()){const grp=mk();try{for(let i=0;i<3;i++){const m=mesh(rubGeo(i));m.frustumCulled=false;m.scale.setScalar(.2);grp.add(m);}}catch(e){console.warn('strike warm-up',e);}await qstep('rubble',grp,0,1);}
     if(!dead()){const grp=mk();try{const F=flagGeo();for(const [g,mt] of [[F.pole,F.mPole],[F.tip,F.mTip],[F.cloth,F.mCloth]]){const m=new THREE.Mesh(g,mt);m.castShadow=true;m.frustumCulled=false;m.scale.setScalar(.3);grp.add(m);}}catch(e){console.warn('strike warm-up',e);}await qstep('banner',grp,0,1);}
     // shockwave rings and the wash: their own drawing state (transparent, in view), compiled in place for a moment

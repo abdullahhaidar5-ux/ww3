@@ -713,8 +713,10 @@ let ENVT=null;function envTex(){if(window.NOENV)return null;if(ENVT||typeof R3==
 // spots are painted over once with the colour of the paint around them (one patched texture per source, shared by all nations, built at load).
 const NOSTAR={Body:[[380,43,25],[285,213,47]],Frame:[[193,475,11]]},NOSTAR_C=new Map();
 function noStarMap(tex,name){const sp=NOSTAR[name],im=tex&&tex.image;if(!sp||!im||!im.width)return tex;const ck=tex.uuid;if(NOSTAR_C.has(ck))return NOSTAR_C.get(ck);let out=tex;
-  try{const W=im.width,H=im.height,k=W/512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');x.drawImage(im,0,0);
-   for(const [cx,cy,r] of sp){const px=[];for(let i=0;i<24;i++){const a=i/24*6.283,d=(r+7)*k,sx=Math.round(cx*k+Math.cos(a)*d),sy=Math.round(cy*k+Math.sin(a)*d);if(sx<0||sy<0||sx>=W||sy>=H)continue;px.push(x.getImageData(sx,sy,1,1).data);}
+  try{const W=im.width,H=im.height,k=W/512,cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+   for(const [cx,cy,r] of sp){const d=(r+7)*k,x0=Math.max(0,Math.floor(cx*k-d)),y0=Math.max(0,Math.floor(cy*k-d)),x1=Math.min(W-1,Math.ceil(cx*k+d)),y1=Math.min(H-1,Math.ceil(cy*k+d)),bw=x1-x0+1,bh=y1-y0+1;
+    if(bw<=0||bh<=0)continue;const img=x.getImageData(x0,y0,bw,bh).data,px=[];
+    for(let i=0;i<24;i++){const a=i/24*6.283,sx=Math.round(cx*k+Math.cos(a)*d)-x0,sy=Math.round(cy*k+Math.sin(a)*d)-y0;if(sx<0||sy<0||sx>=bw||sy>=bh)continue;const off=(sy*bw+sx)*4;px.push([img[off],img[off+1],img[off+2]]);}
     if(!px.length)continue;const med=ch=>{const v=px.map(q=>q[ch]).sort((p,q)=>p-q);return v[v.length>>1];};const R=med(0),G=med(1),B=med(2);
     const g=x.createRadialGradient(cx*k,cy*k,r*k*.8,cx*k,cy*k,(r+4)*k);g.addColorStop(0,`rgb(${R},${G},${B})`);g.addColorStop(1,`rgba(${R},${G},${B},0)`);x.fillStyle=g;x.beginPath();x.arc(cx*k,cy*k,(r+4)*k,0,6.283);x.fill();}
    const t=tex.clone();t.source=new THREE.Source(cv);t.needsUpdate=true;out=t;}catch(e){console.warn('noStarMap',e);}
