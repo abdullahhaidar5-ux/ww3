@@ -20,3 +20,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-05 04:32Z ce215854 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — chore: remove the GitHub Pages address; the game lives only on Cloudfl
 - 2026-12-05 04:56Z 94597f0a **RED** (28 gates) failing: audio,check,controls,decisions,ew,loadfreeze,mpsync,smoke4,smooth-mp,superfreeze,tutorial — feat(audio): stream YouTube playlists for Shia factions, menus, and ot
 - 2026-12-05 06:10Z 601b58f6 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — fix(audio): rebuild YouTube player cleanly when switching to Shia play
+- 2026-12-05 06:32Z a883f03f **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — feat(models,view,ui): slower realistic infantry gait and upgraded 3D/2
