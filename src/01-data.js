@@ -686,9 +686,33 @@ UPG.smug={name:'Smuggling Routes',at:'hq',cost:1500,time:30,desc:'Back-channel t
 // Ground-Penetrating Radar: HQ upgrade for nations WITHOUT tunnels - your HQ and Strike Centers reveal enemy tunnel entrances within 650 range
 UPG.gpr={name:'Ground-Penetrating Radar',at:'hq',cost:1200,time:25,desc:'Counter to tunnel warfare: enemy Tunnel Network entrances within 650 range of your HQ or Strike Center are revealed (and can be shot), you get a warning when troops move underground there, and troops coming out of a tunnel stay revealed for 8 seconds. Only for nations without tunnels.'};
 const GPR_R=650;
-function upgList(fac){return (UPGL[fac]||[]).concat(FACTIONS[fac]&&FACTIONS[fac].tunnels?[]:['gpr']);}   /* upgsimple: Smuggling Routes only counters Sanctions, which Conquest/Battle no longer offer */
-// Effect groups an upgrade can target (unit stats s; buildings only match 'bld')
-function upgMatch(c,s,b){if(b)return c==='bld';switch(c){case 'all':return true;case 'inf':return s.armor==='light'&&s.dom==='ground';case 'rifle':return s.kind==='inf';case 'atinf':return s.cls==='at';
+function upgList(fac){return (UPGL[fac]||[]).concat(FACTIONS[fac]&&FACTIONS[fac].tunnels?[]:['gpr'],BLOC_UPG[blocOf(fac)]||[]);}   /* upgsimple: Smuggling Routes only counters Sanctions, which Conquest/Battle no longer offer */
+// ---------- Blocs (Abdullah 2026-12-04): the 15 bloc nations in 4 blocs. Each bloc has a 3-step doctrine branch at the HQ (each step needs the one before)
+// and a passive that only works between allies of the same bloc on the same team (03k-factionmech: blocMask). Other nations have no bloc. ----------
+const BLOCS={RES:{name:'Axis of Resistance',tree:'Unity of Fronts',f:['IR','RS','DW','RV','OB'],pas:'Linked tunnels: go into an allied tunnel and come out of any allied bloc tunnel or hidden firing post.'},
+  EUR:{name:'Eurasian Partners',tree:'Mass and Depth',f:['RU','CN','KP'],pas:'Shared artillery spotting: targets an ally\'s drone or recon team can see are marked for your artillery (+25% range, +15% damage).'},
+  WST:{name:'Western Coalition',tree:'Precision and Networks',f:['US','IL','UA','IN'],pas:'Shared radar picture: enemy aircraft near any bloc air defence, airfield or HQ show for the whole bloc, and your interceptors cover 35% further.'},
+  MEC:{name:'Mecca Alliance',tree:'Joint Command',f:['TR','SA','PK'],pas:'Joint air defence: SAM sites and AA vehicles near an ally\'s get +10% range.'}};
+const BLOC_OF={};for(const b in BLOCS)for(const f of BLOCS[b].f)BLOC_OF[f]=b;
+function blocOf(f){return BLOC_OF[f]||null;}
+const BLOC_UPG={};
+{const T=[[1000,22],[1600,30],[2200,38]],D={
+  RES:[['Ambush Cells',[['dmg','atinf',1.15],['courage','inf',1.1]],'Anti-tank infantry +15% damage; Infantry are 10% harder to break'],
+       ['Deep Tunnel Works',[['hp','b:tunnel',1.3],['taken','b:tunnel',.85]],'Tunnels and firing posts +30% hit points and take 15% less damage'],
+       ['Rocket Coordination',[['dmg','arty',1.15],['rng','arty',1.1],['splash','arty',1.1]],'Artillery and rockets +15% damage, +10% range, +10% blast area']],
+  EUR:[['Mass Mobilisation',[['hp','inf',1.1],['courage','inf',1.15]],'Infantry +10% hit points; Infantry are 15% harder to break'],
+       ['Deep Battle Fires',[['rng','arty',1.15],['splash','arty',1.15]],'Artillery +15% range, +15% blast area'],
+       ['Armoured Fist',[['hp','tank',1.12],['dmg','tank',1.1]],'Tanks +12% hit points, +10% damage']],
+  WST:[['ISR Network',[['detect','all',1.5],['rng','drone',1.15]],'Detect stealth units at 1.5x the distance; Drones +15% range'],
+       ['Guided Munitions',[['dmg','arty',1.12],['dmg','atinf',1.1]],'Artillery +12% damage; Anti-tank infantry +10% damage'],
+       ['Network-Centric Air',[['dmg','air',1.1],['rng','aa',1.12],['rng','b:sam',1.1]],'Aircraft +10% damage; AA vehicles +12% range; SAM sites +10% range']],
+  MEC:[['Shared Skies',[['rng','aa',1.12],['hp','aa',1.1],['rng','b:sam',1.1]],'AA vehicles +12% range, +10% hit points; SAM sites +10% range'],
+       ['Joint Air Wing',[['dmg','jet',1.12],['hp','heli',1.12]],'Jets +12% damage; Helicopters +12% hit points'],
+       ['Combined Arms Command',[['dmg','all',1.05],['xp','all',1.2]],'All units +5% damage; Units gain rank 20% faster']]};
+ for(const b in D){BLOC_UPG[b]=[];D[b].forEach((u,i)=>{const id='bl'+b.toLowerCase()+(i+1);UPG[id]={name:u[0],at:'hq',cost:T[i][0],time:T[i][1],bloc:b,req:i?'bl'+b.toLowerCase()+i:null,fx:u[1],
+   desc:`${BLOCS[b].name} doctrine - ${BLOCS[b].tree} ${i+1}/3${i?' (needs '+D[b][i-1][0]+')':''}: ${u[2]}.`};BLOC_UPG[b].push(id);});}}
+// Effect groups an upgrade can target (unit stats s; buildings match 'bld', or one building kind as 'b:<kind>')
+function upgMatch(c,s,b,k){if(b)return c==='bld'||(!!k&&c==='b:'+k);switch(c){case 'all':return true;case 'inf':return s.armor==='light'&&s.dom==='ground';case 'rifle':return s.kind==='inf';case 'atinf':return s.cls==='at';
   case 'veh':return s.armor==='heavy'&&s.dom==='ground';case 'tank':case 'arty':case 'aa':case 'drone':case 'heli':case 'jet':case 'ship':case 'boat':return s.cls===c;case 'air':return s.dom==='air';case 'naval':return s.dom==='naval';}return false;}
 
 

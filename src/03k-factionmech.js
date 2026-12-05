@@ -5,6 +5,33 @@
    (Europe perks and RU/CN platoon bonus belong to lane L1 / data already in place.) The iads flag is re-derived every second, so it is not saved in checkpoints. */
 const FMECH={US:{cost:1.04,hp:1.08,time:1.05},IL:{cost:1.08,hp:1.08,time:1.1}};
 const IADS_NAT={SA:1,AE:1},IADS_KIND={sam:1,aa:1,dsam:1},IADS_R=300;
+/* Bloc passives (Abdullah 2026-12-04; BLOCS in 01-data). They only switch on when a team has an ally of the same bloc on its side (blocMask != 0).
+   RES linked tunnels (enterTunnel/unloadTunnel + 'tun'/'unl' in 03-sim) · EUR shared artillery spotting (blocSpot in rngOf/dmgOut)
+   WST shared radar (blocRadar in updateVis) + interceptors cover 35% further (e.nwT in updStrikes) · MEC air-defence link across allied teams (e.iadsT).
+   Everything is derived from game state each second, so nothing new is saved in checkpoints. */
+let _blQ=-1,_blG=null,_blMsgG=null,_blMsg=0;   /* one 'bloc link active' message per player per battle (module state, not game state) */
+const _blM=[],BL_RADAR=[];BL_RADAR.g=null;
+function blocMask(id){if(!G||!G.teams)return 0;const q=Math.floor(G.t);if(_blQ!==q||_blG!==G){_blQ=q;_blG=G;const N=G.teams.length;_blM.length=N;
+  for(let a=0;a<N;a++){let m=0;const A=G.teams[a],b=A&&!A.reb&&!A.out&&blocOf(A.fac);if(b)for(let c=0;c<N;c++){const C=G.teams[c];if(c!==a&&C&&!C.reb&&!C.out&&blocOf(C.fac)===b&&sameTm(a,c))m|=1<<c;}_blM[a]=m;}}
+  return _blM[id]|0;}
+function blocLink(a,b){return a!==b&&a>=0&&b>=0&&!!(blocMask(a)&(1<<b));}
+function blocOn(id,k){const T=G.teams[id];return !!T&&blocOf(T.fac)===k&&blocMask(id)!==0;}
+// RES: go into an allied bloc tunnel (units join your own tunnel pool); come out of an allied tunnel / firing post, or your own firing post
+function tunLinkEnter(team,b){return !!b&&b.isB&&!b.dead&&b.built>=1&&b.kind==='tunnel'&&!isPost(b)&&b.team!==team&&blocOn(team,'RES')&&blocLink(team,b.team);}
+function tunLinkExit(team,b){if(!b||!b.isB||b.dead||b.built<1||b.kind!=='tunnel'||!blocOn(team,'RES'))return false;return b.team===team?isPost(b):blocLink(team,b.team);}
+function blocTunShare(){for(const T of G.teams){if(T._tun||!T.tun||!T.tun.length||blocOf(T.fac)!=='RES')continue;const m=blocMask(T.id);for(let c=0;c<G.teams.length;c++)if((m&(1<<c))&&G.teams[c]._tun){T._tun=true;break;}}}
+// EUR: the target is seen by an allied bloc drone / recon team (cached per target per tick, like droneSees)
+const BS_N=[];function blocSpot(u){const t=u.target;if(!t||t.dead)return false;const k=G.t+u.team*.001;if(t._bsT===k)return t._bsV;let v=false;const m=blocMask(u.team);
+  if(m&&blocOf(G.teams[u.team].fac)==='EUR')for(const o of nearby(t.x,t.y,360,BS_N)){if(!o.dead&&!o.isB&&o.team>=0&&(m&(1<<o.team))&&(o.kind==='drone'||o.kind==='recon'||(o.s&&o.s.cls==='drone'))&&Math.hypot(o.x-t.x,o.y-t.y)<360){v=true;break;}}
+  t._bsT=k;t._bsV=v;return v;}
+// WST: enemy aircraft inside any bloc radar cover are seen by the whole linked bloc group
+function blocRadar(e){if(BL_RADAR.g!==G||!BL_RADAR.length)return 0;let s=0;for(const r of BL_RADAR){if(r.m&(1<<e.team))continue;const dx=r.x-e.x,dy=r.y-e.y;if(dx*dx+dy*dy<r.r2)s|=r.m;}return s;}
+const BL_RADAR_R={sam:950,airfield:900,hq:800,unit:700};
 function fmTick(dt){const q=Math.floor(G.t);if(G._fmQ===q)return;G._fmQ=q;   /* derived from G.t (no module accumulator) so host and clients stay in sync */
-  const L=[];for(const e of G.ents){if(e.dead||!IADS_KIND[e.kind]||(e.isB&&e.built<1))continue;const T=G.teams[e.team];if(T&&IADS_NAT[T.fac])L.push(e);}
-  for(const e of L){let ok=false;for(const o of L){if(o!==e&&o.team===e.team&&Math.abs(o.x-e.x)<IADS_R&&Math.abs(o.y-e.y)<IADS_R&&Math.hypot(o.x-e.x,o.y-e.y)<IADS_R){ok=true;break;}}if(ok)e.iadsT=G.t+1.5;}}
+  const L=[];for(const e of G.ents){if(e.dead||!IADS_KIND[e.kind]||(e.isB&&e.built<1))continue;const T=G.teams[e.team];if(T&&(IADS_NAT[T.fac]||blocOn(e.team,'MEC')))L.push(e);}
+  for(const e of L){let ok=false;const own=IADS_NAT[G.teams[e.team].fac];for(const o of L){if(o!==e&&((own&&o.team===e.team)||blocLink(e.team,o.team))&&Math.abs(o.x-e.x)<IADS_R&&Math.abs(o.y-e.y)<IADS_R&&Math.hypot(o.x-e.x,o.y-e.y)<IADS_R){ok=true;break;}}if(ok)e.iadsT=G.t+1.5;}
+  BL_RADAR.length=0;BL_RADAR.g=G;
+  for(const e of G.ents){if(e.dead||e.team<0||(e.isB&&e.built<1)||!blocOn(e.team,'WST'))continue;const k=e.kind,def=IADS_KIND[k]||k==='idome',R=e.isB?BL_RADAR_R[k]:def?BL_RADAR_R.unit:0;
+    if(def)e.nwT=G.t+1.5;if(R)BL_RADAR.push({x:e.x,y:e.y,r2:R*R,m:blocMask(e.team)|(1<<e.team)});}
+  if(_blMsgG!==G){_blMsgG=G;_blMsg=0;}if(typeof MODE==='undefined'||MODE!=='client')for(const T of G.teams){if((_blMsg&(1<<T.id))||T.ai||!blocMask(T.id))continue;_blMsg|=1<<T.id;const B=BLOCS[blocOf(T.fac)];log(T.id,`${B.name} link active - ${B.pas} Bloc doctrine (${B.tree}) is at your HQ.`,'g');}}
+
