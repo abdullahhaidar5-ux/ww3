@@ -116,7 +116,7 @@ class CDP {
 }
 
 const MOCK_YT_JS = `(() => {
-  const M = window.__YT_MOCK = window.__YT_MOCK || { apiLoads: 0, ctor: 0, opts: [], calls: [], players: [] };
+  const M = window.__YT_MOCK = window.__YT_MOCK || { apiLoads: 0, ctor: 0, destroys: 0, opts: [], calls: [], players: [] };
   M.apiLoads++;
   const PS = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
   function setListFor(p, listId) {
@@ -144,12 +144,21 @@ const MOCK_YT_JS = `(() => {
       this._vol = 100;
       this._muted = false;
       this._loop = false;
+      this._destroyed = false;
+      this._nullPlaylist = false;
       M.players.push(this);
+      const delay = typeof window.__YT_MOCK_DELAY_READY === 'number' && window.__YT_MOCK_DELAY_READY > 0 ? window.__YT_MOCK_DELAY_READY : 25;
       setTimeout(() => {
-        if (this._opts.events && this._opts.events.onReady) {
+        if (!this._destroyed && this._opts.events && this._opts.events.onReady) {
           this._opts.events.onReady({ target: this });
         }
-      }, 25);
+      }, delay);
+    }
+    destroy() {
+      if (this._destroyed) return;
+      this._destroyed = true;
+      M.destroys++;
+      if (this._ifr && this._ifr.parentNode) this._ifr.parentNode.removeChild(this._ifr);
     }
     getIframe() { return this._ifr; }
     setLoop(v) { this._loop = !!v; M.calls.push(['setLoop', !!v]); }
@@ -161,7 +170,7 @@ const MOCK_YT_JS = `(() => {
       M.calls.push(['playVideo']);
       this._state = PS.PLAYING;
       setTimeout(() => {
-        if (this._state === PS.PLAYING && this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._state === PS.PLAYING && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
         }
       }, 15);
@@ -170,7 +179,7 @@ const MOCK_YT_JS = `(() => {
       M.calls.push(['pauseVideo']);
       this._state = PS.PAUSED;
       setTimeout(() => {
-        if (this._state === PS.PAUSED && this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._state === PS.PAUSED && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PAUSED });
         }
       }, 10);
@@ -181,7 +190,7 @@ const MOCK_YT_JS = `(() => {
       this._idx = (arg && arg.index) || 0;
       this._state = PS.PLAYING;
       setTimeout(() => {
-        if (this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
         }
       }, 15);
@@ -200,7 +209,7 @@ const MOCK_YT_JS = `(() => {
       this._idx = 0;
       this._state = PS.PLAYING;
       setTimeout(() => {
-        if (this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
         }
       }, 15);
@@ -211,7 +220,7 @@ const MOCK_YT_JS = `(() => {
       M.calls.push(['nextVideo', this._idx]);
       this._state = PS.PLAYING;
       setTimeout(() => {
-        if (this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
         }
       }, 15);
@@ -221,7 +230,7 @@ const MOCK_YT_JS = `(() => {
       M.calls.push(['previousVideo', this._idx]);
       this._state = PS.PLAYING;
       setTimeout(() => {
-        if (this._opts.events && this._opts.events.onStateChange) {
+        if (!this._destroyed && this._opts.events && this._opts.events.onStateChange) {
           this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
         }
       }, 15);
@@ -231,12 +240,12 @@ const MOCK_YT_JS = `(() => {
       M.calls.push(['playVideoAt', i]);
       this.playVideo();
     }
-    getPlaylist() { return this._playlist.slice(); }
-    getPlaylistIndex() { return this._idx; }
+    getPlaylist() { return this._nullPlaylist ? null : this._playlist.slice(); }
+    getPlaylistIndex() { return this._nullPlaylist ? -1 : this._idx; }
     getVideoData() { return { video_id: this._playlist[this._idx] || '', title: this._titles[this._idx] || '' }; }
     getPlayerState() { return this._state; }
     _fireError(code) {
-      if (this._opts.events && this._opts.events.onError) {
+      if (!this._destroyed && this._opts.events && this._opts.events.onError) {
         this._opts.events.onError({ target: this, data: code });
       }
     }
@@ -372,12 +381,18 @@ try {
     opts:window.__YT_MOCK&&window.__YT_MOCK.opts[0],
     vis:!!(document.getElementById('ytMus')&&!document.getElementById('ytMus').hidden),
     inMenu:document.body.classList.contains('inMenu'),
-    bottom:getComputedStyle(document.getElementById('ytMus')).bottom,
+    top:getComputedStyle(document.getElementById('ytMus')).top,
+    wrapW:getComputedStyle(document.getElementById('ytWrap')).width,
+    wrapH:getComputedStyle(document.getElementById('ytWrap')).height,
+    allow:document.querySelector('#ytWrap [id^="mockYtIfr_"]')?.getAttribute('allow')||'',
+    ref:document.querySelector('#ytWrap [id^="mockYtIfr_"]')?.getAttribute('referrerpolicy')||'',
     tit:document.getElementById('ytTit').textContent
   })`);
   const goodGenOpts = menuSt.opts && menuSt.opts.videoId === 'GUDgc5_MJj0' && menuSt.opts.playerVars && menuSt.opts.playerVars.listType === 'playlist' && menuSt.opts.playerVars.list === 'RDGUDgc5_MJj0';
-  ok('A2) Menu plays main YouTube mix (RDGUDgc5_MJj0) at bottom-left with ST halted',
-    !!menuOk && goodGenOpts && menuSt.vis && menuSt.inMenu && menuSt.bottom === '14px' && /Main Track/.test(menuSt.tit),
+  ok('A2) Menu plays main YouTube mix (RDGUDgc5_MJj0) at top-left with 200x200 wrap and ST halted',
+    !!menuOk && goodGenOpts && menuSt.vis && menuSt.inMenu && menuSt.top === '14px' &&
+    menuSt.wrapW === '200px' && menuSt.wrapH === '200px' && /autoplay/.test(menuSt.allow) &&
+    menuSt.ref === 'strict-origin-when-cross-origin' && /Main Track/.test(menuSt.tit),
     JSON.stringify(menuSt));
 
   // 3) startBattleAs('US'): seamlessly continues on 'gen' without recreating player (ctor === 1)
@@ -394,24 +409,44 @@ try {
   const obSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, playing:YT_MUS.playing, st:ST.mode})`);
   ok('A4) OB battle stays on main YouTube mix', obSt.ctor === 1 && obSt.kind === 'gen' && obSt.loadedKind === 'gen' && obSt.playing && obSt.st === null, JSON.stringify(obSt));
 
-  // 5) Switching to all 4 Shia factions (IR, RS, DW, RV) switches via loadPlaylist to Shia playlist
-  for (const fac of ['IR', 'RS', 'DW', 'RV']) {
+  // 5) Switching to IR destroys gen player & builds fresh Shia player; RS/DW/RV reuse it
+  for (let i = 0; i < 4; i++) {
+    const fac = ['IR', 'RS', 'DW', 'RV'][i];
     await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac=${JSON.stringify(fac)}; startMusic(${JSON.stringify(fac)});`);
     const p = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&ST.mode===null`, 5000);
-    const tit = await cdp.ev(`document.getElementById('ytTit').textContent`);
-    ok(`A5) ${fac} switches to Shia YouTube playlist`, !!p && /Shia Track/.test(tit), tit);
+    const sInfo = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, ctor:window.__YT_MOCK.ctor, destroys:window.__YT_MOCK.destroys, opt:window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1]})`);
+    const freshCheck = i === 0
+      ? (sInfo.ctor === 2 && sInfo.destroys === 1 && sInfo.opt && sInfo.opt.videoId === '' && sInfo.opt.playerVars && sInfo.opt.playerVars.list === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ')
+      : (sInfo.ctor === 2);
+    ok(`A5) ${fac} switches to Shia YouTube playlist`, !!p && freshCheck && /Shia Track/.test(sInfo.tit), JSON.stringify(sInfo));
   }
 
-  // 6) Switching back to US switches via loadPlaylist back to RDGUDgc5_MJj0
+  // 5b) Switching gen -> shia while gen onReady is still pending still switches to Shia playlist cleanly
+  await cdp.ev(`ytDestroyPlayer(); ytStop(); window.__YT_MOCK_DELAY_READY=250; G.teams[ME].fac='US'; startMusic('US');`);
+  await sleep(30);
+  await cdp.ev(`G.teams[ME].fac='IR'; startMusic('IR');`);
+  const raceOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&ST.mode===null`, 5000);
+  const raceSt = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, playing:YT_MUS.playing, destroys:window.__YT_MOCK.destroys})`);
+  await cdp.ev(`window.__YT_MOCK_DELAY_READY=0;`);
+  ok('A5b) Switching to IR before gen onReady completes cleanly loads Shia playlist',
+    !!raceOk && raceSt.kind === 'shia' && raceSt.loadedKind === 'shia' && raceSt.playing && /Shia Track/.test(raceSt.tit),
+    JSON.stringify(raceSt));
+
+  // 6) Switching back to US destroys Shia player and builds fresh gen player (RDGUDgc5_MJj0)
+  const ctorBeforeUs = await cdp.ev(`window.__YT_MOCK.ctor`);
+  const destBeforeUs = await cdp.ev(`window.__YT_MOCK.destroys`);
   await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac='US'; startMusic('US');`);
   const backUs = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.loadedKind==='gen'&&YT_MUS.playing&&ST.mode===null`, 5000);
-  const lpUs = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.filter(c=>c[0]==='loadPlaylist')})`);
-  ok('A6) Switching back to US loads main YouTube mix (RDGUDgc5_MJj0)', !!backUs && /Main Track/.test(lpUs.tit) && lpUs.calls.some(c => c[1] === 'RDGUDgc5_MJj0'), JSON.stringify(lpUs));
+  const lpUs = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, ctor:window.__YT_MOCK.ctor, destroys:window.__YT_MOCK.destroys, opt:window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1]})`);
+  ok('A6) Switching back to US rebuilds fresh main YouTube mix player (RDGUDgc5_MJj0)',
+    !!backUs && /Main Track/.test(lpUs.tit) && lpUs.ctor === ctorBeforeUs + 1 && lpUs.destroys === destBeforeUs + 1 &&
+    lpUs.opt && lpUs.opt.videoId === 'GUDgc5_MJj0' && lpUs.opt.playerVars && lpUs.opt.playerVars.list === 'RDGUDgc5_MJj0',
+    JSON.stringify(lpUs));
 
   // 7) RD Mix seed-video fallback: error 150 with empty playlist loads seed video GUDgc5_MJj0
-  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players[0]._playlist=[]; window.__YT_MOCK.players[0]._fireError(150);`);
-  const seedOk = await until(cdp, `YT_MUS.want&&YT_MUS.seedFallback&&YT_MUS.playing&&ST.mode===null`, 5000);
-  const seedSt = await cdp.ev(`({seed:YT_MUS.seedFallback, tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.filter(c=>c[0]==='loadVideoById')})`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players.at(-1)._playlist=[]; window.__YT_MOCK.players.at(-1)._fireError(150);`);
+  const seedOk = await until(cdp, `YT_MUS.want&&YT_MUS.seedFallback&&YT_MUS.playing&&YT_MUS.vid==='GUDgc5_MJj0'&&ST.mode===null`, 5000);
+  const seedSt = await cdp.ev(`({seed:YT_MUS.seedFallback, vid:YT_MUS.vid, tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.filter(c=>c[0]==='loadVideoById')})`);
   ok('A7) RD Mix error falls back to seed video GUDgc5_MJj0 without dropping to ST',
     !!seedOk && seedSt.seed && seedSt.calls.some(c => c[1] === 'GUDgc5_MJj0') && /GUDgc5_MJj0/.test(seedSt.tit),
     JSON.stringify(seedSt));
@@ -493,17 +528,31 @@ try {
     JSON.stringify({ inAud, offSt, onSt }));
 
   // 9) Shia error 101 skip and repeated-error fallback
-  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players[0]._fireError(101);`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players.at(-1)._fireError(101);`);
   await sleep(450);
-  const err1 = await cdp.ev(`({want:YT_MUS.want, nextCalled:window.__YT_MOCK.calls.some(c=>c[0]==='nextVideo'), auErr:AU.err||''})`);
-  await cdp.ev(`for(let i=0;i<5;i++) if(YT_MUS.want) window.__YT_MOCK.players[0]._fireError(101);`);
+  const err1 = await cdp.ev(`({want:YT_MUS.want, skipped:window.__YT_MOCK.calls.some(c=>c[0]==='nextVideo'||c[0]==='playVideoAt'), auErr:AU.err||''})`);
+  await cdp.ev(`for(let i=0;i<16;i++) if(YT_MUS.want) window.__YT_MOCK.players.at(-1)._fireError(101);`);
   await until(cdp, `!YT_MUS.want&&ST.mode==='battle'`, 5000);
   const errFall = await cdp.ev(`({want:YT_MUS.want, st:ST.mode, auErr:AU.err||''})`);
   await cdp.ev(`YT_MUS.api='idle'; YT_MUS.failKind={}; startMusic('IR');`);
   await until(cdp, `YT_MUS.want&&YT_MUS.playing`, 5000);
   ok('A9) Shia unavailable video (101) skips once; repeated errors fall back to ST without AU.err',
-    err1.want && err1.nextCalled && !err1.auErr && !errFall.want && errFall.st === 'battle' && !errFall.auErr,
+    err1.want && err1.skipped && !err1.auErr && !errFall.want && errFall.st === 'battle' && !errFall.auErr,
     JSON.stringify({ err1, errFall }));
+
+  // 9b) Shia error 150 with null getPlaylist() still skips via playVideoAt before falling back
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players.at(-1)._nullPlaylist=true; window.__YT_MOCK.players.at(-1)._fireError(150);`);
+  await sleep(450);
+  const nullErr1 = await cdp.ev(`({want:YT_MUS.want, calls:window.__YT_MOCK.calls.slice(), auErr:AU.err||''})`);
+  await cdp.ev(`for(let i=0;i<6;i++) if(YT_MUS.want) window.__YT_MOCK.players.at(-1)._fireError(150);`);
+  await until(cdp, `!YT_MUS.want&&ST.mode==='battle'`, 5000);
+  const nullFall = await cdp.ev(`({want:YT_MUS.want, st:ST.mode, auErr:AU.err||''})`);
+  ok('A9b) Shia error 150 with null getPlaylist() skips via playVideoAt before falling back to ST',
+    nullErr1.want && nullErr1.calls.some(c => c[0] === 'playVideoAt' && c[1] === 1) && !nullErr1.auErr &&
+    !nullFall.want && nullFall.st === 'battle' && !nullFall.auErr,
+    JSON.stringify({ nullErr1, nullFall }));
+  await cdp.ev(`YT_MUS.api='idle'; YT_MUS.failKind={}; startMusic('IR');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.playing`, 5000);
 
   // 10) showEnd(ME), quitGame() from Shia -> resumes 'gen' on menu, quitGame() from US -> keeps 'gen' playing on menu
   await cdp.ev(`showEnd(ME);`);

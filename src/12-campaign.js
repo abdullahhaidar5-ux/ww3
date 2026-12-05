@@ -284,7 +284,7 @@ function campDebrief(c,won){
   root.appendChild(campBtn('Main menu',()=>{campLeave();campClose();},true));
   campShow(root);
 }
-function campLeave(){try{if(MODE!=='single')leaveNet();}catch(e){}MODE='single';ME=0;G=null;try{kcReset();}catch(e){}try{$('end').hidden=true;$('menu').hidden=false;renderGames();}catch(e){}}
+function campLeave(){try{if(MODE!=='single')leaveNet();}catch(e){}MODE='single';ME=0;G=null;try{kcReset();}catch(e){}try{$('end').hidden=true;$('menu').hidden=false;renderGames();}catch(e){}try{if(typeof ytOnQuit==='function')ytOnQuit();}catch(e){}}
 
 // the mission objective is the one goal line under the top bar (cqBanner, 08c-goal); here only the short "objective complete / wave" flash toast
 function campPanel(){
