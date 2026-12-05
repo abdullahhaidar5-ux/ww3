@@ -1,0 +1,919 @@
+  page: shader warm-up 8542 ms, 63 models, 122 objects in 715 steps (longest 234 ms), 103 programs, textures 145 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 25 ms; firing
+IR {"sup":"Heavy Rocket Barrage","working":true,"n":12,"crowd":36} launched=true frames=277 normal=25ms (quiet max 168) longest=232ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 232ms@4.4s {} ; 226ms@3.0s {} ; 223ms@5.3s {} ; 207ms@3.8s {} ; 203ms@0.1s {}
+  frames that made the GPU work (1):
+    3.15s 196ms {"aud":1} three geo/tex 436/644
+IR worst JS call (not drawing): simUpdate 68ms; ok
+  page: shader warm-up 4433 ms, 66 models, 127 objects in 718 steps (longest 64 ms), 99 programs, textures 154 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 25 ms; firing
+RU {"sup":"Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=218 normal=25ms (quiet max 164) longest=198ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 198ms@7.2s {} ; 181ms@4.4s {} ; 171ms@0.8s {} ; 169ms@3.1s {"aud":1} ; 168ms@1.9s {}
+  frames that made the GPU work (1):
+    3.12s 169ms {"aud":1} three geo/tex 525/717
+RU worst JS call (not drawing): simUpdate 88ms; ok
+  page: shader warm-up 3701 ms, 60 models, 116 objects in 695 steps (longest 63 ms), 94 programs, textures 78 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 25 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=237 normal=25ms (quiet max 149) longest=197ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":2,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 197ms@3.6s {} ; 185ms@3.0s {} ; 179ms@7.9s {} ; 178ms@4.9s {} ; 176ms@3.1s {}
+US worst JS call (not drawing): updStrikes 63ms; ok
+SUPERFREEZE PASS
+  [IR +16s] range loaded (bm_splitridge; warm-up {"ms":6267,"models":63,"steps":683,"maxStep":198,"progs":102,"late":0,"phone":0,"req":32})
+  [IR +30s] normal frame 18 ms (quiet max 49)
+  [IR +30s] waves: harv dozer inf at officer medic champ cleric spy aa tank arty ammot ew bmt dtank dsam darty heli jet airlift drone boat fast sub ship minel sweep lander
+  [IR +75s] powers: recon para barrage repair mil smug nat
+  [IR +92s] strike: Heavy Rocket Barrage launched
+IR {"longest":487,"quietMax":49,"normal":18,"over50":409,"frames":1801,"programs":8,"shaders":16,"textures":6,"texKB":11102,"bufKB":14867,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 20ms, 0/2 frames >50ms
+    wave harv: worst 43ms, 0/79 frames >50ms
+    wave dozer: worst 45ms, 0/71 frames >50ms
+    wave inf: worst 108ms, 1/67 frames >50ms
+    wave at: worst 80ms, 1/66 frames >50ms
+    wave officer: worst 76ms, 1/58 frames >50ms
+    wave medic: worst 75ms, 2/60 frames >50ms
+    wave champ: worst 89ms, 3/50 frames >50ms
+    wave cleric: worst 82ms, 4/42 frames >50ms
+    wave spy: worst 60ms, 2/50 frames >50ms
+    wave aa: worst 46ms, 0/46 frames >50ms
+    wave tank: worst 138ms, 4/42 frames >50ms
+    wave arty: worst 54ms, 1/48 frames >50ms
+    wave ammot: worst 55ms, 2/42 frames >50ms
+    wave ew: worst 115ms, 10/32 frames >50ms
+    wave bmt: worst 70ms, 4/37 frames >50ms
+    wave dtank: worst 61ms, 10/35 frames >50ms
+    wave dsam: worst 70ms, 9/37 frames >50ms
+    wave darty: worst 65ms, 9/37 frames >50ms
+    wave heli: worst 79ms, 11/33 frames >50ms
+    wave jet: worst 130ms, 15/29 frames >50ms
+    wave airlift: worst 146ms, 13/27 frames >50ms
+    wave drone: worst 72ms, 16/28 frames >50ms
+    wave boat: worst 71ms, 13/31 frames >50ms
+    wave fast: worst 75ms, 15/29 frames >50ms
+    wave sub: worst 74ms, 17/28 frames >50ms
+    wave ship: worst 75ms, 18/28 frames >50ms
+    wave minel: worst 66ms, 15/30 frames >50ms
+    wave sweep: worst 70ms, 15/30 frames >50ms
+    wave lander: worst 74ms, 16/32 frames >50ms
+    power recon: worst 487ms, 8/51 frames >50ms
+    power para: worst 94ms, 5/76 frames >50ms
+    power barrage: worst 84ms, 22/51 frames >50ms
+    power repair: worst 79ms, 18/53 frames >50ms
+    power mil: worst 104ms, 20/49 frames >50ms
+    power smug: worst 66ms, 10/59 frames >50ms
+    power nat: worst 73ms, 18/55 frames >50ms
+    strike: worst 141ms, 81/181 frames >50ms
+  slowest calls:
+    renderFrame max 100ms (power recon) tot 54472ms n2498
+    syncScene max 60ms (wave inf) tot 4628ms n2498
+    updateUI max 53ms (power recon) tot 3117ms n356
+    simUpdate max 32ms (power barrage) tot 12718ms n5250
+    launch max 10ms (strike) tot 10ms n1
+    addUnit max 7ms (wave champ) tot 13ms n151
+    rpRecTick max 7ms (wave sweep) tot 143ms n2498
+    hudTick max 5ms (quiet) tot 117ms n2498
+    sfxBoom max 4ms (power repair) tot 17ms n44
+    usePower max 3ms (power barrage) tot 11ms n7
+    renderSquads max 3ms (quiet) tot 109ms n356
+    netTick max 2ms (wave harv) tot 16ms n2498
+  frames >50 ms (409, slowest first):
+    487ms @76005 [power recon] ents=165 {"simUpdate":9,"syncScene":3,"renderFrame":25} {"texUp":1,"c2d":155}
+    170ms @76249 [power recon] ents=165 {"simUpdate":4,"syncScene":2,"renderFrame":27} {"texUp":1,"c2d":155}
+    146ms @61921 [wave airlift] ents=159 {"simUpdate":25,"updateUI":12,"syncScene":4,"renderFrame":52} {"texUp":1,"c2d":155}
+    141ms @93871 [strike] ents=171 {"simUpdate":12,"renderFrame":33} {"texUp":1,"c2d":208}
+    138ms @46447 [wave tank] ents=99 {"simUpdate":13,"updateUI":8,"syncScene":3,"renderFrame":26} {"texUp":1,"buf":2,"bufKB":2,"vao":4,"c2d":105}
+    130ms @60349 [wave jet] ents=153 {"simUpdate":13,"syncScene":6,"renderFrame":45} {"texUp":1,"c2d":142}
+    115ms @52049 [wave ew] ents=117 {"simUpdate":6,"syncScene":5,"renderFrame":31} {"texUp":1,"c2d":121}
+    113ms @75469 [power recon] ents=165 {"simUpdate":8,"syncScene":5,"renderFrame":100} {"sh":6,"prog":3,"tex":4,"texUp":9,"texKB":2048,"buf":159,"bufKB":6459.3,"vao":103,"c2d":155}
+    108ms @34273 [wave inf] ents=51 {"simUpdate":30,"syncScene":60,"renderFrame":73} {"texUp":1,"c2d":68}
+    106ms @61775 [wave airlift] ents=159 {"simUpdate":19,"syncScene":4,"renderFrame":36} {"texUp":1,"c2d":154}
+    104ms @87855 [power mil] ents=162 {"simUpdate":19,"renderFrame":65} {"texUp":1,"c2d":158}
+    103ms @61616 [wave airlift] ents=159 {"simUpdate":8,"syncScene":11,"renderFrame":82} {"sh":4,"prog":2,"texUp":1,"buf":68,"bufKB":60.4,"vao":34,"c2d":154}
+    99ms @93566 [strike] ents=171 {"simUpdate":9,"renderFrame":26} {"texUp":1,"c2d":197}
+    98ms @93664 [strike] ents=171 {"simUpdate":13,"updateUI":13,"renderFrame":39} {"texUp":1,"c2d":196}
+    97ms @93077 [strike] ents=171 {"launch":10,"simUpdate":27,"syncScene":20,"renderFrame":54} {"texUp":1,"c2d":197}
+    96ms @75356 [power recon] ents=165 {"simUpdate":13,"qpUpdate":2,"updateUI":53,"syncScene":4,"renderFrame":26} {"vao":32,"c2d":154}
+    94ms @80143 [power para] ents=171 {"simUpdate":17,"syncScene":46,"renderFrame":69} {"texUp":1,"c2d":160}
+    92ms @85461 [power mil] ents=164 {"simUpdate":9,"updateUI":9,"syncScene":44,"renderFrame":71} {"texUp":1,"c2d":163}
+    89ms @40330 [wave champ] ents=75 {"annSay":2,"addUnit":8,"simUpdate":6,"syncScene":44,"renderFrame":72} {"texUp":1,"buf":24,"bufKB":867.4,"vao":6,"c2d":110}
+    84ms @80389 [power barrage] ents=171 {"usePower":3,"simUpdate":30,"syncScene":4,"renderFrame":47} {"texUp":1,"buf":3,"bufKB":12.7,"vao":1,"c2d":193}
+    84ms @99318 [strike] ents=169 {"simUpdate":8,"updateUI":14,"syncScene":3,"renderFrame":43} {"texUp":1,"c2d":166}
+    83ms @82241 [power barrage] ents=165 {"simUpdate":37,"syncScene":5,"renderFrame":32} {"texUp":2,"texKB":226.4,"c2d":190}
+    82ms @41843 [wave cleric] ents=81 {"simUpdate":16,"syncScene":45,"renderFrame":61} {"texUp":1,"c2d":117}
+    81ms @93409 [strike] ents=171 {"simUpdate":12,"renderFrame":40} {"texUp":1,"c2d":209}
+    81ms @81897 [power barrage] ents=167 {"simUpdate":18,"syncScene":3,"renderFrame":59} {"texUp":1,"c2d":202}
+  slow 3D objects built (makeObj > 15 ms):
+    17ms inf
+    22ms at
+    15ms officer
+    33ms medic
+    18ms building uplink
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 55:8388800->8388801
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8388608->8388609
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial Glass physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Body physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Nuts physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Big_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Back_Flapes physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Stand physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Rotor physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial material physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Missile physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshPhysicalMaterial Glass physical,STANDARD,,PHYSICAL,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1
+    rigBatch inst MeshPhysicalMaterial MiG_29 physical,STANDARD,,PHYSICAL,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1
+    rigBatch inst MeshStandardMaterial Obj_323-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+  programs linked:
+    wave heli DRAWING MeshStandardMaterial 51v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave jet DRAWING MeshPhysicalMaterial 267v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshPhysicalMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 99v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Obj_323-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:Obj_323-FACES KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 22596v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=fuzel_steclo-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:fuzel_steclo-FACES KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave drone DRAWING MeshStandardMaterial 1044v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 37v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Material_159 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Material_159 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power barrage P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+IR FAIL: linked 8 shader programs after loading (max 1); 4 new textures in one frame (max 2); longest frame 487 ms is 439 ms over the longest quiet frame 49 ms (max 300)
+IR: failed once - running it again (the test machine itself can stall; a real problem fails twice)
+  [IR +11s] range loaded (bm_splitridge; warm-up {"ms":3579,"models":63,"steps":706,"maxStep":54,"progs":101,"late":0,"phone":0,"req":32})
+  [IR +25s] normal frame 17 ms (quiet max 40)
+  [IR +25s] waves: harv dozer inf at officer medic champ cleric spy aa tank arty ammot ew bmt dtank dsam darty heli jet airlift drone boat fast sub ship minel sweep lander
+  [IR +70s] powers: recon para barrage repair mil smug nat
+  [IR +87s] strike: Heavy Rocket Barrage launched
+IR {"longest":137,"quietMax":40,"normal":17,"over50":307,"frames":1989,"programs":8,"shaders":16,"textures":4,"texKB":10160,"bufKB":13747,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 19ms, 0/2 frames >50ms
+    wave harv: worst 45ms, 0/81 frames >50ms
+    wave dozer: worst 45ms, 0/79 frames >50ms
+    wave inf: worst 97ms, 1/72 frames >50ms
+    wave at: worst 96ms, 1/68 frames >50ms
+    wave officer: worst 75ms, 1/63 frames >50ms
+    wave medic: worst 69ms, 4/54 frames >50ms
+    wave champ: worst 102ms, 2/53 frames >50ms
+    wave cleric: worst 87ms, 1/51 frames >50ms
+    wave spy: worst 49ms, 0/49 frames >50ms
+    wave aa: worst 74ms, 3/46 frames >50ms
+    wave tank: worst 51ms, 1/48 frames >50ms
+    wave arty: worst 56ms, 1/43 frames >50ms
+    wave ammot: worst 53ms, 4/46 frames >50ms
+    wave ew: worst 67ms, 8/36 frames >50ms
+    wave bmt: worst 68ms, 6/42 frames >50ms
+    wave dtank: worst 64ms, 13/36 frames >50ms
+    wave dsam: worst 80ms, 4/39 frames >50ms
+    wave darty: worst 66ms, 5/37 frames >50ms
+    wave heli: worst 70ms, 6/38 frames >50ms
+    wave jet: worst 70ms, 10/33 frames >50ms
+    wave airlift: worst 84ms, 12/31 frames >50ms
+    wave drone: worst 70ms, 15/30 frames >50ms
+    wave boat: worst 81ms, 12/30 frames >50ms
+    wave fast: worst 66ms, 13/31 frames >50ms
+    wave sub: worst 81ms, 11/33 frames >50ms
+    wave ship: worst 69ms, 10/34 frames >50ms
+    wave minel: worst 60ms, 8/36 frames >50ms
+    wave sweep: worst 71ms, 13/33 frames >50ms
+    wave lander: worst 77ms, 13/37 frames >50ms
+    power recon: worst 137ms, 2/84 frames >50ms
+    power para: worst 78ms, 5/86 frames >50ms
+    power barrage: worst 112ms, 19/51 frames >50ms
+    power repair: worst 69ms, 14/58 frames >50ms
+    power mil: worst 109ms, 11/65 frames >50ms
+    power smug: worst 60ms, 4/75 frames >50ms
+    power nat: worst 59ms, 5/71 frames >50ms
+    strike: worst 107ms, 69/188 frames >50ms
+  slowest calls:
+    renderFrame max 103ms (power recon) tot 54597ms n2695
+    syncScene max 53ms (wave at) tot 4380ms n2695
+    simUpdate max 49ms (power barrage) tot 12986ms n5501
+    updateUI max 43ms (wave lander) tot 3205ms n372
+    sfxBoom max 33ms (power barrage) tot 47ms n43
+    launch max 11ms (strike) tot 11ms n1
+    rpRecTick max 7ms (strike) tot 144ms n2695
+    addUnit max 4ms (wave champ) tot 10ms n150
+    usePower max 4ms (power barrage) tot 12ms n7
+    qualTick max 3ms (wave at) tot 179ms n2695
+    renderSquads max 3ms (quiet) tot 114ms n372
+    annSay max 3ms (wave champ) tot 4ms n9
+  frames >50 ms (307, slowest first):
+    137ms @70317 [power recon] ents=165 {"simUpdate":12,"syncScene":4,"renderFrame":103} {"sh":6,"prog":3,"tex":4,"texUp":9,"texKB":2048,"buf":148,"bufKB":9690.2,"vao":98,"c2d":154}
+    112ms @77487 [power barrage] ents=163 {"simUpdate":47,"updateUI":10,"syncScene":3,"renderFrame":51} {"texUp":1,"c2d":192}
+    109ms @82588 [power mil] ents=159 {"simUpdate":17,"renderFrame":25} {"texUp":1,"c2d":139}
+    107ms @94108 [strike] ents=168 {"simUpdate":22,"renderFrame":50} {"texUp":1,"c2d":155}
+    102ms @34995 [wave champ] ents=75 {"annSay":3,"addUnit":5,"simUpdate":6,"syncScene":53,"renderFrame":88} {"texUp":1,"buf":24,"bufKB":867.4,"vao":6,"c2d":111}
+    97ms @28914 [wave inf] ents=51 {"simUpdate":20,"updateUI":6,"syncScene":44,"renderFrame":60} {"texUp":1,"c2d":68}
+    96ms @87911 [strike] ents=169 {"launch":11,"simUpdate":22,"syncScene":22,"renderFrame":60} {"texUp":1,"c2d":201}
+    96ms @30437 [wave at] ents=57 {"simUpdate":8,"updateUI":7,"syncScene":53,"renderFrame":72} {"texUp":1,"buf":16,"bufKB":584.7,"vao":6,"c2d":74}
+    95ms @94242 [strike] ents=168 {"simUpdate":13,"updateUI":11,"renderFrame":55} {"texUp":2,"texKB":592.6,"c2d":156}
+    93ms @88387 [strike] ents=169 {"simUpdate":10,"renderFrame":31} {"texUp":1,"c2d":200}
+    87ms @36493 [wave cleric] ents=81 {"simUpdate":14,"updateUI":8,"syncScene":44,"renderFrame":62} {"texUp":1,"c2d":116}
+    85ms @80318 [power mil] ents=159 {"simUpdate":15,"syncScene":41,"renderFrame":61} {"texUp":1,"c2d":140}
+    84ms @56910 [wave airlift] ents=159 {"simUpdate":13,"syncScene":3,"renderFrame":32} {"texUp":1,"c2d":152}
+    83ms @75264 [power barrage] ents=171 {"usePower":4,"simUpdate":35,"syncScene":4,"renderFrame":43} {"texUp":1,"c2d":197}
+    83ms @92166 [strike] ents=169 {"simUpdate":25,"updateUI":9,"renderFrame":30} {"texUp":1,"c2d":175}
+    81ms @60113 [wave boat] ents=165 {"simUpdate":16,"updateUI":21,"syncScene":3,"renderFrame":31} {"texUp":1,"c2d":164}
+    81ms @62643 [wave sub] ents=165 {"simUpdate":12,"syncScene":3,"renderFrame":33} {"texUp":1,"c2d":164}
+    80ms @50521 [wave dsam] ents=135 {"simUpdate":5,"updateUI":25,"syncScene":3,"renderFrame":32} {"texUp":1,"c2d":117}
+    79ms @80928 [power mil] ents=159 {"simUpdate":13,"renderFrame":30} {"texUp":1,"c2d":139}
+    78ms @74985 [power para] ents=171 {"simUpdate":7,"syncScene":50,"renderFrame":70} {"texUp":1,"c2d":159}
+    78ms @77043 [power barrage] ents=167 {"sfxBoom":36,"simUpdate":49,"syncScene":3,"renderFrame":27} {"texUp":1,"c2d":172}
+    77ms @70140 [wave lander] ents=165 {"simUpdate":9,"updateUI":43,"renderFrame":20} {"texUp":1,"c2d":164}
+    76ms @59585 [wave boat] ents=165 {"simUpdate":22,"updateUI":16,"syncScene":3,"renderFrame":36} {"texUp":1,"c2d":164}
+    75ms @31928 [wave officer] ents=63 {"simUpdate":11,"syncScene":49,"renderFrame":62} {"texUp":1,"buf":24,"bufKB":887.9,"vao":6,"c2d":80}
+    75ms @77375 [power barrage] ents=163 {"simUpdate":19,"syncScene":2,"renderFrame":51} {"texUp":1,"vao":3,"c2d":193}
+  slow 3D objects built (makeObj > 15 ms):
+    21ms at
+    15ms at
+    15ms officer
+    24ms medic
+    21ms champ
+    16ms inf
+    20ms building uplink
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 55:8388800->8388801
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8388608->8388609
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial Glass physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Body physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Nuts physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Big_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Back_Flapes physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Stand physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Rotor physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial material physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial Missile physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0,1,0,0
+    rigBatch inst MeshPhysicalMaterial Glass physical,STANDARD,,PHYSICAL,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1
+    rigBatch inst MeshPhysicalMaterial MiG_29 physical,STANDARD,,PHYSICAL,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,uv,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1
+    rigBatch inst MeshStandardMaterial Obj_323-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+  programs linked:
+    wave heli DRAWING MeshStandardMaterial 51v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave jet DRAWING MeshPhysicalMaterial 267v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshPhysicalMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 99v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Obj_323-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:Obj_323-FACES KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 22596v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=fuzel_steclo-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:fuzel_steclo-FACES KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave drone DRAWING MeshStandardMaterial 1044v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 37v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Material_159 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Material_159 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power barrage P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+IR FAIL: linked 8 shader programs after loading (max 1); 4 new textures in one frame (max 2)
+  [RS +11s] range loaded (bm_splitridge; warm-up {"ms":3360,"models":60,"steps":682,"maxStep":39,"progs":99,"late":0,"phone":0,"req":31})
+  [RS +25s] normal frame 16 ms (quiet max 38)
+  [RS +25s] waves: harv dozer inf at mortar medic champ cleric spy aa tank arty ammot drone ew dtank dsam darty boat fast lander
+  [RS +57s] powers: recon para barrage repair mil smug nat
+  [RS +75s] strike: Heavy Rocket Barrage launched
+RS {"longest":122,"quietMax":38,"normal":16,"over50":205,"frames":1711,"programs":3,"shaders":6,"textures":12,"texKB":15273,"bufKB":14390,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    wave harv: worst 40ms, 0/75 frames >50ms
+    wave dozer: worst 40ms, 0/76 frames >50ms
+    wave inf: worst 96ms, 1/70 frames >50ms
+    wave at: worst 80ms, 1/64 frames >50ms
+    wave mortar: worst 86ms, 1/65 frames >50ms
+    wave medic: worst 87ms, 1/59 frames >50ms
+    wave champ: worst 116ms, 2/49 frames >50ms
+    wave cleric: worst 73ms, 1/51 frames >50ms
+    wave spy: worst 43ms, 0/53 frames >50ms
+    wave aa: worst 48ms, 0/50 frames >50ms
+    wave tank: worst 64ms, 6/46 frames >50ms
+    wave arty: worst 43ms, 0/51 frames >50ms
+    wave ammot: worst 44ms, 0/51 frames >50ms
+    wave drone: worst 54ms, 3/44 frames >50ms
+    wave ew: worst 75ms, 10/35 frames >50ms
+    wave dtank: worst 81ms, 11/32 frames >50ms
+    wave dsam: worst 66ms, 7/36 frames >50ms
+    wave darty: worst 65ms, 5/35 frames >50ms
+    wave boat: worst 78ms, 7/36 frames >50ms
+    wave fast: worst 61ms, 6/36 frames >50ms
+    wave lander: worst 86ms, 11/34 frames >50ms
+    power recon: worst 80ms, 4/93 frames >50ms
+    power para: worst 93ms, 5/91 frames >50ms
+    power barrage: worst 86ms, 18/56 frames >50ms
+    power repair: worst 122ms, 12/55 frames >50ms
+    power mil: worst 76ms, 10/59 frames >50ms
+    power smug: worst 65ms, 7/63 frames >50ms
+    power nat: worst 76ms, 9/61 frames >50ms
+    strike: worst 102ms, 67/185 frames >50ms
+  slowest calls:
+    renderFrame max 96ms (wave champ) tot 48353ms n2424
+    syncScene max 65ms (wave champ) tot 3808ms n2424
+    simUpdate max 53ms (power repair) tot 10333ms n4761
+    updateUI max 42ms (power recon) tot 2677ms n321
+    launch max 19ms (strike) tot 19ms n1
+    rpRecTick max 5ms (power barrage) tot 108ms n2424
+    usePower max 5ms (power para) tot 15ms n7
+    qualTick max 4ms (power barrage) tot 177ms n2424
+    addUnit max 2ms (wave champ) tot 6ms n122
+    qpUpdate max 2ms (power recon) tot 33ms n321
+    sfxBoom max 1ms (strike) tot 19ms n49
+    annSay max 1ms (wave champ) tot 2ms n9
+  frames >50 ms (205, slowest first):
+    122ms @66279 [power repair] ents=138 {"simUpdate":68,"updateUI":8,"syncScene":8,"renderFrame":43} {"texUp":1,"vao":2,"c2d":166}
+    116ms @34669 [wave champ] ents=74 {"addUnit":3,"simUpdate":5,"updateUI":8,"syncScene":65,"renderFrame":96} {"texUp":1,"buf":24,"bufKB":846.7,"vao":6,"c2d":111}
+    102ms @79509 [strike] ents=143 {"simUpdate":8,"updateUI":20,"renderFrame":35} {"texUp":2,"texKB":555.6,"c2d":163}
+    99ms @79349 [strike] ents=143 {"simUpdate":2,"renderFrame":41} {"texUp":1,"c2d":173}
+    96ms @28560 [wave inf] ents=50 {"simUpdate":14,"syncScene":53,"renderFrame":66} {"texUp":1,"c2d":68}
+    93ms @62328 [power para] ents=146 {"simUpdate":25,"updateUI":10,"syncScene":39,"renderFrame":57} {"texUp":1,"c2d":123}
+    91ms @66417 [power repair] ents=138 {"simUpdate":16,"syncScene":4,"renderFrame":33} {"texUp":1,"c2d":165}
+    87ms @33132 [wave medic] ents=68 {"simUpdate":9,"syncScene":56,"renderFrame":74} {"texUp":1,"buf":16,"bufKB":556.2,"vao":4,"c2d":87}
+    86ms @56897 [wave lander] ents=140 {"simUpdate":15,"syncScene":3,"renderFrame":29} {"texUp":1,"c2d":128}
+    86ms @81586 [strike] ents=142 {"simUpdate":17,"renderFrame":36} {"texUp":1,"c2d":140}
+    86ms @31601 [wave mortar] ents=62 {"simUpdate":11,"syncScene":54,"renderFrame":71} {"texUp":1,"buf":25,"bufKB":843.8,"vao":8,"c2d":80}
+    86ms @64824 [power barrage] ents=144 {"simUpdate":20,"syncScene":5,"renderFrame":37} {"texUp":1,"c2d":202}
+    85ms @81329 [strike] ents=142 {"simUpdate":32,"renderFrame":40} {"texUp":1,"c2d":148}
+    84ms @75519 [strike] ents=146 {"simUpdate":13,"updateUI":13,"renderFrame":39} {"texUp":1,"c2d":185}
+    81ms @48382 [wave dtank] ents=128 {"simUpdate":19,"syncScene":6,"renderFrame":34} {"texUp":1,"buf":1,"bufKB":1.7,"vao":2,"c2d":132}
+    81ms @75178 [strike] ents=146 {"launch":19,"simUpdate":20,"syncScene":11,"renderFrame":39} {"texUp":1,"c2d":191}
+    81ms @66158 [power repair] ents=138 {"simUpdate":25,"syncScene":3,"renderFrame":54} {"texUp":1,"vao":3,"c2d":161}
+    80ms @57547 [power recon] ents=140 {"simUpdate":9,"updateUI":42,"syncScene":3,"renderFrame":23} {"c2d":118}
+    80ms @79216 [strike] ents=143 {"simUpdate":44,"renderFrame":31} {"texUp":1,"c2d":162}
+    80ms @30073 [wave at] ents=56 {"simUpdate":9,"syncScene":51,"renderFrame":65} {"texUp":1,"buf":16,"bufKB":560.1,"vao":4,"c2d":74}
+    80ms @64319 [power barrage] ents=144 {"simUpdate":20,"syncScene":3,"renderFrame":41} {"texUp":2,"texKB":225.3,"c2d":207}
+    78ms @53623 [wave boat] ents=140 {"simUpdate":10,"updateUI":17,"syncScene":3,"renderFrame":41} {"texUp":1,"c2d":128}
+    78ms @80229 [strike] ents=143 {"simUpdate":20,"updateUI":23,"syncScene":3,"renderFrame":27} {"texUp":1,"c2d":152}
+    76ms @67616 [power mil] ents=140 {"simUpdate":10,"syncScene":41,"renderFrame":64} {"texUp":1,"c2d":140}
+    76ms @74028 [power nat] ents=141 {"simUpdate":9,"updateUI":9,"renderFrame":31} {"texUp":1,"c2d":138}
+  slow 3D objects built (makeObj > 15 ms):
+    18ms at
+    17ms at
+    17ms mortar
+    32ms medic
+    31ms champ
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_3 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_4 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    merged MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    Mesh MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave drone DRAWING MeshStandardMaterial 1044v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power barrage P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+RS FAIL: linked 3 shader programs after loading (max 1); 4 new textures in one frame (max 2)
+RS: failed once - running it again (the test machine itself can stall; a real problem fails twice)
+  [RS +11s] range loaded (bm_splitridge; warm-up {"ms":3366,"models":60,"steps":679,"maxStep":126,"progs":99,"late":0,"phone":0,"req":31})
+  [RS +25s] normal frame 17 ms (quiet max 42)
+  [RS +25s] waves: harv dozer inf at mortar medic champ cleric spy aa tank arty ammot drone ew dtank dsam darty boat fast lander
+  [RS +57s] powers: recon para barrage repair mil smug nat
+  [RS +74s] strike: Heavy Rocket Barrage launched
+RS {"longest":108,"quietMax":42,"normal":17,"over50":181,"frames":1747,"programs":3,"shaders":6,"textures":4,"texKB":11179,"bufKB":9055,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 18ms, 0/2 frames >50ms
+    wave harv: worst 36ms, 0/76 frames >50ms
+    wave dozer: worst 42ms, 0/74 frames >50ms
+    wave inf: worst 102ms, 2/67 frames >50ms
+    wave at: worst 75ms, 1/61 frames >50ms
+    wave mortar: worst 81ms, 2/58 frames >50ms
+    wave medic: worst 80ms, 1/57 frames >50ms
+    wave champ: worst 104ms, 1/52 frames >50ms
+    wave cleric: worst 82ms, 1/49 frames >50ms
+    wave spy: worst 59ms, 3/50 frames >50ms
+    wave aa: worst 60ms, 3/49 frames >50ms
+    wave tank: worst 63ms, 3/48 frames >50ms
+    wave arty: worst 49ms, 0/54 frames >50ms
+    wave ammot: worst 44ms, 0/49 frames >50ms
+    wave drone: worst 54ms, 2/46 frames >50ms
+    wave ew: worst 69ms, 9/37 frames >50ms
+    wave dtank: worst 65ms, 13/34 frames >50ms
+    wave dsam: worst 70ms, 5/37 frames >50ms
+    wave darty: worst 63ms, 9/35 frames >50ms
+    wave boat: worst 62ms, 6/39 frames >50ms
+    wave fast: worst 69ms, 9/36 frames >50ms
+    wave lander: worst 77ms, 5/37 frames >50ms
+    power recon: worst 96ms, 3/87 frames >50ms
+    power para: worst 77ms, 4/85 frames >50ms
+    power barrage: worst 94ms, 18/56 frames >50ms
+    power repair: worst 96ms, 21/53 frames >50ms
+    power mil: worst 103ms, 6/68 frames >50ms
+    power smug: worst 61ms, 4/71 frames >50ms
+    power nat: worst 56ms, 5/76 frames >50ms
+    strike: worst 108ms, 45/204 frames >50ms
+  slowest calls:
+    renderFrame max 83ms (wave champ) tot 48447ms n2457
+    syncScene max 58ms (wave inf) tot 3591ms n2457
+    simUpdate max 46ms (power repair) tot 10282ms n4822
+    updateUI max 42ms (power recon) tot 2696ms n325
+    launch max 11ms (strike) tot 11ms n1
+    renderSquads max 7ms (wave lander) tot 102ms n325
+    rpRecTick max 5ms (power barrage) tot 110ms n2457
+    addUnit max 4ms (wave champ) tot 9ms n120
+    usePower max 3ms (power para) tot 12ms n7
+    qpUpdate max 3ms (power recon) tot 28ms n325
+    qualTick max 2ms (quiet) tot 168ms n2457
+    annSay max 2ms (wave champ) tot 5ms n9
+  frames >50 ms (181, slowest first):
+    108ms @82314 [strike] ents=145 {"simUpdate":14,"renderFrame":27} {"texUp":1,"c2d":125}
+    104ms @34629 [wave champ] ents=74 {"annSay":3,"addUnit":7,"simUpdate":10,"syncScene":55,"renderFrame":83} {"texUp":1,"buf":24,"bufKB":846.7,"vao":6,"c2d":110}
+    103ms @67550 [power mil] ents=142 {"simUpdate":12,"syncScene":50,"renderFrame":76} {"texUp":1,"c2d":126}
+    102ms @28548 [wave inf] ents=50 {"simUpdate":26,"syncScene":58,"renderFrame":72} {"texUp":1,"c2d":68}
+    96ms @65643 [power repair] ents=142 {"simUpdate":54,"syncScene":2,"renderFrame":21} {"texUp":1,"vao":3,"c2d":183}
+    96ms @57465 [power recon] ents=140 {"simUpdate":4,"qpUpdate":3,"updateUI":42,"syncScene":4,"renderFrame":48} {"sh":4,"prog":2,"tex":4,"texUp":9,"texKB":2048,"buf":151,"bufKB":6184.4,"vao":90,"c2d":118}
+    94ms @64201 [power barrage] ents=146 {"simUpdate":37,"updateUI":16,"syncScene":3,"renderFrame":29} {"texUp":1,"c2d":165}
+    91ms @79193 [strike] ents=146 {"simUpdate":44,"renderFrame":36} {"texUp":1,"vao":2,"c2d":155}
+    83ms @63845 [power barrage] ents=146 {"simUpdate":26,"renderFrame":27} {"texUp":1,"c2d":180}
+    82ms @36132 [wave cleric] ents=80 {"simUpdate":8,"updateUI":8,"syncScene":45,"renderFrame":65} {"texUp":1,"c2d":117}
+    81ms @31551 [wave mortar] ents=62 {"simUpdate":5,"syncScene":55,"renderFrame":72} {"texUp":1,"buf":25,"bufKB":843.8,"vao":8,"c2d":80}
+    81ms @75065 [strike] ents=147 {"launch":11,"simUpdate":21,"syncScene":22,"renderFrame":45} {"texUp":1,"c2d":168}
+    80ms @65013 [power repair] ents=143 {"simUpdate":17,"syncScene":6,"renderFrame":55} {"texUp":1,"c2d":159}
+    80ms @33072 [wave medic] ents=68 {"simUpdate":7,"syncScene":49,"renderFrame":67} {"texUp":1,"buf":16,"bufKB":556.2,"vao":4,"c2d":86}
+    77ms @56757 [wave lander] ents=140 {"simUpdate":12,"renderSquads":7,"updateUI":22,"renderFrame":24} {"texUp":1,"c2d":131}
+    77ms @62160 [power para] ents=146 {"simUpdate":12,"syncScene":44,"renderFrame":64} {"texUp":1,"c2d":124}
+    75ms @30030 [wave at] ents=56 {"simUpdate":5,"syncScene":51,"renderFrame":66} {"texUp":1,"buf":16,"bufKB":560.1,"vao":4,"c2d":74}
+    73ms @68278 [power mil] ents=142 {"simUpdate":23,"renderFrame":24} {"texUp":1,"c2d":127}
+    72ms @81222 [strike] ents=145 {"simUpdate":6,"renderFrame":31} {"texUp":1,"c2d":131}
+    72ms @65842 [power repair] ents=138 {"simUpdate":24,"syncScene":4,"renderFrame":32} {"texUp":1,"c2d":158}
+    71ms @81890 [strike] ents=145 {"simUpdate":17,"updateUI":10,"renderFrame":29} {"texUp":1,"c2d":126}
+    70ms @50421 [wave dsam] ents=134 {"simUpdate":8,"syncScene":3,"renderFrame":25} {"texUp":1,"c2d":131}
+    70ms @81292 [strike] ents=145 {"simUpdate":6,"renderFrame":40} {"texUp":1,"c2d":134}
+    69ms @75324 [strike] ents=147 {"simUpdate":7,"renderFrame":32} {"texUp":1,"c2d":183}
+    69ms @55703 [wave fast] ents=140 {"simUpdate":17,"syncScene":3,"renderFrame":27} {"texUp":1,"c2d":131}
+  slow 3D objects built (makeObj > 15 ms):
+    20ms at
+    17ms mortar
+    25ms medic
+    23ms champ
+    21ms building uplink
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_3 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_4 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    merged MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    Mesh MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave drone DRAWING MeshStandardMaterial 1044v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 274v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power repair P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+RS FAIL: linked 3 shader programs after loading (max 1); 4 new textures in one frame (max 2)
+  [US +11s] range loaded (bm_splitridge; warm-up {"ms":3698,"models":63,"steps":659,"maxStep":68,"progs":96,"late":0,"phone":0,"req":29})
+  [US +25s] normal frame 16 ms (quiet max 42)
+  [US +25s] waves: harv dozer inf at hero medic champ spy aa tank arty ammot ew dtank dsam darty heli jet airlift boat fast sub ship minel sweep lander
+  [US +65s] powers: recon para barrage repair mil bb smug nat
+  [US +85s] strike: Tomahawk Cruise-Missile Salvo launched
+US {"longest":118,"quietMax":42,"normal":16,"over50":248,"frames":1999,"programs":6,"shaders":12,"textures":0,"texKB":5820,"bufKB":10909,"canvases":1,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 18ms, 0/2 frames >50ms
+    wave harv: worst 37ms, 0/79 frames >50ms
+    wave dozer: worst 42ms, 0/78 frames >50ms
+    wave inf: worst 92ms, 1/70 frames >50ms
+    wave at: worst 73ms, 2/67 frames >50ms
+    wave hero: worst 61ms, 1/61 frames >50ms
+    wave medic: worst 72ms, 2/58 frames >50ms
+    wave champ: worst 95ms, 1/53 frames >50ms
+    wave spy: worst 62ms, 1/51 frames >50ms
+    wave aa: worst 45ms, 0/56 frames >50ms
+    wave tank: worst 56ms, 2/53 frames >50ms
+    wave arty: worst 59ms, 3/47 frames >50ms
+    wave ammot: worst 41ms, 0/54 frames >50ms
+    wave ew: worst 91ms, 7/37 frames >50ms
+    wave dtank: worst 64ms, 5/37 frames >50ms
+    wave dsam: worst 60ms, 4/42 frames >50ms
+    wave darty: worst 75ms, 8/37 frames >50ms
+    wave heli: worst 62ms, 8/36 frames >50ms
+    wave jet: worst 80ms, 11/33 frames >50ms
+    wave airlift: worst 81ms, 15/30 frames >50ms
+    wave boat: worst 77ms, 12/33 frames >50ms
+    wave fast: worst 73ms, 12/32 frames >50ms
+    wave sub: worst 71ms, 10/33 frames >50ms
+    wave ship: worst 70ms, 8/34 frames >50ms
+    wave minel: worst 71ms, 9/36 frames >50ms
+    wave sweep: worst 63ms, 10/38 frames >50ms
+    wave lander: worst 60ms, 6/40 frames >50ms
+    power recon: worst 118ms, 2/91 frames >50ms
+    power para: worst 79ms, 5/88 frames >50ms
+    power barrage: worst 102ms, 17/55 frames >50ms
+    power repair: worst 98ms, 16/60 frames >50ms
+    power mil: worst 90ms, 5/66 frames >50ms
+    power bb: worst 62ms, 6/67 frames >50ms
+    power smug: worst 77ms, 10/68 frames >50ms
+    power nat: worst 68ms, 15/58 frames >50ms
+    strike: worst 103ms, 34/219 frames >50ms
+  slowest calls:
+    renderFrame max 82ms (wave champ) tot 53669ms n2739
+    syncScene max 53ms (wave inf) tot 3988ms n2739
+    updateUI max 48ms (power recon) tot 3133ms n367
+    simUpdate max 39ms (strike) tot 11805ms n5431
+    rpRecTick max 9ms (power recon) tot 143ms n2739
+    launch max 7ms (strike) tot 7ms n1
+    renderSquads max 6ms (wave airlift) tot 121ms n367
+    qualTick max 4ms (strike) tot 173ms n2739
+    addUnit max 4ms (wave champ) tot 10ms n125
+    usePower max 4ms (power recon) tot 13ms n8
+    hudTick max 3ms (wave dozer) tot 112ms n2739
+    annSay max 2ms (wave champ) tot 4ms n10
+  frames >50 ms (248, slowest first):
+    118ms @65617 [power recon] ents=147 {"simUpdate":10,"updateUI":48,"syncScene":8,"renderFrame":51} {"sh":2,"prog":1,"texUp":1,"buf":93,"bufKB":3157.1,"vao":75,"c2d":136}
+    103ms @90097 [strike] ents=146 {"simUpdate":44,"renderFrame":22} {"texUp":1,"c2d":130}
+    102ms @72470 [power barrage] ents=149 {"simUpdate":56,"syncScene":4,"renderFrame":31} {"texUp":1,"cnv":1,"c2d":180}
+    100ms @72622 [power barrage] ents=149 {"simUpdate":17,"syncScene":3,"renderFrame":29} {"texUp":1,"c2d":175}
+    98ms @73092 [power repair] ents=144 {"simUpdate":22,"syncScene":3,"renderFrame":37} {"texUp":1,"c2d":148}
+    95ms @35074 [wave champ] ents=75 {"annSay":2,"addUnit":5,"simUpdate":6,"syncScene":52,"renderFrame":82} {"texUp":13,"buf":24,"bufKB":927.2,"vao":6,"c2d":110}
+    92ms @29012 [wave inf] ents=51 {"simUpdate":21,"syncScene":53,"renderFrame":65} {"texUp":1,"c2d":69}
+    91ms @45482 [wave ew] ents=111 {"simUpdate":3,"syncScene":3,"renderFrame":28} {"texUp":7,"c2d":112}
+    90ms @75657 [power mil] ents=145 {"simUpdate":14,"syncScene":44,"renderFrame":70} {"texUp":2,"texKB":286.9,"c2d":144}
+    84ms @89650 [strike] ents=146 {"simUpdate":17,"renderFrame":50,"fpsHud":2} {"texUp":1,"c2d":135}
+    81ms @53311 [wave airlift] ents=147 {"simUpdate":11,"syncScene":11,"renderFrame":62} {"sh":2,"prog":1,"texUp":7,"buf":69,"bufKB":61.4,"vao":42,"c2d":146}
+    80ms @92105 [strike] ents=146 {"simUpdate":16,"updateUI":13,"syncScene":4,"renderFrame":37} {"texUp":1,"c2d":130}
+    80ms @51784 [wave jet] ents=141 {"simUpdate":12,"syncScene":25,"renderFrame":66} {"sh":2,"prog":1,"texUp":4,"buf":16,"bufKB":99.6,"vao":5,"c2d":135}
+    79ms @70301 [power para] ents=152 {"simUpdate":19,"syncScene":41,"renderFrame":59} {"texUp":1,"c2d":150}
+    77ms @56108 [wave boat] ents=147 {"simUpdate":17,"updateUI":9,"syncScene":3,"renderFrame":36} {"texUp":7,"c2d":146}
+    77ms @54530 [wave airlift] ents=147 {"simUpdate":23,"syncScene":4,"renderFrame":32} {"texUp":7,"c2d":147}
+    77ms @81000 [power smug] ents=146 {"simUpdate":29,"updateUI":15,"syncScene":2,"renderFrame":30} {"texUp":1,"c2d":142}
+    77ms @92213 [strike] ents=146 {"simUpdate":13,"renderFrame":23} {"texUp":1,"c2d":129}
+    76ms @51899 [wave jet] ents=141 {"simUpdate":14,"updateUI":9,"syncScene":4,"renderFrame":33} {"texUp":4,"c2d":134}
+    76ms @90815 [strike] ents=146 {"simUpdate":8,"renderFrame":35} {"texUp":1,"c2d":129}
+    75ms @53505 [wave airlift] ents=147 {"simUpdate":11,"syncScene":3,"renderFrame":36} {"texUp":4,"c2d":146}
+    75ms @49220 [wave darty] ents=129 {"simUpdate":16,"syncScene":3,"hudTick":2,"renderFrame":30} {"texUp":4,"c2d":111}
+    73ms @30495 [wave at] ents=57 {"simUpdate":4,"syncScene":49,"renderFrame":66} {"texUp":1,"buf":16,"bufKB":599.1,"vao":6,"c2d":75}
+    73ms @56599 [wave fast] ents=147 {"simUpdate":3,"updateUI":8,"syncScene":6,"renderFrame":45} {"texUp":7,"c2d":146}
+    72ms @44318 [wave ew] ents=111 {"simUpdate":8,"syncScene":3,"renderFrame":25} {"texUp":7,"c2d":117}
+  slow 3D objects built (makeObj > 15 ms):
+    19ms at
+    20ms medic
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 53:8389632->8388609
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+    physical differs from a loaded one in 53:8389632->8389633
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 53:8421440->8421441
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial Material_159 physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial phong1 physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial lForeArm_0-FACES physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial Cylinder29-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder29-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Line16-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder08-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Ellipse04-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial fuzelag-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Torus06-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder05-FACES physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave arty DRAWING MeshStandardMaterial 37v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Material_159 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Material_159 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave heli DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave heli DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave jet DRAWING MeshStandardMaterial 23832v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lForeArm_0-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:lForeArm_0-FACES KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 1895v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Cylinder29-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:Cylinder29-FACES KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 51v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power barrage P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+US FAIL: linked 6 shader programs after loading (max 1)
+US: failed once - running it again (the test machine itself can stall; a real problem fails twice)
+  [US +11s] range loaded (bm_splitridge; warm-up {"ms":3515,"models":63,"steps":666,"maxStep":64,"progs":96,"late":0,"phone":0,"req":29})
+  [US +25s] normal frame 17 ms (quiet max 54)
+  [US +25s] waves: harv dozer inf at hero medic champ spy aa tank arty ammot ew dtank dsam darty heli jet airlift boat fast sub ship minel sweep lander
+  [US +65s] powers: recon para barrage repair mil bb smug nat
+  [US +85s] strike: Tomahawk Cruise-Missile Salvo launched
+US {"longest":103,"quietMax":54,"normal":17,"over50":298,"frames":1857,"programs":6,"shaders":12,"textures":0,"texKB":6421,"bufKB":10625,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 34ms, 0/2 frames >50ms
+    wave harv: worst 45ms, 0/70 frames >50ms
+    wave dozer: worst 43ms, 0/73 frames >50ms
+    wave inf: worst 86ms, 3/64 frames >50ms
+    wave at: worst 82ms, 1/63 frames >50ms
+    wave hero: worst 74ms, 2/52 frames >50ms
+    wave medic: worst 90ms, 1/52 frames >50ms
+    wave champ: worst 103ms, 3/44 frames >50ms
+    wave spy: worst 74ms, 1/44 frames >50ms
+    wave aa: worst 46ms, 0/49 frames >50ms
+    wave tank: worst 54ms, 1/50 frames >50ms
+    wave arty: worst 69ms, 6/41 frames >50ms
+    wave ammot: worst 49ms, 0/44 frames >50ms
+    wave ew: worst 74ms, 8/36 frames >50ms
+    wave dtank: worst 69ms, 8/38 frames >50ms
+    wave dsam: worst 77ms, 6/37 frames >50ms
+    wave darty: worst 66ms, 4/36 frames >50ms
+    wave heli: worst 80ms, 13/32 frames >50ms
+    wave jet: worst 73ms, 10/32 frames >50ms
+    wave airlift: worst 74ms, 14/30 frames >50ms
+    wave boat: worst 73ms, 9/33 frames >50ms
+    wave fast: worst 80ms, 11/32 frames >50ms
+    wave sub: worst 81ms, 12/34 frames >50ms
+    wave ship: worst 63ms, 10/34 frames >50ms
+    wave minel: worst 79ms, 10/36 frames >50ms
+    wave sweep: worst 65ms, 14/33 frames >50ms
+    wave lander: worst 74ms, 13/33 frames >50ms
+    power recon: worst 100ms, 8/76 frames >50ms
+    power para: worst 87ms, 2/88 frames >50ms
+    power barrage: worst 100ms, 23/48 frames >50ms
+    power repair: worst 72ms, 19/57 frames >50ms
+    power mil: worst 79ms, 18/57 frames >50ms
+    power bb: worst 81ms, 6/64 frames >50ms
+    power smug: worst 82ms, 4/71 frames >50ms
+    power nat: worst 66ms, 9/59 frames >50ms
+    strike: worst 92ms, 49/213 frames >50ms
+  slowest calls:
+    renderFrame max 82ms (wave champ) tot 55361ms n2531
+    syncScene max 54ms (wave medic) tot 4030ms n2531
+    updateUI max 44ms (power recon) tot 3089ms n362
+    simUpdate max 43ms (strike) tot 11875ms n5357
+    launch max 11ms (strike) tot 11ms n1
+    sfxBoom max 10ms (power repair) tot 24ms n43
+    rpRecTick max 6ms (power recon) tot 127ms n2531
+    qualTick max 6ms (power repair) tot 168ms n2531
+    renderSquads max 6ms (wave champ) tot 117ms n362
+    annSay max 3ms (power bb) tot 5ms n10
+    addUnit max 3ms (wave jet) tot 10ms n125
+    usePower max 3ms (power barrage) tot 10ms n8
+  frames >50 ms (298, slowest first):
+    103ms @34817 [wave champ] ents=75 {"addUnit":3,"simUpdate":15,"syncScene":51,"renderFrame":82} {"texUp":7,"buf":24,"bufKB":927.2,"vao":6,"c2d":111}
+    100ms @65387 [power recon] ents=147 {"simUpdate":11,"qpUpdate":2,"updateUI":44,"syncScene":4,"renderFrame":36} {"sh":2,"prog":1,"texUp":1,"buf":81,"bufKB":2939.4,"vao":65,"c2d":135}
+    100ms @72075 [power barrage] ents=149 {"simUpdate":18,"syncScene":3,"renderFrame":27} {"texUp":1,"c2d":171}
+    97ms @70404 [power barrage] ents=152 {"usePower":3,"simUpdate":21,"syncScene":4,"renderFrame":31} {"texUp":1,"c2d":179}
+    95ms @70938 [power barrage] ents=152 {"simUpdate":11,"syncScene":3,"renderFrame":48} {"texUp":1,"c2d":180}
+    92ms @94294 [strike] ents=146 {"simUpdate":50,"updateUI":8,"renderFrame":32} {"texUp":1,"c2d":140}
+    90ms @33293 [wave medic] ents=69 {"simUpdate":14,"syncScene":54,"renderFrame":71} {"texUp":7,"buf":16,"bufKB":607.3,"vao":4,"c2d":87}
+    89ms @91709 [strike] ents=146 {"simUpdate":11,"updateUI":10,"renderFrame":47} {"texUp":1,"c2d":139}
+    87ms @70136 [power para] ents=152 {"simUpdate":14,"syncScene":39,"renderFrame":61} {"texUp":1,"c2d":150}
+    86ms @72729 [power barrage] ents=144 {"simUpdate":36,"syncScene":6,"renderFrame":42} {"texUp":1,"c2d":155}
+    86ms @28760 [wave inf] ents=51 {"simUpdate":16,"syncScene":50,"renderFrame":66} {"texUp":1,"c2d":69}
+    82ms @80539 [power smug] ents=146 {"simUpdate":49,"syncScene":2,"renderFrame":28} {"texUp":1,"c2d":151}
+    82ms @30273 [wave at] ents=57 {"simUpdate":10,"syncScene":53,"renderFrame":69} {"texUp":1,"buf":16,"bufKB":599.1,"vao":4,"c2d":74}
+    81ms @78912 [power bb] ents=145 {"simUpdate":13,"syncScene":2,"renderFrame":25} {"texUp":1,"c2d":150}
+    81ms @58415 [wave sub] ents=147 {"simUpdate":24,"updateUI":13,"rpRecTick":3,"syncScene":6,"renderFrame":37} {"texUp":3,"c2d":146}
+    81ms @71862 [power barrage] ents=152 {"simUpdate":7,"updateUI":17,"syncScene":3,"renderFrame":41} {"texUp":1,"c2d":183}
+    80ms @56578 [wave fast] ents=147 {"simUpdate":12,"syncScene":3,"renderFrame":33} {"texUp":3,"c2d":147}
+    80ms @50042 [wave heli] ents=135 {"simUpdate":17,"syncScene":9,"renderFrame":45} {"sh":4,"prog":2,"texUp":5,"buf":4,"bufKB":4,"vao":8,"c2d":122}
+    79ms @61884 [wave minel] ents=147 {"simUpdate":9,"syncScene":2,"renderFrame":29} {"texUp":5,"c2d":147}
+    79ms @75485 [power mil] ents=146 {"simUpdate":7,"syncScene":45,"renderFrame":69} {"texUp":1,"c2d":156}
+    78ms @71110 [power barrage] ents=152 {"simUpdate":10,"updateUI":15,"syncScene":5,"renderFrame":42} {"texUp":1,"c2d":174}
+    78ms @72486 [power barrage] ents=146 {"simUpdate":8,"updateUI":25,"syncScene":3,"renderFrame":41} {"texUp":1,"c2d":170}
+    78ms @72604 [power barrage] ents=146 {"simUpdate":14,"syncScene":9,"renderFrame":42} {"texUp":2,"texKB":290.4,"c2d":165}
+    78ms @85559 [strike] ents=146 {"launch":11,"simUpdate":27,"syncScene":8,"renderFrame":36} {"texUp":1,"c2d":157}
+    77ms @76202 [power mil] ents=145 {"simUpdate":16,"renderFrame":32} {"texUp":1,"c2d":153}
+  slow 3D objects built (makeObj > 15 ms):
+    21ms at
+    15ms at
+    34ms medic
+    17ms champ
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 53:8388608->8388609
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 53:8388608->8389633
+    physical differs from a loaded one in 53:8421440->8421441
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial Material_159 physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial phong1 physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    rigBatch inst MeshStandardMaterial lForeArm_0-FACES physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial Cylinder29-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder29-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Line16-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder08-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Ellipse04-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial fuzelag-FACES physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Torus06-FACES_0 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0
+    rigBatch inst MeshStandardMaterial Cylinder05-FACES physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave arty DRAWING MeshStandardMaterial 37v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Material_159 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Material_159 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave heli DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave heli DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave jet DRAWING MeshStandardMaterial 23832v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lForeArm_0-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:lForeArm_0-FACES KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    wave airlift DRAWING MeshStandardMaterial 1895v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Cylinder29-FACES side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:Cylinder29-FACES KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 51v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=Glass side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:Glass KEY= wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power repair P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+US FAIL: linked 6 shader programs after loading (max 1)
+  [OB +11s] range loaded (bm_splitridge; warm-up {"ms":3411,"models":61,"steps":701,"maxStep":66,"progs":94,"late":0,"phone":0,"req":28})
+  [OB +25s] normal frame 17 ms (quiet max 44)
+  [OB +25s] waves: harv dozer inf at recon medic champ atk mortar hero spy aa tank arty ammot ew drone dtank dsam darty boat fast lander
+  [OB +60s] powers: recon para barrage repair mil smug nat
+  [OB +77s] strike: Heavy Rocket Barrage launched
+OB {"longest":107,"quietMax":44,"normal":17,"over50":221,"frames":1752,"programs":3,"shaders":6,"textures":6,"texKB":7295,"bufKB":16270,"canvases":0,"audioDecodes":1,"cpu":2}
+  by phase:
+    wave harv: worst 36ms, 0/75 frames >50ms
+    wave dozer: worst 37ms, 0/78 frames >50ms
+    wave inf: worst 86ms, 1/67 frames >50ms
+    wave at: worst 77ms, 1/65 frames >50ms
+    wave recon: worst 85ms, 1/62 frames >50ms
+    wave medic: worst 107ms, 1/58 frames >50ms
+    wave champ: worst 100ms, 1/52 frames >50ms
+    wave atk: worst 88ms, 1/50 frames >50ms
+    wave mortar: worst 90ms, 3/48 frames >50ms
+    wave hero: worst 83ms, 1/46 frames >50ms
+    wave spy: worst 66ms, 4/44 frames >50ms
+    wave aa: worst 50ms, 0/46 frames >50ms
+    wave tank: worst 59ms, 3/44 frames >50ms
+    wave arty: worst 52ms, 2/45 frames >50ms
+    wave ammot: worst 49ms, 0/42 frames >50ms
+    wave ew: worst 63ms, 10/34 frames >50ms
+    wave drone: worst 74ms, 13/32 frames >50ms
+    wave dtank: worst 77ms, 16/31 frames >50ms
+    wave dsam: worst 70ms, 10/33 frames >50ms
+    wave darty: worst 66ms, 10/32 frames >50ms
+    wave boat: worst 60ms, 10/33 frames >50ms
+    wave fast: worst 65ms, 13/31 frames >50ms
+    wave lander: worst 65ms, 13/33 frames >50ms
+    power recon: worst 76ms, 5/78 frames >50ms
+    power para: worst 80ms, 5/78 frames >50ms
+    power barrage: worst 96ms, 20/51 frames >50ms
+    power repair: worst 64ms, 11/59 frames >50ms
+    power mil: worst 87ms, 7/62 frames >50ms
+    power smug: worst 59ms, 5/65 frames >50ms
+    power nat: worst 68ms, 6/67 frames >50ms
+    strike: worst 75ms, 48/211 frames >50ms
+  slowest calls:
+    renderFrame max 78ms (wave mortar) tot 51623ms n2452
+    syncScene max 57ms (wave mortar) tot 4049ms n2452
+    simUpdate max 39ms (strike) tot 11161ms n4962
+    updateUI max 37ms (power recon) tot 2719ms n334
+    rpRecTick max 4ms (power para) tot 113ms n2452
+    renderSquads max 4ms (strike) tot 101ms n334
+    usePower max 3ms (power recon) tot 14ms n7
+    qualTick max 3ms (power barrage) tot 167ms n2452
+    launch max 3ms (strike) tot 3ms n1
+    qpUpdate max 3ms (power smug) tot 33ms n334
+    sfxBoom max 3ms (power para) tot 11ms n25
+    addUnit max 2ms (wave champ) tot 9ms n131
+  frames >50 ms (221, slowest first):
+    107ms @32958 [wave medic] ents=68 {"simUpdate":15,"syncScene":45,"renderFrame":63} {"texUp":1,"buf":16,"bufKB":619.8,"vao":4,"c2d":86}
+    100ms @34463 [wave champ] ents=74 {"addUnit":4,"simUpdate":11,"updateUI":8,"syncScene":45,"renderFrame":74} {"texUp":1,"buf":24,"bufKB":945.9,"vao":6,"c2d":110}
+    96ms @67593 [power barrage] ents=155 {"simUpdate":47,"syncScene":3,"renderFrame":44} {"texUp":1,"buf":5,"bufKB":452.8,"vao":2,"c2d":184}
+    90ms @67832 [power barrage] ents=155 {"simUpdate":18,"updateUI":11,"syncScene":3,"renderFrame":41} {"texUp":2,"texKB":224.9,"c2d":193}
+    90ms @37472 [wave mortar] ents=86 {"simUpdate":8,"syncScene":57,"renderFrame":78} {"texUp":1,"buf":25,"bufKB":921.3,"vao":8,"c2d":123}
+    89ms @66226 [power barrage] ents=157 {"simUpdate":25,"syncScene":4,"renderFrame":29} {"texUp":1,"c2d":173}
+    88ms @35961 [wave atk] ents=80 {"simUpdate":5,"syncScene":55,"renderFrame":76} {"texUp":1,"buf":24,"bufKB":943.5,"vao":6,"c2d":117}
+    87ms @70455 [power mil] ents=153 {"simUpdate":12,"syncScene":46,"renderFrame":70} {"texUp":1,"c2d":136}
+    86ms @28407 [wave inf] ents=50 {"simUpdate":12,"syncScene":50,"renderFrame":69} {"texUp":1,"c2d":69}
+    85ms @31436 [wave recon] ents=62 {"simUpdate":8,"syncScene":48,"renderFrame":67} {"texUp":1,"buf":16,"bufKB":634.8,"vao":6,"c2d":81}
+    83ms @38973 [wave hero] ents=92 {"simUpdate":12,"updateUI":6,"syncScene":7,"renderFrame":64} {"texUp":13,"c2d":111}
+    80ms @65066 [power para] ents=157 {"simUpdate":20,"updateUI":9,"rpRecTick":4,"syncScene":28,"renderFrame":46} {"texUp":1,"c2d":134}
+    77ms @29912 [wave at] ents=56 {"simUpdate":11,"syncScene":51,"renderFrame":64} {"texUp":1,"buf":16,"bufKB":611.6,"vao":4,"c2d":74}
+    77ms @51670 [wave dtank] ents=140 {"simUpdate":13,"syncScene":7,"renderFrame":55} {"texUp":11,"c2d":140}
+    76ms @60332 [power recon] ents=152 {"simUpdate":14,"syncScene":6,"renderFrame":48} {"sh":4,"prog":2,"tex":4,"texUp":9,"texKB":2048,"buf":136,"bufKB":4881.9,"vao":93,"c2d":129}
+    75ms @81458 [strike] ents=158 {"simUpdate":47,"renderFrame":25} {"texUp":1,"c2d":146}
+    74ms @49565 [wave drone] ents=134 {"simUpdate":9,"updateUI":8,"syncScene":5,"renderFrame":47} {"sh":2,"prog":1,"texUp":6,"buf":5,"bufKB":5,"vao":10,"c2d":142}
+    73ms @84848 [strike] ents=158 {"simUpdate":13,"updateUI":17,"renderFrame":23} {"texUp":1,"c2d":137}
+    70ms @65817 [power barrage] ents=157 {"simUpdate":11,"updateUI":9,"syncScene":3,"renderFrame":32} {"texUp":1,"c2d":184}
+    70ms @53085 [wave dsam] ents=146 {"simUpdate":14,"syncScene":3,"renderFrame":32} {"texUp":11,"c2d":141}
+    70ms @84775 [strike] ents=158 {"simUpdate":14,"renderFrame":27} {"texUp":1,"c2d":136}
+    70ms @78240 [strike] ents=158 {"simUpdate":17,"renderFrame":35} {"texUp":1,"c2d":149}
+    70ms @60440 [power recon] ents=152 {"simUpdate":7,"qpUpdate":2,"updateUI":37,"renderFrame":18} {"texUp":1,"c2d":129}
+    70ms @84668 [strike] ents=158 {"simUpdate":8,"renderFrame":25} {"texUp":1,"c2d":137}
+    69ms @52834 [wave dsam] ents=146 {"simUpdate":10,"renderFrame":32} {"texUp":6,"c2d":140}
+  slow 3D objects built (makeObj > 15 ms):
+    22ms at
+    30ms recon
+    25ms medic
+    16ms atk
+    17ms mortar
+    16ms mortar
+    23ms building uplink
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_3 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_4 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    merged MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    Mesh MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave drone DRAWING MeshStandardMaterial 2784v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power repair P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+OB FAIL: linked 3 shader programs after loading (max 1); 4 new textures in one frame (max 2)
+OB: failed once - running it again (the test machine itself can stall; a real problem fails twice)
+  [OB +11s] range loaded (bm_splitridge; warm-up {"ms":3455,"models":61,"steps":671,"maxStep":56,"progs":94,"late":0,"phone":0,"req":28})
+  [OB +25s] normal frame 19 ms (quiet max 40)
+  [OB +25s] waves: harv dozer inf at recon medic champ atk mortar hero spy aa tank arty ammot ew drone dtank dsam darty boat fast lander
+  [OB +60s] powers: recon para barrage repair mil smug nat
+  [OB +78s] strike: Heavy Rocket Barrage launched
+OB {"longest":112,"quietMax":40,"normal":19,"over50":286,"frames":1631,"programs":3,"shaders":6,"textures":10,"texKB":9599,"bufKB":16261,"canvases":1,"audioDecodes":1,"cpu":2}
+  by phase:
+    quiet: worst 27ms, 0/2 frames >50ms
+    wave harv: worst 38ms, 0/71 frames >50ms
+    wave dozer: worst 44ms, 0/73 frames >50ms
+    wave inf: worst 82ms, 1/64 frames >50ms
+    wave at: worst 94ms, 1/60 frames >50ms
+    wave recon: worst 95ms, 1/54 frames >50ms
+    wave medic: worst 75ms, 3/51 frames >50ms
+    wave champ: worst 103ms, 3/47 frames >50ms
+    wave atk: worst 111ms, 1/46 frames >50ms
+    wave mortar: worst 90ms, 2/46 frames >50ms
+    wave hero: worst 88ms, 5/42 frames >50ms
+    wave spy: worst 66ms, 5/40 frames >50ms
+    wave aa: worst 57ms, 3/40 frames >50ms
+    wave tank: worst 64ms, 3/39 frames >50ms
+    wave arty: worst 52ms, 1/39 frames >50ms
+    wave ammot: worst 51ms, 2/40 frames >50ms
+    wave ew: worst 63ms, 10/34 frames >50ms
+    wave drone: worst 112ms, 12/31 frames >50ms
+    wave dtank: worst 86ms, 16/29 frames >50ms
+    wave dsam: worst 72ms, 16/30 frames >50ms
+    wave darty: worst 76ms, 15/30 frames >50ms
+    wave boat: worst 67ms, 14/30 frames >50ms
+    wave fast: worst 63ms, 12/32 frames >50ms
+    wave lander: worst 76ms, 13/32 frames >50ms
+    power recon: worst 83ms, 5/78 frames >50ms
+    power para: worst 66ms, 3/76 frames >50ms
+    power barrage: worst 106ms, 20/51 frames >50ms
+    power repair: worst 94ms, 21/52 frames >50ms
+    power mil: worst 87ms, 19/54 frames >50ms
+    power smug: worst 77ms, 11/57 frames >50ms
+    power nat: worst 61ms, 10/58 frames >50ms
+    strike: worst 94ms, 58/203 frames >50ms
+  slowest calls:
+    renderFrame max 88ms (wave atk) tot 52521ms n2283
+    syncScene max 69ms (wave atk) tot 4358ms n2283
+    simUpdate max 43ms (power repair) tot 11065ms n4890
+    updateUI max 37ms (power recon) tot 2786ms n329
+    usePower max 6ms (power barrage) tot 13ms n7
+    rpRecTick max 6ms (power barrage) tot 118ms n2283
+    launch max 4ms (strike) tot 4ms n1
+    addUnit max 3ms (wave champ) tot 11ms n132
+    fpsHud max 3ms (quiet) tot 13ms n2283
+    qpUpdate max 2ms (power recon) tot 34ms n329
+    sfxBoom max 2ms (power repair) tot 16ms n48
+    qualTick max 2ms (wave atk) tot 154ms n2283
+  frames >50 ms (286, slowest first):
+    112ms @50178 [wave drone] ents=134 {"simUpdate":20,"syncScene":6,"renderFrame":76} {"sh":2,"prog":1,"texUp":5,"buf":5,"bufKB":5,"vao":10,"c2d":143}
+    111ms @36426 [wave atk] ents=80 {"simUpdate":11,"syncScene":69,"renderFrame":88} {"texUp":1,"buf":24,"bufKB":943.5,"vao":6,"c2d":117}
+    106ms @66360 [power barrage] ents=157 {"simUpdate":19,"syncScene":2,"renderFrame":29} {"texUp":2,"texKB":167.4,"c2d":188}
+    103ms @34904 [wave champ] ents=74 {"addUnit":5,"simUpdate":19,"syncScene":45,"renderFrame":76} {"texUp":1,"buf":24,"bufKB":945.9,"vao":6,"c2d":110}
+    95ms @31837 [wave recon] ents=62 {"simUpdate":5,"updateUI":10,"syncScene":56,"renderFrame":75} {"texUp":1,"buf":16,"bufKB":634.8,"vao":4,"c2d":81}
+    94ms @83396 [strike] ents=159 {"simUpdate":11,"renderFrame":37} {"texUp":1,"c2d":153}
+    94ms @70128 [power repair] ents=153 {"simUpdate":50,"syncScene":8,"renderFrame":41} {"texUp":1,"vao":1,"c2d":175}
+    94ms @30309 [wave at] ents=56 {"simUpdate":8,"syncScene":61,"renderFrame":81} {"texUp":1,"buf":16,"bufKB":611.6,"vao":4,"c2d":75}
+    90ms @37938 [wave mortar] ents=86 {"simUpdate":7,"syncScene":60,"renderFrame":81} {"texUp":1,"buf":25,"bufKB":921.3,"vao":8,"c2d":122}
+    89ms @69463 [power repair] ents=154 {"simUpdate":60,"sfxBoom":3,"syncScene":3,"renderFrame":26} {"texUp":1,"c2d":177}
+    88ms @39455 [wave hero] ents=92 {"simUpdate":12,"syncScene":11,"renderFrame":62} {"texUp":7,"c2d":110}
+    87ms @71049 [power mil] ents=158 {"updateUI":8,"syncScene":52,"renderFrame":75} {"texUp":1,"c2d":176}
+    86ms @67553 [power barrage] ents=155 {"simUpdate":42,"syncScene":2,"renderFrame":41} {"texUp":1,"c2d":185}
+    86ms @52260 [wave dtank] ents=140 {"simUpdate":7,"updateUI":8,"syncScene":9,"renderFrame":64} {"texUp":5,"c2d":143}
+    84ms @78602 [strike] ents=162 {"launch":4,"simUpdate":21,"syncScene":26,"renderFrame":57} {"texUp":1,"c2d":170}
+    83ms @60979 [power recon] ents=152 {"simUpdate":14,"syncScene":4,"renderFrame":57} {"sh":4,"prog":2,"tex":4,"texUp":9,"texKB":2048,"buf":178,"bufKB":9740.6,"vao":100,"c2d":131}
+    82ms @28769 [wave inf] ents=50 {"simUpdate":14,"syncScene":54,"renderFrame":65} {"texUp":1,"c2d":69}
+    81ms @67675 [power barrage] ents=155 {"simUpdate":9,"renderFrame":25} {"texUp":1,"vao":2,"aud":1,"c2d":184}
+    79ms @84219 [strike] ents=159 {"simUpdate":23,"updateUI":12,"renderFrame":26} {"texUp":1,"c2d":152}
+    78ms @65973 [power barrage] ents=157 {"usePower":6,"simUpdate":23,"syncScene":3,"renderFrame":43} {"texUp":1,"c2d":187}
+    78ms @83198 [strike] ents=159 {"simUpdate":13,"updateUI":7,"syncScene":7,"renderFrame":54} {"texUp":1,"c2d":153}
+    77ms @78799 [strike] ents=162 {"simUpdate":16,"renderFrame":30} {"texUp":1,"c2d":174}
+    77ms @75642 [power smug] ents=159 {"simUpdate":15,"updateUI":13,"syncScene":3,"renderFrame":41} {"texUp":1,"c2d":166}
+    77ms @67070 [power barrage] ents=157 {"simUpdate":24,"syncScene":3,"renderFrame":26} {"texUp":1,"c2d":175}
+    76ms @61092 [power recon] ents=152 {"simUpdate":11,"qpUpdate":2,"updateUI":37,"renderFrame":20} {"texUp":1,"c2d":130}
+  slow 3D objects built (makeObj > 15 ms):
+    16ms inf
+    30ms at
+    37ms recon
+    25ms medic
+    24ms atk
+    17ms atk
+    20ms mortar
+    15ms mortar
+    17ms inf
+    23ms building uplink
+  new programs vs the nearest loaded one:
+    physical differs from a loaded one in 56:wxb0L->onBeforeCompile(){}
+    physical differs from a loaded one in 53:8421440->8421441
+    physical differs from a loaded one in 53:8421440->8388673
+  objects drawn with a program made after loading:
+    rigBatch inst MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+    rigBatch inst MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_3 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    mesh_4 MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    merged MeshStandardMaterial lambert2 physical,STANDARD,,highp,srgb-linear,false,,uv,false,false,uv,false,uv,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,0,0,1,0,0
+    Mesh MeshStandardMaterial  physical,STANDARD,,highp,srgb-linear,false,,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,false,,,false,0,,0,1,11,
+  programs linked:
+    wave drone DRAWING MeshStandardMaterial 2784v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=0 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side0 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name: KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 408v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+    power recon DRAWING MeshStandardMaterial 9807v rigBatches/rigBatch/ inst top=rigBatches ent=null mat=lambert2 side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 maptrue aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vcfalse morphfalse clip0 name:lambert2 KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:10184:120)
+  audio decoded:
+    power barrage P.<computed> [as decodeAudioData] (<anonymous>:3:101) < (index.html:19095:17 < new Promise (<anonymous>) < decodeAB (index.html:19094:32)
+OB FAIL: linked 3 shader programs after loading (max 1); 4 new textures in one frame (max 2)
+RANGEFREEZE FAIL
