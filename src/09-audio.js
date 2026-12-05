@@ -76,9 +76,9 @@ function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!A
 // sounds are only scheduled while the engine runs, so an interrupted phone doesn't pile up a burst of queued shots
 function auOn(){return !!(AU.ctx&&AU.ctx.state==='running');}
 // Martyr banner raised by me or an ally: the music swells ~+3 dB for 6 s (soft attack/release), at most once per 20 s. Nobody else hears it.
-function martyrSwell(team){try{if(!AU.ctx||!AU.musicOn||!AU.mus||!G||!ally(team,ME))return;const n=performance.now();if(n-(AU.swellT||0)<20000)return;AU.swellT=n;const c=AU.ctx,t=c.currentTime,g=AU.musBus.gain;g.setTargetAtTime(musBase()*1.41,t,.8);g.setTargetAtTime(musBase(),t+6,1.2);}catch(e){}}
+function martyrSwell(team){try{if(!AU.ctx||!AU.musicOn||!AU.mus||!G||!ally(team,ME))return;const n=performance.now();if(n-(AU.swellT||0)<20000)return;AU.swellT=n;if(typeof ytSwell==='function')ytSwell();const c=AU.ctx,t=c.currentTime,g=AU.musBus.gain;g.setTargetAtTime(musBase()*1.41,t,.8);g.setTargetAtTime(musBase(),t+6,1.2);}catch(e){}}
 function musBase(){return .19*(SET.mus/70);}
-function applyAudio(){if(AU.ctx){AU.sfx.gain.value=AU.sfxOn?SET.fx/100:0;if(AU.ui)AU.ui.gain.value=AU.sfxOn?Math.min(1,SET.fx/100):0;AU.musBus.gain.value=AU.musicOn?musBase():0;}const set=(id,on,l)=>{const b=$(id);if(b){b.textContent=l+(on?' on':' off');b.classList.toggle('on',on);}};set('aMus',AU.musicOn,'Music');set('aSfx',AU.sfxOn,'Sound');set('aVoc',AU.voiceOn,'Voices');}
+function applyAudio(){if(AU.ctx){AU.sfx.gain.value=AU.sfxOn?SET.fx/100:0;if(AU.ui)AU.ui.gain.value=AU.sfxOn?Math.min(1,SET.fx/100):0;AU.musBus.gain.value=AU.musicOn?musBase():0;}const set=(id,on,l)=>{const b=$(id);if(b){b.textContent=l+(on?' on':' off');b.classList.toggle('on',on);}};set('aMus',AU.musicOn,'Music');set('aSfx',AU.sfxOn,'Sound');set('aVoc',AU.voiceOn,'Voices');if(typeof ytSyncAudio==='function')ytSyncAudio();}
 function spatial(x,y){if(!G||!CAM)return null;const d=Math.hypot(x-cam.x,y-cam.y),r=cam.dist*1.25;if(d>r*1.8)return null;const v=Math.max(0,1-d/(r*1.8))*Math.pow(900/cam.dist,.5);TMP.set(x,0,y).project(CAM);return{v,pan:Math.max(-1,Math.min(1,TMP.x*.8)),far:Math.min(1,d/(r*1.8))};}
 const AU_BP={cx:null,ch:[],i:0};
 function bus(sp){const c=AU.ctx;if(AU_BP.cx!==c){AU_BP.cx=c;AU_BP.ch.length=0;AU_BP.i=0;}
@@ -159,7 +159,7 @@ function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=
   AU.thRev.buffer=b;}
 // voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
 function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.1,Math.min(6,durSec!=null?durSec+.18:Math.max(1.3,(AU.voEnd||0)-t+.2)));
-  try{AU.musD.gain.setTargetAtTime(.52,t,.06);AU.sfxD.gain.setTargetAtTime(.72-.24*Math.min(1,AU.heat||0),t,.06);clearTimeout(SFX.dk);
+  try{AU.musD.gain.setTargetAtTime(.52,t,.06);AU.sfxD.gain.setTargetAtTime(.72-.24*Math.min(1,AU.heat||0),t,.06);if(typeof ytDuck==='function')ytDuck(hold);clearTimeout(SFX.dk);
     SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.32);AU.sfxD.gain.setTargetAtTime(1,u,.32);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
@@ -441,7 +441,7 @@ function myNext(){if(!AU.ctx||!MYM.list.length)return false;let i=MYM.list.lengt
   if(MYM.url)URL.revokeObjectURL(MYM.url);MYM.url=URL.createObjectURL(tr.blob);MYM.el.src=MYM.url;MYM.on=true;if(!MYM.src)MYM.el.volume=Math.min(1,SET.mus/100);
   MYM.el.play().catch(()=>{});try{if(typeof pushLog==='function'&&AU.musicOn)pushLog('♪ '+tr.name);}catch(e){}myUI();return true;}
 // switching to My music halts the soundtrack; switching back (or clearing the list) brings the soundtrack back
-async function myStart(){MYM.list=await myList();MYM.listed=1;if(myMode()==='mine'&&MYM.list.length&&AU.ctx){stHalt();myNext();return true;}
+async function myStart(){MYM.list=await myList();MYM.listed=1;if(myMode()==='mine'&&MYM.list.length&&AU.ctx){if(typeof ytStop==='function')ytStop();stHalt();myNext();return true;}
   myStop();if(G&&!G.over&&G.teams&&G.teams[ME])startMusic(G.teams[ME].fac);return false;}
 function myUI(){const n=$('myN');if(n)n.textContent=MYM.list.length?(MYM.list.length+' track'+(MYM.list.length>1?'s':'')+' imported'+(MYM.on&&MYM.list[MYM.i]?' · now playing: '+MYM.list[MYM.i].name:'')):'No tracks imported yet';
   const s=$('sTrk');if(s)for(const b of s.querySelectorAll('button'))b.classList.toggle('on',b.dataset.v===myMode());}
@@ -453,10 +453,15 @@ function onMenu(){const m=$('menu');return !G||G.over||(m&&m.hidden===false);}
 function menuMusic(){if(!AU.ctx||AU.ctx.state==='suspended'&&G&&G.paused)return;stCtx();
   if(!onMenu())return;
   if(myMode()==='mine'){if(!MYM.listed){if(!MYM.busy){MYM.busy=1;myList().then(l=>{MYM.list=l;MYM.listed=1;}).finally(()=>{MYM.busy=0;});}return;}
-    if(MYM.list.length){if(ST.mode)stHalt();if(!MYM.on)myNext();return;}}// My music chosen but nothing imported: the soundtrack plays
+    if(MYM.list.length){if(typeof ytStop==='function')ytStop();if(ST.mode)stHalt();if(!MYM.on)myNext();return;}}// My music chosen but nothing imported: the soundtrack plays
+  if(ST.mode==='end'&&G&&G.over)return;
+  if(typeof YT_MUS!=='undefined'&&YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.calm)return;
+  if(typeof YT_MUS!=='undefined'&&YT_MUS.want&&YT_MUS.kind==='shia'&&typeof ytStop==='function')ytStop();
+  const fac=(typeof setup!=='undefined'&&setup.p)||'US';
+  if(typeof ytWantFor==='function'&&ytWantFor(fac,true)){startMusic(fac,true);return;}
   if(ST.fail&&!stUse())return;
   if(ST.mode==='menu'||ST.mode==='end')return;
-  startMusic((typeof setup!=='undefined'&&setup.p)||'US',true);}
+  startMusic(fac,true);}
 // first tap/click/key unlocks sound (but never un-pauses a paused battle's sound). touchend, click, keydown, pointerup
 // and mousedown count as a real tap for the browser, so the unlock runs there; pointerdown only prepares the engine.
 // The listeners sit on window in the capture phase, so no game handler (or preventDefault) can stop them.
@@ -533,7 +538,7 @@ function stOff(d,sec){if(!d||!d.on)return;d.on=false;sec=sec==null?ST.fade:sec;t
 function stPick(pool){const L=ST_POOL[pool]||[];let c=L.filter(k=>k!==ST.id&&k!==ST.last[pool]);if(!c.length)c=L.filter(k=>k!==ST.id);if(!c.length)c=L;return c[Math.random()*c.length|0];}
 function stBattlePool(){ST.mode='battle';return AU.heat>ST.hot?'combat':'calm';}
 // crossfade into a new track from a pool: the new deck fades in (and the old one out) once it actually starts playing
-function stPlay(pool,fade){if(!AU.ctx)return;let D;try{D=stDecks();}catch(e){audioErr('soundtrack',e);return stFallback();}
+function stPlay(pool,fade){if(!AU.ctx)return;if(typeof ytStop==='function'&&typeof YT_MUS!=='undefined'&&(YT_MUS.want||YT_MUS.on))ytStop();let D;try{D=stDecks();}catch(e){audioErr('soundtrack',e);return stFallback();}
   if(!AU.musicOn){ST.pool=pool;ST.off=1;for(const d of D)if(d.on)stOff(d,.3);return;}
   const id=stPick(pool);if(!id)return;const old=D[ST.cur],d=D[ST.cur===0?1:0],c=AU.ctx;
   d.tok++;d.on=true;d.started=false;d.adv=false;d.id=id;d.pool=pool;d.fade=fade==null?ST.fade:fade;d.t0=performance.now();d.tryAt=0;d.held=0;d.blocked=0;d.old=old&&old.on?old:null;
@@ -546,8 +551,8 @@ function stStart(d){if(AU.ctx.state!=='running')return;const tok=d.tok;let p;try
     .catch(e=>{if(d.tok!==tok||!d.on)return;if(e&&(e.name==='NotAllowedError'||e.name==='AbortError')){d.blocked=1;return;}stErr(d,e);});}
 // the current track is about to end: what comes next
 function stNext(d){if(d.adv)return;d.adv=true;
-  if(d.pool==='victory'){if(AN_FAC[ST.fac]){stAnthemQ(ST.fac,()=>{ST.mode='menu';return 'menu';});return;}ST.mode='menu';return stPlay('menu');}
-  if(d.pool==='defeat'){if(G&&!G.over&&G.teams&&G.teams[ME])return stPlay(stBattlePool());ST.mode='menu';return stPlay('menu');}
+  if(d.pool==='victory'){if(AN_FAC[ST.fac]){stAnthemQ(ST.fac,()=>{ST.mode='menu';return 'menu';});return;}if(typeof ytWantFor==='function'&&ytWantFor(ST.fac,true)){stHalt();ytStart(ST.fac,true);return;}ST.mode='menu';return stPlay('menu');}
+  if(d.pool==='defeat'){if(G&&!G.over&&G.teams&&G.teams[ME])return stPlay(stBattlePool());if(typeof ytWantFor==='function'&&ytWantFor(ST.fac,true)){stHalt();ytStart(ST.fac,true);return;}ST.mode='menu';return stPlay('menu');}
   stPlay(d.pool);}
 // a track that fails to load: try another one once; if nothing plays, rest and try again in two minutes (stUse)
 function stErr(d,e){audioErr('soundtrack',e);if(!d.on)return;d.on=false;try{d.el.pause();}catch(x){}ST.errs++;
@@ -568,7 +573,7 @@ function stGo(style,calm){stCtx();try{AU.musRev.gain.setTargetAtTime(.08,AU.ctx.
   if(ST.mode==='battle'&&ST.fac===style&&(ST.decks.some(d=>d.on)||ST.an||ST.anWait||ST.off))return;
   ST.mode='battle';ST.fac=style;AU.heat=0;stAnStop();
   if(AN_FAC[style]&&ST.anG!==G&&AU.musicOn){ST.anG=G;stAnthemQ(style,stBattlePool);}else stPlay(stBattlePool());}
-function stEnd(won,elim){if(!AU.ctx||!G||myMode()==='mine'||ST.fail)return;const k=won?'v':'d';if(ST.endG===G&&ST.endK===k)return;ST.endG=G;ST.endK=k;
+function stEnd(won,elim){if(!AU.ctx||!G||myMode()==='mine')return;if(typeof ytStop==='function')ytStop();if(ST.fail)return;const k=won?'v':'d';if(ST.endG===G&&ST.endK===k)return;ST.endG=G;ST.endK=k;
   stCtx();stAnStop();ST.mode=elim?'battle':'end';stPlay(won?'victory':'defeat',1.5);}
 function stTick(){try{AU.heat=Math.max(0,AU.heat-.006);if(!AU.ctx)return;
   if(ST.fail){if(stUse()&&G&&!G.over&&G.teams&&G.teams[ME]&&!onMenu())startMusic(G.teams[ME].fac);return;}// back online: battle music again
@@ -593,9 +598,9 @@ function stBless(){try{if(!IOSLIKE||!AU.ctx||ST.blessed||ST.fail)return;const D=
 for(const ev of ['touchend','click','keydown'])window.addEventListener(ev,stBless,{capture:true,passive:true});
 // a battle starts (08-ui), or the menu / lobby (calm=true): the soundtrack, or the player's own music
 function startMusic(style,calm){if(!AU.ctx)return;
-  if(myMode()==='mine'){stHalt();myList().then(l=>{MYM.list=l;MYM.listed=1;if(myMode()!=='mine')return;if(l.length&&AU.ctx){if(!MYM.on)myNext();}else stGo(style,calm);});return;}
-  myStop();if(!stUse()){stHalt();return;}stGo(style,calm);}
-function stopMusic(){myStop();stHalt();}
+  if(myMode()==='mine'){if(typeof ytStop==='function')ytStop();stHalt();myList().then(l=>{MYM.list=l;MYM.listed=1;if(myMode()!=='mine')return;if(l.length&&AU.ctx){if(!MYM.on)myNext();}else if(typeof ytWantFor==='function'&&ytWantFor(style,calm)){ytStart(style,calm);}else stGo(style,calm);});return;}
+  myStop();if(typeof ytWantFor==='function'&&ytWantFor(style,calm)){ytStart(style,calm);return;}if(typeof ytStop==='function')ytStop();if(!stUse()){stHalt();return;}stGo(style,calm);}
+function stopMusic(){myStop();if(typeof ytStop==='function')ytStop();stHalt();}
 {const _se=showEnd,_sl=showElim;
   showEnd=function(winner){const r=_se.apply(this,arguments);try{stEnd(winner>=0&&ally(winner,ME),false);}catch(e){audioErr('soundtrack',e);}return r;};
   showElim=function(){const r=_sl.apply(this,arguments);try{stEnd(false,true);}catch(e){audioErr('soundtrack',e);}return r;};}

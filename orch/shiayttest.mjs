@@ -1,0 +1,565 @@
+// Real headless Chrome CDP test for both YouTube playlists (src/09e-shia-yt.js):
+//   - Shia factions (IR, RS, DW, RV) in battle -> PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ
+//   - Menus & all other factions in battle -> RDGUDgc5_MJj0 (seed GUDgc5_MJj0)
+// Run: node orch/shiayttest.mjs -> "SHIA YT PASS"
+import http from 'node:http';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png',
+  '.webp': 'image/webp', '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.glb': 'model/gltf-binary',
+  '.gz': 'application/gzip', '.webmanifest': 'application/manifest+json' };
+
+function findChrome() {
+  for (const p of ['/opt/google/chrome/chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser']) {
+    if (fs.existsSync(p)) return p;
+  }
+  const base = process.env.PLAYWRIGHT_BROWSERS_PATH || '/opt/pw-browsers';
+  try {
+    for (const d of fs.readdirSync(base).filter(d => d.startsWith('chromium-')).sort().reverse()) {
+      const exe = path.join(base, d, 'chrome-linux64', 'chrome');
+      if (fs.existsSync(exe)) return exe;
+    }
+  } catch {}
+  throw new Error('Chrome/Chromium binary not found');
+}
+
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+  if (p.endsWith('/')) p += 'index.html';
+  const f = path.join(ROOT, p);
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end(); }
+  const type = MIME[path.extname(f)] || 'application/octet-stream';
+  const size = fs.statSync(f).size;
+  const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+  if (m) {
+    const a = m[1] ? +m[1] : size - +m[2], b = m[1] && m[2] ? Math.min(+m[2], size - 1) : size - 1;
+    res.writeHead(206, { 'content-type': type, 'accept-ranges': 'bytes', 'content-range': `bytes ${a}-${b}/${size}`, 'content-length': b - a + 1 });
+    return fs.createReadStream(f, { start: a, end: b }).pipe(res);
+  }
+  res.writeHead(200, { 'content-type': type, 'accept-ranges': 'bytes', 'content-length': size });
+  fs.createReadStream(f).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = `http://127.0.0.1:${server.address().port}`;
+
+const userDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ww3-shiayt-'));
+const chrome = spawn(findChrome(), [
+  '--headless=new', '--no-sandbox', '--disable-gpu-sandbox',
+  '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist',
+  '--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check',
+  '--remote-debugging-port=0', `--user-data-dir=${userDir}`, 'about:blank'
+], { stdio: ['ignore', 'pipe', 'pipe'] });
+
+const port = await new Promise((res, rej) => {
+  const to = setTimeout(() => rej(new Error('Chrome DevTools timeout')), 20000);
+  let buf = '';
+  const onData = d => {
+    buf += d.toString();
+    const m = /DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//.exec(buf);
+    if (m) { clearTimeout(to); chrome.stderr.off('data', onData); res(+m[1]); }
+  };
+  chrome.stderr.on('data', onData);
+  chrome.once('exit', code => { clearTimeout(to); rej(new Error('Chrome exited early: ' + code)); });
+});
+
+class CDP {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.listeners = new Map();
+    this.ready = new Promise((res, rej) => {
+      this.ws.addEventListener('open', res, { once: true });
+      this.ws.addEventListener('error', rej, { once: true });
+    });
+    this.ws.addEventListener('message', ev => {
+      const msg = JSON.parse(ev.data);
+      if (msg.id) {
+        const p = this.pending.get(msg.id);
+        if (p) {
+          this.pending.delete(msg.id);
+          if (msg.error) p.rej(new Error(msg.error.message));
+          else p.res(msg.result);
+        }
+      } else if (msg.method) {
+        const ls = this.listeners.get(msg.method);
+        if (ls) for (const fn of ls) fn(msg.params);
+      }
+    });
+  }
+  on(method, fn) {
+    let ls = this.listeners.get(method);
+    if (!ls) this.listeners.set(method, ls = []);
+    ls.push(fn);
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((res, rej) => {
+      this.pending.set(id, { res, rej });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async ev(expr) {
+    const r = await this.send('Runtime.evaluate', { expression: expr, awaitPromise: true, returnByValue: true });
+    if (r.exceptionDetails) {
+      const d = r.exceptionDetails;
+      throw new Error((d.exception && d.exception.description) || d.text || 'JS error');
+    }
+    return r.result ? r.result.value : undefined;
+  }
+  close() { try { this.ws.close(); } catch {} }
+}
+
+const MOCK_YT_JS = `(() => {
+  const M = window.__YT_MOCK = window.__YT_MOCK || { apiLoads: 0, ctor: 0, opts: [], calls: [], players: [] };
+  M.apiLoads++;
+  const PS = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
+  function setListFor(p, listId) {
+    if (listId === 'RDGUDgc5_MJj0') {
+      p._playlist = ['gen_vid_1', 'gen_vid_2'];
+      p._titles = ['Main Track 1', 'Main Track 2'];
+    } else {
+      p._playlist = ['shia_vid_1', 'shia_vid_2', 'shia_vid_3'];
+      p._titles = ['Shia Track 1', 'Shia Track 2', 'Shia Track 3'];
+    }
+  }
+  class MockPlayer {
+    constructor(el, opts) {
+      M.ctor++;
+      const cleanOpts = { width: opts.width, height: opts.height, videoId: opts.videoId || '', playerVars: opts.playerVars };
+      M.opts.push(cleanOpts);
+      this._opts = opts || {};
+      this._el = typeof el === 'string' ? document.getElementById(el) : el;
+      this._ifr = document.createElement('div');
+      this._ifr.id = 'mockYtIfr_' + M.ctor;
+      if (this._el && this._el.parentNode) this._el.parentNode.replaceChild(this._ifr, this._el);
+      setListFor(this, (opts.playerVars && opts.playerVars.list) || '');
+      this._idx = 0;
+      this._state = PS.UNSTARTED;
+      this._vol = 100;
+      this._muted = false;
+      this._loop = false;
+      M.players.push(this);
+      setTimeout(() => {
+        if (this._opts.events && this._opts.events.onReady) {
+          this._opts.events.onReady({ target: this });
+        }
+      }, 25);
+    }
+    getIframe() { return this._ifr; }
+    setLoop(v) { this._loop = !!v; M.calls.push(['setLoop', !!v]); }
+    mute() { this._muted = true; M.calls.push(['mute']); }
+    unMute() { this._muted = false; M.calls.push(['unMute']); }
+    setVolume(v) { this._vol = v; M.calls.push(['setVolume', v]); }
+    getVolume() { return this._vol; }
+    playVideo() {
+      M.calls.push(['playVideo']);
+      this._state = PS.PLAYING;
+      setTimeout(() => {
+        if (this._state === PS.PLAYING && this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
+        }
+      }, 15);
+    }
+    pauseVideo() {
+      M.calls.push(['pauseVideo']);
+      this._state = PS.PAUSED;
+      setTimeout(() => {
+        if (this._state === PS.PAUSED && this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PAUSED });
+        }
+      }, 10);
+    }
+    loadPlaylist(arg) {
+      M.calls.push(['loadPlaylist', arg && arg.list]);
+      setListFor(this, arg && arg.list);
+      this._idx = (arg && arg.index) || 0;
+      this._state = PS.PLAYING;
+      setTimeout(() => {
+        if (this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
+        }
+      }, 15);
+    }
+    cuePlaylist(arg) {
+      M.calls.push(['cuePlaylist', arg && arg.list]);
+      setListFor(this, arg && arg.list);
+      this._idx = (arg && arg.index) || 0;
+      this._state = PS.CUED;
+    }
+    loadVideoById(arg) {
+      const vid = (arg && arg.videoId) || arg || '';
+      M.calls.push(['loadVideoById', vid]);
+      this._playlist = [vid];
+      this._titles = ['Seed Video ' + vid];
+      this._idx = 0;
+      this._state = PS.PLAYING;
+      setTimeout(() => {
+        if (this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
+        }
+      }, 15);
+    }
+    seekTo(t) { M.calls.push(['seekTo', t]); }
+    nextVideo() {
+      if (this._playlist.length) this._idx = (this._idx + 1) % this._playlist.length;
+      M.calls.push(['nextVideo', this._idx]);
+      this._state = PS.PLAYING;
+      setTimeout(() => {
+        if (this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
+        }
+      }, 15);
+    }
+    previousVideo() {
+      if (this._playlist.length) this._idx = (this._idx - 1 + this._playlist.length) % this._playlist.length;
+      M.calls.push(['previousVideo', this._idx]);
+      this._state = PS.PLAYING;
+      setTimeout(() => {
+        if (this._opts.events && this._opts.events.onStateChange) {
+          this._opts.events.onStateChange({ target: this, data: PS.PLAYING });
+        }
+      }, 15);
+    }
+    playVideoAt(i) {
+      if (this._playlist.length) this._idx = i % this._playlist.length;
+      M.calls.push(['playVideoAt', i]);
+      this.playVideo();
+    }
+    getPlaylist() { return this._playlist.slice(); }
+    getPlaylistIndex() { return this._idx; }
+    getVideoData() { return { video_id: this._playlist[this._idx] || '', title: this._titles[this._idx] || '' }; }
+    getPlayerState() { return this._state; }
+    _fireError(code) {
+      if (this._opts.events && this._opts.events.onError) {
+        this._opts.events.onError({ target: this, data: code });
+      }
+    }
+  }
+  window.YT = { Player: MockPlayer, PlayerState: PS };
+  if (typeof window.onYouTubeIframeAPIReady === 'function') window.onYouTubeIframeAPIReady();
+})();`;
+
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(cdp, fnExpr, ms = 15000, step = 100) {
+  const t0 = Date.now();
+  while (Date.now() - t0 < ms) {
+    const v = await cdp.ev(fnExpr);
+    if (v) return v;
+    await sleep(step);
+  }
+  return null;
+}
+
+const tStart = Date.now();
+const log = msg => console.log(`[+${((Date.now() - tStart) / 1000).toFixed(1)}s] ${msg}`);
+
+const targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+const pageTarget = targets.find(t => t.type === 'page') || targets[0];
+const cdp = new CDP(pageTarget.webSocketDebuggerUrl);
+await cdp.ready;
+
+const pageErrs = [];
+let ytMode = 'mock'; // 'mock' | 'fail'
+cdp.on('Runtime.exceptionThrown', p => {
+  const d = p.exceptionDetails;
+  const txt = (d.exception && d.exception.description) || d.text || 'uncaught exception';
+  log('PAGEERR: ' + txt);
+  pageErrs.push(txt);
+});
+cdp.on('Runtime.consoleAPICalled', p => {
+  if (p.type === 'error' || p.type === 'warning') {
+    const txt = (p.args || []).map(a => a.value ?? a.description ?? '').join(' ');
+    if (/loading watchdog|3D graphics|models|sound|YouTube/i.test(txt)) log(`CONSOLE(${p.type}): ${txt.slice(0, 200)}`);
+  }
+});
+cdp.on('Fetch.requestPaused', async p => {
+  const u = p.request.url;
+  if (u.startsWith('https://www.youtube.com/iframe_api')) {
+    log(`FETCH ${ytMode}: ${u}`);
+    if (ytMode === 'mock') {
+      await cdp.send('Fetch.fulfillRequest', {
+        requestId: p.requestId,
+        responseCode: 200,
+        responseHeaders: [{ name: 'content-type', value: 'application/javascript' }],
+        body: Buffer.from(MOCK_YT_JS, 'utf8').toString('base64')
+      }).catch(() => {});
+      return;
+    }
+    await cdp.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'Failed' }).catch(() => {});
+    return;
+  }
+  await cdp.send('Fetch.failRequest', { requestId: p.requestId, errorReason: 'Aborted' }).catch(() => {});
+});
+
+let loadWaiters = [];
+cdp.on('Page.loadEventFired', () => {
+  const ws = loadWaiters; loadWaiters = [];
+  for (const r of ws) r();
+});
+
+await cdp.send('Runtime.enable');
+await cdp.send('Page.enable');
+await cdp.send('Network.enable');
+await cdp.send('Network.setBypassServiceWorker', { bypass: true }).catch(() => {});
+await cdp.send('Fetch.enable', { patterns: [{ urlPattern: 'https://*' }] });
+
+const res = [], fails = [];
+const ok = (name, cond, info) => {
+  const line = `${cond ? 'ok  ' : 'FAIL'} ${name}${info ? ' — ' + info : ''}`;
+  log(line);
+  res.push(line);
+  if (!cond) fails.push(name);
+};
+
+async function openAndBoot() {
+  log('navigating to index.html');
+  const loaded = new Promise(r => loadWaiters.push(r));
+  await cdp.send('Page.navigate', { url: BASE + '/index.html' });
+  await loaded;
+  await until(cdp, `typeof SET === 'object' && typeof startSingle === 'function' && typeof YT_MUS === 'object' && typeof ST === 'object'`, 30000);
+  await cdp.ev(`try{localStorage.removeItem('ww3_sndtrk');localStorage.removeItem('ww3_settings');localStorage.removeItem('ww3_audio');}catch(e){}
+    SET.gfx='low'; SET.mus=70; SET.ytMus=1; SET.shiaYt=1; AU.musicOn=true; try{applyGfx();}catch(e){}
+    try{warmShadersChunked=null;}catch(e){}
+    if(!window.__lhHooked){window.__lhHooked=1;const _lh=loadHide;loadHide=function(){window.__stopLoop=true;return _lh.apply(this,arguments);};}`);
+  log('booted menu');
+}
+
+async function startBattleAs(fac) {
+  log(`starting battle as ${fac}`);
+  await cdp.ev(`window.__stopLoop=false; setup.p=${JSON.stringify(fac)};setup.a='US';setup.n=1;setup.map='strait';startSingle();`);
+  const t0 = Date.now();
+  let nextLog = t0 + 5000;
+  while (Date.now() - t0 < 300000) {
+    const st = await cdp.ev(`({hasG:typeof G!=='undefined'&&!!G,loading:!!window.LOADING,step:(document.querySelector('#loadOv .lo-s')||{}).textContent,times:typeof LOAD!=='undefined'&&LOAD.times})`).catch(() => null);
+    if (st && st.hasG && !st.loading) {
+      await cdp.ev(`window.__stopLoop=true;`);
+      log(`battle ${fac} loaded`);
+      return;
+    }
+    if (st && !st.hasG && !st.loading && Date.now() - t0 > 2000) {
+      throw new Error(`Battle for ${fac} aborted during load: ${JSON.stringify(st)}`);
+    }
+    if (Date.now() >= nextLog) {
+      nextLog = Date.now() + 5000;
+      log(`loading ${fac}: ${JSON.stringify(st)}`);
+    }
+    await sleep(250);
+  }
+  const info = await cdp.ev(`({hasG:typeof G!=='undefined'&&!!G,loading:!!window.LOADING,step:(document.querySelector('#loadOv .lo-s')||{}).textContent,times:typeof LOAD!=='undefined'&&LOAD.times})`).catch(() => ({}));
+  throw new Error(`Battle for ${fac} did not finish loading: ${JSON.stringify(info)}`);
+}
+
+try {
+  // ===== Phase A: Mocked YouTube IFrame API =====
+  ytMode = 'mock';
+  await openAndBoot();
+
+  // 1) Before gesture/initAudio: nothing loaded, #ytMus hidden
+  const preSt = await cdp.ev(`({loads:(window.__YT_MOCK&&window.__YT_MOCK.apiLoads)||0, want:YT_MUS.want, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden})`);
+  ok('A1) Menu before initAudio loads nothing and keeps #ytMus hidden', preSt.loads === 0 && !preSt.want && preSt.hid, JSON.stringify(preSt));
+
+  // 2) Menu after initAudio(); menuMusic(): plays Main soundtrack (RDGUDgc5_MJj0)
+  await cdp.ev(`initAudio(); menuMusic();`);
+  const menuOk = await until(cdp, `YT_MUS.want&&YT_MUS.playing&&YT_MUS.kind==='gen'&&YT_MUS.calm&&ST.mode===null`, 10000);
+  const menuSt = await cdp.ev(`({
+    kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, calm:YT_MUS.calm, playing:YT_MUS.playing, stMode:ST.mode,
+    opts:window.__YT_MOCK&&window.__YT_MOCK.opts[0],
+    vis:!!(document.getElementById('ytMus')&&!document.getElementById('ytMus').hidden),
+    inMenu:document.body.classList.contains('inMenu'),
+    bottom:getComputedStyle(document.getElementById('ytMus')).bottom,
+    tit:document.getElementById('ytTit').textContent
+  })`);
+  const goodGenOpts = menuSt.opts && menuSt.opts.videoId === 'GUDgc5_MJj0' && menuSt.opts.playerVars && menuSt.opts.playerVars.listType === 'playlist' && menuSt.opts.playerVars.list === 'RDGUDgc5_MJj0';
+  ok('A2) Menu plays main YouTube mix (RDGUDgc5_MJj0) at bottom-left with ST halted',
+    !!menuOk && goodGenOpts && menuSt.vis && menuSt.inMenu && menuSt.bottom === '14px' && /Main Track/.test(menuSt.tit),
+    JSON.stringify(menuSt));
+
+  // 3) startBattleAs('US'): seamlessly continues on 'gen' without recreating player (ctor === 1)
+  await startBattleAs('US');
+  await until(cdp, `YT_MUS.want&&YT_MUS.playing&&YT_MUS.kind==='gen'&&!YT_MUS.calm&&ST.mode===null`, 10000);
+  const usSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, calm:YT_MUS.calm, playing:YT_MUS.playing, st:ST.mode, vis:!document.getElementById('ytMus').hidden, top:getComputedStyle(document.getElementById('ytMus')).top})`);
+  ok('A3) US battle keeps playing main YouTube mix seamlessly without recreating player',
+    usSt.ctor === 1 && usSt.kind === 'gen' && !usSt.calm && usSt.playing && usSt.st === null && usSt.vis && usSt.top === '6px',
+    JSON.stringify(usSt));
+
+  // 4) Switching to OB stays on 'gen'
+  await cdp.ev(`G.teams[ME].fac='OB'; startMusic('OB');`);
+  await sleep(100);
+  const obSt = await cdp.ev(`({ctor:window.__YT_MOCK.ctor, kind:YT_MUS.kind, loadedKind:YT_MUS.loadedKind, playing:YT_MUS.playing, st:ST.mode})`);
+  ok('A4) OB battle stays on main YouTube mix', obSt.ctor === 1 && obSt.kind === 'gen' && obSt.loadedKind === 'gen' && obSt.playing && obSt.st === null, JSON.stringify(obSt));
+
+  // 5) Switching to all 4 Shia factions (IR, RS, DW, RV) switches via loadPlaylist to Shia playlist
+  for (const fac of ['IR', 'RS', 'DW', 'RV']) {
+    await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac=${JSON.stringify(fac)}; startMusic(${JSON.stringify(fac)});`);
+    const p = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&ST.mode===null`, 5000);
+    const tit = await cdp.ev(`document.getElementById('ytTit').textContent`);
+    ok(`A5) ${fac} switches to Shia YouTube playlist`, !!p && /Shia Track/.test(tit), tit);
+  }
+
+  // 6) Switching back to US switches via loadPlaylist back to RDGUDgc5_MJj0
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac='US'; startMusic('US');`);
+  const backUs = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.loadedKind==='gen'&&YT_MUS.playing&&ST.mode===null`, 5000);
+  const lpUs = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.filter(c=>c[0]==='loadPlaylist')})`);
+  ok('A6) Switching back to US loads main YouTube mix (RDGUDgc5_MJj0)', !!backUs && /Main Track/.test(lpUs.tit) && lpUs.calls.some(c => c[1] === 'RDGUDgc5_MJj0'), JSON.stringify(lpUs));
+
+  // 7) RD Mix seed-video fallback: error 150 with empty playlist loads seed video GUDgc5_MJj0
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players[0]._playlist=[]; window.__YT_MOCK.players[0]._fireError(150);`);
+  const seedOk = await until(cdp, `YT_MUS.want&&YT_MUS.seedFallback&&YT_MUS.playing&&ST.mode===null`, 5000);
+  const seedSt = await cdp.ev(`({seed:YT_MUS.seedFallback, tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.filter(c=>c[0]==='loadVideoById')})`);
+  ok('A7) RD Mix error falls back to seed video GUDgc5_MJj0 without dropping to ST',
+    !!seedOk && seedSt.seed && seedSt.calls.some(c => c[1] === 'GUDgc5_MJj0') && /GUDgc5_MJj0/.test(seedSt.tit),
+    JSON.stringify(seedSt));
+
+  // 8) Switch back to IR ('shia') and verify volume, mute, ducking, swell, pause, mini-player, Settings > Audio
+  await cdp.ev(`G.teams[ME].fac='IR'; startMusic('IR');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing`, 5000);
+
+  // Volume & mute
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; SET.mus=40; applyAudio();`);
+  const v40 = await cdp.ev(`window.__YT_MOCK.calls.filter(c=>c[0]==='setVolume').map(c=>c[1])`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; AU.musicOn=false; applyAudio();`);
+  await until(cdp, `!YT_MUS.playing`, 3000);
+  const muted = await cdp.ev(`({calls:window.__YT_MOCK.calls.slice(), playing:YT_MUS.playing})`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; AU.musicOn=true; SET.mus=80; applyAudio();`);
+  await until(cdp, `YT_MUS.playing`, 5000);
+  const unmuted = await cdp.ev(`({calls:window.__YT_MOCK.calls.slice(), playing:YT_MUS.playing})`);
+  ok('A8a) SET.mus and AU.musicOn sync setVolume/mute/pause/unMute/play',
+    v40.includes(34) && muted.calls.some(c => c[0] === 'mute') && muted.calls.some(c => c[0] === 'pauseVideo') && !muted.playing &&
+    unmuted.calls.some(c => c[0] === 'unMute') && unmuted.calls.some(c => c[0] === 'setVolume' && c[1] === 68) && unmuted.playing,
+    JSON.stringify({ v40, muted, unmuted }));
+
+  // Ducking & swell
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; duck(0.6);`);
+  const duckedVol = await cdp.ev(`window.__YT_MOCK.calls.filter(c=>c[0]==='setVolume').map(c=>c[1])`);
+  await sleep(1400);
+  const restoredVol = await cdp.ev(`window.__YT_MOCK.calls.filter(c=>c[0]==='setVolume').map(c=>c[1])`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; AU.swellT=0; martyrSwell(ME);`);
+  const swellVol = await cdp.ev(`window.__YT_MOCK.calls.filter(c=>c[0]==='setVolume').map(c=>c[1])`);
+  await cdp.ev(`clearTimeout(YT_MUS.swellT); YT_MUS.swell=1; ytSyncAudio();`);
+  ok('A8b) duck() lowers volume and restores; martyrSwell() swells volume',
+    duckedVol.includes(35) && restoredVol[restoredVol.length - 1] === 68 && swellVol.includes(85),
+    JSON.stringify({ duckedVol, restoredVol, swellVol }));
+
+  // Battle pause / resume
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; togglePause(true);`);
+  await until(cdp, `!YT_MUS.playing&&YT_MUS.held`, 3000);
+  const pz = await cdp.ev(`({playing:YT_MUS.playing, held:YT_MUS.held, calls:window.__YT_MOCK.calls.map(c=>c[0])})`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; togglePause(false);`);
+  await until(cdp, `YT_MUS.playing&&!YT_MUS.held`, 5000);
+  const rs = await cdp.ev(`({playing:YT_MUS.playing, held:YT_MUS.held, calls:window.__YT_MOCK.calls.map(c=>c[0])})`);
+  ok('A8c) togglePause(true/false) pauses and resumes YouTube',
+    !pz.playing && pz.held && pz.calls.includes('pauseVideo') && rs.playing && !rs.held && rs.calls.includes('playVideo'),
+    JSON.stringify({ pz, rs }));
+
+  // Mini-player controls
+  const tit0 = await cdp.ev(`document.getElementById('ytTit').textContent`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; document.getElementById('ytNext').click();`);
+  await sleep(80);
+  const afterNx = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.map(c=>c[0])})`);
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; document.getElementById('ytPrev').click();`);
+  await sleep(80);
+  const afterPr = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, calls:window.__YT_MOCK.calls.map(c=>c[0])})`);
+  await cdp.ev(`document.getElementById('ytVid').click();`);
+  const open1 = await cdp.ev(`document.getElementById('ytWrap').classList.contains('open')`);
+  await cdp.ev(`document.getElementById('ytVid').click();`);
+  const open2 = await cdp.ev(`document.getElementById('ytWrap').classList.contains('open')`);
+  await cdp.ev(`document.getElementById('ytPlay').click();`);
+  await until(cdp, `!YT_MUS.playing&&YT_MUS.userPaused`, 2000);
+  await cdp.ev(`AU.musicOn=false; applyAudio(); document.getElementById('ytPlay').click();`);
+  const playedFromOff = await until(cdp, `AU.musicOn&&YT_MUS.playing&&!YT_MUS.userPaused`, 3000);
+  ok('A8d) #ytNext, #ytPrev, #ytVid, #ytPlay controls (incl. unmuting) work',
+    afterNx.calls.includes('nextVideo') && afterNx.tit !== tit0 && afterPr.calls.includes('previousVideo') && afterPr.tit === tit0 && open1 === true && open2 === false && !!playedFromOff,
+    JSON.stringify({ tit0, afterNx, afterPr, open1, open2, playedFromOff }));
+
+  // Settings > Audio tab & On/Off toggle in battle
+  await cdp.ev(`openSettings();`);
+  const inAud = await cdp.ev(`!!(document.getElementById('setBody')._ukP && document.getElementById('setBody')._ukP.aud.contains(document.getElementById('ytMusRow')))`);
+  await cdp.ev(`document.querySelector('#sYtMus button[data-v="0"]').click();`);
+  await until(cdp, `ST.mode==='battle'`, 5000);
+  const offSt = await cdp.ev(`({ytMus:SET.ytMus, want:YT_MUS.want, hid:document.getElementById('ytMus').hidden, st:ST.mode})`);
+  await cdp.ev(`document.querySelector('#sYtMus button[data-v="1"]').click();`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.playing`, 5000);
+  const onSt = await cdp.ev(`({ytMus:SET.ytMus, want:YT_MUS.want, playing:YT_MUS.playing, hid:document.getElementById('ytMus').hidden, st:ST.mode})`);
+  await cdp.ev(`document.getElementById('settings').hidden=true;`);
+  ok('A8e) Settings > Audio #ytMusRow toggles YouTube vs ST cleanly in battle',
+    inAud && offSt.ytMus === 0 && !offSt.want && offSt.hid && offSt.st === 'battle' &&
+    onSt.ytMus === 1 && onSt.want && onSt.playing && !onSt.hid && onSt.st === null,
+    JSON.stringify({ inAud, offSt, onSt }));
+
+  // 9) Shia error 101 skip and repeated-error fallback
+  await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players[0]._fireError(101);`);
+  await sleep(450);
+  const err1 = await cdp.ev(`({want:YT_MUS.want, nextCalled:window.__YT_MOCK.calls.some(c=>c[0]==='nextVideo'), auErr:AU.err||''})`);
+  await cdp.ev(`for(let i=0;i<5;i++) if(YT_MUS.want) window.__YT_MOCK.players[0]._fireError(101);`);
+  await until(cdp, `!YT_MUS.want&&ST.mode==='battle'`, 5000);
+  const errFall = await cdp.ev(`({want:YT_MUS.want, st:ST.mode, auErr:AU.err||''})`);
+  await cdp.ev(`YT_MUS.api='idle'; YT_MUS.failKind={}; startMusic('IR');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.playing`, 5000);
+  ok('A9) Shia unavailable video (101) skips once; repeated errors fall back to ST without AU.err',
+    err1.want && err1.nextCalled && !err1.auErr && !errFall.want && errFall.st === 'battle' && !errFall.auErr,
+    JSON.stringify({ err1, errFall }));
+
+  // 10) showEnd(ME), quitGame() from Shia -> resumes 'gen' on menu, quitGame() from US -> keeps 'gen' playing on menu
+  await cdp.ev(`showEnd(ME);`);
+  await until(cdp, `ST.pool==='victory'`, 5000);
+  const endSt = await cdp.ev(`({want:YT_MUS.want, hid:document.getElementById('ytMus').hidden, pool:ST.pool})`);
+  await cdp.ev(`G.over=false; document.getElementById('end').hidden=true; document.getElementById('menu').hidden=true; ST.endG=null; startMusic('IR');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.playing`, 5000);
+  await cdp.ev(`quitGame();`);
+  const qtShia = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.loadedKind==='gen'&&YT_MUS.calm&&YT_MUS.playing`, 5000);
+
+  // Settings > Audio Off/On on menu
+  await cdp.ev(`openSettings(); document.querySelector('#sYtMus button[data-v="0"]').click();`);
+  await until(cdp, `!YT_MUS.want&&ST.mode==='menu'`, 5000);
+  const menuOff = await cdp.ev(`({want:YT_MUS.want, st:ST.mode})`);
+  await cdp.ev(`document.querySelector('#sYtMus button[data-v="1"]').click(); document.getElementById('settings').hidden=true;`);
+  const menuBack = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.calm&&YT_MUS.playing&&ST.mode===null`, 5000);
+
+  // Quit from US battle keeps 'gen' continuously playing without recreating player
+  await cdp.ev(`document.getElementById('menu').hidden=true; G={teams:[{fac:'US'}],over:false,paused:false,t:0}; ME=0; startMusic('US');`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.kind==='gen'&&!YT_MUS.calm&&YT_MUS.playing`, 5000);
+  const ctorBeforeQt = await cdp.ev(`window.__YT_MOCK.ctor`);
+  await cdp.ev(`quitGame();`);
+  await sleep(100);
+  const qtUs = await cdp.ev(`({want:YT_MUS.want, kind:YT_MUS.kind, calm:YT_MUS.calm, playing:YT_MUS.playing, ctor:window.__YT_MOCK.ctor})`);
+  ok('A10) showEnd plays victory; quitGame switches Shia->gen and keeps US->gen seamless on menu; menu Off/On works',
+    !endSt.want && endSt.hid && endSt.pool === 'victory' && !!qtShia && !menuOff.want && menuOff.st === 'menu' && !!menuBack &&
+    qtUs.want && qtUs.kind === 'gen' && qtUs.calm && qtUs.playing && qtUs.ctor === ctorBeforeQt,
+    JSON.stringify({ endSt, qtShia: !!qtShia, menuOff, menuBack: !!menuBack, qtUs }));
+
+  // ===== Phase B: Offline / Blocked YouTube =====
+  ytMode = 'fail';
+  await openAndBoot();
+  await cdp.ev(`initAudio(); menuMusic();`);
+  const fbMenu = await until(cdp, `YT_MUS.api==='fail'&&ST.mode==='menu'`, 15000);
+  const bmSt = await cdp.ev(`({api:YT_MUS.api, want:YT_MUS.want, st:ST.mode, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden, auErr:AU.err||''})`);
+  ok('B1) Blocked YouTube on menu falls back silently to ST.mode=menu without AU.err', !!fbMenu && bmSt.api === 'fail' && !bmSt.want && bmSt.st === 'menu' && bmSt.hid && bmSt.auErr === '', JSON.stringify(bmSt));
+
+  await startBattleAs('IR');
+  const fbBat = await until(cdp, `YT_MUS.api==='fail'&&ST.mode==='battle'`, 15000);
+  const bbSt = await cdp.ev(`({api:YT_MUS.api, want:YT_MUS.want, st:ST.mode, hid:!document.getElementById('ytMus')||document.getElementById('ytMus').hidden, auErr:AU.err||''})`);
+  ok('B2) Blocked YouTube in IR battle falls back silently to ST.mode=battle without AU.err', !!fbBat && bbSt.api === 'fail' && !bbSt.want && bbSt.st === 'battle' && bbSt.hid && bbSt.auErr === '', JSON.stringify(bbSt));
+
+  ok('Zero uncaught page errors', pageErrs.length === 0, pageErrs.join(' ; '));
+} catch (e) {
+  fails.push('exception: ' + (e.stack || e));
+} finally {
+  for (const r of res) console.log(r);
+  cdp.close();
+  try { chrome.kill('SIGKILL'); } catch {}
+  server.close();
+  try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
+}
+
+if (fails.length) {
+  console.log('SHIA YT FAIL: ' + fails.join('; '));
+  process.exit(1);
+}
+console.log('SHIA YT PASS');
+process.exit(0);
