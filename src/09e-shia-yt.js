@@ -104,11 +104,11 @@ function ytHandlesCombat(){
 function ytDesiredEnergy(){
   if(YT_MUS.calm||!ytDynOn())return 1;
   const h=typeof AU!=='undefined'&&AU?Math.max(0,Math.min(1,AU.heat||0)):0;
-  return YT_MUS.phase==='combat'?(0.84+0.16*h):(0.74+0.12*h);}
+  return YT_MUS.phase==='combat'?(0.90+0.10*h):(0.85+0.10*h);}
 
 function ytTargetVol(){
   if(typeof AU==='undefined'||!AU.musicOn||typeof SET==='undefined'||!(SET.mus>0))return 0;
-  return Math.max(0,Math.min(100,Math.round(SET.mus*0.85*YT_MUS.duck*YT_MUS.swell*YT_MUS.energy*YT_MUS.fade)));}
+  return Math.max(0,Math.min(100,Math.round(SET.mus*1.0*YT_MUS.duck*YT_MUS.swell*YT_MUS.energy*YT_MUS.fade)));}
 
 function ytRampFade(from,to,ms,onDone){
   clearInterval(YT_MUS.fadeT);YT_MUS.fadeT=null;
@@ -146,7 +146,7 @@ function ytSyncAudio(){
 
 function ytDuck(holdSec){
   if(!YT_MUS.want||!YT_MUS.ready||YT_MUS.standby)return;
-  YT_MUS.duck=0.52;ytSyncAudio();
+  YT_MUS.duck=0.84;ytSyncAudio();
   clearTimeout(YT_MUS.duckT);
   const ms=Math.max(500,(holdSec||1.5)*1000);
   YT_MUS.duckT=setTimeout(()=>{
@@ -572,6 +572,7 @@ function ytHeatTick(){
 
 function ytTick(){
   try{
+    if(!YT_MUS.want&&!ytEnabled())return;
     if(++YT_MUS.hticks%2===0)ytHeatTick();
     if(!YT_MUS.want)return;
     if(!YT_MUS.calm&&(typeof G==='undefined'||!G||G.over||(typeof onMenu==='function'&&onMenu()))){
@@ -659,48 +660,57 @@ function ytEnsureUI(){
 function ytUI(){
   const show=!!YT_MUS.want;
   if(!YT_MUS.el){if(!show){ytSetUI();return;}ytEnsureUI();}
-  YT_MUS.el.hidden=!show;
-  YT_MUS.el.classList.toggle('hot',!!(show&&YT_MUS.phase==='combat'&&!YT_MUS.calm&&YT_MUS.playing&&!YT_MUS.fadingOut));
-  YT_MUS.el.classList.toggle('calm',!!(show&&YT_MUS.standby));
-  if(YT_MUS.wrap){
-    const hideWrap=!show||YT_MUS.standby;
-    YT_MUS.wrap.classList.toggle('off',hideWrap);
-    YT_MUS.wrap.classList.toggle('open',!!(!hideWrap&&YT_MUS.expanded));}
-  if(show){
-    const pb=YT_MUS.el.querySelector('#ytPlay');
-    if(pb)pb.innerHTML=YT_MUS.playing&&!YT_MUS.standby
-      ?'<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>'
-      :'<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4 2.5L13 8l-9 5.5z"/></svg>';
-    const vb=YT_MUS.el.querySelector('#ytVid');if(vb)vb.classList.toggle('on',!!(YT_MUS.expanded&&!YT_MUS.standby));
-    const tit=YT_MUS.el.querySelector('#ytTit');
-    if(tit){
-      const P=ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen;
-      const txt=YT_MUS.standby?('Calm · '+P.label+' ready')
-        :YT_MUS.needTap?'Tap ▶ for music'
-        :YT_MUS.title||(YT_MUS.api==='loading'||!YT_MUS.ready?'Loading '+P.label+'…':P.label);
-      tit.textContent=txt;tit.title=txt;}}
+  const hot=!!(show&&YT_MUS.phase==='combat'&&!YT_MUS.calm&&YT_MUS.playing&&!YT_MUS.fadingOut);
+  const calm=!!(show&&YT_MUS.standby);
+  const hideWrap=!show||YT_MUS.standby;
+  const openWrap=!!(!hideWrap&&YT_MUS.expanded);
+  const pbOn=!!(YT_MUS.playing&&!YT_MUS.standby);
+  const vbOn=!!(YT_MUS.expanded&&!YT_MUS.standby);
+  const P=show?(ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen):null;
+  const txt=show?(YT_MUS.standby?('Calm · '+P.label+' ready')
+    :YT_MUS.needTap?'Tap ▶ for music'
+    :YT_MUS.title||(YT_MUS.api==='loading'||!YT_MUS.ready?'Loading '+P.label+'…':P.label)):'';
+  const sig=[show?1:0,hot?1:0,calm?1:0,hideWrap?1:0,openWrap?1:0,pbOn?1:0,vbOn?1:0,txt].join('|');
+  if(YT_MUS._uiSig!==sig){
+    YT_MUS._uiSig=sig;
+    if(YT_MUS.el.hidden!==!show)YT_MUS.el.hidden=!show;
+    if(YT_MUS.el.classList.contains('hot')!==hot)YT_MUS.el.classList.toggle('hot',hot);
+    if(YT_MUS.el.classList.contains('calm')!==calm)YT_MUS.el.classList.toggle('calm',calm);
+    if(YT_MUS.wrap){
+      if(YT_MUS.wrap.classList.contains('off')!==hideWrap)YT_MUS.wrap.classList.toggle('off',hideWrap);
+      if(YT_MUS.wrap.classList.contains('open')!==openWrap)YT_MUS.wrap.classList.toggle('open',openWrap);}
+    if(show){
+      const pb=YT_MUS._pb||(YT_MUS._pb=YT_MUS.el.querySelector('#ytPlay'));
+      if(pb&&YT_MUS._pbOn!==pbOn){YT_MUS._pbOn=pbOn;pb.innerHTML=pbOn
+        ?'<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4 3h3v10H4zm5 0h3v10H9z"/></svg>'
+        :'<svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4 2.5L13 8l-9 5.5z"/></svg>';}
+      const vb=YT_MUS._vb||(YT_MUS._vb=YT_MUS.el.querySelector('#ytVid'));
+      if(vb&&vb.classList.contains('on')!==vbOn)vb.classList.toggle('on',vbOn);
+      const tit=YT_MUS._tit||(YT_MUS._tit=YT_MUS.el.querySelector('#ytTit'));
+      if(tit&&tit.textContent!==txt){tit.textContent=txt;tit.title=txt;}}}
   ytSetUI();}
 
 function ytSetUI(){
   const g=id=>typeof $==='function'&&$(id);
-  const seg=g('sYtMus');
-  if(seg)for(const b of seg.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.v===(ytEnabled()?1:0));
-  const dyn=g('sYtDyn');
-  if(dyn)for(const b of dyn.querySelectorAll('button'))b.classList.toggle('on',+b.dataset.v===(ytDynOn()?1:0));
-  const nx=g('ytSetNext');
-  if(nx)nx.disabled=!(YT_MUS.want&&(YT_MUS.ready||YT_MUS.standby));
-  const og=g('ytOpenGen'),os=g('ytOpenShia');
-  if(og)og.href=(ytSlotConfig('gen')||YT_PLAYLISTS.gen).url;
-  if(os)os.href=(ytSlotConfig('shia')||YT_PLAYLISTS.shia).url;
-  const st=g('ytMusSt');
-  if(st){
-    const P=ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen;
-    const facs=Object.keys(SHIA_YT_FAC).map(k=>(typeof FACTIONS!=='undefined'&&FACTIONS[k])?FACTIONS[k].name:k).join(', ');
-    st.textContent=!ytEnabled()?'Off — built-in score plays everywhere'
-      :YT_MUS.standby?('Calm (built-in score) · '+P.label+' ready for combat')
-      :YT_MUS.want?(YT_MUS.playing&&YT_MUS.title?(YT_MUS.phase==='combat'&&!YT_MUS.calm?'Combat':'Playing')+' ('+P.label+'): '+YT_MUS.title:P.label+' ('+YT_MUS.st+')')
-      :/^fallback/.test(YT_MUS.st||'')?(P.label+': '+YT_MUS.st+' · Built-in score playing')
-      :'Menus & other factions: Main soundtrack · '+facs+': Shia playlist';}}
+  const seg=g('sYtMus'),dyn=g('sYtDyn'),nx=g('ytSetNext'),og=g('ytOpenGen'),os=g('ytOpenShia'),st=g('ytMusSt');
+  if(!seg&&!dyn&&!nx&&!og&&!os&&!st)return;
+  const en=ytEnabled()?1:0,dn=ytDynOn()?1:0,nxDis=!(YT_MUS.want&&(YT_MUS.ready||YT_MUS.standby));
+  const P=ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen;
+  const ogUrl=(ytSlotConfig('gen')||YT_PLAYLISTS.gen).url,osUrl=(ytSlotConfig('shia')||YT_PLAYLISTS.shia).url;
+  const facs=YT_MUS._facs||(YT_MUS._facs=Object.keys(SHIA_YT_FAC).map(k=>(typeof FACTIONS!=='undefined'&&FACTIONS[k])?FACTIONS[k].name:k).join(', '));
+  const stTxt=!en?'Off — built-in score plays everywhere'
+    :YT_MUS.standby?('Calm (built-in score) · '+P.label+' ready for combat')
+    :YT_MUS.want?(YT_MUS.playing&&YT_MUS.title?(YT_MUS.phase==='combat'&&!YT_MUS.calm?'Combat':'Playing')+' ('+P.label+'): '+YT_MUS.title:P.label+' ('+YT_MUS.st+')')
+    :/^fallback/.test(YT_MUS.st||'')?(P.label+': '+YT_MUS.st+' · Built-in score playing')
+    :'Menus & other factions: Main soundtrack · '+facs+': Shia playlist';
+  const sig=[en,dn,nxDis?1:0,ogUrl,osUrl,stTxt,!!seg,!!dyn,!!nx,!!og,!!os,!!st].join('|');
+  if(YT_MUS._setSig===sig)return;YT_MUS._setSig=sig;
+  if(seg)for(const b of seg.querySelectorAll('button')){const on=+b.dataset.v===en;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
+  if(dyn)for(const b of dyn.querySelectorAll('button')){const on=+b.dataset.v===dn;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
+  if(nx&&nx.disabled!==nxDis)nx.disabled=nxDis;
+  if(og&&og.getAttribute('href')!==ogUrl)og.href=ogUrl;
+  if(os&&os.getAttribute('href')!==osUrl)os.href=osUrl;
+  if(st&&st.textContent!==stTxt)st.textContent=stTxt;}
 
 (function ytSettingsUI(){
   try{

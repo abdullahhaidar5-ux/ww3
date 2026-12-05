@@ -519,8 +519,8 @@ try {
   await until(cdp, `YT_MUS.playing`, 5000);
   const unmuted = await cdp.ev(`({calls:window.__YT_MOCK.calls.slice(), playing:YT_MUS.playing})`);
   ok('A8a) SET.mus and AU.musicOn sync setVolume/mute/pause/unMute/play',
-    v40.includes(34) && muted.calls.some(c => c[0] === 'mute') && muted.calls.some(c => c[0] === 'pauseVideo') && !muted.playing &&
-    unmuted.calls.some(c => c[0] === 'unMute') && unmuted.calls.some(c => c[0] === 'setVolume' && c[1] === 68) && unmuted.playing,
+    v40.includes(40) && muted.calls.some(c => c[0] === 'mute') && muted.calls.some(c => c[0] === 'pauseVideo') && !muted.playing &&
+    unmuted.calls.some(c => c[0] === 'unMute') && unmuted.calls.some(c => c[0] === 'setVolume' && c[1] === 80) && unmuted.playing,
     JSON.stringify({ v40, muted, unmuted }));
 
   // Ducking & swell
@@ -532,7 +532,7 @@ try {
   const swellVol = await cdp.ev(`window.__YT_MOCK.calls.filter(c=>c[0]==='setVolume').map(c=>c[1])`);
   await cdp.ev(`clearTimeout(YT_MUS.swellT); YT_MUS.swell=1; ytSyncAudio();`);
   ok('A8b) duck() lowers volume and restores; martyrSwell() swells volume',
-    duckedVol.includes(35) && restoredVol[restoredVol.length - 1] === 68 && swellVol.includes(85),
+    duckedVol.includes(67) && restoredVol[restoredVol.length - 1] === 80 && swellVol.includes(100),
     JSON.stringify({ duckedVol, restoredVol, swellVol }));
 
   // Battle pause / resume

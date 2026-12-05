@@ -17,8 +17,8 @@ function hudBuild(){let b=document.getElementById('hudBar');if(b)return b;b=docu
   b.querySelector('#hudAl').onclick=()=>{HUDS.open=!HUDS.open;if(HUDS.open){HUDS.unread=0;if(typeof fhClose==='function')fhClose(false);}HUDS.sig='';hudTick(true);};return b;}
 function hudToggle(k){if(k==='supply'){if(typeof lgToggle==='function')lgToggle();}else OVL[k]=!OVL[k];HUDS.sig='';hudTick(true);}
 function hudOn(k){return k==='supply'?!!(typeof LGU!=='undefined'&&LGU.on):OVL[k]!==false;}
-function hudTick(force){try{hudDeclutter();}catch(e){}if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();return;}
-  const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
+function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
+  const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
   const b=hudBuild();b.hidden=false;const T=G.teams[ME];
   let cut=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.team===ME&&e.kind==='depot'&&e.built>=1&&lgDepCut(e))cut++;
   const sb=!!G.sandbox;const sig=[sb?1:0,Math.floor(T.credits),cut,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
@@ -114,13 +114,14 @@ function hudDeclutterCss(){if(document.getElementById('hudDcCss'))return;const s
   +'body.gbat #autoP,body.gbat .tabs,body.gbat #lgBtn{display:none!important}body.gbat #panel>*:not(#gbRoster){display:none!important}'
   +'#gbRoster{display:flex!important;flex-wrap:wrap;gap:6px;align-content:flex-start;padding:8px 6px;grid-column:1/-1}#gbRoster button{font:600 15px system-ui,sans-serif;color:#f0f5e6;background:#2c3a26;border:1px solid #6b7a63;border-radius:6px;padding:6px 12px;cursor:pointer;min-height:38px}#gbRoster button:hover{background:#3d5236}#gbRoster .gbh{width:100%;font:600 13px system-ui;opacity:.7;text-transform:uppercase;letter-spacing:.06em}';
   document.head.appendChild(st);}
-function hudDeclutter(){hudDeclutterCss();const on=!!(G&&!G.over&&G.teams&&G.teams[ME]);let seen=1;try{seen=!!localStorage.getItem('ww3_helpSeen');}catch(e){}
+let _helpSeen=null,_helpSetDone=false;
+function hudDeclutter(){hudDeclutterCss();const on=!!(G&&!G.over&&G.teams&&G.teams[ME]);if(_helpSeen===null){_helpSeen=0;try{_helpSeen=localStorage.getItem('ww3_helpSeen')?1:0;}catch(e){}}
   let help=on&&(HUDS.help||SET.helpLine);
-  if(on&&!seen&&G.t<45)help=true;else if(on&&!seen&&G.t>=45){try{localStorage.setItem('ww3_helpSeen','1');}catch(e){}}
-  document.body.classList.toggle('helpOn',!!help);
-  const sb=document.getElementById('setBody');if(sb&&!document.getElementById('sHelpLine')){const r=document.createElement('label');r.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0;font-size:15px;cursor:pointer';r.innerHTML='<input type="checkbox" id="sHelpLine"> Always show the controls help line at the bottom of the battle';const c=r.querySelector('input');c.checked=!!SET.helpLine;c.onchange=()=>{SET.helpLine=c.checked?1:0;saveSet();};sb.append(r);}
-  /* one switch each for the commander's radio feed and the edge alerts (both default on; view only) */
-  if(sb&&!document.getElementById('sRadio'))for(const [id,key,txt] of [['sRadio','radio','Commander\'s radio: short battle reports at the top left of the battle'],['sEdgeAl','edgeAl','Edge alerts: an arrow on the screen edge points to things happening off screen']]){const r=document.createElement('label');r.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0;font-size:15px;cursor:pointer';r.innerHTML='<input type="checkbox" id="'+id+'"> '+txt;const c=r.querySelector('input');c.checked=SET[key]!==0;c.onchange=()=>{SET[key]=c.checked?1:0;saveSet();if(!c.checked&&key==='radio'){const l=document.getElementById('log');if(l)l.textContent='';}};sb.append(r);}}
+  if(on&&!_helpSeen&&G.t<45)help=true;else if(on&&!_helpSeen&&G.t>=45){_helpSeen=1;try{localStorage.setItem('ww3_helpSeen','1');}catch(e){}}
+  if(document.body.classList.contains('helpOn')!==!!help)document.body.classList.toggle('helpOn',!!help);
+  if(!_helpSetDone){const sb=document.getElementById('setBody');if(sb){_helpSetDone=true;if(!document.getElementById('sHelpLine')){const r=document.createElement('label');r.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0;font-size:15px;cursor:pointer';r.innerHTML='<input type="checkbox" id="sHelpLine"> Always show the controls help line at the bottom of the battle';const c=r.querySelector('input');c.checked=!!SET.helpLine;c.onchange=()=>{SET.helpLine=c.checked?1:0;saveSet();};sb.append(r);}
+    /* one switch each for the commander's radio feed and the edge alerts (both default on; view only) */
+    if(!document.getElementById('sRadio'))for(const [id,key,txt] of [['sRadio','radio','Commander\'s radio: short battle reports at the top left of the battle'],['sEdgeAl','edgeAl','Edge alerts: an arrow on the screen edge points to things happening off screen']]){const r=document.createElement('label');r.style.cssText='display:flex;gap:8px;align-items:center;margin:10px 0;font-size:15px;cursor:pointer';r.innerHTML='<input type="checkbox" id="'+id+'"> '+txt;const c=r.querySelector('input');c.checked=SET[key]!==0;c.onchange=()=>{SET[key]=c.checked?1:0;saveSet();if(!c.checked&&key==='radio'){const l=document.getElementById('log');if(l)l.textContent='';}};sb.append(r);}}}}
 /* ---------- bottom dock (declutter2, Abdullah 2026-11-06 20:30 "shouldn't be side by side, too cluttered"): the bottom of the battle screen reads as
    one tidy panel. Command + Auto-build are ONE strip (08g/08h); the Supply lines button is gone (the top bar's Supply switch and key L do it);
    the controls hint is one quiet line that never runs under the order buttons; empty battle-group slots shrink to their number. View-only CSS. */

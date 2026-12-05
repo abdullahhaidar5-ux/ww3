@@ -1,12 +1,13 @@
 /* ================= VIEW: scene sync, camera, HUD, fog, minimap ================= */
 const OBJ=new Map();let GHOST=null,GHOSTK=null,RALLY=null,fogT=0,PPU=1;const RV={rc:'',ss:'',fl:0};
-const QUAL={lv:0,fx:0,t:0,wait:10,ema:1/60,bad:0,good:0,caps:[1,.85,.75,.67,.58,.5],hz:60,dts:[],cost:1/120,fps:60};  // resolution steps relative to the screen's own pixel density (the old absolute steps 2/1.5/1.25/1 changed nothing on ordinary screens)
+const QUAL={lv:0,fx:0,t:0,wait:10,ema:1/60,bad:0,good:0,caps:[1,.85,.75,.67,.58,.5],hz:60,dts:new Float32Array(180),dtTmp:new Float32Array(180),dtI:0,dtN:0,n:0,cost:1/120,fps:60};  // resolution steps relative to the screen's own pixel density (the old absolute steps 2/1.5/1.25/1 changed nothing on ordinary screens)
 // Frame-rate governor: aims for the chosen target (default 120 FPS) or the screen's own refresh rate if lower (a 60 Hz
 // screen can never show more than 60). Missed frames step the render resolution and effects down; when frames are
 // finishing with plenty of time to spare it steps back up.
 /* default 60 (was 120): Abdullah's RTX 2070 ran at 154 FPS yet the governor had cut the picture to half resolution and the fewest effects
    ('detail 5/5' in his Performance log, 2026-11-21) chasing 120 - 'graphics really bad, blurry'. A smooth 60 keeps the full picture. */
-function fpsTarget(){let t=60;try{t=+(localStorage.getItem('ww3_fpsT')||60)||60;}catch(e){}return Math.min(t,QUAL.hz*.97);}
+let _fpsTCache=null;
+function fpsTarget(inv){if(inv===true){_fpsTCache=null;return;}if(_fpsTCache==null){let t=60;try{t=+(localStorage.getItem('ww3_fpsT')||60)||60;}catch(e){}_fpsTCache=t;}return Math.min(_fpsTCache,QUAL.hz*.97);}
 // One governor (this function is tested by orch/qualgov.mjs, which cuts it out between the QUALGOV markers).
 // Two ladders: lv = resolution + effects (when drawing is the bottleneck), fx = effects only (when game code is the
 // bottleneck, a lower resolution would only blur the picture). Stepping down needs 1.5 s of missed frames; stepping up
@@ -19,11 +20,12 @@ function fpsTarget(){let t=60;try{t=+(localStorage.getItem('ww3_fpsT')||60)||60;
   if(Q.good>wait&&(fx>0||Q.lv>(Q.min||0))){if(fx>0)Q.fx=fx-1;else Q.lv--;Q.good=0;Q.stepAt=Q.upAt=Q.t;return true;}
   return false;}/*QUALGOV*/
 function fxLv(){return Math.max(QUAL.lv,QUAL.fx||0);}   // effect level: what particles, shadows and ambient occlusion follow
-function qualTick(dt){if(!(dt>0))return;QUAL.dts.push(dt);if(QUAL.dts.length>180)QUAL.dts.shift();if(QUAL.dts.length>=60&&QUAL.dts.length%30===0){const s=QUAL.dts.slice().sort((a,b)=>a-b);QUAL.hz=Math.max(30,Math.min(360,1/s[Math.floor(s.length*.1)]));}
+function qualTick(dt){if(!(dt>0))return;QUAL.dts[QUAL.dtI]=dt;QUAL.dtI=(QUAL.dtI+1)%180;if(QUAL.dtN<180)QUAL.dtN++;if(QUAL.dtN>=60&&(++QUAL.n%30)===0){const s=QUAL.dtTmp.subarray(0,QUAL.dtN);s.set(QUAL.dts.subarray(0,QUAL.dtN));s.sort();QUAL.hz=Math.max(30,Math.min(360,1/s[Math.floor(QUAL.dtN*.1)]));}
   QUAL.ema+=(dt-QUAL.ema)*.05;QUAL.fps=1/QUAL.ema;if(QUAL.lock)return;
   if(qualGov(QUAL,dt,fpsTarget())){const down=QUAL.stepAt!==QUAL.upAt;applyQual();if(down&&!QUAL.hinted&&G&&!G.over){QUAL.hinted=1;try{pushLog('Switched to lighter graphics to stay smooth');}catch(e){}}}}
 function applyQual(){POST.aoOn=fxLv()<2;const k=QUAL.lv+'|'+QUAL.caps[QUAL.lv];if(QUAL.rk===k&&R3)return;QUAL.rk=k;resize();}   // an effects-only step keeps the resolution: no need to rebuild the picture buffers (that cost one long frame per step)
-function resize(){const r=cv.getBoundingClientRect();dpr=Math.min(2,window.devicePixelRatio||1)*(((()=>{try{return GFX_PHONE;}catch(e){return false;}})())?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]);/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); they save on effects instead */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
+let CV_RECT=null;function cvRect(){return CV_RECT||(CV_RECT=cv.getBoundingClientRect());}function cvRectInv(){CV_RECT=null;}
+function resize(){const r=cv.getBoundingClientRect();CV_RECT=r;dpr=Math.min(2,window.devicePixelRatio||1)*(((()=>{try{return GFX_PHONE;}catch(e){return false;}})())?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]);/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); they save on effects instead */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
   if(R3){R3.setPixelRatio(dpr);R3.setSize(VW,VH,false);if(POST.rt)sizePost();CAM.aspect=VW/VH;CAM.updateProjectionMatrix();}hud.width=Math.round(VW*dpr);hud.height=Math.round(VH*dpr);}
 // the player can pull the camera higher (ZMAX) and tilt it (cam.tilt: Shift+wheel, Page Up/Down, two fingers up/down) - Abdullah 2026-10-29
 const ZMIN=90;const ZMAX=2600;function zmax(){try{return Math.max(ZMAX,Math.min(4600,Math.round(MAPW*.4)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
@@ -241,25 +243,27 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
    View only: FOGC.x remembers what has been seen (painted every 5th refresh, ~1.6x the old cost at most); FOGC.b is the live mask that becomes the fog texture. Fog alpha: 255 = black, FOG_SEEN = grey. */
 const FOG_SEEN=140;
 /* Superweapon warning + countdown for everybody (Generals style, view only): one line per Strike Center in the match, red for an enemy's, green for yours or an ally's. Reads sim state, keeps none. */
-let SWB={el:null,t:-9,h:'',top:-1};
-function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=='undefined'&&document.body&&document.body.classList.contains('inMenu'))){if(SWB.el&&SWB.el.style.display!=='none')SWB.el.style.display='none';return;}
+let SWB={el:null,t:-9,h:'',top:-1,disp:'none'};
+function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=='undefined'&&document.body&&document.body.classList.contains('inMenu'))){if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
   const now=performance.now();if(now-SWB.t<400)return;SWB.t=now;const L=[];
   for(const T of G.teams){if(T.reb||T.dummy||T.out||!T.sup)continue;if(!G.ents.some(e=>e.isB&&e.team===T.id&&e.kind==='uplink'&&e.built>=1&&!e.dead))continue;
     const mine=T.id===ME||ally(T.id,ME),left=Math.max(0,Math.ceil(T.sup.charge-T.charge)),txt=left>0?Math.floor(left/60)+':'+String(left%60).padStart(2,'0'):'READY';
     L.push(`<div style="color:${mine?'#9fe3a0':'#ff8a7a'};font-weight:${left>0?500:800};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${mine?'':'\u26A0 '}${T.F.name} \u00b7 ${T.sup.name} \u00b7 ${txt}</div>`);}
-  const h=L.join('');if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:54;pointer-events:none;text-align:center;display:none;flex-direction:column;align-items:center;gap:2px;max-width:min(680px,calc(100vw - 260px));font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.04em;padding:3px 12px;border-radius:6px;background:rgba(10,14,20,.68);border:1px solid rgba(255,255,255,.12);text-shadow:0 1px 2px #000';document.body.appendChild(d);SWB.el=d;}
+  const h=L.join('');
+  if(!h){if(SWB.h!==''){SWB.h='';if(SWB.el)SWB.el.innerHTML='';}if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
+  const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar');let topPx=40;
+  if(hb&&!hb.hidden){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+  if(cq&&cq.firstChild&&cq.style.visibility!=='hidden'){const r=cq.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+  if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:54;pointer-events:none;text-align:center;display:none;flex-direction:column;align-items:center;gap:2px;max-width:min(680px,calc(100vw - 260px));font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.04em;padding:3px 12px;border-radius:6px;background:rgba(10,14,20,.68);border:1px solid rgba(255,255,255,.12);text-shadow:0 1px 2px #000';document.body.appendChild(d);SWB.el=d;}
   if(h!==SWB.h){SWB.h=h;SWB.el.innerHTML=h;}
-  if(h){const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar');let topPx=40;
-    if(hb&&!hb.hidden){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
-    if(cq&&cq.innerHTML&&cq.style.visibility!=='hidden'){const r=cq.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
-    if(SWB.top!==topPx){SWB.top=topPx;SWB.el.style.top=topPx+'px';}}
-  SWB.el.style.display=h?'flex':'none';}
+  if(SWB.top!==topPx){SWB.top=topPx;SWB.el.style.top=topPx+'px';}
+  if(SWB.disp!=='flex'){SWB.disp='flex';SWB.el.style.display='flex';}}
 let _fogSeenStamp=null,_fogLiveStamp=null;const _fogHs=[];
-function _fogStamps(){if(_fogSeenStamp)return;const mk=(r0,rgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const q=cv.getContext('2d'),g=q.createRadialGradient(64,64,64*r0,64,64,64);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=g;q.fillRect(0,0,128,128);return cv;};_fogSeenStamp=mk(.6,FOG_SEEN+','+FOG_SEEN+','+FOG_SEEN);_fogLiveStamp=mk(.5,'0,0,0');}
+function _fogStamps(){if(_fogSeenStamp)return;const mk=(r0,rgb)=>{const cv=document.createElement('canvas');cv.width=cv.height=128;const q=cv.getContext('2d'),g=q.createRadialGradient(64,64,64*r0,64,64,64);g.addColorStop(0,'rgba('+rgb+',1)');g.addColorStop(.6,'rgba('+rgb+',.45)');g.addColorStop(1,'rgba('+rgb+',0)');q.fillStyle=g;q.fillRect(0,0,128,128);return cv;};_fogSeenStamp=mk(.48,FOG_SEEN+','+FOG_SEEN+','+FOG_SEEN);_fogLiveStamp=mk(.38,'0,0,0');}
 function updateFog(){const c=FOGC.b.getContext('2d'),W=FOGC.width,H=FOGC.height,sx=W/MAPW,sy=H/MAPH;c.globalCompositeOperation='source-over';
   // a replay or a spectator showing everything: no fog at all
   /* the whole map revealed (Test range, a full-map reveal): the fog picture is plain clear - drawn and sent to the graphics card once, not 8 times a second */
-  {const D=Math.hypot(MAPW,MAPH),all=(G.teams[ME].reveals||[]).some(r=>r.r>=D&&r.t>0);if(all&&FOGC.allG===G)return;FOGC.allG=all?G:null;if(all){c.fillStyle='#000';c.fillRect(0,0,W,H);const f=FOGC.getContext('2d');f.globalCompositeOperation='source-over';f.filter='none';f.drawImage(FOGC.b,0,0);FOGT.needsUpdate=true;return;}}
+  {const D=Math.hypot(MAPW,MAPH),all=(G.teams[ME].reveals||[]).some(r=>r.r>=D&&r.t>0);if(all&&FOGC.allG===G)return;FOGC.allG=all?G:null;if(all){c.fillStyle='#000';c.fillRect(0,0,W,H);const f=FOGC.getContext('2d');f.globalCompositeOperation='source-over';f.drawImage(FOGC.b,0,0);FOGT.needsUpdate=true;return;}}
   if((RP.on&&!RP.fog)||(NET.spec&&NET.specAll)){c.fillStyle='#000';c.fillRect(0,0,W,H);FOGC.getContext('2d').drawImage(FOGC.b,0,0);FOGT.needsUpdate=true;return;}
   let X=FOGC.x;if(!X){X=FOGC.x=document.createElement('canvas');X.width=W;X.height=H;FOGC.xN=0;}
   _fogStamps();const hs=_fogHs;hs.length=0;{const sk=(G.teams[ME].F.mods.sight||1)*1.08;for(const e of G.ents)if(e.team===ME&&!e.dead)hs.push(e.x,e.y,(!e.isB&&e.s.vis?e.s.vis:e.isB?340:e.s.dom==='air'?340:e.s.dom==='naval'?380:280)*sk);}
@@ -267,7 +271,7 @@ function updateFog(){const c=FOGC.b.getContext('2d'),W=FOGC.width,H=FOGC.height,
   if((FOGC.xN++%5)===0){const xc=X.getContext('2d');xc.globalCompositeOperation='source-over';for(let i=0;i<hs.length;i+=3){const rr=hs[i+2]*sx;xc.drawImage(_fogSeenStamp,hs[i]*sx-rr,hs[i+1]*sy-rr,rr*2,rr*2);}}
   c.fillStyle='rgb(255,255,255)';c.fillRect(0,0,W,H);c.drawImage(X,0,0);
   for(let i=0;i<hs.length;i+=3){const rr=hs[i+2]*sx;c.drawImage(_fogLiveStamp,hs[i]*sx-rr,hs[i+1]*sy-rr,rr*2,rr*2);}
-  c.globalCompositeOperation='source-over';const f=FOGC.getContext('2d');f.filter='blur(4px)';f.drawImage(FOGC.b,0,0);f.filter='none';FOGT.needsUpdate=true;}
+  c.globalCompositeOperation='source-over';const f=FOGC.getContext('2d');f.drawImage(FOGC.b,0,0);FOGT.needsUpdate=true;}
 const VGL={};function vetGlow(r){const k=r>2?3:2;if(VGL[k])return VGL[k];const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31),c=k===3?'255,205,90':'150,200,255';g.addColorStop(0,'rgba('+c+',.0)');g.addColorStop(.55,'rgba('+c+',.28)');g.addColorStop(.8,'rgba('+c+',.55)');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.fillRect(0,0,64,64);return VGL[k]=cv;}
 const RKV=new Map();   // rank-up flash: last rank seen per unit (view only)
 const SHORTN={inf:'INF',at:'ANTI-TANK',aa:'ANTI-AIR',tank:'TANK',arty:'ARTILLERY',apc:'CARRIER',hero:'HERO',champ:'HERO',hacker:'HACKER',dozer:'DOZER',demo:'DEMO',sniper:'SNIPER',mlrs:'MLRS',ifv:'CARRIER'};
@@ -436,7 +440,7 @@ function habBtn(u){const A=HAB[u.s.hab]||{n:'Ability',d:''},left=Math.ceil((u.ha
 function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=performance.now()/1000,c=mx;
   if(!G.mmBase)G.mmBase=mmBase();c.drawImage(G.mmBase,0,0);
   // fog of war: hidden ground darker
-  if(FOGC){if(!G.mmFog||now-mmFogT>.15){mmFogT=now;const f=G.mmFog||(G.mmFog=document.createElement('canvas'));f.width=W;f.height=H;const q=f.getContext('2d');q.drawImage(FOGC,0,0,W,H);q.globalCompositeOperation='difference';q.fillStyle='#fff';q.fillRect(0,0,W,H);q.globalCompositeOperation='source-over';}
+  if(FOGC){if(!G.mmFog||now-mmFogT>.15){mmFogT=now;const f=G.mmFog||(G.mmFog=document.createElement('canvas')),q=f.getContext('2d');if(f.width!==W||f.height!==H){f.width=W;f.height=H;}else q.clearRect(0,0,W,H);q.drawImage(FOGC,0,0,W,H);q.globalCompositeOperation='difference';q.fillStyle='#fff';q.fillRect(0,0,W,H);q.globalCompositeOperation='source-over';}
     c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.6;c.drawImage(G.mmFog,0,0);c.restore();}
   // resources
   c.fillStyle='rgba(227,179,65,.8)';for(const f of G.fields)if(f.amt>0)c.fillRect(f.x*sx-1.5,f.y*sy-1.5,3,3);
@@ -479,7 +483,7 @@ function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=perform
   c.strokeStyle='rgba(190,235,205,.5)';c.lineWidth=2;const k=10;for(const [x,y,dx,dy] of [[1,1,1,1],[W-1,1,-1,1],[1,H-1,1,-1],[W-1,H-1,-1,-1]]){c.beginPath();c.moveTo(x+dx*k,y);c.lineTo(x,y);c.lineTo(x,y+dy*k);c.stroke();}
   const cw=screenToWorld(VW/2,VH/2);c.font='600 9px IBM Plex Mono, monospace';const txt=(cw?'GRID '+mmGrid(cw.x,cw.y)+'  ':'')+'CONTACTS '+vis2;const tw=c.measureText(txt).width;c.fillStyle='rgba(5,8,7,.75)';c.fillRect(W-tw-10,H-15,tw+8,13);c.fillStyle='#bfe9cd';c.textBaseline='alphabetic';c.fillText(txt,W-tw-6,H-5);}
 function renderFrame(dt){if(!G||!G.terrain||!R3||window.GLLOST)return;try{aarTick();}catch(_){}try{tactFxTick(dt);}catch(_){}try{bfFxTick(dt);}catch(_){}if(WRECKQ.length)wreckTick();if(G.civDirty&&performance.now()-(G.civRb||0)>400){G.civDirty=false;G.civRb=performance.now();try{buildCity();}catch(e){console.warn(e);}}try{droneAudio(dt);}catch(_){}if(window.SKY)SKY.material.uniforms.t.value=G.t;if(window.WINDU){WINDU.value=performance.now()/1000;{const wk=(G.wx&&G.wx.k)||'clear',tg=wk==='sandstorm'||wk==='blizzard'?1.8:wk==='rain'?1.4:wk==='snow'?1.15:wk==='fog'?.8:1;WINDS.value+=(tg-WINDS.value)*Math.min(1,dt*.5);}}syncScene(dt);fxUpdate(dt);try{realTick(dt);}catch(_){}placeCam();WATER.material.uniforms.t.value=G.t;WATER.material.uniforms.cpos.value.copy(CAM.position);
-  fogT-=dt;if(fogT<=0){fogT=.12;updateFog();}renderPost();drawHUD();swBanner();{const w=performance.now();if(!(w-(G.mmT||0)<33)){G.mmT=w;drawMini();}}}  // minimap at ~30 Hz (it was redrawn every frame, up to 240x a second)
+  fogT-=dt;if(fogT<=0){fogT=.22;updateFog();}renderPost();drawHUD();swBanner();{const w=performance.now();if(!(w-(G.mmT||0)<33)){G.mmT=w;drawMini();}}}  // minimap at ~30 Hz (it was redrawn every frame, up to 240x a second)
 
 
 /* minimap icon of a capturable building (a black tile with the owner's colour and a small white sign: cross / coin / pick / bolt) */

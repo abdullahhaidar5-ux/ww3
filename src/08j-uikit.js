@@ -349,10 +349,11 @@ return {E,drawUnit,drawBld,iconBranch,icon,tabs,chip,sec,card,seg,link,tipHide,m
 (function(){
   const st=document.createElement('style');st.id='ukDdCss';st.textContent=`
 #ukDd{position:fixed;z-index:2147483001;background:#0b1317;border:1px solid rgba(95,184,201,.75);box-shadow:0 12px 34px rgba(0,0,0,.82),0 0 0 1px rgba(0,0,0,.6);max-height:min(320px,48vh);overflow-y:auto;overscroll-behavior:contain;padding:4px 0;box-sizing:border-box;scrollbar-width:thin;scrollbar-color:#4a6c78 #0b1317}
-#ukDd button{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:#e4edf0;padding:8px 12px;font:500 14px/1.3 var(--display,system-ui,sans-serif);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ukDd button{display:flex;align-items:center;justify-content:flex-start;gap:8px;width:100%;box-sizing:border-box;text-align:left;background:none;border:0;color:#e4edf0;padding:8px 12px;font:500 14px/1.3 var(--display,system-ui,sans-serif);letter-spacing:.03em;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ukDd button canvas{flex:none;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.16)}
 #ukDd button:hover:not(:disabled){background:rgba(95,184,201,.22);color:#f2cb5c}
 #ukDd button.on{background:rgba(242,203,92,.18);color:#f2cb5c;font-weight:700}
-#ukDd button.on::after{content:'✓';font-size:12px;flex:none}
+#ukDd button.on::after{content:'✓';font-size:12px;flex:none;margin-left:auto}
 #ukDd button:disabled{opacity:.38;cursor:default}`;
   document.head.appendChild(st);
   let pop=null,cur=null,downSel=null,toggleOff=false,openT=0;
@@ -365,6 +366,7 @@ return {E,drawUnit,drawBld,iconBranch,icon,tabs,chip,sec,card,seg,link,tipHide,m
     for(const opt of sel.options){
       const b=document.createElement('button');b.type='button';b.setAttribute('role','option');
       b.textContent=opt.textContent;b.disabled=opt.disabled;
+      if(typeof FACTIONS==='object'&&FACTIONS[opt.value]&&opt.textContent===FACTIONS[opt.value].name&&typeof esFlagEl==='function')b.prepend(esFlagEl(opt.value,24,15));
       if(opt.value===sel.value&&opt.selected){b.className='on';b.setAttribute('aria-selected','true');activeBtn=b;}
       b.addEventListener('mousedown',ev=>{ev.stopPropagation();});
       b.addEventListener('click',ev=>{

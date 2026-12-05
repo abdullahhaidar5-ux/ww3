@@ -575,10 +575,19 @@ try {
     ck(pk.fix.every(Boolean), 'natFix must map every removed nation (old saves/slots) to a kept nation');
     const fl = await ev(() => ({
       renames: { RS: FACTIONS.RS.name, DW: FACTIONS.DW.name, RV: FACTIONS.RV.name, OB: FACTIONS.OB.name },
-      ok: FKEYS.every(k => { const t = flagTex(k); return t && t.image && t.image.width === 300 && t.image.height === 180; })
+      ok: FKEYS.every(k => { const t = flagTex(k); return t && t.image && t.image.width === 300 && t.image.height === 180; }),
+      flAttr: document.getElementById('pickP')?.dataset?.fl,
+      px: ['IR', 'US', 'RU', 'IL'].map(k => {
+        const c = document.querySelector('#pickP .fac[data-k="' + k + '"] .ins canvas');
+        if (!c) return { k, n: 0 };
+        const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, cols = new Set();
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 20) cols.add(d[i] + ',' + d[i + 1] + ',' + d[i + 2]);
+        return { k, n: cols.size };
+      })
     }));
     ck(fl.renames.RS === 'Hezbollah' && fl.renames.DW === 'Ansarallah' && fl.renames.RV === "Kata'ib Hezbollah" && fl.renames.OB === 'Hamas', 'faction renames mismatch: ' + JSON.stringify(fl.renames));
-    ck(fl.ok, 'all 22 playable nations must render 300x180 fabric flag textures via flagTex'); }
+    ck(fl.ok, 'all 22 playable nations must render 300x180 fabric flag textures via flagTex');
+    ck(fl.flAttr === '1' && fl.px.every(x => x.n > 2), 'nation picker #pickP must render real multi-color fabric flags (not solid fallback): ' + JSON.stringify(fl)); }
   ck(d.rout0 === 'BI DW IR KP OB RS RV', 'Zealous (never rout) should be exactly IR RS DW KP RV OB BI, got ' + d.rout0);
   for (const [s, l] of Object.entries({ zeal: 'IR RS DW KP RV', home: 'IN UA CU EG VN BR NG ID JO OM ZA TH', fire: 'AE SA IL', prof: 'RU CN PK US' })) for (const k of l.split(' ')) ck(d.ms[k] === s, `morale style of ${k} should be ${s}, is ${d.ms[k]}`);
   console.log('DW name', d.dw);

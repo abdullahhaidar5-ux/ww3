@@ -9,7 +9,7 @@ function impulse0(c,sec,decay){const n=c.sampleRate*sec,b=c.createBuffer(2,n,c.s
 // or switching apps "interrupt" the sound engine. Everything below makes sound start on the first tap, ignore the
 // silent switch like any game or video does, and come back by itself after an interruption. Purely local audio.
 // A fresh or damaged save never leaves the game silent: missing or broken volume values fall back to the defaults.
-try{for(const [k,d] of [['mus',70],['fx',100],['vo',100],['ann',80]]){const v=Number(SET[k]);SET[k]=(SET[k]===''||SET[k]==null||!Number.isFinite(v))?d:Math.max(0,Math.min(100,v));}}catch(e){}
+try{for(const [k,d] of [['mus',85],['fx',90],['vo',70],['ann',70]]){const v=Number(SET[k]);SET[k]=(SET[k]===''||SET[k]==null||!Number.isFinite(v))?d:Math.max(0,Math.min(100,v));}}catch(e){}
 const IOSLIKE=(()=>{try{const u=navigator.userAgent||'';return /iP(hone|ad|od)/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1);}catch(e){return false;}})();
 const PHONE=(()=>{try{return IOSLIKE||(matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches);}catch(e){return IOSLIKE;}})();
 function audioErr(where,e){AU.err=where+': '+((e&&(e.name||e.message))||e||'error');}
@@ -51,23 +51,23 @@ function audioWake(){if(document.hidden)return;if(SIL.want)silPlay();const c=AU.
   if(c.state!=='running'&&!audioHeld()){try{const p=c.resume();if(p&&p.catch)p.catch(()=>{});}catch(e){}}}
 // a closed engine (rare, iOS) is rebuilt from scratch; recorded voices are kept
 function audioRebuild(){const old=AU.ctx;if(!old||old.state!=='closed'||(AU.rebuilt||0)>=5)return;AU.rebuilt=(AU.rebuilt||0)+1;
-  AU.ctx=null;AU.warm=0;try{DRS.clear();}catch(e){}if(typeof voReset==='function')voReset();
+  AU.ctx=null;AU.warm=0;SFX.sv=0;try{DRS.clear();}catch(e){}if(typeof voReset==='function')voReset();
   try{if(MYM.el){MYM.el.pause();MYM.el=null;MYM.src=null;}}catch(e){}
   const clr=(B,T)=>{if(B)for(const k in B)if(typeof B[k]==='string')delete B[k];if(T)for(const k in T)delete T[k];};
   clr(VOB,VOT);clr(VORB,VORT);try{if(typeof VOHB!=='undefined')clr(VOHB,typeof VOHT!=='undefined'?VOHT:null);}catch(_){}
   try{if(typeof VOSB!=='undefined')clr(VOSB,typeof VOST!=='undefined'?VOST:null);}catch(_){}
   try{if(typeof annClip!=='undefined'&&annClip.B)clr(annClip.B,typeof ANNT!=='undefined'?ANNT:null);}catch(_){}
   initAudio();if(!AU.ctx)return;try{if(G&&!G.over&&G.teams&&G.teams[ME])startMusic(G.teams[ME].fac);else menuMusic();}catch(e){}}
-function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!AU.ctx){const c=audioCtor();if(!c)return;AU.ctx=c;
+function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!AU.ctx){const c=audioCtor();if(!c)return;AU.ctx=c;SFX.sv=0;
     try{if(c.addEventListener)c.addEventListener('statechange',audioState);else c.onstatechange=audioState;}catch(e){}
     AU.master=c.createGain();AU.master.gain.value=.68;const comp=c.createDynamicsCompressor();comp.threshold.value=-16;comp.ratio.value=5;comp.attack.value=.004;comp.release.value=.25;AU.master.connect(comp);// final stage (sound mix): the battle mix, the voice bus and the UI bus meet here; a fast limiter then a soft clip, so nothing ever clips however big the fight
     AU.out=c.createGain();AU.lim=c.createDynamicsCompressor();AU.lim.threshold.value=-3;AU.lim.knee.value=0;AU.lim.ratio.value=20;AU.lim.attack.value=.001;AU.lim.release.value=.09;{const n=2049,cv=new Float32Array(n),k=.82,r=.17;for(let i=0;i<n;i++){const x=i/(n-1)*2-1,a=Math.abs(x);cv[i]=(a<=k?a:k+r*Math.tanh((a-k)/r))*(x<0?-1:1);}const ws=c.createWaveShaper();ws.curve=cv;try{ws.oversample='2x';}catch(e){}AU.out.connect(AU.lim);AU.lim.connect(ws);ws.connect(c.destination);}comp.connect(AU.out);
     // voices: own bus with high-pass cleanup, warm presence shaping, smooth leveling and a subtle ambient tail so voices sit naturally over the battlefield; UI clicks: dry, never ducked
-    AU.vox=c.createGain();AU.vox.gain.value=.92;{const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=105;hp.Q.value=.7;const wm=c.createBiquadFilter();wm.type='lowshelf';wm.frequency.value=240;wm.gain.value=1.2;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2450;pr.Q.value=.9;pr.gain.value=2.4;const vc=c.createDynamicsCompressor();vc.threshold.value=-14;vc.knee.value=8;vc.ratio.value=3.2;vc.attack.value=.004;vc.release.value=.14;AU.vox.connect(hp);hp.connect(wm);wm.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
+    AU.vox=c.createGain();AU.vox.gain.value=.52;{const hp=c.createBiquadFilter();hp.type='highpass';hp.frequency.value=105;hp.Q.value=.7;const wm=c.createBiquadFilter();wm.type='lowshelf';wm.frequency.value=240;wm.gain.value=1.2;const pr=c.createBiquadFilter();pr.type='peaking';pr.frequency.value=2450;pr.Q.value=.9;pr.gain.value=1.5;const vc=c.createDynamicsCompressor();vc.threshold.value=-14;vc.knee.value=8;vc.ratio.value=3.2;vc.attack.value=.004;vc.release.value=.14;AU.vox.connect(hp);hp.connect(wm);wm.connect(pr);pr.connect(vc);vc.connect(AU.out);}AU.ui=c.createGain();AU.ui.connect(AU.out);
     AU.rev=c.createConvolver();AU.rev.buffer=impulse(c,1.8,3.2);AU.revIn=c.createGain();AU.revIn.gain.value=.55;AU.revIn.connect(AU.rev);AU.rev.connect(AU.master);
     AU.voxRev=c.createGain();AU.voxRev.gain.value=.045;AU.vox.connect(AU.voxRev);AU.voxRev.connect(AU.revIn);
     AU.sfxD=c.createGain();AU.sfxD.connect(AU.master);AU.musD=c.createGain();AU.musD.connect(AU.master);AU.sfx=c.createGain();AU.sfx.connect(AU.sfxD);AU.sfxRev=c.createGain();AU.sfxRev.gain.value=.35;AU.sfx.connect(AU.sfxRev);AU.sfxRev.connect(AU.revIn);
-    AU.mus=c.createGain();AU.mus.gain.value=.19;{const lo=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;const mid=c.createBiquadFilter();mid.type='peaking';mid.frequency.value=420;mid.Q.value=.8;mid.gain.value=-2.5;const hi=c.createBiquadFilter();hi.type='highshelf';hi.frequency.value=7000;hi.gain.value=2.5;const gl=c.createDynamicsCompressor();gl.threshold.value=-18;gl.ratio.value=2.5;gl.attack.value=.02;gl.release.value=.3;AU.mus.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(gl);gl.connect(AU.musD);}AU.musRev=c.createGain();AU.musRev.gain.value=.08;AU.mus.connect(AU.musRev);AU.musRev.connect(AU.revIn);AU.musBus=AU.mus;
+    AU.mus=c.createGain();AU.mus.gain.value=.27;{const lo=c.createBiquadFilter();lo.type='lowshelf';lo.frequency.value=110;lo.gain.value=3;const mid=c.createBiquadFilter();mid.type='peaking';mid.frequency.value=420;mid.Q.value=.8;mid.gain.value=-2.5;const hi=c.createBiquadFilter();hi.type='highshelf';hi.frequency.value=7000;hi.gain.value=2.5;const gl=c.createDynamicsCompressor();gl.threshold.value=-18;gl.ratio.value=2.5;gl.attack.value=.02;gl.release.value=.3;AU.mus.connect(lo);lo.connect(mid);mid.connect(hi);hi.connect(gl);gl.connect(AU.musD);}AU.musRev=c.createGain();AU.musRev.gain.value=.08;AU.mus.connect(AU.musRev);AU.musRev.connect(AU.revIn);AU.musBus=AU.mus;
     const b=c.createBuffer(1,c.sampleRate*2,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;AU.noise=b;
     const pb=c.createBuffer(1,c.sampleRate*2,c.sampleRate),pd=pb.getChannelData(0);let l=0;for(let i=0;i<pd.length;i++){l=(l+.02*(Math.random()*2-1))/1.02;pd[i]=l*3.5;}AU.brown=pb;}
   // resume from suspended and also from iOS "interrupted"
@@ -77,7 +77,7 @@ function initAudio(){try{if(AU.ctx&&AU.ctx.state==='closed')audioRebuild();if(!A
 function auOn(){return !!(AU.ctx&&AU.ctx.state==='running');}
 // Martyr banner raised by me or an ally: the music swells ~+3 dB for 6 s (soft attack/release), at most once per 20 s. Nobody else hears it.
 function martyrSwell(team){try{if(!AU.ctx||!AU.musicOn||!AU.mus||!G||!ally(team,ME))return;const n=performance.now();if(n-(AU.swellT||0)<20000)return;AU.swellT=n;if(typeof ytSwell==='function')ytSwell();const c=AU.ctx,t=c.currentTime,g=AU.musBus.gain;g.setTargetAtTime(musBase()*1.41,t,.8);g.setTargetAtTime(musBase(),t+6,1.2);}catch(e){}}
-function musBase(){return .19*(SET.mus/70);}
+function musBase(){return .27*(SET.mus/70);}
 function applyAudio(){if(AU.ctx){AU.sfx.gain.value=AU.sfxOn?SET.fx/100:0;if(AU.ui)AU.ui.gain.value=AU.sfxOn?Math.min(1,SET.fx/100):0;AU.musBus.gain.value=AU.musicOn?musBase():0;}const set=(id,on,l)=>{const b=$(id);if(b){b.textContent=l+(on?' on':' off');b.classList.toggle('on',on);}};set('aMus',AU.musicOn,'Music');set('aSfx',AU.sfxOn,'Sound');set('aVoc',AU.voiceOn,'Voices');if(typeof ytSyncAudio==='function')ytSyncAudio();}
 function spatial(x,y){if(!G||!CAM)return null;const d=Math.hypot(x-cam.x,y-cam.y),r=cam.dist*1.25;if(d>r*1.8)return null;const v=Math.max(0,1-d/(r*1.8))*Math.pow(900/cam.dist,.5);TMP.set(x,0,y).project(CAM);return{v,pan:Math.max(-1,Math.min(1,TMP.x*.8)),far:Math.min(1,d/(r*1.8))};}
 const AU_BP={cx:null,ch:[],i:0};
@@ -98,9 +98,13 @@ function bus(sp){const c=AU.ctx;if(AU_BP.cx!==c){AU_BP.cx=c;AU_BP.ch.length=0;AU
   if(AU.thIn){if(ch.thTgt!==AU.thIn){try{if(ch.thTgt)ch.th.disconnect();else ch.lp.connect(ch.th);}catch(_){}try{ch.th.connect(AU.thIn);ch.thTgt=AU.thIn;}catch(_){}}ch.th.gain.value=.3+sp.far*.7;}
   return ch.g;}
 function limit(k,n,win=.12){const t=AU.ctx.currentTime;let a=AU.rate[k];if(!a)a=AU.rate[k]=[];let w=0;for(let i=0;i<a.length;i++)if(t-a[i]<win)a[w++]=a[i];a.length=w;if(w>=n)return false;a.push(t);return true;}
-function nz(dst,t,dur,type,f1,f2,gain,q=.8,src){const c=AU.ctx,s=c.createBufferSource();s.buffer=src||AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f1,t);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t+dur);f.Q.value=q;
-  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);g.connect(dst);s.start(t,Math.random()*1.5);s.stop(t+dur+.05);}
-function osc(dst,t,type,f1,f2,dur,gain,att=.003){const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dst);o.start(t);o.stop(t+dur+.05);}
+function nz(dst,t,dur,type,f1,f2,gain,q=.8,src){if(SFX.sv>=24)return;const c=AU.ctx,s=c.createBufferSource();s.buffer=src||AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f1,t);if(f2)f.frequency.exponentialRampToValueAtTime(f2,t+dur);f.Q.value=q;
+  const g=c.createGain();g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.004);g.gain.exponentialRampToValueAtTime(.0005,t+dur);s.connect(f);f.connect(g);g.connect(dst);
+  SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};
+  s.onended=rel;try{s.start(t,Math.random()*1.5);s.stop(t+dur+.05);}catch(_){rel();}}
+function osc(dst,t,type,f1,f2,dur,gain,att=.003){const counted=dst!==AU.ui;if(counted&&SFX.sv>=24)return;const c=AU.ctx,o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+att);g.gain.exponentialRampToValueAtTime(.0005,t+dur);o.connect(g);g.connect(dst);
+  if(counted)SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;if(counted)SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();g.disconnect();}catch(_){}};
+  o.onended=rel;try{o.start(t);o.stop(t+dur+.05);}catch(_){rel();}}
 function auHeat(v){AU.heat=Math.min(1,(AU.heat||0)+v);}
 function sfxShot(x,y,s){if(!auOn())return;const sp=spatial(x,y);if(!sp||sp.v<.02){if(AU.sfxOn)AU.farH=Math.min(8,(AU.farH||0)+(s>8?.5:.1));return;}auHeat(s>8?.03:s>5?.018:.006);if(!AU.sfxOn||!limit('all',typeof fxPH==='function'&&fxPH()?7:14,.15))return;const t=AU.ctx.currentTime+Math.random()*.01;
   const rec=sfxEnsure();
@@ -126,11 +130,13 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
     for(let i=0;i<_drCand.length;i++)_drKeep.add(_drCand[i].id);}
   for(const [id,n] of DRS)if(!_drKeep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
   for(let i=0;i<_drCand.length;i++){const e=_drCand[i],d=_drDist[i];let n=DRS.get(e.id);const delta=(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta');
-    if(!n){const g=c.createGain();g.gain.value=0;const f=c.createBiquadFilter();const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);}else g.connect(AU.sfx);
-      if(delta){f.type='lowpass';f.frequency.value=1500;f.Q.value=1.2;const am=c.createGain();am.gain.value=.5;const lfo=c.createOscillator();lfo.frequency.value=17+Math.random()*3;const lg=c.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);
-        for(const [r,a] of [[1,1],[2,.55],[3.02,.25]]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=88*r;const og=c.createGain();og.gain.value=a;o.connect(og);og.connect(am);os.push(o);}am.connect(f);os.push(lfo);}
-      else{f.type='bandpass';f.frequency.value=1100;f.Q.value=.9;for(let k=0;k<4;k++){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=255*(1+k*.017);const og=c.createGain();og.gain.value=.3;o.connect(og);og.connect(f);os.push(o);}}
-      f.connect(g);for(const o of os)o.start(now);n={g,f,os,pan,delta,base:delta?88:255};DRS.set(e.id,n);}
+    if(!n){if(SFX.sv>=24)continue;const nodes=[];const g=c.createGain();g.gain.value=0;nodes.push(g);const f=c.createBiquadFilter();nodes.push(f);const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);nodes.push(pan);}else g.connect(AU.sfx);
+      if(delta){f.type='lowpass';f.frequency.value=1500;f.Q.value=1.2;const am=c.createGain();am.gain.value=.5;nodes.push(am);const lfo=c.createOscillator();lfo.frequency.value=17+Math.random()*3;const lg=c.createGain();lg.gain.value=.45;lfo.connect(lg);lg.connect(am.gain);nodes.push(lfo,lg);
+        for(const [r,a] of [[1,1],[2,.55],[3.02,.25]]){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=88*r;const og=c.createGain();og.gain.value=a;o.connect(og);og.connect(am);os.push(o);nodes.push(o,og);}am.connect(f);os.push(lfo);}
+      else{f.type='bandpass';f.frequency.value=1100;f.Q.value=.9;for(let k=0;k<4;k++){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=255*(1+k*.017);const og=c.createGain();og.gain.value=.3;o.connect(og);og.connect(f);os.push(o);nodes.push(o,og);}}
+      f.connect(g);SFX.sv++;n={g,f,os,pan,delta,base:delta?88:255,nodes,rel:0};
+      const rel=()=>{if(n.rel)return;n.rel=1;SFX.sv=Math.max(0,SFX.sv-1);for(const nd of n.nodes)try{nd.disconnect();}catch(_){}};
+      os[0].onended=rel;try{for(const o of os)o.start(now);}catch(_){for(const o of os)try{o.stop();}catch(__){}rel();continue;}DRS.set(e.id,n);}
     const R=cam.dist*1.4,v=Math.max(0,1-d/R)*Math.pow(700/cam.dist,.4)*(n.delta?.09:.06);n.g.gain.setTargetAtTime(v,now,.1);
     const t=e.target,td=t&&!t.dead?Math.hypot(t.x-e.x,t.y-e.y):1e9,dive=td<170?1+(1-td/170)*(n.delta?.18:.35):1;
     for(let k=0;k<n.os.length;k++){const o=n.os[k];if(o.type==='sawtooth'){const r=n.delta?[1,2,3.02][k]||1:(1+k*.017);o.frequency.setTargetAtTime(n.base*r*dive,now,.15);}}
@@ -142,7 +148,7 @@ function droneTypeA(fac){return ['IR','RS','DW','TR','US','IL','RU'].includes(fa
 // sheet is ready (or if it can't load) the old synthesized sounds play instead. Distance = volume + low-pass + a little delay
 // and a theatre echo (open desert: dull and wide, green country: slap-back, snow/mountains: long tail). At most 28 (phones 16)
 // recorded sounds sound at once. Voices duck the music and effects for a moment.
-const SFX={st:'',tries:0,at:0,buf:null,man:null,nv:0,cap:PHONE?16:28,th:null,loops:{}};
+const SFX={st:'',tries:0,at:0,buf:null,man:null,nv:0,sv:0,cap:PHONE?16:28,th:null,loops:{}};
 function sfxGet(url,json){return fetch(url).then(r=>{if(!r.ok)throw new Error(url+' '+r.status);return json?r.json():r.arrayBuffer();});}
 function sfxEnsure(){if(!AU.ctx||!G)return false;if(SFX.cx!==AU.ctx){SFX.cx=AU.ctx;SFX.loops={};SFX.th=null;AU.thRev=null;AU.thIn=null;}sfxTheatre();if(SFX.st==='ok')return true;if(SFX.st==='loading'||SFX.tries>=4||performance.now()-SFX.at<4000)return false;
   const c=AU.ctx;SFX.st='loading';SFX.tries++;SFX.at=performance.now();
@@ -154,14 +160,14 @@ function sfxClip(cat,dst,g,rate,delay){const B=SFX.buf,M=SFX.man,L=M&&M.clips[ca
 function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=m;const c=AU.ctx;
   if(!AU.thRev){AU.thRev=c.createConvolver();AU.thIn=c.createGain();AU.thIn.connect(AU.thRev);const o=c.createGain();o.gain.value=.5;AU.thRev.connect(o);o.connect(AU.sfxD);AU.thOut=o;}
   const mountain=m.theme==='snow'||(m.rough||0)>1.3,green=m.theme==='green';let b;
-  if(mountain){b=impulse(c,3.4,2.1);AU.thIn.gain.value=.42;}
-  else if(green){b=c.createBuffer(2,c.sampleRate*.9,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(const [t,a] of [[.012,1],[.085+ch*.02,.8],[.17-ch*.03,.5],[.29,.3]])for(let i=0;i<c.sampleRate*.02;i++)d[(t*c.sampleRate|0)+i]+=(Math.random()*2-1)*a*(1-i/(c.sampleRate*.02));for(let i=0;i<d.length;i++)d[i]+=(Math.random()*2-1)*Math.pow(1-i/d.length,5)*.2;}AU.thIn.gain.value=.5;}
+  if(mountain){b=impulse(c,1.6,2.5);AU.thIn.gain.value=.42;}
+  else if(green){const gk=c.sampleRate+'|green',ce=IMPC.get(gk);if(ce&&ce.c===c)b=ce.b;else{b=c.createBuffer(2,c.sampleRate*.9,c.sampleRate);for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);for(const [t,a] of [[.012,1],[.085+ch*.02,.8],[.17-ch*.03,.5],[.29,.3]])for(let i=0;i<c.sampleRate*.02;i++)d[(t*c.sampleRate|0)+i]+=(Math.random()*2-1)*a*(1-i/(c.sampleRate*.02));for(let i=0;i<d.length;i++)d[i]+=(Math.random()*2-1)*Math.pow(1-i/d.length,5)*.2;}IMPC.set(gk,{c,b});}AU.thIn.gain.value=.5;}
   else{b=impulse(c,1.5,4.5);AU.thIn.gain.value=.3;}
   AU.thRev.buffer=b;}
 // voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
-function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(1.1,Math.min(6,durSec!=null?durSec+.18:Math.max(1.3,(AU.voEnd||0)-t+.2)));
-  try{AU.musD.gain.setTargetAtTime(.52,t,.06);AU.sfxD.gain.setTargetAtTime(.72-.24*Math.min(1,AU.heat||0),t,.06);if(typeof ytDuck==='function')ytDuck(hold);clearTimeout(SFX.dk);
-    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.32);AU.sfxD.gain.setTargetAtTime(1,u,.32);}catch(e){}},hold*1000);}catch(e){}}
+function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(.7,Math.min(6,durSec!=null?durSec+.18:Math.max(.9,(AU.voEnd||0)-t+.2)));
+  try{AU.musD.gain.setTargetAtTime(.84,t,.06);AU.sfxD.gain.setTargetAtTime(.78-.16*Math.min(1,AU.heat||0),t,.06);if(typeof ytDuck==='function')ytDuck(hold);clearTimeout(SFX.dk);
+    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.22);AU.sfxD.gain.setTargetAtTime(1,u,.22);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
     sfxGet('sfx/'+k+'.mp3').then(ab=>decodeAB(c,ab)).then(b=>{if(AU.ctx!==c)return;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.loop=true;gn.gain.value=0;s.connect(gn);gn.connect(AU.sfx);s.start(0,Math.random()*b.duration);SFX.loops[k]={gn};}).catch(e=>{SFX.loops['_'+k]=0;audioErr('sfx '+k,e);});return;}
@@ -187,7 +193,7 @@ function sfxFallBomb(x,y){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(
 function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mboom',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp),k=Math.min(1.4,.5+S/60);
   osc(b,t,'sine',52,18,2.6,1.5*k,.004);nz(b,t,.5,'lowpass',900,100,1.1*k,.7);nz(b,t+.12,4,'lowpass',260,45,.9*k,.6,AU.brown);
   for(let i=0;i<8;i++)nz(b,t+.4+Math.random()*2.2,.05+Math.random()*.1,'lowpass',500+Math.random()*900,120,.18*k*Math.random(),1.5);}
-function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn)return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);o.start(t+i*.6);o.stop(t+i*.6+.6);}}
+function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2))return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){if(SFX.sv>=24)break;const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};o.onended=rel;try{o.start(t+i*.6);o.stop(t+i*.6+.6);}catch(_){rel();}}}
 /* ---------- voices ---------- */
 const PHR={
   en:[['Ready.','Awaiting orders.','Standing by.'],['Moving out.','On my way.','Roger that.'],['Engaging!','Target acquired.','Weapons free!'],['Unit ready.','Reporting for duty.'],['Our base is under attack!']],
@@ -374,7 +380,7 @@ function voSpeakTTS(text,lang,voice,rate,pitch,vol){try{if(!window.speechSynthes
   try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(_){}
   if(speechSynthesis.paused)speechSynthesis.resume();
   const u=new SpeechSynthesisUtterance(text);u.lang=lang||'en-US';if(voice)u.voice=voice;
-  u.rate=rate||1;u.pitch=pitch||.8;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100));
+  u.rate=rate||1;pitch=pitch||.8;u.pitch=pitch;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100*.65));
   const estMs=Math.max(1200,Math.min(6000,700+text.length*75));
   VOQ.u=u;VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
   clearTimeout(VOQ.spT);
@@ -387,13 +393,13 @@ function voRLoad(fac){if(!AU.ctx||!VOR[fac])return;if(VORB[fac]==='fail'&&(VORT[
 function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!G||!G.sel)return false;const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(!auOn()&&!susp)return false;if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
   const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;
   const lk=role+kind;let j=Math.floor(Math.random()*set.length);if(set.length>1&&j===VORL[lk])j=(j+1)%set.length;VORL[lk]=j;const [o,d]=set[j];
-  const play=()=>{const b=VORB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),1,{radio:true});};
+  const play=()=>{const b=VORB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(.82,SET.vo/100*.68)),1,{radio:true});};
   return voEnqueue({prio:1,tag:'ord:'+kind,ttl:2500,waitReady:susp,play});}
 function voLoad(fac){if(!AU.ctx||!VO_MAP[fac])return null;if(VOB[fac]==='fail'&&(VOT[fac]||0)<2)delete VOB[fac];if(VOB[fac])return VOP[fac]||null;VOB[fac]='loading';VOT[fac]=(VOT[fac]||0)+1;
   return VOP[fac]=fetch(window.VO_INLINE&&VO_INLINE[fac]?'data:audio/mpeg;base64,'+VO_INLINE[fac]:'vo/'+(VO_OWN[fac]?fac:(VO_SHEET[fac]||fac))+'.mp3?v=19').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VOB[fac]=buf;return buf;}).catch(e=>{VOB[fac]='fail';audioErr('voice '+fac,e);return null;});}
 function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==='string'||!M)return false;const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(!auOn()&&!susp)return false;if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}let set=(M.l[kind]&&M.l[kind].length)?M.l[kind]:kind<5?M.l[0]:null;if(!set)return false;const cr=M.c&&M.c[kind];if(cr&&cr.length&&Math.random()<(kind===2?.5:.38))set=cr;if(!set||!set.length)return false;
   const [o,d]=set[Math.floor(Math.random()*set.length)],prio=kind===4?3:kind>=3?2:1;
-  const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(1.45,SET.vo/100*1.2)),VO_PITCH,{radio:true});};
+  const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(.82,SET.vo/100*.68)),VO_PITCH,{radio:true});};
   return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,waitReady:susp,play});}
 function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
   {const fac=G.teams[ME].fac,susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
@@ -405,7 +411,7 @@ function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(ki
     const en=vs.filter(x=>/^en/i.test((x.lang||'').replace('_','-')));voice=pickVoice(vs,'en-US')||en.find(x=>voiceMale(x)>=0)||vs.find(x=>voiceMale(x)>=0)||en[0]||null;lines=PHR.en;lang=voice&&voice.lang?voice.lang:'en-US';}
   const beep=()=>{if(AU.ctx&&AU.sfxOn)voRadioClick(AU.ctx.currentTime,false);};
   let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[G.teams[ME].fac];if(lines===PHR.en)set=[['Taking fire!','We are under fire!'],['Man down!','We lost one!'],['Construction complete.','Structure is operational.']][kind-5];else if(X&&!(PHR_ALT[base]&&lines===PHR_ALT[base].lines))set=X[kind-5];else{beep();return;}}{const fac=G.teams[ME].fac,C=lines===PHR.en?(fac==='US'?FCRY.US:FCRY_EN[fac]):(PHR_ALT[base]&&lines===PHR_ALT[base].lines)?FCRY_ALT[fac]:FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
-  const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100)),prio=kind===4?3:kind>=3?2:1;
+  const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100*.65)),prio=kind===4?3:kind>=3?2:1;
   voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,lang,voice,rate,pitch,vol)});}
 
 /* ---------- anthems ---------- */
@@ -438,7 +444,7 @@ async function myClear(){try{const db=await myDB();await new Promise(res=>{const
 function myStop(){MYM.on=false;if(MYM.el){try{MYM.el.pause();}catch(e){}}if(MYM.url){URL.revokeObjectURL(MYM.url);MYM.url=null;}}
 function myNext(){if(!AU.ctx||!MYM.list.length)return false;let i=MYM.list.length>1?Math.floor(Math.random()*MYM.list.length):0;if(MYM.list.length>1&&i===MYM.i)i=(i+1)%MYM.list.length;MYM.i=i;const tr=MYM.list[i];
   if(!MYM.el){MYM.el=new Audio();MYM.el.preload='auto';MYM.el.onended=()=>{if(MYM.on)myNext();};MYM.el.onerror=()=>{if(MYM.on&&MYM.list.length>1)setTimeout(myNext,300);};
-    try{MYM.src=AU.ctx.createMediaElementSource(MYM.el);const g=AU.ctx.createGain();g.gain.value=4.2;MYM.src.connect(g);g.connect(AU.musBus);}catch(e){MYM.src=null;}}
+    try{MYM.src=AU.ctx.createMediaElementSource(MYM.el);const g=AU.ctx.createGain();g.gain.value=3.2;MYM.src.connect(g);g.connect(AU.musBus);}catch(e){MYM.src=null;}}
   if(MYM.url)URL.revokeObjectURL(MYM.url);MYM.url=URL.createObjectURL(tr.blob);MYM.el.src=MYM.url;MYM.on=true;if(!MYM.src)MYM.el.volume=Math.min(1,SET.mus/100);
   MYM.el.play().catch(()=>{});try{if(typeof pushLog==='function'&&AU.musicOn)pushLog('♪ '+tr.name);}catch(e){}myUI();return true;}
 // switching to My music halts the soundtrack; switching back (or clearing the list) brings the soundtrack back

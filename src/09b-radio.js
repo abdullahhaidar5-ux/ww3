@@ -16,7 +16,7 @@ function vohPlay(fac,key,over){const buf=VOHB[fac],M=VOH[fac];if(!buf||typeof bu
   const prio=over?3:(key==='hsel'||key==='hmove'||key==='hatk')?1:2;
   const [o,d]=ent[Math.floor(Math.random()*ent.length)];
   const play=()=>{const b=VOHB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;
-    const vol=Math.max(0,Math.min(1.45,SET.vo/100*1.2));
+    const vol=Math.max(0,Math.min(.88,SET.vo/100*.76));
     return typeof voPlayBuf==='function'?voPlayBuf(b,o,d,vol,1,{radio:true}):false;};
   return typeof voEnqueue==='function'?voEnqueue({prio,tag:'rad:'+key,ttl:prio>=2?5500:2600,waitReady:susp,play}):play();}
 /* ===== Commander's radio feed (idea 10, 2026-11-11): the ONE short text feed of the battle (#log, top left). Every report that reaches

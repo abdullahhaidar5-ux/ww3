@@ -16,7 +16,7 @@ function bfShoutPlay(ty,x,y,team){if(!G||!AU.ctx||!auOn()||!AU.voiceOn||!G.teams
   if(busy&&(!on||d>850))return false;   // never let off-screen/distant shouts talk over active slogans or commander radio
   const j=Math.floor(Math.random()*set.length),[o,rawLen]=set[j],len=Math.min(rawLen,Math.max(.05,buf.duration-o));
   const src=c.createBufferSource(),g=c.createGain();src.buffer=buf;
-  const distF=Math.max(.18,1.02-d/1500),vol=Math.max(0,Math.min(1.4,SET.vo/100*1.15))*distF*(on?1:.75)*(busy?.42:1),t0=now+.02;
+  const distF=Math.max(.18,1.02-d/1500),vol=Math.max(0,Math.min(.72,SET.vo/100*.62))*distF*(on?1:.75)*(busy?.42:1),t0=now+.02;
   const fi=Math.min(.015,len*.15),fo=Math.min(.032,len*.25);
   g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+len-fo));g.gain.linearRampToValueAtTime(.0001,t0+len);
   const nodes=[src,g];let node=src;

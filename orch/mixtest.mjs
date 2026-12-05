@@ -135,7 +135,7 @@ try {
     return { before, during, after };
   });
   const f2 = a => a.map(v => +v.toFixed(2)).join('/');
-  ok('3) a voice line ducks effects slightly and music more', duckv.during[0] < .85 && duckv.during[0] > .45 && duckv.during[1] < duckv.during[0] + .01, 'effects/music ' + f2(duckv.before) + ' -> ' + f2(duckv.during) + ' -> ' + f2(duckv.after));
+  ok('3) a voice line ducks effects and gently ducks music (music-first)', duckv.during[0] < .88 && duckv.during[0] > .45 && duckv.during[1] < .9 && duckv.during[1] >= .72, 'effects/music ' + f2(duckv.before) + ' -> ' + f2(duckv.during) + ' -> ' + f2(duckv.after));
   ok('3) and they come back afterwards', duckv.after[0] > .95 && duckv.after[1] > .95, f2(duckv.after));
   if (fight.vox) ok('3) voices sit above the effects bed in the fight', fight.vox.peak > 0.05, 'voice peak ' + dB(fight.vox.peak) + ' rms ' + dB(fight.vox.rms) + ' vs effects rms ' + dB(fight.sfx.rms));
 

@@ -36,7 +36,7 @@ function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.batt
     if(typeof voSpeakTTS==='function'){const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:(window.speechSynthesis?speechSynthesis.getVoices():[]);
       const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
       const lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);
-      return voSpeakTTS(txt,lang,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100)));}
+      return voSpeakTTS(txt,lang,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100*.65)));}
     return false;};
   if(AU.ctx&&ANN_OFF[L]&&(!annClip.B||!annClip.B[L]||annClip.B[L]==='fail'))annClip(L,key,true);
   const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!(typeof audioHeld==='function'&&audioHeld()));
@@ -45,11 +45,11 @@ function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.batt
 function annClip(L,key,warmOnly){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ctx;if(!o||!c)return false;const B=annClip.B||(annClip.B={});if(B[L]==='fail'&&(ANNT[L]||0)<3)delete B[L];
   if(!B[L]){B[L]='loading';ANNT[L]=(ANNT[L]||0)+1;fetch('vo/ann_'+L+'.mp3?v=3').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(c,b)).then(x=>{B[L]=x;}).catch(e=>{B[L]='fail';if(typeof audioErr==='function')audioErr('ann '+L,e);});return false;}
   if(warmOnly||typeof B[L]==='string'||!auOn())return false;
-  const v=Math.min(1.45,SET.ann/100*1.2);
+  const v=Math.min(.9,SET.ann/100*.78);
   const ok=typeof voPlayBuf==='function'?voPlayBuf(B[L],o[0],o[1],v,1,{radio:true}):false;
   if(ok)ANNS.busy=Math.max(ANNS.busy,performance.now()+o[1]*1000+250);
   return ok;}catch(e){return false;}}
 function annFromLog(m,k){ANNS.said=false;try{if(k&&k.slice(0,4)==='ann:'){ANNS.said=!!annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;ANNS.said=!!annSay(key);return false;}}catch(e){}return false;}
-if(SET.ann==null)SET.ann=80;
+if(SET.ann==null)SET.ann=70;
 (function annUI(){try{const vo=$('sVo');if(!vo||$('sAnn'))return;const w=document.createElement('div');w.id='annRow';w.innerHTML='<div class="label"><label for="sAnn">Announcer volume</label></div><input type="range" id="sAnn" min="0" max="100" step="5"><span id="sAnnV" style="margin-left:8px"></span>';vo.insertAdjacentElement('afterend',w);
   const el=$('sAnn'),out=$('sAnnV');el.value=SET.ann;out.textContent=SET.ann+'%';el.oninput=()=>{SET.ann=+el.value;out.textContent=SET.ann+'%';saveSet();};}catch(e){}})();
