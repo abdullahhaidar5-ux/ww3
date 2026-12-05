@@ -1,0 +1,32 @@
+[0s] mp: opening 3 pages
+[4s] mp: pages open
+[4s] mp: lobby urtajt
+[7s] mp: clients joined
+[116s] mp: battle loaded on all pages
+[116s] mp: playing 40s
+[156s] mp: checking sync
+[164s] mp attempt 1: REGRESSED
+  (re-running once to rule out noise) DESYNC: client1: 15 missing, 0 off-position, 0 mismatched of 21; credits host 3000 client 3000 ; client2: 10 missing, 0 off-position, 0 mismatched of 13; credits host 3000 client 3000 | snapshot interval p95 ms rose to 893 (baseline 157, allowed up to 259.8; +469%) | snapshot jitter (std dev) ms rose to 234.15 (baseline 69.36, allowed up to 125.98; +238%)
+[164s] mp: opening 3 pages
+[167s] mp: pages open
+[168s] mp: lobby 6julzp
+[168s] mp: clients joined
+[276s] mp: battle loaded on all pages
+[276s] mp: playing 40s
+[316s] mp: checking sync
+[323s] mp attempt 2: REGRESSED
+
+                       mp        
+snap interval p95      882       
+snap jitter sd         215.69    
+order latency p95      114       
+client frame p95       19.8      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                2         
+runtime 5.4 min
+
+SMOOTH FAIL: 3 problem(s)
+  - mp: DESYNC: client1: 14 missing, 0 off-position, 0 mismatched of 21; credits host 3000 client 3000 ; client2: 10 missing, 0 off-position, 0 mismatched of 13; credits host 3000 client 3000
+  - mp: snapshot interval p95 ms rose to 882 (baseline 157, allowed up to 259.8; +462%)
+  - mp: snapshot jitter (std dev) ms rose to 215.69 (baseline 69.36, allowed up to 125.98; +211%)
