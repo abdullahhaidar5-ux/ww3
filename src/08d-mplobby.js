@@ -5,13 +5,14 @@
    | lobby log + chat line | PLAY GAME (leader) or READY (guest) bottom-left, BACK bottom-right.
    Colour: a picker per row (pcPicker; you change your own row, the leader the computer rows; r.pc/r.pcTaken/r.nat/r.ed.c). Chat: the lobby has no chat message yet, so the box shows the
    lobby log (joins, leaves) and its input is disabled until a chat message exists. */
-const MPL={el:null,log:[],key:''};
+const MPL={el:null,log:[],key:'',sp:false};
 /* a finished pick (change) lets go of the control first, so the redraw it asks for happens at once; only an OPEN list or typing holds redraws back */
 document.addEventListener('change',e=>{const t=e.target;if(MPL.el&&t&&MPL.el.contains(t)&&t.tagName==='SELECT'){try{t.blur();}catch(_){}}},true);
 (function(){const s=document.createElement('style');s.id='mplCss';s.textContent=`
-body.mplon #menu{visibility:hidden}
+body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;background:radial-gradient(ellipse at center,#0006 20%,#000d 100%);font-family:inherit;color:#e4eadf;animation:lkIn .25s ease-out}
 #mpl .mfr{position:relative;display:grid;grid-template-columns:minmax(0,1.75fr) minmax(300px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;gap:14px 20px;width:min(1560px,96vw);height:min(920px,94vh);padding:22px 26px 20px;background:linear-gradient(180deg,#252a26ee,#161a17f2);border:2px solid #5b6a5c;border-radius:6px;box-shadow:0 0 0 1px #0009,0 0 22px #7fb88a55,inset 0 0 18px #7fb88a22,0 18px 60px #000c}
+#mpl .mfr.sp{grid-template-rows:auto minmax(0,1fr) auto}
 #mpl .mfr:before{content:"";position:absolute;inset:6px;border:1px solid #8ea88f66;border-radius:3px;pointer-events:none}
 #mpl .mhd{grid-column:1/3;display:flex;align-items:baseline;gap:18px;flex-wrap:wrap}
 #mpl h1{margin:0;font-size:34px;letter-spacing:.14em;font-weight:700;color:#eef3e8;text-shadow:0 0 14px #7fb88a66}
@@ -19,12 +20,13 @@ body.mplon #menu{visibility:hidden}
 #mpl .mnet{margin-left:auto;font-size:15px;opacity:.7}
 #mpl .mleft{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 /* laptops (1536x~690 after browser bars): rows shrink and the player list scrolls inside its column - nothing spills over the map or the chat */
-@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px}#mpl td{padding:4px 7px;font-size:16px}#mpl select{font-size:15px;min-height:30px}#mpl td select{max-width:170px}#mpl .mrd{font-size:13px}#mpl .msw{width:40px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mmap{font-size:20px}#mpl .mmapn{font-size:15px}#mpl .mpv canvas{max-height:26vh}#mpl .mlog{height:clamp(44px,8vh,80px);font-size:14px}#mpl .mmid{font-size:14px}}
+@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px}#mpl td{padding:4px 7px;font-size:16px}#mpl select{font-size:15px;min-height:30px}#mpl td select{max-width:170px}#mpl .mfr.sp td select{max-width:156px}#mpl .mrd{font-size:13px}#mpl .msw{width:40px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mmap{font-size:20px}#mpl .mmapn{font-size:15px}#mpl .mpv canvas{max-height:26vh}#mpl .mlog{height:clamp(44px,8vh,80px);font-size:14px}#mpl .mmid{font-size:14px}}
 @media (max-width:1350px){#mpl .mfr{grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr)}#mpl td select{max-width:135px}#mpl td{padding:4px 5px}#mpl .msw{width:26px}#mpl .mnm{gap:6px}}
 #mpl table{width:100%;border-collapse:separate;border-spacing:0 5px}
 #mpl th{text-align:left;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#b9c7b6;padding:2px 10px;font-weight:600}
 #mpl td{padding:7px 10px;background:#1b211d;font-size:19px;border-top:1px solid #3b4a3d;border-bottom:1px solid #3b4a3d;vertical-align:middle}
 #mpl td:first-child{border-left:3px solid var(--tc,#7fb8e6);border-radius:4px 0 0 4px}#mpl td:last-child{border-right:1px solid #3b4a3d;border-radius:0 4px 4px 0;text-align:center;width:130px}
+#mpl .mfr.sp td:last-child{text-align:left;width:auto}
 #mpl tr.me td{background:#243329;border-color:#5f8a6b}#mpl tr.open td{opacity:.7;font-style:italic}
 #mpl select{font-size:17px;min-height:36px;max-width:100%;background:#101511;color:#e4eadf;border:1px solid #55685a;border-radius:4px;padding:3px 8px;color-scheme:dark}
 #mpl select:disabled{opacity:1;border-color:transparent;background:transparent;appearance:none;-webkit-appearance:none;padding-left:0}
@@ -35,11 +37,17 @@ body.mplon #menu{visibility:hidden}
 #pcpop{position:fixed;z-index:400;background:#121a16;border:1px solid #7fb88a;border-radius:6px;padding:8px;box-shadow:0 8px 28px #000c;display:grid;grid-template-columns:repeat(4,44px);gap:6px;font-family:inherit}#pcpop button{width:44px;height:30px;border-radius:4px;border:2px solid #000a;cursor:pointer;background:var(--pc);padding:0;position:relative}#pcpop button:hover:not(:disabled){border-color:#fff}#pcpop button.on{border-color:#fff;box-shadow:0 0 8px #fff}#pcpop button:disabled{opacity:.22;cursor:not-allowed}#pcpop .pcn{grid-column:1/-1;background:#222c26;color:#e4eadf;width:auto;height:auto;padding:5px 8px;font:600 13px inherit;font-family:inherit;text-align:left}#pcpop .pcn.on{border-color:#fff}
 #mpl .msw{display:inline-block;width:64px;height:22px;border-radius:3px;background:var(--tc);box-shadow:0 0 0 1px #000a,0 0 8px var(--tc)}
 #mpl .mrd{font-size:15px;font-weight:700;letter-spacing:.05em;color:#8d9b8c}#mpl .mrd.on{color:#6fe39a}
-#mpl .mopts{display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;padding:10px 14px;border:1px solid #3b4a3d;border-radius:4px;background:#141915;font-size:17px}
+#mpl .mnatinfo{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;padding:8px 12px;border:1px solid #3b4a3d;border-left:3px solid #e3b341;border-radius:4px;background:#141a16;font-size:14px;color:#b9c7b6}
+#mpl .mnatinfo b{color:#eef3e8;font-weight:700}#mpl .mnatinfo .ndoc{color:#e3b341;font-weight:600}#mpl .mnatinfo .nsub{opacity:.85}
+#mpl .mopts{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:10px 14px;border:1px solid #3b4a3d;border-radius:4px;background:#141915;font-size:16px}
 #mpl .mopts label{display:flex;gap:10px;align-items:center;color:#b9c7b6}#mpl .mopts b{color:#e4eadf;font-weight:600}
+#mpl .mopts .mpresets{display:flex;gap:6px;flex-wrap:wrap;align-items:center}#mpl .mopts .mcount{margin-left:auto}
+#mpl .mchip{font:600 13px inherit;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:4px;border:1px solid #55685a;background:#101511;color:#d6e0d2;cursor:pointer;white-space:nowrap}
+#mpl .mchip:hover{border-color:#7fb88a;color:#fff;box-shadow:0 0 8px #7fb88a55}
 #mpl .mright{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
 #mpl .mpv{border:1px solid #5b6a5c;border-radius:4px;background:#0b0f0c;padding:8px;box-shadow:inset 0 0 14px #000}
-#mpl .mpv canvas{display:block;width:auto;max-width:100%;max-height:31vh;margin:0 auto;height:auto;border-radius:2px;image-rendering:auto}
+#mpl .mpv canvas{display:block;width:auto;max-width:100%;max-height:31vh;margin:0 auto;height:auto;border-radius:2px;image-rendering:auto;cursor:pointer}
+#mpl .mmaprow{display:flex;gap:8px;align-items:stretch}#mpl .mmaprow .mpldd{flex:1;min-width:0;margin:0}
 #mpl .mmap{font-size:25px;font-weight:700;letter-spacing:.06em}#mpl .mmapn{font-size:17px;opacity:.75}
 #mpl .mchat{grid-column:1/3;display:flex;flex-direction:column;gap:6px;min-height:0}
 #mpl .mlog{height:clamp(60px,10vh,100px);overflow:auto;background:#0f130f;border:1px solid #3b4a3d;border-radius:4px;padding:8px 12px;font-size:16px;line-height:1.45;color:#c4d0c1}
@@ -57,7 +65,7 @@ body.mplon #menu{visibility:hidden}
 `;document.head.appendChild(s);
 const _t=LK.toast;LK.toast=function(m){try{mplLog(m);}catch(e){}return _t(m);};})();
 function mplLog(m){MPL.log.push(String(m));if(MPL.log.length>80)MPL.log.shift();const l=document.getElementById('mplLog');if(l){const d=document.createElement('div');d.textContent=String(m);l.append(d);l.scrollTop=l.scrollHeight;}}
-function mplHide(){if(MPL.el){MPL.el.remove();MPL.el=null;}MPL.key='';document.body.classList.remove('mplon');}
+function mplHide(){if(MPL.el){MPL.el.remove();MPL.el=null;}MPL.key='';MPL.sp=false;document.body.classList.remove('mplon');}
 // "None" = a team of its own: the first team number nobody uses (4-7 first); 0-3 = Team 1-4
 function mplTeam(v,all){if(v!=='n')return +v;for(const t of [4,5,6,7,0,1,2,3])if(!all.includes(t))return t;return 4;}
 // D: {code, mk, mx, nn, rows:[{kind:'human'|'ai'|'open', name, you, host, f, tm, rd, d, ed:{f,t,slot}|null, pers}], all:[team numbers],
@@ -83,33 +91,37 @@ function mplShow(D){
   /* no redraw while you are using a dropdown or typing in the lobby (Abdullah 2026-11-14 21:38 "map selection in multiplayer is very jumpy"):
      the lobby is redrawn on every server update, which closed the open list; the newest picture is drawn as soon as you leave the control */
   {const ae=document.activeElement,dd=window.UK_DD_SEL;const hold=(dd&&MPL.el&&MPL.el.contains(dd))?dd:(MPL.el&&ae&&MPL.el.contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='INPUT'))?ae:null;if(hold){MPL.pend=D;if(!hold._mplB){hold._mplB=1;const go=()=>{hold._mplB=0;setTimeout(()=>{const P=MPL.pend;MPL.pend=null;if(P)mplShow(P);},0);};hold.addEventListener('blur',go,{once:true});hold.addEventListener('change',go,{once:true});hold.addEventListener('ukddclose',go,{once:true});}return;}}
-  MPL.pend=null;
+  MPL.pend=null;MPL.sp=!!D.single;
   pcPop();
   const E=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!=null)d.textContent=x;return d;};
   const opt=(s,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);};
   const prevLog=MPL.el&&MPL.el.querySelector('#mplLog'),keepTop=prevLog?prevLog.scrollTop:0;
-  const fr=E('div','mfr'),hd=E('div','mhd');hd.append(E('h1','','MULTIPLAYER BATTLE'),E('span','mcode',String(D.code||'').toUpperCase()));{const n=E('span','mnet',D.net||'');n.id='cfNet';hd.append(n);}fr.append(hd);
+  const fr=E('div','mfr'+(D.noChat?' sp':'')),hd=E('div','mhd');hd.append(E('h1','',D.title||'MULTIPLAYER BATTLE'));if(D.code)hd.append(E('span','mcode',String(D.code).toUpperCase()));{const n=E('span','mnet',D.net||'');n.id='cfNet';hd.append(n);}fr.append(hd);
   // ---- left: players table + options
-  const L=E('div','mleft'),tb=document.createElement('table');tb.id='mplTable';tb.innerHTML='<thead><tr><th>Player</th><th>Colour</th><th>Nation</th><th>Team</th><th></th></tr></thead>';const bd=document.createElement('tbody');
+  const L=E('div','mleft'),tb=document.createElement('table');tb.id='mplTable';tb.innerHTML=D.single?'<thead><tr><th>Player</th><th>Colour</th><th>Nation</th><th>Team</th></tr></thead>':'<thead><tr><th>Player</th><th>Colour</th><th>Nation</th><th>Team</th><th></th></tr></thead>';const bd=document.createElement('tbody');
   D.rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.className=(r.you?'me ':'')+(r.kind==='open'?'open':'');tr.style.setProperty('--tc',TEAM_COL[((r.tm|0)+8)%8]);const td=()=>{const c=document.createElement('td');tr.append(c);return c;};
     const c1=td(),nm=E('div','mnm');
-    if(r.kind==='open'){if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Slot '+(i+1));opt(s,'',r.ed.slotLabel||'Open');AI_LEVELS.forEach((n,d)=>opt(s,d,'AI '+n));s.value='';s.onchange=()=>{if(s.value!=='')r.ed.slot(+s.value);};nm.append(s);}else nm.append(E('b','','Open'));c1.append(nm);td().append(E('span','',''));td().append(E('span','','—'));td().append(E('span','','—'));td().append(E('span','mrd',''));bd.append(tr);return;}
+    if(r.kind==='open'){if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Slot '+(i+1));opt(s,'',r.ed.slotLabel||'Open');AI_LEVELS.forEach((n,d)=>opt(s,d,'AI '+n));s.value='';s.onchange=()=>{if(s.value!=='')r.ed.slot(+s.value);};nm.append(s);}else nm.append(E('b','','Open'));c1.append(nm);td().append(E('span','',''));td().append(E('span','','—'));td().append(E('span','','—'));if(!D.single)td().append(E('span','mrd',''));bd.append(tr);return;}
     if(r.kind==='ai'){nm.append(E('span','mtag','AI'));if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Computer player '+(i+1));opt(s,'',"Open (remove)");AI_LEVELS.forEach((n,d)=>opt(s,d,n));s.value=String(r.d|0);s.onchange=()=>r.ed.slot(s.value===''?-1:+s.value);nm.append(s);if(r.pers)nm.append(r.pers);}else nm.append(E('b','',AI_LEVELS[r.d|0]));}
-    else{nm.append(LK.flag(r.f),E('b','',r.name));if(r.you){nm.append(E('span','mtag','you'));const pg=LK.ping();if(pg)nm.append(pg);}if(r.host&&!r.you)nm.append(E('span','mtag','leader'));}
+    else{nm.append(LK.flag(r.f),E('b','',r.name));if(r.you){nm.append(E('span','mtag','you'));if(!D.single){const pg=LK.ping();if(pg)nm.append(pg);}}if(r.host&&!r.you)nm.append(E('span','mtag','leader'));}
     c1.append(nm);
     td().append(r.kind==='open'?E('span','',''):pcPicker(r.pc>=0?r.pc:-1,r.pcTaken||new Set(),r.nat||'#888',v=>r.ed.c(v),'Color of '+(r.name||'player '+(i+1)),!!(r.ed&&r.ed.c)));
     const cn=td(),fs=document.createElement('select');fs.setAttribute('aria-label','Nation of '+(r.name||'player '+(i+1)));opt(fs,'rand','Random');for(const k of FKEYS)opt(fs,k,FACTIONS[k].name);fs.value=FKEYS.includes(r.f)?r.f:'rand';
     if(r.ed&&r.ed.f)fs.onchange=()=>r.ed.f(fs.value==='rand'?FKEYS[(Math.random()*FKEYS.length)|0]:fs.value);else fs.disabled=true;cn.append(fs);
     const ct=td(),ts=document.createElement('select');ts.setAttribute('aria-label','Team of '+(r.name||'player '+(i+1)));opt(ts,'n','None');for(let t=0;t<4;t++)opt(ts,t,'Team '+(t+1));ts.value=(r.tm|0)<4?String(r.tm|0):'n';
     if(r.ed&&r.ed.t)ts.onchange=()=>r.ed.t(mplTeam(ts.value,D.all));else ts.disabled=true;ct.append(ts);
-    const cr=td();if(r.host)cr.append(E('span','mrd on','★ LEADER'));else if(r.kind==='ai')cr.append(E('span','mrd on','✔ READY'));else cr.append(E('span','mrd'+(r.rd?' on':''),r.rd?'✔ READY':'…'));
+    if(!D.single){const cr=td();if(r.statusLabel)cr.append(E('span','mrd on',r.statusLabel));else if(r.host)cr.append(E('span','mrd on','★ LEADER'));else if(r.kind==='ai')cr.append(E('span','mrd on','✔ READY'));else cr.append(E('span','mrd'+(r.rd?' on':''),r.rd?'✔ READY':'…'));}
     bd.append(tr);});
-  tb.append(bd);L.append(tb);
+  tb.append(bd);L.append(tb);if(D.natInfo)L.append(D.natInfo);
   const ob=E('div','mopts');ob.id='mplOpts';
   if(D.w!=null&&typeof CONDS!=='undefined'){const cur=wxBase(D.w),lab=E('label','','Conditions');
     if(D.setW){const s=document.createElement('select');s.setAttribute('aria-label','Weather and time of day');const th=condTheme(D.mk,D.w);for(const c of CONDS){opt(s,c.w,c.n);if(!condFits(c.w,th))s.lastChild.disabled=true;}s.value=String(cur);s.onchange=()=>D.setW(+s.value);lab.append(s);}
     else{const c=CONDS.find(x=>x.w===cur);lab.append(E('b','',c?c.n:'Day'));}ob.append(lab);}
-  ob.append((()=>{const l=E('label','','Players');l.append(E('b','',D.nn+' / '+D.mx));return l;})());
+  if(D.ssn!=null&&D.setSsn){const lab=E('label','','Season'),s=document.createElement('select');s.setAttribute('aria-label','Season');
+    [[0,'Map default'],[1,'Summer'],[2,'Autumn mud'],[3,'Winter snow']].forEach(([v,n])=>opt(s,v,n));
+    s.value=String(D.ssn|0);s.onchange=()=>D.setSsn(+s.value);lab.append(s);ob.append(lab);}
+  if(Array.isArray(D.presets)&&D.presets.length){const pr=E('div','mpresets');for(const [lab,fn,tip] of D.presets){const b=E('button','mchip',lab);b.type='button';if(tip)b.title=tip;b.onclick=fn;pr.append(b);}ob.append(pr);}
+  ob.append((()=>{const l=E('label','mcount','Players');l.append(E('b','',D.nn+' / '+D.mx));return l;})());
   for(const n of D.notes||[])ob.append(E('span','',n));
   L.append(ob);fr.append(L);
   // ---- right: map
@@ -118,16 +130,18 @@ function mplShow(D){
   pv.append(cv);R.append(pv);const m=MAPS[D.mk]||{};R.append(E('div','mmap',m.name||D.mk),E('div','mmapn',(m.bm&&typeof bmInfo==='function'?(()=>{const I=bmInfo(D.mk);return I.players+' players · '+I.size+' · '+I.theme;})():(m.min||2)+'–'+(m.max||D.mx)+' players')));
   /* map dropdown (Abdullah 2026-11-14 18:39 "select maps from a drop down in lobby"): every map that fits the room, in the one Battle list; the host picks, others see the name */
   if(D.onMap){const ms=document.getElementById('mapSel'),s=document.createElement('select');s.id='mplMapDd';s.className='mpldd';s.setAttribute('aria-label','Battlefield');
-    const keys=(typeof BM_KEYS!=='undefined'&&BM_KEYS.length?BM_KEYS:typeof BATTLE_MAPS!=='undefined'?BATTLE_MAPS.map(r=>Array.isArray(r)?r[0]:r):Object.keys(MAPS)).filter(k=>MAPS[k]&&(MAPS[k].max||8)>=Math.max(2,D.nn||1));   /* BATTLE_MAPS rows are [key,min,max]: reading them as names left ONE map in the list (Abdullah 21:22 "Multiplayer map selection is stuck") */
+    const keys=(D.allMaps&&typeof mapListKeys==='function'?mapListKeys():(typeof BM_KEYS!=='undefined'&&BM_KEYS.length?BM_KEYS:typeof BATTLE_MAPS!=='undefined'?BATTLE_MAPS.map(r=>Array.isArray(r)?r[0]:r):Object.keys(MAPS))).filter(k=>MAPS[k]&&(D.allMaps||(MAPS[k].max||8)>=Math.max(2,D.nn||1)));   /* BATTLE_MAPS rows are [key,min,max]: reading them as names left ONE map in the list (Abdullah 21:22 "Multiplayer map selection is stuck") */
     for(const k of keys){const o=document.createElement('option');o.value=k;const M=MAPS[k];o.textContent=(M.name||k)+'  ('+(M.min||2)+'–'+(M.max||8)+')';s.append(o);}
     if(!keys.includes(D.mk)){const o=document.createElement('option');o.value=D.mk;o.textContent=(MAPS[D.mk]||{}).name||D.mk;s.prepend(o);}s.value=D.mk;
-    s.onchange=()=>{const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{if(MAPS[v].bm||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(v)))SET.bmap=v;else SET.map=v;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
-    R.append(s);}   /* the dropdown is the one way to pick the map (Abdullah 18:54 "There should not be a separate map selection page") */
+    s.onchange=()=>{if(D.onMapPick){D.onMapPick(s.value);return;}const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{if(MAPS[v].bm||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(v)))SET.bmap=v;else SET.map=v;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
+    if(D.onRandomMap){const row=E('div','mmaprow'),rb=E('button','mchip','Random');rb.type='button';rb.title='Pick a random battlefield';rb.onclick=D.onRandomMap;row.append(s,rb);R.append(row);}else R.append(s);}   /* the dropdown is the one way to pick the map (Abdullah 18:54 "There should not be a separate map selection page") */
   if(D.spotNote)R.append(E('div','mmapn',D.spotNote));
+  if(D.onResetSpots){const rb=E('button','mchip','Reset start spots');rb.type='button';rb.onclick=D.onResetSpots;R.append(rb);}
   if(D.invite)R.append(D.invite);
   fr.append(R);
   // ---- chat / lobby log
-  const C=E('div','mchat'),lg=E('div','mlog');lg.id='mplLog';for(const x of MPL.log)lg.append(E('div','',x));const ci=document.createElement('input');ci.disabled=true;ci.placeholder='Chat: coming with the next online update. Joins and leaves show above.';ci.setAttribute('aria-label','Lobby chat');C.append(lg,ci);fr.append(C);
+  let lg=null;
+  if(!D.noChat){const C=E('div','mchat');lg=E('div','mlog');lg.id='mplLog';for(const x of MPL.log)lg.append(E('div','',x));const ci=document.createElement('input');ci.disabled=true;ci.placeholder='Chat: coming with the next online update. Joins and leaves show above.';ci.setAttribute('aria-label','Lobby chat');C.append(lg,ci);fr.append(C);}
   // ---- footer
   const ft=E('div','mft');let play=null;
   if(D.start){play=E('button','mbtn'+(D.start.glow?' rdyok':''),D.start.label||'PLAY GAME');play.id='mplPlay';play.disabled=!!D.start.disabled;play.onclick=D.start.fn;ft.append(play);if(D.start.anyway){const a=E('button','mbtn sec','START ANYWAY');a.onclick=D.start.anyway;a.title='Start without waiting for everybody to press Ready';ft.append(a);}}
@@ -135,8 +149,64 @@ function mplShow(D){
   ft.append(E('div','mmid',D.start?D.start.hint||'':'Pick your nation and team, then press READY. The leader starts the battle.'));
   const bk=E('button','mbtn mback','BACK');bk.id='mplBack';bk.onclick=D.back;ft.append(bk);fr.append(ft);
   if(!MPL.el){MPL.el=document.createElement('div');MPL.el.id='mpl';document.body.appendChild(MPL.el);}
-  document.body.classList.add('mplon');MPL.el.innerHTML='';MPL.el.append(fr);lg.scrollTop=keepTop&&prevLog&&prevLog.scrollTop+prevLog.clientHeight<prevLog.scrollHeight-4?keepTop:lg.scrollHeight;
+  document.body.classList.add('mplon');MPL.el.innerHTML='';MPL.el.append(fr);if(lg)lg.scrollTop=keepTop&&prevLog&&prevLog.scrollTop+prevLog.clientHeight<prevLog.scrollHeight-4?keepTop:lg.scrollHeight;
   return {play,foot:ft};
 }
+// single-player Battle lobby using the same full-screen layout as Multiplayer Battle
+function skLobbyShow(){
+  if(MPL._sk)return;
+  MPL._sk=1;
+  try{
+    if(typeof mapFixForMode==='function')mapFixForMode();
+    const mk=MAPS[setup.map]?setup.map:'strait',mx=(MAPS[mk]&&MAPS[mk].max)||8;
+    let aiCount=setup.n===0?0:Math.min(mx-1,Math.max(1,setup.n||1));
+    setup.n=aiCount;
+    const facs=aiCount===0?[setup.p]:rollAis(),nn=facs.length;
+    const tmAll=(setup.tm||[]).slice(0,nn);while(tmAll.length<nn)tmAll.push(tmAll.length);setup.tm=tmAll;
+    const teamsOk=nn>=2&&new Set(tmAll).size>1;
+    setup.aiD=setup.aiD||[];setup.pers=setup.pers||[];
+    const pcA=skPc(nn);
+    const syncHidden=()=>{const w=MPL._sk;MPL._sk=1;try{const af=document.getElementById('aiFac');if(af)af.value=setup.a;const an=document.getElementById('aiN');if(an)an.querySelectorAll('button').forEach(b=>{b.disabled=+b.dataset.n>mx-1;b.classList.toggle('on',+b.dataset.n===setup.n);});const df=document.getElementById('diff');const d1=Number.isInteger(setup.aiD[1])?setup.aiD[1]:(setup.d|0);if(df)df.querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.d===d1));if(typeof facCards==='function')facCards();if(typeof renderTeams==='function')renderTeams();}catch(_){}finally{MPL._sk=w;}};
+    const push=()=>{syncHidden();skLobbyShow();};
+    const rows=[];
+    const f0=facs[0],F0=FACTIONS[f0]||{};
+    rows.push({kind:'human',you:true,host:false,statusLabel:'★ YOU',name:'You',f:f0,tm:tmAll[0]|0,rd:1,pc:pcA[0],pcTaken:pcTakenOf(pcA,0),nat:F0.color||'#888',
+      ed:{c:v=>{setup.pc[0]=v;if(typeof pcSave==='function')pcSave(v);push();},f:v=>{setup.p=v;push();},t:v=>{setup.tm[0]=v;push();}}});
+    for(let i=1;i<nn;i++){const fi=facs[i],j=i-1,di=Number.isInteger(setup.aiD[i])?setup.aiD[i]:(setup.d|0);
+      rows.push({kind:'ai',d:di,f:fi,tm:tmAll[i]|0,
+        pers:persSel(()=>persCode(setup.pers[i]),v=>{setup.pers[i]=v;syncHidden();},'AI style for AI '+i),
+        pc:pcA[i],pcTaken:pcTakenOf(pcA,i),nat:(FACTIONS[fi]||{}).color||'#888',
+        ed:{c:v=>{setup.pc[i]=v<0?-2:v;push();},
+          f:v=>{if(i===1)setup.a=v;else{setup.others=setup.others||[];setup.others[i-2]=v;}push();},
+          t:v=>{setup.tm[i]=v;push();},
+          slot:nv=>{if(nv<0){const ais=facs.slice(1);ais.splice(j,1);const rm=a=>{if(Array.isArray(a)&&a.length>i)a.splice(i,1);};rm(setup.tm);rm(setup.pc);rm(setup.pers);rm(setup.aiD);rm(setup.st);setup.stK=null;setup.n=ais.length;setup.a=ais[0]||setup.a;setup.others=ais.slice(1);}
+            else{setup.aiD[i]=nv;if(i===1)setup.d=nv;}push();}}});}
+    for(let i=nn;i<mx;i++)rows.push({kind:'open',ed:{slot:d=>{const used=new Set(facs),f=FKEYS.find(k=>!used.has(k))||FKEYS[(Math.random()*FKEYS.length)|0];
+      if(aiCount===0){setup.a=f;setup.n=1;setup.aiD[1]=d;setup.d=d;setup.tm=[setup.tm[0]|0,(setup.tm[0]|0)===0?1:0];setup.pers[1]=0;setup.pc[1]=pcFree(skPc(1),1);}
+      else{setup.others=setup.others||[];setup.others.push(f);const ni=1+setup.others.length;setup.n=ni;setup.aiD[ni]=d;setup.pers[ni]=0;setup.tm[ni]=nn%4;setup.pc[ni]=pcFree(skPc(nn),nn);}
+      setup.stK=null;push();}}});
+    const sides=facs.map((_,i)=>({lab:i?'AI '+i:'You',col:TEAM_COL[(tmAll[i]|0)%8]})),stv=skSt(nn);
+    const cv=document.createElement('canvas');cv.id='skSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');
+    if(!PREV[mk])try{mapPreview(mk,cv);}catch(_){}
+    spotsDraw(cv,mk,sides,stv);
+    cv.onclick=e=>{if(!PREV[mk])return;const k=spotsHit(cv,e,mk,nn);if(k<0)return;try{sfxUI(700);}catch(_){}const st=spotsCycle(skSt(nn),k);setup.slot=st[0];setup.st=st.slice();setup.stK=spotsKey(mk,st.length);push();};
+    const ni=document.createElement('div');ni.className='mnatinfo';
+    {const b=document.createElement('b');b.textContent=F0.name||f0;const dc=document.createElement('span');dc.className='ndoc';dc.textContent=F0.docShort||F0.doctrine||'';const sb=document.createElement('span');sb.className='nsub';
+      sb.textContent='Special: '+stats(f0,F0.special).name+' · '+upgName(f0,F0.fup)+' · Strike: '+((F0.sup&&F0.sup.name)||'');ni.append(b,dc,sb);}
+    const presets=nn>=2?[['Me vs all',()=>{setup.tm=facs.map((_,i)=>i?1:0);push();},'You against every other player'],['Free for all',()=>{setup.tm=facs.map((_,i)=>i);push();},'Everyone fights everyone']].concat(nn>=3?[['Co-op',()=>{setup.tm=facs.map((_,i)=>i<Math.ceil(nn/2)?0:1);push();},'You and allies vs AI']]:[]):[];
+    const onMapPick=v=>{if(!MAPS[v])return;setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{if(MAPS[v].bm||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(v)))SET.bmap=v;else SET.map=v;saveSet();}catch(_){}const m=MAPS[v].max-1;if(setup.n>m)setup.n=m;const ms=document.getElementById('mapSel');if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=MAPS[v].name||v;ms.append(o);}ms.value=v;}try{condUI();}catch(_){}push();};
+    const onRandomMap=()=>{const ks=(typeof mapListKeys==='function'?mapListKeys():Object.keys(MAPS)).filter(k=>k!==mk&&MAPS[k]);if(ks.length)onMapPick(ks[Math.floor(Math.random()*ks.length)]);};
+    const onResetSpots=stv.some(v=>v>=0)?()=>{setup.slot=-1;setup.st=[];setup.stK=null;push();}:null;
+    syncHidden();
+    mplShow({single:true,noChat:true,title:'BATTLE',net:'Single player · Skirmish',mk,mx,nn,rows,all:tmAll,spots:cv,spotNote:spotsNote(stv,sides),onResetSpots,
+      onMap:true,allMaps:true,onMapPick,onRandomMap,
+      w:setup.w,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(_){}push();},
+      ssn:wxSsn(setup.w),setSsn:v=>{if(typeof ssnSet==='function')ssnSet(v);else setup.w=wxJoin(wxBase(setup.w),v);push();},
+      presets,natInfo:ni,
+      start:{label:nn>=2?'START BATTLE · '+nn:'START BATTLE',disabled:!teamsOk,glow:teamsOk,fn:()=>{mplHide();try{initAudio();}catch(_){}startSingle();},
+        hint:nn<2?'Add at least 1 computer opponent in an Open slot to start.':!teamsOk?'Everyone is on one team — put someone on another team to start.':'Tap a numbered spot on the map to set starting bases, or press START BATTLE.'},
+      back:()=>{mplHide();if(typeof menuBack==='function')menuBack();}});
+  }finally{MPL._sk=0;}
+}
 // the screen goes away with the lobby (left, started, connection gone) or when the menu closes
-setInterval(()=>{if(!MPL.el)return;try{const in_=MODE==='single'&&NET.game&&(NET.code||NET.cf)&&!(typeof GLB!=='undefined'&&GLB.landing&&!GLB.el);if(!in_||$('menu').hidden)mplHide();}catch(e){}},400);
+setInterval(()=>{if(!MPL.el)return;try{if(MPL.sp){if($('menu').hidden||(typeof MX!=='undefined'&&MX.cur!=='c-players'))mplHide();return;}const in_=MODE==='single'&&NET.game&&(NET.code||NET.cf)&&!(typeof GLB!=='undefined'&&GLB.landing&&!GLB.el);if(!in_||$('menu').hidden)mplHide();}catch(e){}},400);

@@ -7,7 +7,7 @@
    Recipe for a new screen: orch/HOWTO.md "Add a menu screen". ---------- */
 const MX={stack:['title'],cur:'title',screens:{},busy:0,thumbQ:[],thumbs:{},natQ:''};
 const MX_STEPS=[];
-const MX_TITLES={'title':'','c-battle':'Battle','c-players':'Teams & options','single':'Play','online':'Multiplayer','extras':'Extras','credits':'Credits','t-range':'Test range'};
+const MX_TITLES={'title':'','c-players':'Battle','single':'Play','online':'Multiplayer','extras':'Extras','credits':'Credits','t-range':'Test range'};
 function mxEl(t,c,x){const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
 function mxClick(id){const e=document.getElementById(id);if(e){try{initAudio();}catch(_){}e.click();}}
 function mxTick(f){try{sfxUI(f);}catch(_){}}
@@ -194,28 +194,18 @@ body:has(#menu:not([hidden])) #settings *{max-width:100%;min-width:0!important;b
 body:has(#menu:not([hidden])) #settings input,body:has(#menu:not([hidden])) #settings select{min-width:0!important;flex:1 1 120px}
 #mxcrumb{background:linear-gradient(180deg,rgba(6,11,14,.98) 62%,rgba(6,11,14,0));padding-bottom:14px!important}
 #menu.m3 #teamList .trow>:not(span):not(select){flex:0 0 auto}
-/* Test range & Battle setup: numbered steps, compact one-line nation plates, inline detail bar */
-#ms-t-range,#ms-c-battle{counter-reset:trs}
-#ms-t-range .mxlab,#ms-c-battle .mxlab{counter-increment:trs;display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0;font:700 13px var(--display)!important;letter-spacing:.16em;color:#cfe3ea!important}
-#ms-t-range .mxlab::before,#ms-c-battle .mxlab::before{content:counter(trs);display:inline-grid;place-items:center;width:22px;height:22px;clip-path:var(--cut);background:var(--gold);color:#120e04;font:800 13px var(--display);letter-spacing:0}
-#ms-t-range .mxrow,#ms-c-battle .mxrow{display:block!important;margin:0!important}
-#ms-t-range .mxrow select,#ms-c-battle .mxrow select{width:100%!important}
+/* Test range setup: numbered steps, compact one-line nation plates */
+#ms-t-range{counter-reset:trs}
+#ms-t-range .mxlab{counter-increment:trs;display:flex;align-items:center;gap:8px;margin:0 0 8px;min-width:0;font:700 13px var(--display)!important;letter-spacing:.16em;color:#cfe3ea!important}
+#ms-t-range .mxlab::before{content:counter(trs);display:inline-grid;place-items:center;width:22px;height:22px;clip-path:var(--cut);background:var(--gold);color:#120e04;font:800 13px var(--display);letter-spacing:0}
+#ms-t-range .mxrow{display:block!important;margin:0!important}
+#ms-t-range .mxrow select{width:100%!important}
 #ms-t-range #mxtrin{display:none!important}
-#ms-t-range #pickP,#ms-c-battle #pickP{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
-#menu.m3 #ms-c-battle #pickP{max-height:max(180px,calc(100vh - 505px));overflow-y:auto;padding-right:4px}
-#ms-t-range #pickP .fac,#ms-c-battle #pickP .fac{min-height:0!important;height:42px;padding:0 10px!important;gap:8px!important;font-size:14px!important;align-items:center}
-#ms-t-range #pickP .fac:hover,#ms-c-battle #pickP .fac:hover{transform:none!important}
-#ms-t-range #pickP .fac .nm,#ms-c-battle #pickP .fac .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;letter-spacing:.05em}
-#ms-t-range #pickP .fac .ins,#ms-c-battle #pickP .fac .ins,#ms-t-range #pickP .fac .ins canvas,#ms-c-battle #pickP .fac .ins canvas{width:35px!important;height:21px!important;transform:none!important}
-#ms-c-battle .mxbt1{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}
-#ms-c-battle .mxbt2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;margin:0 0 12px}
-#ms-c-battle #diff{display:flex;gap:4px;flex-wrap:nowrap}#ms-c-battle #diff button{flex:1;padding:7px 8px!important;font-size:13.5px!important;letter-spacing:.05em;white-space:nowrap}
-#ms-c-battle .mxstep{display:inline-flex;align-items:stretch;gap:4px}#ms-c-battle .mxstep .mxplus{padding:6px 12px!important;font-size:15px!important;min-width:34px;text-align:center}#ms-c-battle .mxstep .mxcnt{display:inline-flex;align-items:center;justify-content:center;min-width:46px;padding:0 8px;background:rgba(4,9,12,.75);border:1px solid rgba(95,184,201,.35);color:#f2cb5c;font:700 14px var(--mono,monospace)}
-#ms-c-battle .mxfoot{flex-wrap:nowrap;justify-content:space-between;margin-top:10px;padding:12px 28px 20px}
-#ms-c-battle .mxfoot .mxlink{padding:9px 14px;font-size:15px;letter-spacing:.08em;white-space:nowrap}
-#ms-c-battle .mxfoot .mxgo{padding:10px 24px;white-space:nowrap}
-#mxNatBar{margin:0 0 8px;padding:8px 11px;background:linear-gradient(180deg,rgba(14,22,28,.9),rgba(8,14,18,.94));border:1px solid rgba(95,184,201,.28);border-left:3px solid var(--gold);font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#b8cbd4}
-#mxNatBar .nb-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:2px}#mxNatBar .nb-top b{font:700 14px var(--display);letter-spacing:.06em;text-transform:uppercase;color:#f6f2e4}#mxNatBar .nb-top span{color:#f2cb5c;font:600 11.5px var(--mono,monospace)}#mxNatBar .nb-sub{color:#9fb6c2;font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ms-t-range #pickP{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+#ms-t-range #pickP .fac{min-height:0!important;height:42px;padding:0 10px!important;gap:8px!important;font-size:14px!important;align-items:center}
+#ms-t-range #pickP .fac:hover{transform:none!important}
+#ms-t-range #pickP .fac .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px!important;letter-spacing:.05em}
+#ms-t-range #pickP .fac .ins,#ms-t-range #pickP .fac .ins canvas{width:35px!important;height:21px!important;transform:none!important}
 `;document.head.appendChild(s);}
 /* One game (Abdullah 2026-11-13 20:18): every setup screen is a Battle. Rebuild the map list when the menu opens on it (the Battle map list). */
 function mxModeName(){return 'Battle';}
@@ -242,30 +232,15 @@ function mxBuild(){
   item('Extras',()=>menuGo('extras'),'dim','Replays, encyclopedia, medals, map editor and more');
   item('Credits',()=>menuGo('credits'),'dim');
   const ver=mxEl('div');ver.id='mxver';ver.textContent='WORLD WAR 3';T.appendChild(ver);
-  /* --- battle (single fast screen like Test range) --- */
-  {const B=scr('c-battle','<h2 class="mxh">Battle</h2><p class="mxsub">Pick a map, opponent, difficulty and your nation, then deploy.</p>');
-   const bt1=mxEl('div','mxbt1');MX.btMap=mxEl('div','mxrow');MX.btTgt=mxEl('div','mxrow');
-   const bms=mxEl('select');bms.id='mxbtmap';bms.onchange=()=>{const s=g('mapSel');if(s){s.value=bms.value;if(s.onchange)s.onchange();}mxPlayersSync();mxStartSync();};MX.btMapSel=bms;
-   MX.btMap.append(mxEl('div','mxlab','Map'),bms);MX.btTgt.append(mxEl('div','mxlab','Opponent'),g('aiFac'));bt1.append(MX.btMap,MX.btTgt);
-   const bt2=mxEl('div','mxbt2'),r3=mxEl('div','mxrow'),r2=mxEl('div','mxrow'),step=mxEl('div','mxstep');
-   r3.append(mxEl('div','mxlab','Difficulty'),g('diff'));
-   const add=mxEl('button','mxplus','＋'),rem=mxEl('button','mxplus','－');add.type=rem.type='button';MX.cnt=mxEl('span','mxcnt','1 AI');
-   const aiStep=d=>{const bs=[...g('aiN').querySelectorAll('button')],i=bs.findIndex(b=>b.classList.contains('on')),n=bs[i+d];if(n&&!n.disabled){n.click();mxTick(760);}mxPlayersSync();};
-   add.onclick=()=>aiStep(1);rem.onclick=()=>aiStep(-1);MX.add=add;MX.rem=rem;step.append(rem,MX.cnt,add);r2.append(mxEl('div','mxlab','Computers'),step);bt2.append(r3,r2);
-   const natSec=mxEl('div');natSec.append(mxEl('div','mxlab','Your nation'));const nb=mxEl('div');nb.id='mxNatBar';MX.btNat=mxEl('div');MX.btNat.id='mxbtnat';natSec.append(nb,MX.btNat);
-   B.append(bt1,bt2,natSec);
-   const pp=g('pickP');if(pp){pp.addEventListener('mouseover',e=>{const f=e.target.closest&&e.target.closest('.fac');if(f&&MX.cur==='c-battle')mxNatBarShow(f);});pp.addEventListener('mouseleave',()=>{if(MX.cur==='c-battle')mxNatBarShow();});
-     pp.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('.fac')){mxTick(700);if(MX.cur==='c-battle')mxNatBarShow();}},false);}
-   MX.startB=go('Start battle',()=>mxClick('start'));foot(B,go('Teams & weather…',()=>menuGo('c-players'),'mxlink'),MX.startB);}
-  /* --- battle teams & options (optional) --- */
-  {const P=scr('c-players','<h2 class="mxh">Teams &amp; options</h2><p class="mxsub">Optional — set teams, colors, AI styles, starting spots, weather and season.</p>');
+  /* --- battle teams & options (hidden host for #teamList/#pickMap/#wx/#ssnRow; Battle UI opens via skLobbyShow) --- */
+  {const P=scr('c-players','<h2 class="mxh">Battle</h2><p class="mxsub">Set teams, colors, AI styles, starting spots, weather and season.</p>');
    const pw=mxEl('div','mxpl'),pl=mxEl('div'),pr=mxEl('div');
    pl.append(g('teamList'));const th=mxEl('p','mxsub','Players on the same team are allies: they share vision, never fight each other and win together.');th.style.marginTop='14px';pl.appendChild(th);
    pr.append(g('pickMap'));pw.append(pl,pr);P.append(pw);
    const opt=(h,p,el)=>{const d=mxEl('div','mxopt');d.append(mxEl('h3','',h),mxEl('p','',p),el);P.appendChild(d);};
    opt('Conditions','Time of day and weather. Low sun, dusk and night change what you can see and how far.',g('wx'));
    opt('Season','Mud slows wheels, snow slows infantry. Roads matter more.',g('ssnRow'));
-   MX.startP=go('Start battle',()=>mxClick('start'));foot(P,go('← Done',()=>menuBack(),'mxlink'),MX.startP);}
+   MX.startP=go('Start battle',()=>mxClick('start'));foot(P,go('← Back',()=>menuBack(),'mxlink'),MX.startP);}
   /* --- test range: one small window (Abdullah 2026-11-13 19:59 "Why can't I choose nations in test range") --- */
   {const R=scr('t-range','<h2 class="mxh">Test range</h2><p class="mxsub">Pick a map, a target and your nation. Same rules as Battle, with unlimited money and a passive target.</p>');
    const w=mxEl('div','mxpl'),l=mxEl('div'),r=mxEl('div');MX.trNat=mxEl('div');MX.trNat.id='mxtrnat';MX.trTgt=mxEl('div','mxrow');MX.trMap=mxEl('div','mxrow');
@@ -278,7 +253,7 @@ function mxBuild(){
   /* --- Play (one game, Abdullah 2026-11-13 20:18; was "Single player", 2026-11-07 21:41 "There's a single player window or section and then multiplayer and test range") --- */
   const SP=scr('single','<h2 class="mxh">Play</h2><p class="mxsub">Battle against the computer, the story missions, or learn the game.</p>');const sl=mxEl('div','mxlist');SP.appendChild(sl);
   const sitem=(t,d,fn,cls)=>{const b=mxEl('button','mxi'+(cls?' '+cls:''));b.type='button';b.append(t,mxEl('small','',d));b.onclick=()=>{mxTick(660);fn();};b.onmouseenter=()=>mxTick(520);sl.appendChild(b);return b;};
-  sitem('Battle','Command Center, supply trucks and supply lines, tech up, destroy every enemy building',()=>{mxMapSync();menuGo('c-battle');});
+  sitem('Battle','Command Center, supply trucks and supply lines, tech up, destroy every enemy building',()=>{mxMapSync();menuGo('c-players');});
   sitem('Missions','The story missions',()=>mxClick('campaign'),'dim sep');
   sitem('Tutorial','First time? A guided 10-minute Battle, supply lines included',()=>mxClick('tutorial'),'dim');
   sitem('Load game','Load a saved battle',()=>mxClick('svLoadBtn'),'dim');
@@ -306,17 +281,11 @@ function mxOnline(){mxMapSync();
   const cb=MX.olGo;if(cb){cb.innerHTML='';cb.append(mxEl('span','mxolnote','Start a Battle below, or join one that is open.'));}
   if(po)po.hidden=!!(typeof NET!=='undefined'&&(NET.code||NET.game));if(h)h.hidden=!!(typeof NET!=='undefined'&&(NET.code||NET.game));
   if(MX.cur!=='online')menuGo('online');}
-function mxMapCards(){if(MX.btMapSel)mxBtFill();}
-/* Test range & Battle window. The nation cards (#pickP) and the opponent list (#aiFac) are shared and moved into whichever screen is active. */
+function mxMapCards(){if(MX.cur==='c-players'&&typeof skLobbyShow==='function')skLobbyShow();}
+/* Test range window. The nation cards (#pickP) and the opponent list (#aiFac) are shared and moved into Test range when active. */
 function mxTrHome(id){const pp=document.getElementById('pickP'),af=document.getElementById('aiFac');if(!pp||!af)return;
   if(!MX.trPp){MX.trPp=1;pp.addEventListener('click',()=>{if(MX.cur==='t-range'&&MX.trMapSel)setTimeout(()=>{setup.map=MX.trMapSel.value;},0);});}
-  if(id==='t-range'){MX.trNat.appendChild(pp);MX.trTgt.appendChild(af);mxTrFill();}
-  else if(id==='c-battle'){MX.btNat.appendChild(pp);MX.btTgt.appendChild(af);mxBtFill();}}
-function mxBtFill(){const ms=MX.btMapSel,src=document.getElementById('mapSel');
-  if(ms&&src){const sig=[...src.options].map(o=>o.value).join('|');if(ms.dataset.sig!==sig){ms.dataset.sig=sig;ms.innerHTML='';for(const o of src.options){const k=o.value,D=typeof MAPS!=='undefined'&&MAPS[k];const opt=document.createElement('option');opt.value=k;opt.textContent=D?D.name+' ('+(D.min===D.max?D.max:D.min+'–'+D.max)+'p)':o.textContent;ms.append(opt);}}
-    const v=(typeof setup!=='undefined'&&setup.map)||src.value;if(ms.querySelector('option[value="'+v+'"]')){ms.value=v;if(src.value!==v){src.value=v;if(src.onchange)src.onchange();}}else{ms.value=src.value;if(typeof setup!=='undefined')setup.map=src.value;}}
-  const af=document.getElementById('aiFac');if(af&&typeof setup!=='undefined'&&af.value!==setup.a)af.value=setup.a;
-  if(typeof facCards==='function')facCards();mxNatFilter('');mxPlayersSync();mxStartSync();mxNatBarShow();}
+  if(id==='t-range'){MX.trNat.appendChild(pp);MX.trTgt.appendChild(af);mxTrFill();}}
 function mxTrFill(){const ms=MX.trMapSel;if(!ms)return;if(!ms.options.length){const ks=(typeof BM_KEYS!=='undefined'?BM_KEYS:[]).filter(k=>MAPS[k]&&MAPS[k].min<=2&&MAPS[k].max>=2);for(const k of ks){const o=document.createElement('option');o.value=k;o.textContent=MAPS[k].name;ms.append(o);}}
   const c=typeof trLoad==='function'?trLoad():{p:setup.p,a:setup.a,map:setup.map};setup.p=c.p;setup.a=c.a;if(MAPS[c.map])setup.map=c.map;
   document.getElementById('aiFac').value=setup.a;if(ms.querySelector('option[value="'+setup.map+'"]'))ms.value=setup.map;else{setup.map=ms.value;}
@@ -330,34 +299,31 @@ function mxTrClose(){MX.trIn=0;const m=document.getElementById('menu');if(m)m.hi
 function mxTrStart(){const p=setup.p,a=document.getElementById('aiFac').value||setup.a,map=MX.trMapSel.value||setup.map;MX.trIn=0;try{initAudio();}catch(_){}
   document.getElementById('menu').hidden=true;startSandbox({p,a,map});}
 function mxNatFilter(v){const inp=document.getElementById('mxnatin');const q=(typeof v==='string'?v:(inp?inp.value:'')).trim().toLowerCase();MX.natQ=q;for(const f of document.querySelectorAll('#pickP .fac'))f.style.display=!q||(f.querySelector('.nm').textContent||'').toLowerCase().includes(q)?'':'none';}
-function mxNatBarShow(f){f=f||document.querySelector('#pickP .fac.on');const d=document.getElementById('mxNatBar');if(!d||!f)return;const k=f.dataset.k||'',t=c=>(f.querySelector(c)||{}).textContent||'';
-  if(d.dataset.k===k&&d.firstChild)return;d.dataset.k=k;
-  const sub=[t('.sp'),t('.sw')].filter(Boolean).join(' · ');
-  d.innerHTML='';const top=mxEl('div','nb-top');top.append(mxEl('b','',t('.nm')),mxEl('span','',t('.dc')));d.append(top);if(sub)d.append(mxEl('div','nb-sub',sub));}
-function mxPlayersSync(){const n=(typeof setup!=='undefined'&&setup.n)||1;if(MX.cnt)MX.cnt.textContent=n+' AI';
-  const bs=[...document.querySelectorAll('#aiN button')],i=bs.findIndex(b=>b.classList.contains('on'));if(MX.add)MX.add.disabled=!(bs[i+1]&&!bs[i+1].disabled);if(MX.rem)MX.rem.disabled=!(bs[i-1]);}
-function mxStartSync(){const s=document.getElementById('start');for(const b of [MX.startB,MX.startP]){if(!b||!s)continue;b.disabled=s.disabled;b.title=s.title||'';}}
+function mxStartSync(){const s=document.getElementById('start');if(MX.startP&&s){MX.startP.disabled=s.disabled;MX.startP.title=s.title||'';}}
 function mxContSync(){const c=document.getElementById('svContinue');if(!MX.cont||!c)return;
   /* Continue is the first item of the single-player list: on the title list, and (when the Single player window exists) at the top of that window too */
   const sl=document.querySelector('#ms-single .mxlist');if(sl&&!MX.contSP){const b=mxEl('button','mxi');b.type='button';b.id='mxContSP';b.title='Pick up where you left off';b.hidden=true;b.onclick=()=>{mxTick(660);mxClick('svContinue');};b.onmouseenter=()=>mxTick(520);sl.prepend(b);MX.contSP=b;}
   const t=c.hidden?'':(c.textContent||'').replace(/^\W*Continue\W*/i,'');
   for(const b of [MX.cont,MX.contSP]){if(!b)continue;if(b.hidden===c.hidden&&b.dataset.t===t)continue;b.hidden=c.hidden;b.dataset.t=t;b.textContent='';if(!c.hidden)b.append('Continue',mxEl('small','',t));}}
-function mxPoll(){const m=document.getElementById('menu');if(!m||m.hidden)return;mxContSync();if(MX.cur==='c-battle'||MX.cur==='c-players'){mxStartSync();mxPlayersSync();}}
+function mxPoll(){const m=document.getElementById('menu');if(!m||m.hidden)return;mxContSync();if(MX.cur==='c-players')mxStartSync();}
 function mxCrumb(){const id=MX.cur,top=document.getElementById('mxtop'),cr=document.getElementById('mxcrumb');if(!top)return;top.hidden=id==='title';cr.innerHTML='';
   const st=MX_STEPS.findIndex(s=>s[0]===id);{const mxe=document.getElementById('mx');if(mxe)mxe.classList.toggle('stp',st>=0);}if(st>=0){cr.append(mxEl('b','',mxModeName()));MX_STEPS.forEach(([sid,n],i)=>{cr.append(mxEl('i','','›'));const b=mxEl('button',sid===id?'cur':'',(i+1)+' '+n);b.type='button';if(sid!==id)b.onclick=()=>menuGo(sid,i<st);cr.append(b);});}
   }
-function menuGo(id,back){if(id==='c-map'||id==='c-nation')id='c-battle';if(id==='c-opts')id='c-players';
+function menuGo(id,back){if(id==='c-map'||id==='c-nation'||id==='c-battle'||id==='c-opts')id='c-players';
   if(!MX.screens[id]||MX.cur===id)return;const from=MX.screens[MX.cur],to=MX.screens[id];
   if(MX_STEPS.some(s=>s[0]===id)&&MX_STEPS.some(s=>s[0]===MX.cur)){const i=MX.stack.indexOf(id);if(i>=0)MX.stack.length=i+1;else MX.stack.push(id);}
   else if(!back){if(id==='title')MX.stack=['title'];else MX.stack.push(id);}
   from.classList.remove('on');from.classList.toggle('left',!back);to.classList.remove('left');if(back)from.classList.remove('left');
   to.scrollTop=0;to.classList.add('on');MX.cur=id;mxCrumb();mxEnter(id);mxTick(back?480:640);}
 function menuBack(){if(MX.cur==='t-range'&&MX.trIn){mxTrClose();return;}if(MX.stack.length<2)return;MX.stack.pop();const id=MX.stack[MX.stack.length-1];const from=MX.screens[MX.cur];from.classList.remove('on','left');const to=MX.screens[id];to.classList.add('left');void to.offsetWidth;to.classList.remove('left');to.classList.add('on');MX.cur=id;mxCrumb();mxEnter(id);mxTick(480);}
-function menuHome(){for(const k in MX.screens)MX.screens[k].classList.remove('on','left');MX.stack=['title'];MX.cur='title';MX.screens.title.classList.add('on');mxCrumb();}
-function mxEnter(id){mxTrHome(id);if(id==='c-battle'||id==='c-players'){mxStartSync();mxPlayersSync();}if(id==='c-players'){try{if(typeof renderTeams==='function')renderTeams();if(typeof condUI==='function')condUI();if(typeof ssnUI==='function')ssnUI();}catch(_){}}
+function menuHome(){if(typeof MPL!=='undefined'&&MPL.sp&&typeof mplHide==='function')mplHide();for(const k in MX.screens)MX.screens[k].classList.remove('on','left');MX.stack=['title'];MX.cur='title';MX.screens.title.classList.add('on');mxCrumb();}
+function mxEnter(id){mxTrHome(id);if(id==='c-players'){mxStartSync();try{if(typeof renderTeams==='function')renderTeams();if(typeof condUI==='function')condUI();if(typeof ssnUI==='function')ssnUI();if(typeof skLobbyShow==='function')skLobbyShow();}catch(_){}}else if(typeof MPL!=='undefined'&&MPL.sp&&typeof mplHide==='function'){mplHide();}
   if(id==='online')mxOnline();if(id==='title')mxContSync();}
 function mxShown(first){if(!first&&MX.cur!=='title')menuHome();mxContSync();try{if(typeof svMenuSync==='function')svMenuSync();}catch(_){}}
-function mxKey(e){if(e.key!=='Escape')return;const m=document.getElementById('menu');if(!m||m.hidden||(MX.stack.length<2&&!(MX.trIn&&MX.cur==='t-range')))return;
+function mxKey(e){if(e.key!=='Escape')return;
+  if(document.getElementById('pcpop')){if(typeof pcPop==='function')pcPop();e.preventDefault();e.stopImmediatePropagation();return;}
+  if(window.UK_DD_SEL)return;
+  const m=document.getElementById('menu');if(!m||m.hidden||(MX.stack.length<2&&!(MX.trIn&&MX.cur==='t-range')))return;
   if(document.querySelector('.overlay:not(#menu):not([hidden]),#campScreen,#gModal,#edOv.on'))return;if(e.target&&/^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)&&e.target.id!=='mxnatin')return;
   e.preventDefault();e.stopImmediatePropagation();menuBack();}
 try{if(document.getElementById('menu'))mxBuild();else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mxBuild);else mxBuild();}catch(e){console.warn('menu v3',e);}
