@@ -1,0 +1,30 @@
+[0s] mp: opening 3 pages
+[4s] mp: pages open
+[5s] mp: lobby e4yehn
+[8s] mp: clients joined
+[110s] mp: battle loaded on all pages
+[110s] mp: playing 40s
+[150s] mp: checking sync
+[158s] mp attempt 1: REGRESSED
+  (re-running once to rule out noise) a client got no snapshot for 2528 ms (limit 2500) | snapshot jitter (std dev) ms rose to 134.33 (baseline 69.36, allowed up to 125.98; +94%) | order latency p95 ms rose to 1240 (baseline 111, allowed up to 215.4; +1017%)
+[158s] mp: opening 3 pages
+[161s] mp: pages open
+[161s] mp: lobby n02aue
+[162s] mp: clients joined
+[269s] mp: battle loaded on all pages
+[269s] mp: playing 40s
+[309s] mp: checking sync
+[317s] mp attempt 2: REGRESSED
+
+                       mp        
+snap interval p95      157       
+snap jitter sd         112.86    
+order latency p95      321       
+client frame p95       30.8      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 5.3 min
+
+SMOOTH FAIL: 1 problem(s)
+  - mp: order latency p95 ms rose to 321 (baseline 111, allowed up to 215.4; +189%)
