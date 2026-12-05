@@ -1,0 +1,20 @@
+3D models: 3 of 83 ready=true  (page open to models ready: 1.3s)
+main menu: top level Play|Multiplayer|Test range, no campaign, no war table
+battle: 2 players IR vs US on bm_splitridge
+loading screen finished after 64.1s
+building dressing: 64 building looks checked, nothing floats
+fortline: {"infWl":false,"oldForm":true,"n":16,"angs":3,"bent":true,"bad":false,"infBtns":["⛏ Dig in (I)"],"dzBtns":["⛏ Fortification line (I)","🔧 Fix vehicles"]}
+3D models for this battle: 60 of 60
+after 4.0 game-min: 16 units, 7 structures, per team 7/16 (peak 7/16), last chunk 552 ms
+end screen: 2 sides, timeline 26 samples
+peak memory (node + browser, summed RSS): 3353 MB
+  warn: console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+SMOKE PASS (309s) — screenshots in orch/out/*.png (this run: orch/out/runs/20261205-195047-smoke/)
+live battle: IR vs US on bm_splitridge (loaded after 45 s)
+live end: t=180.05s, 27 units/buildings, hash b7755861; replay file 35 KB (12 KB per game-minute, 574 frames)
+replay loaded after 24 s: 574 frames, 19 keyframes
+(72 s)
+  - crash: page.evaluate: TypeError: Cannot read properties of null (reading 't') |     at clientTick (http://127.0.0.1:46259/index.html:13602:76) |     at eval (eval at evaluate (:311:30), <anonymous>:1:130) |     at UtilityScript.evaluate (<anonymous>:313:16)
+REPLAY FAIL
