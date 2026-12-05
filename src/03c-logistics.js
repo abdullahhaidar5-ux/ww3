@@ -12,7 +12,7 @@ const LG_COST=.09,LG_SPD=60,LG_CRATER_T=150,LG_CRATER_HP=240;
 // slice a road polyline by arc length [s0,s1] so long roads become ~LG_SEC capturable sections instead of one map-wide edge
 function lgSlice(pts,cum,s0,s1){const o=[],at=s=>{let m=1;while(m<cum.length-1&&cum[m]<s)m++;const d=cum[m]-cum[m-1],f=d>0?Math.max(0,Math.min(1,(s-cum[m-1])/d)):0;return[pts[m-1][0]+(pts[m][0]-pts[m-1][0])*f,pts[m-1][1]+(pts[m][1]-pts[m-1][1])*f];};
   o.push(s0<=0?pts[0]:at(s0));for(let i=1;i<pts.length-1;i++)if(cum[i]>s0+1&&cum[i]<s1-1)o.push(pts[i]);o.push(s1>=cum[cum.length-1]?pts[pts.length-1]:at(s1));return o;}
-function lgInit(){const M=G.map,L=G.lg={N:[],E:[],reach:null,trade:null,sig:'',ref:null,cov:null,bead:null};G.lgd={v:0,rb:[],cr:{},job:[],dm:{},id:1,mn:[],ck:[],bd:{},pt:[],bv:0};
+function lgInit(){const M=G.map,L=G.lg={N:[],E:[],reach:null,trade:null,sig:'',ref:null,cov:null,bead:null,cvT:.5,rcA:0,eg:null,egVer:0,_us:null,_bProj:null,_bProjLen:-1,_bProjEg:-1};G.lgd={v:0,rb:[],cr:{},job:[],dm:{},id:1,mn:[],ck:[],bd:{},pt:[],bv:0};
   BASES.forEach((b,i)=>L.N.push({x:b[0],y:b[1],b:i,t:-1}));
   for(const c of (M.cities||[]))L.N.push({x:c.x,y:c.y,b:-1,t:-1});   // road junctions (old town centres): neutral
   const nodeAt=(p,lim)=>{let b=-1,bd=300;const n=lim==null?L.N.length:lim;for(let i=0;i<n;i++){const nd=L.N[i],d=Math.hypot(nd.x-p[0],nd.y-p[1]);if(d<bd){bd=d;b=i;}}return b;};
@@ -32,9 +32,21 @@ function lgStamp(pts){const rm=G.roadMask;if(!rm)return;const C=rm.C,w=rm.w,h=rm
   for(const [ci,cj] of cells){for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){const x=ci+i,y=cj+j;if(x>=0&&y>=0&&x<w&&y<h&&Math.hypot(i,j)<=2)rm.d[y*w+x]=1;}}
   if(rm.f)for(const [ci,cj] of cells){for(let i=-7;i<=7;i++)for(let j=-7;j<=7;j++){const x=ci+i,y=cj+j;if(x<0||y<0||x>=w||y>=h)continue;const v=1-Math.max(0,(Math.hypot(i,j)-2)/5);if(v>rm.f[y*w+x])rm.f[y*w+x]=v;}}
   G.roadV=(G.roadV|0)+1;}
+const LG_EC=256,_LG_EA=[],_LG_EMPTY={};let _LG_MK=new Uint32Array(128),_LG_ST=1;
+function lgGrid(){const L=G&&G.lg;if(!L)return;const ew=Math.ceil(MAPW/LG_EC)+2,eh=Math.ceil(MAPH/LG_EC)+2,nc=ew*eh;
+  let C=L.eg&&L.eg.C;if(!C||C.length!==nc){C=new Array(nc);for(let i=0;i<nc;i++)C[i]=[];}else for(let i=0;i<nc;i++)if(C[i].length)C[i].length=0;
+  for(let i=0;i<L.E.length;i++){const b=L.E[i].bb,x0=Math.max(0,Math.min(ew-1,Math.floor(b[0]/LG_EC)+1)),x1=Math.max(0,Math.min(ew-1,Math.floor(b[2]/LG_EC)+1)),y0=Math.max(0,Math.min(eh-1,Math.floor(b[1]/LG_EC)+1)),y1=Math.max(0,Math.min(eh-1,Math.floor(b[3]/LG_EC)+1));
+    for(let yy=y0;yy<=y1;yy++){const row=yy*ew;for(let xx=x0;xx<=x1;xx++)C[row+xx].push(i);}}
+  L.eg={C,ew,eh};L.egVer=(L.egVer|0)+1;if(L._bProj){L._bProj.clear();L._bProjLen=-1;}}
+function lgEdgesNear(x,y,R){const L=G.lg;if(!L.eg)lgGrid();const eg=L.eg,C=eg.C,ew=eg.ew,eh=eg.eh,out=_LG_EA;out.length=0;
+  const x0=Math.max(0,Math.min(ew-1,Math.floor((x-R)/LG_EC)+1)),x1=Math.max(0,Math.min(ew-1,Math.floor((x+R)/LG_EC)+1)),y0=Math.max(0,Math.min(eh-1,Math.floor((y-R)/LG_EC)+1)),y1=Math.max(0,Math.min(eh-1,Math.floor((y+R)/LG_EC)+1));
+  if(_LG_MK.length<L.E.length)_LG_MK=new Uint32Array(L.E.length+64);
+  if(++_LG_ST>=0x7fffffff){_LG_MK.fill(0);_LG_ST=1;}const st=_LG_ST,mk=_LG_MK;
+  for(let yy=y0;yy<=y1;yy++){const row=yy*ew;for(let xx=x0;xx<=x1;xx++){const a=C[row+xx];for(let k=0;k<a.length;k++){const ei=a[k];if(mk[ei]!==st){mk[ei]=st;out.push(ei);}}}}
+  return out;}
 // rebuild the derived edge list after the dynamic state changed (new built road, checkpoint restore, client update)
 function lgSync(){const L=G.lg,D=G.lgd;if(!L||!D)return;lgPontSync();L.E.length=L.n0;for(const r of D.rb)L.E.push(lgEdge(r.a,r.dp?(L.en[r.dp]??r.a):r.b,r.pts,r.team));{const nN=L.N.length;for(const e of L.E)if(!(e.a>=0&&e.a<nN&&e.b>=0&&e.b<nN))e.a=e.b=0;}   /* a road whose depot node is gone (depot destroyed, node list rebuilt) becomes inert instead of crashing the sim */
-  lgLinks();lgBrApply();
+  lgGrid();lgLinks();lgBrApply();
   const keep=L.ref===D?(L.stamped|0):0;for(let i=keep;i<D.rb.length;i++)lgStamp(D.rb[i].pts);L.stamped=D.rb.length;L.ref=D;L.sig='';}
 function lgNodeOwn(n,k){if(n.e)return ally(n.tm,k);if(n.b>=0)return n.b<G.teams.length&&!G.teams[n.b].reb&&ally(n.b,k)&&!G.teams[n.b].out;return false;}
 function lgNodeFoe(n,k){if(n.e)return !ally(n.tm,k);if(n.b>=0)return n.b!==k&&n.b<G.teams.length&&!ally(n.b,k)&&!G.teams[n.b].reb&&!G.teams[n.b].out;return false;}
@@ -59,14 +71,39 @@ function lgCompute(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length;
 const LG_ATTACH=260,LG_CUTR=55;
 function lgIvAdd(L,a,b){if(b-a<1)return;L.push([a,b]);}
 function lgIvNorm(L){if(L.length<2)return L;L.sort((p,q)=>p[0]-q[0]);const o=[L[0].slice()];for(let i=1;i<L.length;i++){const t=o[o.length-1];if(L[i][0]<=t[1]+1)t[1]=Math.max(t[1],L[i][1]);else o.push(L[i].slice());}return o;}
+function lgUnitSnap(){const L=G.lg;if(!L.eg)lgGrid();
+  const us=L._us||(L._us={g:null,up:-1,t:-1,ne:-1,ev:-1,u:[],ei:[],s:[]});
+  if(us.g===G&&us.up===(G.upN|0)&&us.t===G.t&&us.ne===L.E.length&&us.ev===(L.egVer|0))return us;
+  us.g=G;us.up=G.upN|0;us.t=G.t;us.ne=L.E.length;us.ev=L.egVer|0;
+  const su=us.u,sei=us.ei,ss=us.s;su.length=0;sei.length=0;ss.length=0;
+  const E=L.E;if(!E.length)return us;
+  for(let idx=0,len=G.ents.length;idx<len;idx++){const u=G.ents[idx];
+    if(u.dead||u.isB||u.inTun||!u.s||u.s.dom!=='ground')continue;
+    const near=lgEdgesNear(u.x,u.y,LG_CUTR);
+    for(let j=0;j<near.length;j++){const i=near[j],e=E[i],b=e.bb;
+      if(u.x<b[0]-LG_CUTR||u.x>b[2]+LG_CUTR||u.y<b[1]-LG_CUTR||u.y>b[3]+LG_CUTR)continue;
+      const q=lgProj(e,u.x,u.y);if(q.d<LG_CUTR){su.push(u);sei.push(i);ss.push(q.s);}}}
+  return us;}
 // enemy ground units standing on a road cut it: for team k, edge index -> sorted road positions of the cuts
-function lgCuts(k){const L=G.lg,out={};for(const u of G.ents){if(u.dead||u.isB||u.inTun||u.team==null||u.team<0||!u.s||u.s.dom!=='ground'||u.s.noAttack||u.kind==='harv'||u.kind==='dozer'||ally(u.team,k)||(G.teams[u.team]&&G.teams[u.team].reb&&!u.s))continue;
-    for(let i=0;i<L.E.length;i++){const e=L.E[i],b=e.bb;if(u.x<b[0]-LG_CUTR||u.x>b[2]+LG_CUTR||u.y<b[1]-LG_CUTR||u.y>b[3]+LG_CUTR)continue;const q=lgProj(e,u.x,u.y);if(q.d<LG_CUTR)(out[i]||(out[i]=[])).push(q.s);}}
+function lgCuts(k){const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,out={};
+  for(let idx=0,n=su.length;idx<n;idx++){const u=su[idx];
+    if(u.team==null||u.team<0||u.s.noAttack||u.kind==='harv'||u.kind==='dozer'||ally(u.team,k))continue;
+    const i=sei[idx];(out[i]||(out[i]=[])).push(ss[idx]);}
   for(const i in out)out[i].sort((a,b)=>a-b);return out;}
 function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.map(()=>[]);L.cov=[];L.bead=[];
   L.E.forEach((e,i)=>{if(e.a===e.b)return;adj[e.a].push([e.b,i,0]);adj[e.b].push([e.a,i,1]);});
+  const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,allCuts=new Array(Nt);
+  for(let k=0;k<Nt;k++)allCuts[k]=null;
+  for(let idx=0,nu=su.length;idx<nu;idx++){const u=su[idx];
+    if(u.team==null||u.team<0||u.s.noAttack||u.kind==='harv'||u.kind==='dozer')continue;
+    const ei=sei[idx],sVal=ss[idx];
+    for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach||ally(u.team,k))continue;
+      const Ck=allCuts[k]||(allCuts[k]={});(Ck[ei]||(Ck[ei]=[])).push(sVal);}}
+  for(let k=0;k<Nt;k++){const Ck=allCuts[k];if(Ck)for(const ei in Ck)Ck[ei].sort((a,b)=>a-b);}
+  if(!L._bProj||L._bProjLen!==L.E.length||L._bProjEg!==(L.egVer|0)){L._bProj=new Map();L._bProjLen=L.E.length;L._bProjEg=L.egVer|0;}
+  const BP=L._bProj;
   for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach){L.cov.push(null);L.bead.push(null);continue;}
-    const left=new Float64Array(n).fill(-1),C={},cut=lgCuts(k),cv=i=>C[i]||(C[i]={v:[],d:[]});
+    const left=new Float64Array(n).fill(-1),C={},cut=allCuts[k]||_LG_EMPTY,cv=i=>C[i]||(C[i]={v:[],d:[]});
     // walk edge ei from road position s0 in direction dir (+1 = toward end b) with budget r: returns how far it got and whether it reached the end
     const walk=(ei,s0,dir,r)=>{const e=L.E[ei],c=cv(ei),len=e.len;if(lgBlk(ei,k)||lgRcFoe(ei,k)){const a=Math.min(r,dir>0?len-s0:s0);lgIvAdd(c.d,dir>0?s0:s0-a,dir>0?s0+a:s0);return -1;}
       const cs=cut[ei]||[];let lim=dir>0?len:0;for(const x of cs){if(dir>0&&x>s0+1){lim=x;break;}if(dir<0&&x<s0-1)lim=x;}
@@ -81,8 +118,11 @@ function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.m
     // building / captured-building sources: the nearest road within LG_ATTACH, covered both ways from the point closest to it
     const src=[];for(const e of G.ents){if(e.dead||!e.isB||e.built<1||e.team==null||!ally(e.team,k)||e.kind==='hq'||e.kind==='depot'||e.kind==='shipyard'||e.kind==='wall'||e.kind==='gate'||e.kind==='mine'||e.kind==='garrison'||e.kind==='tunnel')continue;src.push(e);}
     for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,k))src.push(o);
-    for(const b of src){let best=null,bd=LG_ATTACH,bi=-1;for(let i=0;i<L.E.length;i++){const e=L.E[i],q0=e.bb;if(b.x<q0[0]-LG_ATTACH||b.x>q0[2]+LG_ATTACH||b.y<q0[1]-LG_ATTACH||b.y>q0[3]+LG_ATTACH)continue;const q=lgProj(e,b.x,b.y);if(q.d<bd){bd=q.d;best=q;bi=i;}}
-      if(!best)continue;const e=L.E[bi];const ra=walk(bi,best.s,-1,LG_REACH),rb=walk(bi,best.s,1,LG_REACH);
+    for(const b of src){const bk=b.id!=null?b.id:(-1-(b.i|0));let hit=BP.get(bk);
+      if(hit===undefined){let bd=LG_ATTACH,bestS=0,bi=-1;const near=lgEdgesNear(b.x,b.y,LG_ATTACH);
+        for(let ni=0;ni<near.length;ni++){const i=near[ni],e=L.E[i],q0=e.bb;if(b.x<q0[0]-LG_ATTACH||b.x>q0[2]+LG_ATTACH||b.y<q0[1]-LG_ATTACH||b.y>q0[3]+LG_ATTACH)continue;const q=lgProj(e,b.x,b.y);if(q.d<bd){bd=q.d;bestS=q.s;bi=i;}}
+        hit=bi>=0?{bi,s:bestS}:null;BP.set(bk,hit);}
+      if(!hit)continue;const e=L.E[hit.bi];const ra=walk(hit.bi,hit.s,-1,LG_REACH),rb=walk(hit.bi,hit.s,1,LG_REACH);
       if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;}
     // captured road sections (lgRoadCap): a section a side holds is its supply area whole, and passes half a reach on past both ends
     if(D.rc)for(const ei in D.rc){const q=D.rc[ei];if(!(q.o>=0)||!ally(q.o,k))continue;const e=L.E[ei];if(!e||e.a===e.b||lgBlk(+ei,k))continue;
@@ -99,18 +139,20 @@ function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.m
     L.cov.push(C);L.bead.push(bead);}
   let sg='';for(let k=0;k<Nt;k++){const C=L.cov[k];if(C)for(const ei in C){const c=C[ei];sg+=k+':'+ei+':'+c.v.map(q=>(q[0]|0)+'-'+(q[1]|0)).join(',')+'/'+c.d.length+';';}}if(sg!==L.csig){L.csig=sg;G.lgv=(G.lgv|0)+1;}}
 // cheap test: has anything that moves the supply lines changed since the last lgCover? (enemy units on roads, buildings, captures)
-function lgCoverSig(){const L=G.lg;let s='r'+(G.rubN|0)+',';for(const e of G.ents){if(e.dead)continue;if(e.isB){if(e.built>=1&&e.team!=null)s+='b'+e.id+',';continue;}if(!e.s||e.s.dom!=='ground'||e.inTun||e.s.noAttack)continue;
-    for(let i=0;i<L.E.length;i++){const b=L.E[i].bb;if(e.x<b[0]-LG_CUTR||e.x>b[2]+LG_CUTR||e.y<b[1]-LG_CUTR||e.y>b[3]+LG_CUTR)continue;const q=lgProj(L.E[i],e.x,e.y);if(q.d<LG_CUTR){s+='u'+e.team+':'+i+':'+((q.s/60)|0)+',';}}}
+function lgCoverSig(){const us=lgUnitSnap();let s='r'+(G.rubN|0)+',';
+  for(let i=0,n=G.ents.length;i<n;i++){const e=G.ents[i];if(!e.dead&&e.isB&&e.built>=1&&e.team!=null)s+='b'+e.id+',';}
+  const su=us.u,sei=us.ei,ss=us.s;
+  for(let k=0,n=su.length;k<n;k++){const e=su[k];if(e.s.noAttack)continue;s+='u'+e.team+':'+sei[k]+':'+((ss[k]/60)|0)+',';}
   for(const o of G.oil||[])s+=o.dead?'x':(o.owner+1);if(G.lgd&&G.lgd.rc)for(const i in G.lgd.rc)s+='r'+i+':'+G.lgd.rc[i].o;return s;}
 // is road edge i closed for team k: cratered, over a blown bridge, or held by an enemy checkpoint
 // fallen buildings on a road close it for supply until a Construction Vehicle clears the rubble (cached per rubble change)
-function lgRubK(i){if(!G.rubN)return-1;const D=G.lgd,e=G.lg.E[i];if(!e)return-1;const ck=(G.gridV|0)+':'+G.rubN;if(!D.rk||D.rkS!==ck){D.rk={};D.rkS=ck;}if(D.rk[i]!==undefined)return D.rk[i];let r=-1;const P=e.pts;for(let j=1;j<P.length&&r<0;j++){const L=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]),n=Math.max(1,Math.ceil(L/20));for(let q=0;q<=n;q++){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*q/n,y=P[j-1][1]+(P[j][1]-P[j-1][1])*q/n;if(rubAt(x,y)){r=Math.floor(y/CELL)*GW+Math.floor(x/CELL);break;}}}D.rk[i]=r;return r;}
+function lgRubK(i){if(!G.rubN)return-1;const D=G.lgd,e=G.lg.E[i];if(!e)return-1;const ck=(G.gridV|0)+':'+(G.rubV|0)+':'+G.rubN;if(!D.rk||D.rkS!==ck){D.rk={};D.rkS=ck;}if(D.rk[i]!==undefined)return D.rk[i];let r=-1;const P=e.pts;for(let j=1;j<P.length&&r<0;j++){const L=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]),n=Math.max(1,Math.ceil(L/20));for(let q=0;q<=n;q++){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*q/n,y=P[j-1][1]+(P[j][1]-P[j-1][1])*q/n;if(rubAt(x,y)){r=Math.floor(y/CELL)*GW+Math.floor(x/CELL);break;}}}D.rk[i]=r;return r;}
 function lgBlk(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return true;if(G.rubN&&lgRubK(i)>=0)return true;const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return true;
   if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return true;return false;}
 function lgPortBlk(nd){if(MODE==='client')return !!(G.lgPb&&G.lgPb.has(nd.e));const e=G.byId.get(nd.e);return !!(e&&e.blk);}
 function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);if(L.ref!==D||L.E.length!==L.n0+D.rb.length)lgSync();lgDyn();lgBridges(st);lgPorts();lgCkTick();lgAirTick();
   // craters heal on their own, six times faster with a friendly construction vehicle next to them
-  for(const k of Object.keys(D.cr)){const c=D.cr[k];let rate=1;for(const e of G.ents)if(e.kind==='dozer'&&!e.dead&&Math.hypot(e.x-c.x,e.y-c.y)<170){rate=6;break;}c.t-=(rate-1)*st;if(c.t<=G.t){delete D.cr[k];D.v++;D.dm[k]=0;}}
+  for(const k of Object.keys(D.cr)){const c=D.cr[k];let rate=1;for(const e of nearby(c.x,c.y,170,LG_N))if(e.kind==='dozer'&&!e.dead&&Math.hypot(e.x-c.x,e.y-c.y)<170){rate=6;break;}c.t-=(rate-1)*st;if(c.t<=G.t){delete D.cr[k];D.v++;D.dm[k]=0;}}
   let s='';for(const k of Object.keys(D.cr))s+='c'+k;for(const t2 of G.teams)s+=t2.out?'o':'';s+='|'+D.rb.length+'|'+L.dsig+'|'+D.bv+'|';for(const q of D.ck)s+=q.id+',';for(let j=L.nS;j<L.N.length;j++)s+=lgPortBlk(L.N[j])?'b':'.';for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e&&e.air>G.t)s+='a'+j;}for(const T of G.teams)s+=hqOf(T.id)?'h':'-';
   if(s!==L.sig||!L.reach){L.sig=s;lgCompute();
     for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(!e||e.kind!=='depot')continue;if(e.lcut&&!e.lcut0)log(e.team,'A forward Supply Depot is CUT OFF from your supply network - half range until a road links it again.','bad');else if(!e.lcut&&e.lcut0)log(e.team,'Your forward Supply Depot is back on the supply network.','g');e.lcut0=e.lcut;}}
@@ -129,9 +171,9 @@ function lgRcFoe(i,k){const D=G.lgd,q=D&&D.rc&&D.rc[i];return !!(q&&q.o>=0&&q.o<
 function lgRcOwner(i){const D=G.lgd,q=D.rc&&D.rc[i];if(q&&q.o>=0)return q.o;const L=G.lg,C=L.cov,e=L.E[i];if(C&&e){let o=-1,full=false;for(let k=0;k<C.length;k++){const c=C[k]&&C[k][i];if(!c||!c.v.length||G.teams[k].reb)continue;if(o>=0&&!ally(o,k))return -1;o=k;if(c.v.some(v=>v[0]<=2&&v[1]>=e.len-2))full=true;}return full?o:-1;}return -1;}
 function lgRoadCap(st){if(MODE==='client')return;const L=G.lg,D=G.lgd;if(!L||!D||!L.E.length)return;lgFix(D);L.rcA=(L.rcA||0)+st;if(L.rcA<1)return;const dt=L.rcA;L.rcA=0;
   const Nt=G.teams.length,NE=L.E.length;if(!L.rcN||L.rcN.length!==NE*Nt)L.rcN=new Int16Array(NE*Nt);const N=L.rcN;N.fill(0);let any=false;
-  for(const u of G.ents){if(u.dead||u.isB||u.inTun||u.team==null||u.team<0||u.team>=Nt||!u.s||u.s.dom!=='ground'||G.teams[u.team].reb||G.teams[u.team].out)continue;
-    for(let i=0;i<NE;i++){const b=L.E[i].bb;if(L.E[i].a===L.E[i].b||u.x<b[0]-LG_CUTR||u.x>b[2]+LG_CUTR||u.y<b[1]-LG_CUTR||u.y>b[3]+LG_CUTR)continue;
-      if(lgProj(L.E[i],u.x,u.y).d<LG_CUTR){N[i*Nt+u.team]++;any=true;}}}
+  const us=lgUnitSnap(),su=us.u,sei=us.ei,E=L.E;
+  for(let idx=0,nu=su.length;idx<nu;idx++){const u=su[idx],t=u.team;if(t==null||t<0||t>=Nt||G.teams[t].reb||G.teams[t].out)continue;
+    const i=sei[idx];if(E[i].a===E[i].b)continue;N[i*Nt+t]++;any=true;}
   let ch=false;
   for(const k of Object.keys(D.rc)){const q=D.rc[k];if(q.p>0&&!(any&&N[k*Nt+q.c]>0)){q.p=Math.max(0,q.p-.05*dt);if(q.p<=0)q.c=-1;}}
   if(any)for(let i=0;i<NE;i++){let a=-1,na=0,foe=false;for(let t=0;t<Nt;t++){const n=N[i*Nt+t];if(n>na){na=n;a=t;}}if(a<0)continue;
@@ -166,7 +208,7 @@ function lgAI(T){lgAI2(T);}
 function lgAI2(T){if(!G.lgd||!G.lg.reach||T.ai.d<1||G.t<200)return;const D=G.lgd,L=G.lg,id=T.id,t=T.ai.t;lgFix(D);
   const idleDoz=()=>G.ents.filter(u=>u.team===id&&u.kind==='dozer'&&!u.dead&&!u.order);
   // a crater on its own supply lines: send an idle Construction Vehicle to fill it (6x faster than waiting)
-  if(t%6===1){const C=L.cov&&L.cov[id];if(C)for(const k of Object.keys(D.cr)){const c=D.cr[k];if(!(c.t>G.t)||!C[k]||!(C[k].v.length||C[k].d.length))continue;if(G.ents.some(u=>u.team===id&&u.kind==='dozer'&&!u.dead&&Math.hypot(u.x-c.x,u.y-c.y)<200))continue;const dz=idleDoz();if(dz.length){setMove(dz[0],c.x,c.y,'move');break;}}}
+  if(t%6===1){const C=L.cov&&L.cov[id];if(C)for(const k of Object.keys(D.cr)){const c=D.cr[k];if(!(c.t>G.t)||!C[k]||!(C[k].v.length||C[k].d.length))continue;let nearDz=false;for(const u of nearby(c.x,c.y,200,LG_N))if(u.team===id&&u.kind==='dozer'&&!u.dead&&Math.hypot(u.x-c.x,u.y-c.y)<200){nearDz=true;break;}if(nearDz)continue;const dz=idleDoz();if(dz.length){setMove(dz[0],c.x,c.y,'move');break;}}}
   // rubble on its own supply roads: an idle Construction Vehicle goes and clears it
   if(t%6===4&&G.rubN){const hq=hqOf(id);if(hq)for(let i=0;i<L.E.length;i++){const k=lgRubK(i);if(k<0)continue;const x=(k%GW)*CELL+CELL/2,y=((k/GW)|0)*CELL+CELL/2;if(Math.hypot(x-hq.x,y-hq.y)>1500)continue;if(G.ents.some(u=>u.team===id&&u.kind==='dozer'&&!u.dead&&u.order&&u.order.type==='clr'&&u.order.k===k))break;const dz=idleDoz();if(dz.length){dz[0].order={type:'clr',k};dz[0].path=null;}break;}}
   // guard its own supply lines: enemy troops standing on one of its roads -> a few idle soldiers attack-move there (Abdullah 2026-11-13 20:43)
@@ -234,16 +276,17 @@ const LG_MINE_MAX=8,LG_CK_MAX=3,LG_PONT_MAX=2,LG_CHG=30,LG_AIRC=150,LG_AIRT=120,
 function lgFix(D){if(!D.mn){D.mn=[];D.ck=[];D.bd={};D.pt=[];D.bv=0;}if(!D.rc)D.rc={};}
 function lgBrMax(b){return b&&b.pont?800:2400;}
 // closest point of a road polyline: distance, arc-length position, point, direction
-function lgProj(e,x,y){const P=e.pts;let bd=1e18,bs=0,bx=0,by=0,ba=0;for(let j=1;j<P.length;j++){const ax=P[j-1][0],ay=P[j-1][1],dx=P[j][0]-ax,dy=P[j][1]-ay,l2=dx*dx+dy*dy||1;
-    const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)),px=ax+dx*f,py=ay+dy*f,d=Math.hypot(px-x,py-y);if(d<bd){bd=d;bs=e.cum[j-1]+Math.sqrt(l2)*f;bx=px;by=py;ba=Math.atan2(dy,dx);}}
-  return{d:bd,s:bs,x:bx,y:by,a:ba};}
+const _LG_P={d:0,s:0,x:0,y:0,a:0};
+function lgProj(e,x,y,ang){const P=e.pts;let bd=1e18,bs=0,bx=0,by=0,bdx=0,bdy=0;for(let j=1;j<P.length;j++){const ax=P[j-1][0],ay=P[j-1][1],dx=P[j][0]-ax,dy=P[j][1]-ay,l2=dx*dx+dy*dy||1;
+    const f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)),px=ax+dx*f,py=ay+dy*f,dd=(px-x)*(px-x)+(py-y)*(py-y);if(dd<bd){bd=dd;bs=e.cum[j-1]+Math.sqrt(l2)*f;bx=px;by=py;bdx=dx;bdy=dy;}}
+  const o=_LG_P;o.d=Math.sqrt(bd);o.s=bs;o.x=bx;o.y=by;o.a=ang?Math.atan2(bdy,bdx):0;return o;}
 function lgEdgeBr(e,B){const o=[];for(let i=0;i<B.length;i++){const b=B[i],bb=e.bb,m=b.h+50;if(b.x<bb[0]-m||b.x>bb[2]+m||b.y<bb[1]-m||b.y>bb[3]+m)continue;const P=e.pts;let hit=false;
     for(let j=1;j<P.length&&!hit;j++){const L=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]),k=Math.max(1,Math.ceil(L/16));for(let q=0;q<=k;q++){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*q/k,y=P[j-1][1]+(P[j][1]-P[j-1][1])*q/k,dx=x-b.x,dy=y-b.y;
         if(Math.abs(dx*b.t[0]+dy*b.t[1])<40&&Math.abs(dx*b.n[0]+dy*b.n[1])<b.h-20){hit=true;break;}}}if(hit)o.push(i);}return o;}
 // implicit links of depot / port nodes: to both ends of any road passing within 240, and to towns / bases within 320
 function lgLinks(){const L=G.lg,B=(G.map&&G.map.bridges)||[];L.dl=[];for(const e of L.E)e.br=lgEdgeBr(e,B);
-  for(let j=L.nS;j<L.N.length;j++){const nd=L.N[j],o=[];
-    for(let i=0;i<L.E.length;i++){const e=L.E[i],b=e.bb;if(e.a===e.b||e.a===j||e.b===j)continue;if(nd.x<b[0]-240||nd.x>b[2]+240||nd.y<b[1]-240||nd.y>b[3]+240)continue;const q=lgProj(e,nd.x,nd.y);if(q.d<240){o.push([e.a,i,q.s]);o.push([e.b,i,q.s]);}}
+  for(let j=L.nS;j<L.N.length;j++){const nd=L.N[j],o=[],near=lgEdgesNear(nd.x,nd.y,240);
+    for(let ni=0;ni<near.length;ni++){const i=near[ni],e=L.E[i],b=e.bb;if(e.a===e.b||e.a===j||e.b===j)continue;if(nd.x<b[0]-240||nd.x>b[2]+240||nd.y<b[1]-240||nd.y>b[3]+240)continue;const q=lgProj(e,nd.x,nd.y);if(q.d<240){o.push([e.a,i,q.s]);o.push([e.b,i,q.s]);}}
     for(let m=0;m<L.nS;m++)if(Math.hypot(L.N[m].x-nd.x,L.N[m].y-nd.y)<320)o.push([m,-1,0]);
     L.dl[j]=o;}}
 // dynamic nodes: finished depots and shipyards (rebuilt only when that set changes)
@@ -261,11 +304,13 @@ function lgBrCells(b){if(b._c)return b._c;const o=[],M=G.map,R=b.h+60;const x0=M
 // write the bridge states into the path grid (2 = deck, 4 = blown: water for ships, closed to ground units); idempotent, only on change
 function lgBrApply(){const D=G.lgd,L=G.lg,B=G.map&&G.map.bridges,g=G.grid;if(!B||!g||!D||L.bvA===D.bv)return;L.bvA=D.bv;
   for(let i=0;i<B.length;i++){const s=D.bd[i];B[i].dead=s&&s.dead?1:0;}
+  const v0=G.gridV|0,v1=v0+1;
   for(let i=0;i<B.length;i++)if(B[i].dead)for(const c of lgBrCells(B[i]))if(g[c]===2)g[c]=4;
   for(let i=0;i<B.length;i++)if(!B[i].dead)for(const c of lgBrCells(B[i]))if(g[c]===4||g[c]===1)g[c]=2;
-  G.gridV=(G.gridV|0)+1;if(L.E)for(const e of L.E)e.br=lgEdgeBr(e,B);L.sig='';}
+  G.gridV=v1;if(typeof P_REG!=='undefined'){const RN=P_REG.naval;if(RN&&RN.g===g&&RN.v===v0&&RN.a.length===GW*GH)RN.v=v1;}
+  if(L.E)for(const e of L.E)e.br=lgEdgeBr(e,B);L.sig='';}
 function lgNearBr(x,y,R){const B=G.map.bridges||[];let bi=-1,bd=R;for(let i=0;i<B.length;i++){const b=B[i],dx=x-b.x,dy=y-b.y,u=Math.max(0,Math.abs(dx*b.n[0]+dy*b.n[1])-b.h),w=Math.abs(dx*b.t[0]+dy*b.t[1]),d=Math.hypot(u,w);if(d<bd){bd=d;bi=i;}}return bi;}
-function lgNearRoad(x,y,R){const L=G.lg;let best=null;for(let i=0;i<L.E.length;i++){const e=L.E[i],b=e.bb;if(x<b[0]-R||x>b[2]+R||y<b[1]-R||y>b[3]+R)continue;const q=lgProj(e,x,y);if(q.d<R&&(!best||q.d<best.d)){best=q;best.i=i;}}
+function lgNearRoad(x,y,R){const L=G.lg;let best=null,bd=R;const near=lgEdgesNear(x,y,R);for(let ni=0;ni<near.length;ni++){const i=near[ni],e=L.E[i],b=e.bb;if(x<b[0]-R||x>b[2]+R||y<b[1]-R||y>b[3]+R)continue;const q=lgProj(e,x,y,true);if(q.d<bd){bd=q.d;best={d:q.d,s:q.s,x:q.x,y:q.y,a:q.a,i};}}
   if(best&&!passXY('ground',best.x,best.y))return null;return best;}
 // a pontoon crossing: perpendicular to the nearest river, short enough, not next to another bridge
 function lgPontPlan(x,y){const M=G.map;if(!M.isWater(x,y))return null;let bt=null,bd=1e18;for(const rv of M.rivers||[]){const P=rv.pts;for(let i=1;i<P.length;i++){const ax=P[i-1][0],ay=P[i-1][1],dx=P[i][0]-ax,dy=P[i][1]-ay,l2=dx*dx+dy*dy||1,f=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/l2)),d=Math.hypot(ax+dx*f-x,ay+dy*f-y);if(d<bd){bd=d;const l=Math.sqrt(l2);bt=[dx/l,dy/l];}}}

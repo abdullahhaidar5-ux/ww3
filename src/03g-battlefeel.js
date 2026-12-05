@@ -68,13 +68,13 @@ function hulkAdd(e){if(MODE==='client'||!e.s)return;const bl=!!e.isB&&!e.civ&&e.
   // never wall in a narrow pass: at least 6 of the 8 neighbours must be open ground
   let open=0;const cx=k%GW,cy=(k/GW)|0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){if(!i&&!j)continue;const X=cx+i,Y=cy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&G.grid[Y*GW+X]===0&&!(G.rub&&G.rub[Y*GW+X]))open++;}if(open<6)return;
   if(G.bfHulk.length>=BF_HULK_MAX)hulkGone(G.bfHulk[0].k,true);
-  if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}if(G.rub[k])return;G.rub[k]=1;G.rubN++;G.gridV=(G.gridV|0)+1;
+  if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}if(G.rub[k])return;G.rub[k]=1;G.rubN++;G.rubV=(G.rubV|0)+1;
   if(G.cover)G.cover[k]=Math.min(255,G.cover[k]+3);G.bfHulk.push(bl?{k,x:e.x|0,y:e.y|0,t:+G.t.toFixed(1),b:1}:{k,x:e.x|0,y:e.y|0,t:+G.t.toFixed(1)});
   if(bfDry()>.05&&bfRnd(k,5)<.3*bfDry())fireIgnite(k);}
 function hulkGone(k,fade){const L=G.bfHulk;if(!L)return;const i=L.findIndex(h=>h.k===k);if(i<0)return;L.splice(i,1);if(G.cover)G.cover[k]=Math.max(0,G.cover[k]-3);
-  if(G.rub&&G.rub[k]){G.rub[k]=0;G.rubN--;G.gridV=(G.gridV|0)+1;}FXE('bfh',[k,fade?1:0]);}
+  if(G.rub&&G.rub[k]){G.rub[k]=0;G.rubN--;G.rubV=(G.rubV|0)+1;}FXE('bfh',[k,fade?1:0]);}
 function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfFuel=null;const S=G.bfSmS||[];let n=0;for(let i=0;i+1<S.length;i+=2){G.bfD[S[i]]=S[i+1];if(S[i+1]>.08)n++;}G.bfN=n;
-  if(!G.bfHulk.length)return;if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}let c=0;for(const h of G.bfHulk){if(!G.rub[h.k]){G.rub[h.k]=1;G.rubN++;c++;}if(G.cover)G.cover[h.k]=Math.min(255,G.cover[h.k]+3);}if(c)G.gridV=(G.gridV|0)+1;}
+  if(!G.bfHulk.length)return;if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}let c=0;for(const h of G.bfHulk){if(!G.rub[h.k]){G.rub[h.k]=1;G.rubN++;c++;}if(G.cover)G.cover[h.k]=Math.min(255,G.cover[h.k]+3);}if(c)G.rubV=(G.rubV|0)+1;}
 // ---------- the one tick (1 s steps) ----------
 function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
   // grenade/screen smoke drifts with the wind (its disc is what hides units inside it) and feeds the grid

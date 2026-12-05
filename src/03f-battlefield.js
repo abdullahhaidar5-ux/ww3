@@ -29,16 +29,18 @@ function wndBlast(x,y,r){const L=G.wnd;if(!L||!L.length)return;for(let i=L.lengt
 function wndCoverSpot(w){let b=null,bd=170*170;for(const d of G.dug||[]){if(d.k==='hole'||!ally(d.team,w.team))continue;const q=(d.x-w.x)**2+(d.y-w.y)**2;if(q<bd&&passXY('ground',d.x,d.y)){bd=q;b=[d.x,d.y];}}if(b)return b;
   for(const r of [45,80,115,150])for(let k=0;k<12;k++){const a=k/12*6.283+w.id,x=w.x+Math.cos(a)*r,y=w.y+Math.sin(a)*r;if(x<30||y<30||x>MAPW-30||y>MAPH-30||!passXY('ground',x,y))continue;if((G.dugN&&dugCov(x,y))||(G.rubN&&rubAt(x,y))||coverAt(x,y))return[x,y];}return null;}
 function wndFoes(x,y,team,R){nearby(x,y,R,BF_NB);for(const e of BF_NB)if(!e.dead&&!e.isB&&e.team!==team&&!ally(e.team,team)&&e.s&&e.s.dmg>0&&e.s.dom==='ground'&&Math.hypot(e.x-x,e.y-y)<R)return true;return false;}
-function wndTick(dt){const L=G.wnd;if(!L||!L.length)return;const meds=[],aid=[];
-  for(const e of G.ents){if(e.dead||e.inTun)continue;if(e.isB){if(e.built>=1&&(e.kind==='hq'||e.kind==='depot'||e.kind==='field'))aid.push(e);}else if(e.kind==='medic')meds.push(e);}
+const WND_MEDS=[],WND_AID=[];let WND_ENTS=null;
+function wndTick(dt){const L=G.wnd;if(!L||!L.length)return;const meds=WND_MEDS,aid=WND_AID;
   G.wndS=(G.wndS||0)-dt;const scan=G.wndS<=0;if(scan)G.wndS=.5;
-  if(scan)for(const m of meds){if(m.order||m.rout>G.t||G.t-(m.mv||-9)<.8||m.aband)continue;let b=null,bd=320*320;
+  if(scan||WND_ENTS!==G.ents){WND_ENTS=G.ents;meds.length=0;aid.length=0;
+    for(const e of G.ents){if(e.dead||e.inTun)continue;if(e.isB){if(e.built>=1&&(e.kind==='hq'||e.kind==='depot'||e.kind==='field'))aid.push(e);}else if(e.kind==='medic')meds.push(e);}}
+  if(scan)for(const m of meds){if(m.dead||m.inTun||m.order||m.rout>G.t||G.t-(m.mv||-9)<.8||m.aband)continue;let b=null,bd=320*320;
     for(const w of L){if(!ally(w.team,m.team)||(w.md&&w.mdT>G.t&&w.md!==m.id))continue;const d=(w.x-m.x)**2+(w.y-m.y)**2;if(d<bd&&!wndFoes(w.x,w.y,w.team,120)){bd=d;b=w;}}
     if(b){m.order={type:'move',x:b.x,y:b.y};m.path=null;b.md=m.id;b.mdT=G.t+10;}}
   for(let i=L.length-1;i>=0;i--){const w=L[i];
     if(w.dr){const u=G.byId.get(w.dr);if(!u||u.dead||u.inTun||!u.order||u.order.drg!==w.id){if(u)u.drg=0;w.dr=0;}else{w.x=u.x-Math.cos(u.ang)*7;w.y=u.y-Math.sin(u.ang)*7;if(Math.hypot(u.x-w.tx,u.y-w.ty)<24){u.drg=0;u.order=null;w.dr=0;w.x=w.tx;w.y=w.ty;FXE('txt',[w.x|0,w.y|0,'IN COVER',w.team,-2]);}}}
-    let rate=0;for(const m of meds)if(ally(m.team,w.team)&&Math.abs(m.x-w.x)<26&&Math.abs(m.y-w.y)<26&&Math.hypot(m.x-w.x,m.y-w.y)<24){rate=1/WND_REV;break;}
-    if(!rate)for(const b of aid)if(ally(b.team,w.team)&&Math.hypot(b.x-w.x,b.y-w.y)<b.size/2+90){rate=1/10;break;}
+    let rate=0;for(const m of meds)if(!m.dead&&!m.inTun&&ally(m.team,w.team)&&Math.abs(m.x-w.x)<26&&Math.abs(m.y-w.y)<26&&Math.hypot(m.x-w.x,m.y-w.y)<24){rate=1/WND_REV;break;}
+    if(!rate)for(const b of aid)if(!b.dead&&ally(b.team,w.team)&&Math.hypot(b.x-w.x,b.y-w.y)<b.size/2+90){rate=1/10;break;}
     if(rate){w.p+=rate*dt;if(w.p>=1){if(wndRevive(w))wndDrop(i);else w.p=.95;continue;}}
     if(G.t>=w.until){wndDrop(i,'BLED OUT');continue;}
     if(scan&&!w.dr&&!rate&&G.t-w.t0>2.5&&!(w.md&&w.mdT>G.t)&&!coverAt(w.x,w.y)&&!(G.rubN&&rubAt(w.x,w.y))){   // nobody coming: a squad mate drags him to cover
@@ -65,7 +67,7 @@ function rubFind(u,R){if(!G.rubN)return-1;const cx0=Math.floor(u.x/CELL),cy0=Mat
 function rubClear(u,dt){const o=u.order;if(!o||o.type!=='clr')return false;if(!G.rub||!G.rub[o.k]){u.order=null;return false;}
   const x=(o.k%GW)*CELL+CELL/2,y=((o.k/GW)|0)*CELL+CELL/2,d=Math.hypot(x-u.x,y-u.y);if(d>CELL*1.3){navTo(u,x,y,dt);return true;}
   u.building=true;u.ang=Math.atan2(y-u.y,x-u.x);u.lastFire=G.t;o.p=(o.p||0)+dt;if(o.p>=7){rubDo(o.k);u.order=null;FXE('txt',[x|0,y|0,'ROAD CLEARED',u.team,-2]);}return true;}
-function rubDo(k){if(!G.rub||!G.rub[k])return;G.rub[k]=0;G.rubN--;try{if(G.bfHulk&&G.bfHulk.length)hulkGone(k);}catch(_){}const c=G.civAt&&G.civAt.get(k);if(c&&c.dead&&!c.ruin){c.clr=1;if(G.cover)G.cover[c.k]=Math.max(0,(G.cover[c.k]||0)-2);FXE('rubc',[c.i]);}G.gridV=(G.gridV|0)+1;G.civDirty=true;}
+function rubDo(k){if(!G.rub||!G.rub[k])return;G.rub[k]=0;G.rubN--;try{if(G.bfHulk&&G.bfHulk.length)hulkGone(k);}catch(_){}const c=G.civAt&&G.civAt.get(k);if(c&&c.dead&&!c.ruin){c.clr=1;if(G.cover)G.cover[c.k]=Math.max(0,(G.cover[c.k]||0)-2);FXE('rubc',[c.i]);}G.rubV=(G.rubV|0)+1;G.civDirty=true;}
 // idle Construction Vehicles clear rubble nearby when no enemy is around it
 function rubIdle(u){if(!G.rubN)return false;u.rcT=(u.rcT||0)-1;if(u.rcT>0)return false;u.rcT=3;const k=rubFind(u,280);if(k<0)return false;const x=(k%GW)*CELL+CELL/2,y=((k/GW)|0)*CELL+CELL/2;if(wndFoes(x,y,u.team,260))return false;u.order={type:'clr',k};u.path=null;return true;}
 

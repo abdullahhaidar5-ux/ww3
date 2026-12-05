@@ -608,12 +608,13 @@ function mkMap(seed,mk,ssn){
 function roadRoute(grid,ax,ay,bx,by,maxIt){const N=GW*GH,ps=i=>grid[i]===0||grid[i]===2;
   const near=(x,y)=>{const ci=Math.floor(x/CELL),cj=Math.floor(y/CELL);for(let r=0;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const i=ci+dx,j=cj+dy;if(i<1||j<1||i>=GW-1||j>=GH-1)continue;if(ps(j*GW+i))return j*GW+i;}return -1;};
   const s=near(ax,ay),g=near(bx,by);if(s<0||g<0)return null;
-  const R=roadRoute;if(!R.g||R.g.length<N){R.g=new Float32Array(N);R.m=new Int32Array(N);R.c=new Int32Array(N);R.k=new Int32Array(N);R.st=0;}
-  const st=++R.st,G_=R.g,Mk=R.m,Cm=R.c,Cl=R.k,gx=g%GW,gy=(g/GW)|0,h=(c)=>{const dx=Math.abs((c%GW)-gx),dy=Math.abs(((c/GW)|0)-gy);return dx+dy-.586*Math.min(dx,dy);};
-  const hp=[[h(s),s]];Mk[s]=st;G_[s]=0;Cm[s]=-1;let it=0,ok=false;
-  const push=(f,i)=>{let k=hp.length;hp.push([f,i]);while(k>0){const p=(k-1)>>1;if(hp[p][0]<=f)break;hp[k]=hp[p];k=p;}hp[k]=[f,i];};
-  const pop=()=>{const t=hp[0],l=hp.pop();if(hp.length){let k=0;for(;;){let c=2*k+1;if(c>=hp.length)break;if(c+1<hp.length&&hp[c+1][0]<hp[c][0])c++;if(hp[c][0]>=l[0])break;hp[k]=hp[c];k=c;}hp[k]=l;}return t[1];};
-  while(hp.length&&it++<(maxIt||70000)){const cur=pop();if(Cl[cur]===st)continue;Cl[cur]=st;if(cur===g){ok=true;break;}const cx=cur%GW,cy=(cur/GW)|0;
+  const R=roadRoute;if(!R.g||R.g.length<N){R.g=new Float32Array(N);R.m=new Int32Array(N);R.c=new Int32Array(N);R.k=new Int32Array(N);R.hf=new Float32Array(N*4);R.hi=new Int32Array(N*4);R.st=0;}
+  const st=++R.st,G_=R.g,Mk=R.m,Cm=R.c,Cl=R.k,HF=R.hf,HI=R.hi,gx=g%GW,gy=(g/GW)|0,h=(c)=>{const dx=Math.abs((c%GW)-gx),dy=Math.abs(((c/GW)|0)-gy);return dx+dy-.586*Math.min(dx,dy);};
+  let HN=0;Mk[s]=st;G_[s]=0;Cm[s]=-1;
+  const push=(f,i)=>{let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=f)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=f;HI[k]=i;};
+  const pop=()=>{const top=HI[0];HN--;if(HN>0){const f=HF[HN],v=HI[HN];let k=0;for(;;){const l=2*k+1,r=l+1;let m=-1,mf=f;if(l<HN&&HF[l]<mf){m=l;mf=HF[l];}if(r<HN&&HF[r]<mf){m=r;}if(m<0)break;HF[k]=HF[m];HI[k]=HI[m];k=m;}HF[k]=f;HI[k]=v;}return top;};
+  push(h(s),s);let it=0,ok=false;
+  while(HN>0&&HN<N*4-8&&it++<(maxIt||70000)){const cur=pop();if(Cl[cur]===st)continue;Cl[cur]=st;if(cur===g){ok=true;break;}const cx=cur%GW,cy=(cur/GW)|0;
     for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const nx=cx+dx,ny=cy+dy;if(nx<1||ny<1||nx>=GW-1||ny>=GH-1)continue;const ni=ny*GW+nx;if(!ps(ni))continue;if(dx&&dy&&(!ps(cy*GW+nx)||!ps(ny*GW+cx)))continue;
       const ng=G_[cur]+(dx&&dy?1.414:1);if(Mk[ni]!==st||ng<G_[ni]){Mk[ni]=st;G_[ni]=ng;Cm[ni]=cur;push(ng+h(ni),ni);}}}
   if(!ok)return null;const cells=[];for(let c=g;c!==-1;c=Cm[c])cells.push(c);cells.reverse();
@@ -697,7 +698,7 @@ function findPath(dom,sx,sy,tx,ty){
   let end=goal;if(!found){if(bestN===start||bestH>hfn(s0[0],s0[1])-2)return null;end=bestN;}
   const cells=[];for(let c=end;c!==-1;c=P_came[c])cells.push(c);cells.reverse();
   const pts=cells.map(c=>[(c%GW)*CELL+CELL/2,((c/GW)|0)*CELL+CELL/2]);if(found&&!unreach&&passXY(dom,tx,ty))pts[pts.length-1]=[tx,ty];
-  const out=[];let ax=sx,ay=sy,i=0;while(i<pts.length){let j=pts.length-1;while(j>i&&!los(dom,ax,ay,pts[j][0],pts[j][1]))j--;out.push(pts[j]);ax=pts[j][0];ay=pts[j][1];i=j+1;}
+  const out=[];let ax=sx,ay=sy,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+16);while(j>i&&!los(dom,ax,ay,pts[j][0],pts[j][1]))j--;out.push(pts[j]);ax=pts[j][0];ay=pts[j][1];i=j+1;}
   return out;
 }
 

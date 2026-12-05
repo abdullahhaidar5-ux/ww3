@@ -17,12 +17,12 @@ function dugBump(){G.dugN=G.dug.length;G.dugV=(G.dugV|0)+1;}
 // 0 = no cover, 1 = sandbags, 2 = foxhole / trench
 function dugCov(x,y){const L=G.dug;if(!L)return 0;let best=0;for(let i=0;i<L.length;i++){const d=L[i];const dx=x-d.x,dy=y-d.y;if(dx>30||dx<-30||dy>30||dy<-30)continue;
   if(d.k==='hole'||d.k==='vpos')continue;if(d.k==='fox'){if(dx*dx+dy*dy<DUG.fox.r*DUG.fox.r)return 2;continue;}
-  const ca=Math.cos(d.a),sa=Math.sin(d.a),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
+  const ca=d.ca??(d.ca=Math.cos(d.a)),sa=d.sa??(d.sa=Math.sin(d.a)),u=dx*ca+dy*sa,v=-dx*sa+dy*ca;
   if(d.k==='trench'){if(Math.abs(u)<DUG.trench.r+3&&Math.abs(v)<13)return 2;}else if(Math.abs(u)<DUG.sand.r+2&&Math.abs(v)<11)best=1;}return best;}
 // how far a soldier sinks into a hole (render only; clients derive it from the synced list)
 function holeDrop(e){if(!G.dug||!e.s||!isInf(e.s))return 0;if(MODE==='client'?e.mvC:G.t-(e.mv||-9)<.5)return 0;return dugCov(e.x,e.y)===2?3.2:0;}
 function dugAdd(team,k,x,y,a){dugInit();if(G.dug.length>=DUG_MAX){let o=-1;for(let i=0;i<G.dug.length;i++)if(G.dug[i].team===team&&G.dug[i].k!=='hole'&&G.dug[i].k!=='vpos'){o=i;break;}if(o<0)return null;G.dug.splice(o,1);}
-  const d={id:G.dugId++,x:Math.round(x),y:Math.round(y),a:+a.toFixed(2),k,team,hp:DUG[k].hp,max:DUG[k].hp};G.dug.push(d);dugBump();return d;}
+  const a0=+a.toFixed(2),d={id:G.dugId++,x:Math.round(x),y:Math.round(y),a:a0,ca:Math.cos(a0),sa:Math.sin(a0),k,team,hp:DUG[k].hp,max:DUG[k].hp};G.dug.push(d);dugBump();return d;}
 function dugKill(d){const i=G.dug.indexOf(d);if(i<0)return;G.dug.splice(i,1);dugBump();FXE('boom',[d.x,d.y,9,0]);}
 // shells, bombs and missiles tear up fortifications near the blast
 function dugBlast(x,y,r,dmg,wpn){const L=G.dug;if(!L||!L.length)return;const K=wpn==='bomb'||wpn==='super'?1.3:wpn==='shell'||wpn==='missile'||wpn==='boom'?1:.7;
@@ -102,7 +102,7 @@ function dozeWall(u,dt){const o=u.order;if(!o||o.type!=='wall')return false;if(!
   if(u.wb>=C.t){u.wb=0;T.credits-=C.cost;u.wl.shift();dugAdd(u.team,s.k,s.x,s.y,s.a);if(!u.wl.length){u.wl=null;u.order=null;}}return true;}
 // a traced line: every selected Construction Vehicle (only they build lines; everyone else just digs in) takes its share of the pieces; a trench that starts or ends
 // near the end of one of ours snaps onto it, so trench lines join into one network
-function trenchSnap(team,x,y){let b=null,bd=46*46;for(const d of G.dug||[]){if(d.k!=='trench'||!ally(d.team,team))continue;const ca=Math.cos(d.a),sa=Math.sin(d.a);
+function trenchSnap(team,x,y){let b=null,bd=46*46;for(const d of G.dug||[]){if(d.k!=='trench'||!ally(d.team,team))continue;const ca=d.ca??(d.ca=Math.cos(d.a)),sa=d.sa??(d.sa=Math.sin(d.a));
   for(const s of [-1,1]){const px=d.x+ca*DUG.trench.r*s,py=d.y+sa*DUG.trench.r*s,q=(px-x)**2+(py-y)**2;if(q<bd){bd=q;b=[px,py];}}}return b||[x,y];}
 function wallOrder(team,us,k,pts){us=us.filter(u=>u&&!u.dead&&u.kind==='dozer');if(!us.length||!pts||pts.length<4)return;pts=pts.slice();
   if(k==='trench'){const a=trenchSnap(team,pts[0],pts[1]),e=pts.length-2,b=trenchSnap(team,pts[e],pts[e+1]);pts[0]=a[0];pts[1]=a[1];pts[e]=b[0];pts[e+1]=b[1];}
@@ -128,12 +128,12 @@ function critTick(u,dt){if(u.crit&4){u.hp=Math.max(u.max*.05,u.hp-u.max*.012*dt)
   if(!u.crit)u.crit=0;}
 function critClear(u){const c=u.crit|0;if(!c)return;const b=(c&4)?4:(c&1)?1:2;u.crit=c&~b;FXE('txt',[u.x|0,u.y|0,'REPAIRED',u.team,-2]);}
 function critFix(v,dt){v.fixP=(v.fixP||0)+dt;if(v.fixP>=3.5){v.fixP=0;critClear(v);}}
-function critNear(u,R){let b=null,bd=R*R;for(const v of G.ents)if(!v.isB&&!v.dead&&v.crit&&v.team===u.team&&v.s&&isVeh(v.s)){const d=(v.x-u.x)**2+(v.y-u.y)**2;if(d<bd){bd=d;b=v;}}return b;}
+function critNear(u,R){let b=null,bd=R*R;for(const v of nearby(u.x,u.y,R,DUG_NB))if(!v.isB&&!v.dead&&v.crit&&v.team===u.team&&v.s&&isVeh(v.s)){const d=(v.x-u.x)**2+(v.y-u.y)**2;if(d<bd){bd=d;b=v;}}return b;}
 // the crew bails out of a vehicle that is nearly dead (below 20% health), whether or not morale has broken
 function bailCheck(u){if(msOf(G.teams[u.team].fac).rout===0)return false;/* Zealous crews fight to the last */if(u.aband||!critOk(u)||u.kind==='dozer'||u.hp>=u.max*.2||G.t-(u.reT||-99)<8)return false;if(u.s.cap&&u.cargo&&u.cargo.length)try{unloadTransport(u);}catch(_){}bailOut(u);return true;}
 // client sync: the fortification list rides in the team panel when it changed (and every 12 s as a safety net)
 function dgPack(T){if(!G.dug)return null;if(T.dgV===G.dugV&&G.t<(T.dgT||0))return null;T.dgV=G.dugV;T.dgT=G.t+12;return{dg:G.dug.map(d=>[d.id,d.x,d.y,DUGK.indexOf(d.k),Math.round(d.a*100),d.team,d.k==='hole'?d.ci:d.k==='vpos'?(d.u|0):-1])};}
-function dgApply(L){G.dug=L.map(v=>({id:v[0],x:v[1],y:v[2],k:DUGK[v[3]]||'fox',a:v[4]/100,team:v[5],hp:1,max:1,ci:v[6],u:v[6]}));G.dugN=G.dug.length;G.dugV=(G.dugV|0)+1;G.dugId=Math.max(G.dugId|0,1);dugRelink();}
+function dgApply(L){G.dug=L.map(v=>{const a=v[4]/100;return{id:v[0],x:v[1],y:v[2],k:DUGK[v[3]]||'fox',a,ca:Math.cos(a),sa:Math.sin(a),team:v[5],hp:1,max:1,ci:v[6],u:v[6]};});G.dugN=G.dug.length;G.dugV=(G.dugV|0)+1;G.dugId=Math.max(G.dugId|0,1);dugRelink();}
 // a screen that does not run the simulation learns where the dugouts are from the same list (and which G.civ slot each one is)
 function dugEnsure(n){if(!G.civ)return;while(G.civ.length<n)G.civ.push({i:G.civ.length,k:0,x:-9999,y:-9999,b:[],h:3,ruin:true,dug:1,dead:true,occ:[],g:null,max:1,hp:1,cap:DUGOUT.cap});}
 function dugAtRebuild(){if(!G.civ||!G.civAt)return;for(const c of G.civ)if(c.dug&&!c.dead)G.civAt.set(c.k,c);}
