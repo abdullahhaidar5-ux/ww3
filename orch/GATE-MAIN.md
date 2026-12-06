@@ -32,3 +32,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-06 03:14Z fa20c5ec **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest — Fallback live game URL to https://ww3rts.pages.dev (ww3.pages.dev take
 - 2026-12-06 03:33Z 8e070898 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest — Auto-connect Supply Depots without requiring a road
 - 2026-12-06 04:07Z ee8937bc **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest — feat(models,ui): East Asian Dear Leader look, bearded Shia/OB infantry
+- 2026-12-06 04:35Z db6216a1 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest — fix(ui,lobby): always render map terrain in multiplayer and skirmish l
