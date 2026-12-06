@@ -57,7 +57,7 @@ try {
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://ww3rts.pages.dev' } });
   check(r.ok && r.headers.get('access-control-allow-origin') === 'https://ww3rts.pages.dev', '/turn allows the ww3rts Pages site');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
-  check(r.ok, '/turn allows the legacy worldwar3 Worker site');
+  check(r.status === 403, '/turn refuses removed legacy Worker site');
 
   // origin allow-list on sockets
   { const w = sock('/lobby', 'https://evil.example'); check(!(await w.opened), 'sockets from other websites are refused'); }

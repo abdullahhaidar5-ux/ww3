@@ -32,8 +32,8 @@ never uses them: the backend lives in the online-edition shim, which `build.py -
    ww3-servers → Deployments; don't switch the game over.
 5. **The one-line change, in a normal ship:** in `src/07-net.js`,
    `const WW3_SERVER_URL='https://ww3-servers.abdullah-haidar5.workers.dev';`, `python3 orch/build.py`. Then the usual
-   gate plus `node orch/servertest.mjs` and `node orch/mpsync.mjs --server`, push `main` (Pages and the `ww3` Worker
-   pick it up; check https://ww3.abdullah-haidar5.workers.dev serves the new `index.html`). The artifact edition is
+   gate plus `node orch/servertest.mjs` and `node orch/mpsync.mjs --server`, push `main` (Cloudflare Pages picks
+   it up; check https://ww3rts.pages.dev/ serves the new `index.html`). The artifact edition is
    unaffected (its build strips the server code) but republish it as usual. Tell Abdullah: "Multiplayer now uses your
    own servers: game list, and a backup route for friends whose internet blocks direct connections."
 6. **Later server changes:** each one is a PR `main → servers-live` with a plain title ("Update multiplayer servers:
@@ -91,7 +91,7 @@ is a single object whose list is cached as the ready-to-send frame and rebuilt o
 **Limits (per socket unless noted):** message size: host 128 KB (page flushes at 96 KB), player 16 KB, lobby 1 KB.
 Rate: host 150 frames/s (burst 400), player 30/s (90), lobby 3/s (10), whole room 300/s (800). Connects per address
 per room/lobby: 0.5/s (burst 30). Sockets per address: 8 per room, 16 in the lobby. Room size: host + 11 (8 players + 4
-spectators). Origins: GitHub Pages, `ww3rts.pages.dev`, `worldwar3.abdullah-haidar5.workers.dev`, `ww3.abdullah-haidar5.workers.dev`, `*.pages.dev`, `*.workers.dev`, localhost
+spectators). Origins: `https://ww3rts.pages.dev` (plus preview `*.ww3rts.pages.dev`), localhost
 (more via the `ALLOWED_ORIGINS` var).
 
 **Free-tier guard:** every room and the lobby estimate their own cost as Cloudflare bills it (requests = connections

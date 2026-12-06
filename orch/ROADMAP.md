@@ -54,7 +54,7 @@ https://claude.ai/artifact/QDp8ykMpW6fwW7YRn4jqUZ
 - [done] Phone controls: drag scrolls the map, hold+drag selects or draws a line, tap gives orders with a marker, touch command strip, first-time guide
 
 ## Multiplayer in the cloud
-- [done] Game live on Cloudflare (ww3.abdullah-haidar5.workers.dev), updated automatically
+- [done] Game live on Cloudflare Pages (ww3rts.pages.dev), updated automatically
 - [done] Matchmaking + relay servers with automatic fallback (built and tested; switched off until they're live)
 - [done] Servers live on Cloudflare (ww3-servers), approved by Abdullah; multiplayer uses them (game list, relay for blocked networks)
 - [done] Battles run on Cloudflare: one Play online button, optional passwords, quiet fallback to a player's browser (Abdullah merged 2026-10-28)

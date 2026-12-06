@@ -1,7 +1,6 @@
-# Sends the game site to Abdullah's Cloudflare Pages project "ww3rts" (https://ww3rts.pages.dev) on
-# every push to main, and keeps the legacy Workers ("worldwar3" and "ww3" on abdullah-haidar5.workers.dev)
-# redirecting cleanly to the new URL (including unregistering any cached service worker). Uses the repository
-# secret CLOUDFLARE_API_TOKEN. Status "deploy/site" on the commit.
+# Sends the game site ONLY to Abdullah's Cloudflare Pages project "ww3rts" (https://ww3rts.pages.dev) on
+# every push to main, and removes legacy site Workers ("worldwar3" and "ww3") once Pages is serving HTTP 200.
+# Uses the repository secret CLOUDFLARE_API_TOKEN. Status "deploy/site" on the commit.
 name: Deploy site
 on:
   workflow_dispatch:
@@ -19,7 +18,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Deploy ww3rts Pages site (and redirect legacy Worker URLs)
+      - name: Deploy site exclusively to ww3rts.pages.dev and remove legacy site Workers
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 125601b8775d8b94cf1167c2c6ddaef5
@@ -29,22 +28,6 @@ jobs:
           set +e
           mkdir -p /tmp/site && git archive HEAD | tar -x -C /tmp/site
           rm -rf /tmp/site/.github
-          cat > /tmp/site-redirect.js <<'EOF'
-          export default {
-            fetch(request) {
-              const url = new URL(request.url);
-              if (url.pathname === '/sw.js') {
-                const body = `self.addEventListener('install',()=>self.skipWaiting());self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.map(k=>caches.delete(k)))).then(()=>self.registration.unregister()).then(()=>self.clients.matchAll({type:'window'})).then(cs=>Promise.all(cs.map(c=>{const u=new URL(c.url);u.hostname='__SITE_HOST__';return c.navigate(u.href).catch(()=>{});}))));});`;
-                return new Response(body, {
-                  headers: { 'content-type': 'application/javascript; charset=utf-8', 'cache-control': 'no-cache' },
-                });
-              }
-              url.hostname = '__SITE_HOST__';
-              return Response.redirect(url.toString(), 301);
-            },
-          };
-          EOF
-          sed -i "s/__SITE_HOST__/${SITE_HOST}/g" /tmp/site-redirect.js
           (
             set -e
             API="https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/pages/projects"
@@ -101,9 +84,9 @@ jobs:
               exit 1
             fi
 
-            npx --yes wrangler@4.153.0 deploy /tmp/site-redirect.js --name worldwar3 --compatibility-date 2026-03-01
-            npx --yes wrangler@4.153.0 deploy /tmp/site-redirect.js --name ww3 --compatibility-date 2026-03-01
-            echo "Deployed https://${SITE_HOST} and redirected legacy workers"
+            (npx --yes wrangler@4.153.0 delete --name worldwar3 --force || true)
+            (npx --yes wrangler@4.153.0 delete --name ww3 --force || true)
+            echo "Deployed https://${SITE_HOST} and removed legacy site workers"
           ) > out.log 2>&1
           rc=$?
           tail -50 out.log
