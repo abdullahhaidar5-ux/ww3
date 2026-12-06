@@ -1622,7 +1622,7 @@ function supplyData(){const N=G.teams.length;
   const add=(o,p,fast)=>{for(let t=0;t<N;t++)if(ally(o,t)){P[t].push(p);if(fast)hasFast[t]=1;}};
   if(G.oil)for(const o of G.oil)if(!o.dead&&o.owner>=0&&o.owner<N&&o.tb==='ammo')add(o.owner,{x:o.x,y:o.y,r:SUP_R.ammo,f:2},true);
   for(const e of G.ents){if(e.dead||e.inTun||e.team==null||e.team<0||e.team>=N)continue;let r=0;
-    if(e.isB){if(e.built<1||SUP_NOB.includes(e.kind))continue;r=e.kind==='hq'?SUP_R.hq:e.kind==='depot'?SUP_R.depot*(e.lcut?.5:1):SUP_R.base;}
+    if(e.isB){if(e.built<1||SUP_NOB.includes(e.kind))continue;r=e.kind==='hq'?SUP_R.hq:e.kind==='depot'?SUP_R.depot:SUP_R.base;}
     if(r)add(e.team,{x:e.x,y:e.y,r},false);}
   // every map building a side holds (oil derrick, power plant, quarry, mine, field hospital, ammo dump...: G.oil rows) is a forward supply point (Abdullah 2026-11-13 20:53)
   if(G.oil)for(const o of G.oil)if(!o.dead&&o.owner>=0&&o.owner<N&&o.tb!=='ammo')add(o.owner,{x:o.x,y:o.y,r:SUP_R.base},false);

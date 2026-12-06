@@ -55,10 +55,10 @@ function lgCompute(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length;
   L.reach=[];L.trade=[];const adj=L.N.map(()=>[]);const ad=(a,b,i)=>{if(a===b||a==null||b==null)return;adj[a].push([b,i]);adj[b].push([a,i]);};
   L.E.forEach((e,i)=>ad(e.a,e.b,i));for(let j=L.nS;j<n;j++)for(const [m,i] of (L.dl[j]||[]))ad(j,m,i);
   for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out){L.reach.push(null);L.trade.push(null);continue;}
-    for(const mode of [0,1]){const seen=new Uint8Array(n),q=[];for(let i=0;i<n;i++){const nd=L.N[i];if((nd.b>=0||(nd.port&&!lgPortBlk(nd)))&&lgNodeOwn(nd,k)){seen[i]=1;q.push(i);}}
+    for(const mode of [0,1]){const seen=new Uint8Array(n),q=[];for(let i=0;i<n;i++){const nd=L.N[i];if((nd.b>=0||(nd.e&&!nd.port)||(nd.port&&!lgPortBlk(nd)))&&lgNodeOwn(nd,k)){seen[i]=1;q.push(i);}}
       while(q.length){const i=q.pop();for(const [j,ei] of adj[i]){if(seen[j])continue;if(ei>=0&&lgBlk(ei,k))continue;const nd=L.N[j];if(mode?!lgNodeOwn(nd,k):lgNodeFoe(nd,k))continue;seen[j]=1;q.push(j);}}
       (mode?L.trade:L.reach).push(seen);}}
-  for(let j=L.nS;j<n;j++){const nd=L.N[j],e=G.byId.get(nd.e);if(!e)continue;const r=L.reach[nd.tm];e.lcut=r&&!r[j]&&!(e.air>G.t)?1:0;}
+  for(let j=L.nS;j<n;j++){const e=G.byId.get(L.N[j].e);if(e)e.lcut=0;}
   lgCover();G.lgv=(G.lgv|0)+1;}
 // SUPPLY LINES per team (Abdullah 2026-11-13 20:19 / 20:43 "If you own a road do units get automatically supplied" - yes / 20:53 captured
 // buildings resupply). Sources: the team's base node (while its Command Center stands) and its depots/ports (graph nodes), and every other
@@ -114,8 +114,14 @@ function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.m
     // node sources: the base (while its Command Center stands), own depots and ports
     for(let i=0;i<n;i++){const nd=L.N[i];if(!lgNodeOwn(nd,k))continue;let r=0,isC=false;
       if(nd.b>=0){if(G.ents.some(e=>e.kind==='hq'&&!e.dead&&e.built>=1&&ally(e.team,k)&&Math.hypot(e.x-nd.x,e.y-nd.y)<700)){r=LG_REACH;isC=true;}}
-      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead){const cutN=!!(e.lcut||(nd.port&&lgPortBlk(nd)));r=LG_REACH*(cutN?.5:1);isC=!cutN;}}
+      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead){const cutN=!!(nd.port&&lgPortBlk(nd));r=LG_REACH*(cutN?.5:1);isC=!cutN;}}
       if(r>left[i])left[i]=r;if(isC&&r>cLeft[i])cLeft[i]=r;}
+    for(let j=L.nS;j<n;j++){const nd=L.N[j];if(!lgNodeOwn(nd,k))continue;const e=G.byId.get(nd.e);if(!e||e.dead||(nd.port&&lgPortBlk(nd)))continue;
+      const near=lgEdgesNear(nd.x,nd.y,320);let bd=320,bestS=0,bi=-1;
+      for(let ni=0;ni<near.length;ni++){const i=near[ni],re=L.E[i],q0=re.bb;if(nd.x<q0[0]-320||nd.x>q0[2]+320||nd.y<q0[1]-320||nd.y>q0[3]+320)continue;const q=lgProj(re,nd.x,nd.y);if(q.d<bd){bd=q.d;bestS=q.s;bi=i;}}
+      if(bi>=0){const re=L.E[bi],ra=walk(bi,bestS,-1,LG_REACH,true),rb=walk(bi,bestS,1,LG_REACH,true);
+        if(ra>left[re.a]&&!lgNodeFoe(L.N[re.a],k))left[re.a]=ra;if(rb>left[re.b]&&!lgNodeFoe(L.N[re.b],k))left[re.b]=rb;
+        if(ra>cLeft[re.a]&&!lgNodeFoe(L.N[re.a],k))cLeft[re.a]=ra;if(rb>cLeft[re.b]&&!lgNodeFoe(L.N[re.b],k))cLeft[re.b]=rb;}}
     // building / captured-building sources: local coverage (Ammo Dump gets full LG_REACH; other buildings 0.45*LG_REACH)
     const src=[];for(const e of G.ents){if(e.dead||!e.isB||e.built<1||e.team==null||!ally(e.team,k)||e.kind==='hq'||e.kind==='depot'||e.kind==='shipyard'||e.kind==='wall'||e.kind==='gate'||e.kind==='mine'||e.kind==='garrison'||e.kind==='tunnel')continue;src.push(e);}
     for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,k))src.push(o);
@@ -168,8 +174,7 @@ function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);L._inT
   // craters heal on their own, six times faster with a friendly construction vehicle next to them
   for(const k of Object.keys(D.cr)){const c=D.cr[k];let rate=1;for(const e of nearby(c.x,c.y,170,LG_N))if(e.kind==='dozer'&&!e.dead&&Math.hypot(e.x-c.x,e.y-c.y)<170){rate=6;break;}c.t-=(rate-1)*st;if(c.t<=G.t){delete D.cr[k];D.v++;D.dm[k]=0;}}
   let s='';for(const k of Object.keys(D.cr))s+='c'+k;for(const t2 of G.teams)s+=t2.out?'o':'';s+='|'+D.rb.length+'|'+L.dsig+'|'+D.bv+'|';for(const q of D.ck)s+=q.id+',';for(let j=L.nS;j<L.N.length;j++)s+=lgPortBlk(L.N[j])?'b':'.';for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e&&e.air>G.t)s+='a'+j;}for(const T of G.teams)s+=hqOf(T.id)?'h':'-';
-  if(s!==L.sig||!L.reach){L.sig=s;lgCompute();
-    for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(!e||e.kind!=='depot')continue;if(e.lcut&&!e.lcut0)log(e.team,'A forward Supply Depot is CUT OFF from your supply network - half range until a road links it again.','bad');else if(!e.lcut&&e.lcut0)log(e.team,'Your forward Supply Depot is back on the supply network.','g');e.lcut0=e.lcut;}}
+  if(s!==L.sig||!L.reach){L.sig=s;lgCompute();}
   if(L.reach){L.cvT=(L.cvT||0)+st;if(L.cvT>=1){L.cvT=0;const cs=lgCoverSig();if(cs!==L.cvs){L.cvs=cs;lgCover();}}}
   lgRoadCap(st);lgJobs(st);}finally{L._inTick=false;}}
 
@@ -240,8 +245,6 @@ function lgAI2(T){if(!G.lgd||!G.lg.reach||T.ai.d<1||G.t<200)return;const D=G.lgd
         let best=null,bs=1e18;for(let i=0;i<L.E.length;i++){const e=L.E[i];if(e.a===e.b||lgBlk(i,id))continue;const o=lgRcOwner(i);if(o>=0&&ally(o,id))continue;const p=lgPoint(e,e.len/2),dh=Math.hypot(p[0]-hq.x,p[1]-hq.y);if(dh>2200)continue;
           const q=D.rc[i],lost=q&&q.o>=0&&!ally(q.o,id);const sc=lost?dh-5000:(eh?Math.hypot(p[0]-eh.x,p[1]-eh.y):dh);if(sc<bs){bs=sc;best=p;}}
         if(best)for(const u of idle.slice(0,4))setMove(u,best[0]+((u.id%5)-2)*14,best[1]+((u.id%3)-1)*14,'amove');}}}
-  // a forward depot that is cut off or not linked: build a road to it
-  if(t%17===8&&T.credits>1000&&!D.job.some(j=>j.team===id)){for(let j=L.nS;j<L.N.length;j++){const nd=L.N[j];if(nd.tm!==id||nd.port)continue;const e=G.byId.get(nd.e);if(e&&e.lcut){lgCmd(id,{k:'droad',tid:e.id,ids:[]});break;}}}
   // rebuild a blown bridge in its own (or neutral) land
   if(t%9===4&&T.credits>1300){const B=G.map.bridges;for(let i=0;i<B.length;i++){const b=B[i];if(!b.dead)continue;const C=L.cov&&L.cov[id];if(!C||!L.E.some((e,ei)=>C[ei]&&(C[ei].v.length||C[ei].d.length)&&e.br&&e.br.includes(i)))continue;
       if(G.ents.some(u=>u.order&&u.order.type==='lgj'&&u.order.bi===i))continue;const dz=idleDoz();if(dz.length){lgCmd(id,{k:'fixb',x:b.x,y:b.y,ids:[dz[0].id]});break;}}}
@@ -267,7 +270,7 @@ function lgApply(d){const D=G.lgd;if(!D||!d||typeof d!=='object')return;const un
   G.lgDc=new Set(d.dc||[]);G.lgPb=new Set(d.pb||[]);if(rs)lgSync();
   {const o={};for(const q of d.rc||[])o[q[0]]={o:q[1],c:q[2],p:q[3]/100,ct:q[4]?1:0};D.rc=o;}
   D.cr={};for(const c of d.cr||[])D.cr[c[0]]={x:c[1],y:c[2],t:G.t+c[3]};D.job=(d.jb||[]).map(j=>({id:j[0],team:j[1],a:j[2],b:j[3],len:j[4],prog:j[5],pts:un(j[6]),done:0}));
-  if(MODE==='client'&&G.lg.nS!=null){lgDyn();lgCompute();for(let j=G.lg.nS;j<G.lg.N.length;j++){const e=G.byId.get(G.lg.N[j].e);if(e)e.lcut=G.lgDc.has(e.id)?1:0;}lgCover();}
+  if(MODE==='client'&&G.lg.nS!=null){lgDyn();lgCompute();for(let j=G.lg.nS;j<G.lg.N.length;j++){const e=G.byId.get(G.lg.N[j].e);if(e)e.lcut=0;}lgCover();}
   G.lgv=(G.lgv|0)+1;}
 
 /* ---------- LOGISTICS stage 5b-9 (orch/logistics3, 2026-11-05) ----------
@@ -360,7 +363,7 @@ function lgAirTick(){for(const u of G.ents){if(!u.alq)continue;if(u.dead){u.alq=
 function lgAirDrop(u,q){let tg=null,nm='';if(q.dp){const e=G.byId.get(q.dp);if(e&&!e.dead&&e.team===u.team){tg=e;nm='the forward depot';}}
   if(!tg)return;const T=G.teams[u.team];if(T.credits<LG_AIRC){log(u.team,`Not enough supplies to unload the airlift ($${LG_AIRC}).`,'w');return;}T.credits-=LG_AIRC;
   tg.air=G.t+LG_AIRT;G.lgd.v++;G.lg.sig='';for(const e of nearby(tg.x,tg.y,SUP_R.depot,LG_N))if(!e.isB&&!e.dead&&e.team===u.team&&e.am!==undefined)e.am=e.amx;
-  log(u.team,`Airlift delivered to ${nm}: troops there refilled, and it counts as supplied for 2 min even if it is cut off.`,'g');FXE('txt',[tg.x|0,tg.y|0,'AIRLIFT',u.team,-2]);}
+  log(u.team,`Airlift delivered to ${nm}: troops there refilled.`,'g');FXE('txt',[tg.x|0,tg.y|0,'AIRLIFT',u.team,-2]);}
 // ---- roads to depots / ports ----
 function lgRoadTo(team,tn,name,ids,dp){const L=G.lg,D=G.lgd;if(tn==null)return;if(L.reach&&L.reach[team]&&L.reach[team][tn]&&L.trade&&L.trade[team]&&L.trade[team][tn]){log(team,'Already joined to your network.','w');return;}
   let job=D.job.find(j=>j.team===team&&j.dp===dp&&!j.done);const to=L.N[tn];

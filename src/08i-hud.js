@@ -16,7 +16,6 @@ function hudBuild(){let b=document.getElementById('hudBar');if(b)return b;b=docu
   const hs=b.querySelector('#hudS');
   hs.onclick=()=>{if(typeof lgToggle==='function')lgToggle();};
   hs.oncontextmenu=e=>{e.preventDefault();if(!G||typeof centerOn!=='function')return;const pts=[];
-    for(const u of G.ents)if(!u.dead&&u.isB&&u.team===ME&&u.kind==='depot'&&u.built>=1&&typeof lgDepCut==='function'&&lgDepCut(u))pts.push([u.x,u.y]);
     if(G.lg&&G.lg.cutPts&&G.lg.cutPts[ME])for(const c of G.lg.cutPts[ME])pts.push([c.x,c.y]);
     for(const u of G.ents)if(!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.am<=0)pts.push([u.x,u.y]);
     for(const u of G.ents)if(!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&u.am>0&&u.am<u.amx*.25)pts.push([u.x,u.y]);
@@ -29,9 +28,9 @@ function hudOn(k){return k==='supply'?!!(typeof LGU!=='undefined'&&LGU.on):OVL[k
 function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
   const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
   const b=hudBuild();b.hidden=false;const T=G.teams[ME];
-  let cut=0,dry=0,low=0;
-  for(const e of G.ents){if(e.dead||e.team!==ME)continue;if(e.isB){if(e.kind==='depot'&&e.built>=1&&lgDepCut(e))cut++;}else if(e.am!==undefined&&e.amx){if(e.am<=0)dry++;else if(e.am<e.amx*.25)low++;}}
-  const lcut=(G.lg&&G.lg.cutPts&&G.lg.cutPts[ME])?G.lg.cutPts[ME].length:0;const totCut=cut+lcut,lguOn=!!(typeof LGU!=='undefined'&&LGU.on);
+  let dry=0,low=0;
+  for(const e of G.ents){if(e.dead||e.team!==ME||e.isB)continue;if(e.am!==undefined&&e.amx){if(e.am<=0)dry++;else if(e.am<e.amx*.25)low++;}}
+  const lcut=(G.lg&&G.lg.cutPts&&G.lg.cutPts[ME])?G.lg.cutPts[ME].length:0;const totCut=lcut,lguOn=!!(typeof LGU!=='undefined'&&LGU.on);
   const sb=!!G.sandbox;const sig=[sb?1:0,Math.floor(T.credits),totCut,dry,low,lguOn?1:0,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
   b.querySelector('#hudM').textContent='$'+Math.floor(T.credits).toLocaleString('en-US');b.querySelector('#hudM').title='Money: supply trucks, oil derricks and the buildings you capture pay it.';
   const s=b.querySelector('#hudS');
@@ -39,7 +38,7 @@ function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.
   else if(low){s.textContent='Supply: '+low+' low';s.style.color='#f3cf65';}
   else{s.textContent='Supply OK';s.style.color='#9be39b';}
   s.classList.toggle('on',lguOn);
-  s.title='Left-click: toggle supply lines lens (L) · Right-click: jump to cut depot/road or dry units';s.hidden=sb;   /* Test range: unlimited ammo, no supply chip */
+  s.title='Left-click: toggle supply lines lens (L) · Right-click: jump to cut supply roads or dry units';s.hidden=sb;   /* Test range: unlimited ammo, no supply chip */
   const a=b.querySelector('#hudAl');{const tx='\u26A0 '+(HUDS.unread||HUDS.al.length);if(a.dataset.tx!==tx){a.dataset.tx=tx;a.textContent=tx;try{if(typeof icoPut==='function')icoPut(a,'alert');}catch(_){}}}a.classList.toggle('hot',!!HUDS.unread);   /* toggle, never overwrite: the icon pass adds .hasico (it sizes the alert icon) */
   for(const x of b.querySelectorAll('#hudOv button')){x.classList.toggle('on',!!hudOn(x.dataset.o));if(x.dataset.o==='supply')x.hidden=sb;}
   let f=document.getElementById('hudFeed');if(!HUDS.open){if(f)f.remove();}else{if(!f){f=document.createElement('div');f.id='hudFeed';document.body.appendChild(f);}

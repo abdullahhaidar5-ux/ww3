@@ -46,8 +46,8 @@ function supTexSync(dt,wanted){if(typeof SUP_CV==='undefined'||!SUP_CV||typeof S
     g.addColorStop(0,cCore);g.addColorStop(.55,cMid);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,pr,0,7);x.fill();};
   for(const e of G.ents){if(e.dead||e.inTun||!ally(e.team,ME))continue;
     if(e.isB){if(e.built<1||(typeof SUP_NOB!=='undefined'&&SUP_NOB.includes(e.kind)))continue;
-      const cut=e.kind==='depot'&&lgDepCut(e);const r=e.kind==='hq'?380:e.kind==='depot'?320*(cut?.5:1):170;
-      radFill(e.x,e.y,r,cut?'#00ff00':'#ff0000',cut?'#008000':'#800000');}
+      const r=e.kind==='hq'?380:e.kind==='depot'?320:170;
+      radFill(e.x,e.y,r,'#ff0000','#800000');}
     else if(e.kind==='ammot'&&(e.am==null||e.am>0)){radFill(e.x,e.y,typeof AMMOT_R!=='undefined'?AMMOT_R:170,'#ff0000','#800000');}}
   for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,ME))radFill(o.x,o.y,o.tb==='ammo'?340:170,'#ff0000','#800000');
   const R=lgRoadSets();if(R){const rw=Math.max(3,(typeof LG_ROADW!=='undefined'?LG_ROADW:120)*sx);x.lineCap='round';x.lineJoin='round';
@@ -131,7 +131,7 @@ function lgUiTick(){if(G&&G.lgM&&!(G.sel||[]).some(u=>!u.dead&&u.team===ME&&(u.k
   if(G&&MODE==='client'&&G.lg&&G.lg.nS!=null&&performance.now()-(LGU.dt||0)>1000){LGU.dt=performance.now();const s0=G.lg.dsig;lgDyn();if(G.lg.dsig!==s0)try{lgCompute();}catch(e){}else if(G.lg.reach)try{const cs=lgCoverSig();if(cs!==G.lg.cvs){G.lg.cvs=cs;lgCover();}}catch(e){}}}
 /* ---------- LOGISTICS stage 5b-9 interface: 3D roadside outposts, bridges, ports, roadblocks ---------- */
 const BRGRP=new WeakMap(),LGG={g:null,bv:-1,n:-1,pg:null,pn:-1,ps:[],rcG:null,rcGrp:null,rcV:[],rip:{}};
-function lgDepCut(e){return MODE==='client'?!!(G.lgDc&&G.lgDc.has(e.id)):!!e.lcut;}
+function lgDepCut(){return false;}
 function lgBlkd(e){return MODE==='client'?!!(G.lgPb&&G.lgPb.has(e.id)):!!e.blk;}
 function lgRcPosts(){const L=G&&G.lg;if(!L||!L.E)return [];const n=L.n0||0;if(LGG.pg===G&&LGG.pn===n)return LGG.ps;
   LGG.pg=G;LGG.pn=n;const out=[];
@@ -190,7 +190,7 @@ function drawLogi2(c){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;lgGfx();
     else if(b.pont&&lgWanted())lgTag(c,b.x,b.y,24,'PONTOON',ally(b.team,ME)?'#d9c27a':'#ff9a7a');}
   for(const e of G.ents){if(e.dead||!e.isB||(e.kind!=='depot'&&e.kind!=='shipyard')||!inView(e.x,e.y,.1))continue;const mine=ally(e.team,ME);
     if(e.kind==='shipyard'){if(lgBlkd(e))lgTag(c,e.x,e.y,70,'BLOCKADED',mine?'#ff6a55':'#ffd27a');else if(mine&&lgWanted())lgTag(c,e.x,e.y,70,'PORT · SUPPLY','#7ee88f');continue;}
-    if(!mine||e.built<1)continue;if(lgDepCut(e))lgTag(c,e.x,e.y,64,'CUT OFF','#ff6a55');else if(lgWanted())lgTag(c,e.x,e.y,64,'ON NETWORK','#7ee88f');}
+    if(!mine||e.built<1)continue;if(lgWanted())lgTag(c,e.x,e.y,64,'ON NETWORK','#7ee88f');}
   if(MODE!=='client')for(const u of G.ents)if(u.alq&&!u.dead&&ally(u.team,ME)&&inView(u.x,u.y,.1))lgTag(c,u.x,u.y,unitH(u)+30,'AIRLIFT','#7ee88f');}
 function drawLogiMini2(c,sx,sy){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;
   const now=performance.now();
@@ -217,11 +217,11 @@ function lgRow(el,s){if(!G||G.sandbox||!G.lgd)return;const own=s.filter(u=>u.tea
     mk('💥 Blow bridge',`Rig a bridge with charges ($${LGC.demo}): it blows ${LG_CHG} s later. Enemy infantry or engineers on the charges can clear them.`,()=>lgMode('demo'),G.lgM==='demo');
     mk('🌉 Rebuild',`Rebuild a blown bridge ($${LGC.fixb}, ${LGT.fixb} s of work).`,()=>lgMode('fixb'),G.lgM==='fixb');
     mk('≋ Pontoon',`Lay a pontoon bridge across a narrow river ($${LGC.pont}, ${LGT.pont} s). Up to ${LG_PONT_MAX}.`,()=>lgMode('pont'),G.lgM==='pont');}
-  if(hel.length)mk('📦 Airlift supplies',`Fly supplies to one of your Supply Depots ($${LG_AIRC} on delivery): troops there refill, and a cut-off depot counts as supplied for 2 minutes.`,()=>lgMode('alift'),G.lgM==='alift');
-  if(dep){const st=dep.kind==='shipyard'?(lgBlkd(dep)?'BLOCKADED - break it with warships':'Port: supply lines run from here'):lgDepCut(dep)?'CUT OFF - build a road to it':'On the supply network';
-    const sp=document.createElement('span');sp.style.cssText='font:600 12px system-ui,sans-serif;align-self:center;padding:0 6px;color:'+(/CUT|BLOCK/.test(st)?'#ff8a75':'#9fe8a8');sp.textContent=st;r.append(sp);
+  if(hel.length)mk('📦 Airlift supplies',`Fly supplies to one of your Supply Depots ($${LG_AIRC} on delivery): troops there refill immediately.`,()=>lgMode('alift'),G.lgM==='alift');
+  if(dep){const st=dep.kind==='shipyard'?(lgBlkd(dep)?'BLOCKADED - break it with warships':'Port: supply lines run from here'):'On the supply network';
+    const sp=document.createElement('span');sp.style.cssText='font:600 12px system-ui,sans-serif;align-self:center;padding:0 6px;color:'+(/BLOCK/.test(st)?'#ff8a75':'#9fe8a8');sp.textContent=st;r.append(sp);
     if(dep.kind==='depot')mk('⚑ Rally here','New units from your barracks and factories gather at this depot.',()=>{doAct({t:'rally',x:dep.x,y:dep.y});try{mark({x:dep.x,y:dep.y,r:22,t:0,d:.8,c:0x7ee88f});sfxUI(560);}catch(e){}});
-    mk('🛣 Road to here','Build a road from your network to this '+(dep.kind==='depot'?'depot':'port')+' (selected or nearest Construction Vehicle).',()=>{doAct({t:'lg',k:'droad',tid:dep.id,ids:[]});try{sfxUI(560);}catch(e){}});}}
+    if(dep.kind==='shipyard')mk('🛣 Road to here','Build a road from your network to this port (selected or nearest Construction Vehicle).',()=>{doAct({t:'lg',k:'droad',tid:dep.id,ids:[]});try{sfxUI(560);}catch(e){}});}}
 function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;if(e.button===0){e.stopImmediatePropagation();e.preventDefault();G.lgM=null;updateUI();return;}e.stopImmediatePropagation();e.preventDefault();
   mpos(e);const w=screenToWorld(mouse.x,mouse.y);if(!w)return;const k=G.lgM;
   if(k==='alift'){const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&u.kind==='airlift'&&!u.dead).map(u=>u.id);let tid=0,ti=-1,bd=1e9;
