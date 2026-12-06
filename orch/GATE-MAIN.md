@@ -36,3 +36,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-06 05:36Z 6f1888c7 **RED** (28 gates) failing: audio,cfclient,check,controls,decisions,save,servertest,tutorial — Left-click cancel, realistic dozers, remove roads/supply lines, subtle
 - 2026-12-06 19:21Z 63648975 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest,tutorial — fix(sim,audio): cancel builds silently without destruction, alert, or 
 - 2026-12-06 21:36Z 5787025a **RED** (28 gates) failing: cfclient,check,controls,decisions,mapsweep,save,servertest,tutorial — feat(ui,models,maps): clearer income HUD, uniform infantry heights, 5 
+- 2026-12-06 22:44Z 4fd6170d **RED** (28 gates) failing: art-smoke,cfclient,check,controls,decisions,mapsweep,save,servertest,smoke4,tutorial — feat(sim,gfx,ui,audio): dozer mines, superweapon rebalance, bunkers, h
