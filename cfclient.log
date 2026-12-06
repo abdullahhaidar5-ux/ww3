@@ -1,0 +1,144 @@
+local game server (wrangler dev, TEST_HOOKS) http://127.0.0.1:39261
+[2s] pages loaded; this machine's host benchmark: 630
+[93s] 1. battle 4COYB4 running on the server: true; slots creator 0, friend 1
+[98s] 2. server's standby: slot 1 (benchmarks the server holds: 40, 900)
+[98s] 3. the server is made to fall behind real time (it gets only a third of the real time)
+[125s]    after 27.5 s: server battle closed (last window 0.527x real time); creator client (room gen 1), friend host
+[131s] 4. after the takeover, t=17 s: new host 10 entities, creator's side sees 5; creator's page: missing 0, off-position 0, mismatched 0; credits host 3000 page 3000
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFOVER PASS (132s) — the server picked the strong PC as standby, handed the battle to it when it fell behind real time, and the other player stayed in sync
+local game server (wrangler dev, TEST_HOOKS) http://127.0.0.1:33185
+[5s] both pages loaded; the multiplayer menu offers "Play online" and "New battle"
+[9s] 1. three other battles take the 3 battle slots: !w started, !w started, !w started
+[9s]    server busy (busy) -> battle in this browser: " MULTIPLAYER BATTLEF1YPF5OnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnited StatesUnited King"
+[10s]    the 3 lobbies closed; battle slots in use: 0
+[10s] 2. lobby open on the server, code O9Q53G; creator status: " MULTIPLAYER BATTLEO9Q53GOnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnit"
+[10s]    friend joined: "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULTIPLAYER BATTLEO9Q53GOnlinePlayerColourNa"
+[13s]    server lobby: humans US/team 1, RU/team 2; computer CN/team 2
+[32s] 3. battle started on the server (battle, held for loading screens: true); creator is slot 0, friend slot 1
+[99s]    both pages past the loading screen (rd: true, true); battle running: true
+[105s]    slot 0's order: 2/2 of its units moved on the server
+[105s]    slot 1's order: 2/2 of its units moved on the server
+[105s]    in-battle readout (creator): "60 FPS · ping 47 ms"
+[190s]    check @1.5 min slot 0 t=90s: server 21 entities, this side sees 6; page has 6; missing 0, extra 0, off-position 0, mismatched 0; credits server 3655 page 3655
+[191s]    check @1.5 min slot 1 t=90s: server 21 entities, this side sees 15; page has 15; missing 0, extra 0, off-position 0, mismatched 0; credits server 3570 page 3570
+[192s] 4. the friend's connection to the server is cut
+[192s]    after 0.6 s the friend is reconnected via wsb
+[198s]    after reconnect slot 1 t=95s: server 22 entities, this side sees 16; page has 16; missing 0, extra 0, off-position 0, mismatched 0; credits server 3730 page 3730
+[207s] 5. the battle's object is evicted at t=104 s (as on a redeploy)
+[209s]    after 2.1 s: server battle at t=99 s; creator client via wsb (room gen 0), friend client via wsb (room gen 0)
+[213s]    after restart slot 0 t=102s: server 22 entities, this side sees 6; page has 6; missing 0, extra 0, off-position 0, mismatched 0; credits server 3815 page 3815
+[214s]    after restart slot 1 t=102s: server 22 entities, this side sees 16; page has 16; missing 0, extra 0, off-position 0, mismatched 0; credits server 3890 page 3890
+[223s] 6. today's use is pushed past 75%; standby (checkpoint holder) is slot 1; pages holding a checkpoint: false,true
+[225s]    after 1.8 s: server battle closed, today at 76.3%, battles allowed: false; creator client (room gen 1, last update 0.1 s ago), friend host
+[228s]    new browser host at t=113 s with 23 entities; the other player's side is still theirs; its last update 0.1 s ago
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFE2E PASS (229s) — battle hosted by the real BattleRoom (wrangler dev): busy fallback, lobby, start, sync, orders, reconnect, server restart, budget hand-over all OK
+local game server http://127.0.0.1:41215
+[2s] both pages loaded
+[5s] 1. protected battle open on Cloudflare, code 6Y6JEG; invite link http://127.0.0.1:40629/join.html#join=6y6jeg&pw=Yalla%202026%20%C3%B1
+[5s]    server keeps: {"mem":{"s":"UohwXHhHOfJgU24RlYCwHA==","h":"F7lCbFP8rEQkeETnFeqPxWtvuETcES8ebRmbrw7Er9c=","i":4000},"kept":null}
+[7s] 2. friend's game list: "🔒 Battle · United States · game 6Y6JEG · Split Ridge · 1/2 playersJoin"
+[7s]    "Play online" with no password: started its own battle (did not join the protected one)
+[9s]    wrong password -> "Wrong password. Try again.JoinCancel "
+[11s]    right password -> "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULT"; creator's lobby has 2 players
+[14s] 3. invite link joined in one go; address bar now /index.html#join=6y6jeg
+[15s] 4. browser-hosted H4X28R: join by code asks "🔒 Game H4X28R is password protected. Enter its password to join.JoinC"
+[37s]    right password -> friend: "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULT"
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFPASSWORD PASS (39s) — password-protected games: lock in the list, wrong password refused, right password and invite link join, server keeps only a hash, browser-hosted fallback checks it too
+local game server http://127.0.0.1:46645
+[1s] page loaded
+  ✗ locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#teamList .trow').nth(3).locator('select.stsel')
+    - locator resolved to <select class="stsel" aria-label="Start position for AI 3">…</select>
+  - attempting select option action
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+    - waiting 20ms
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+      - waiting 100ms
+    60 × waiting for element to be visible and enabled
+       - element is not visible
+     - retrying select option action
+       - waiting 500ms
+
+--- server log (tail) ---
+
+  warn: player console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFSTARTPICK FAIL: locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#teamList .trow').nth(3).locator('select.stsel')
+    - locator resolved to <select class="stsel" aria-label="Start position for AI 3">…</select>
+  - attempting select option action
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+    - waiting 20ms
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+      - waiting 100ms
+    60 × waiting for element to be visible and enabled
+       - element is not visible
+     - retrying select option action
+       - waiting 500ms
+ (36s)
+local game server http://127.0.0.1:39175 (pages reach it through http://127.0.0.1:43429); over-budget server http://127.0.0.1:41445
+[5s] 0. menu: "▶ Play online" and "+ New battle"
+[5s] 1. server busy (busy) -> battle in this browser; lobby: " MULTIPLAYER BATTLE9NTXO8OnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnited StatesUnited King"
+[6s] 2. lobby open on the server, code LT8QFX; creator status: " MULTIPLAYER BATTLELT8QFXOnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnit"
+[6s] friend's game list: "1 open game · 0 in progressBattle · United States · game LT8QFX · Split Ridge · 1/2 playersJoin👁 Watch"
+[7s] friend joined with "Play online": "Joined. 2 players in the lobby. Waiting for the leader to start the battle… "
+  ✗ page.evaluate: TypeError: Cannot set properties of null (setting 'value')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+    at eval (eval at evaluate (:311:30), <anonymous>:1:106)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+--- server log (tail) ---
+
+ ⛅️ wrangler 4.153.0 (update available 4.171.0)
+───────────────────────────────────────────────
+[custom build] Running: node build-sim.mjs
+[custom build] battle sim up to date: gen/battle-sim.js (862 KB)
+[custom build] 
+Your Worker has access to the following bindings:
+Binding                             Resource                  Mode
+env.ROOMS (GameRoom)                Durable Object            local
+env.LOBBY (Lobby)                   Durable Object            local
+env.BUDGET (Budget)                 Durable Object            local
+env.BATTLES (BattleRoom)            Durable Object            local
+env.OVERRUN_GUARD ("(hidden)")      Environment Variable      local
+
+⎔ Starting local server...
+[wrangler:info] Ready on http://127.0.0.1:39175
+[wrangler:info] GET /health 200 OK (384ms)
+[wrangler:info] GET /lobby 101 Switching Protocols (35ms)
+[wrangler:info] GET /lobby 101 Switching Protocols (7ms)
+[wrangler:info] GET /turn 200 OK (6ms)
+[wrangler:info] GET /room/9ntxo8 101 Switching Protocols (26ms)
+[wrangler:info] GET /battle/lt8qfx 101 Switching Protocols (64ms)
+[wrangler:info] GET /games 200 OK (4ms)
+[wrangler:info] GET /battle/lt8qfx 101 Switching Protocols (4ms)
+
+creator log: []
+friend log: []
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFCLIENT FAIL: page.evaluate: TypeError: Cannot set properties of null (setting 'value')
+    at eval (eval at evaluate (:311:30), <anonymous>:1:83)
+    at eval (eval at evaluate (:311:30), <anonymous>:1:106)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44) (11s)
