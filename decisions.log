@@ -1,0 +1,23 @@
+pending (lane AY): "Secretary-General" (RS leader) not in the game yet
+pending (lane AY): "Leader of the Revolution" (DW leader) not in the game yet
+menu items ["Play","Multiplayer","Test range","Settings","Extras","Credits","Nation","Red","Me vs all","Free for all","▾ Split Ridge","Random battlefield"]
+DW name Ansarallah
+battle IR {"ban":{"cleric":true,"fort":true,"bb":false,"bbIR":true,"bbUS":false,"fortUS":false,"powIR":true},"shown":["b_fort"],"battle":true,"towns":true,"wasd":true,"rot":{"q45":true,"qSel":0,"home":true,"caSel":2,"drag":-0.6},"btns":31,"bodyHas":null}
+battle mode {"battle":true,"towns":false,"blds":["hq"],"kinds":["harv","dozer","inf","inf"],"c0":3000,"c1":3640,"name":"Battle"}
+battle supply lines {"mini":78,"world":83,"on":true,"wanted":true,"chip":true,"ui":true,"cov":2,"green":2,"beads":13}
+road capture {"ei":2,"early":-1,"got":0,"beads":true,"sup":true,"ME":0,"covLifted":false,"parked":0}
+ammo rule {"o1":{"sup":0,"am":5},"o2":{"sup":0,"am":5},"empty":{"am":0,"sup":0},"road":{"sup":1,"am":17.675},"back":{"am":17.675,"sup":1},"sb":false}
+ammotruck {"allN":true,"harvAm":3,"harvSup":0,"stock0":744.45,"cap":800,"filled":250,"amx":250,"sup":1,"stock1":553.0000000000002,"noHarvPt":true}
+rally flag {"away":false,"sel":true,"gone":false}
+FAIL: upgsimple guard: UPGSIMPLE FAIL | IR: 5 upgrades at hq (max 4) | RS: 6 upgrades at hq (max 4) | DW: 5 upgrades at hq (max 4)
+FAIL: instanced soldiers: ON, texture pre-sized (64 rows), batch buffers start at 256
+FAIL: no nuclear/chemical/biological weapons (Abdullah 2026-11-13): found nuclear
+FAIL: american: British spelling "defence" in src/01-data.js line 694: "t near any bloc air defence, airfield or HQ show f" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "defence" in src/01-data.js line 695: "Joint air defence: SAM sites and AA vehi" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "Mobilisation" in src/01-data.js line 703: "Mass Mobilisation" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "Armoured" in src/01-data.js line 705: "Armoured Fist" (python3 orch/american.py fixes it)
+FAIL: game feel: the hull no longer rocks when the gun fires
+FAIL: smoothaudit: no hidden unit/building object uses umwVis (off-screen objects would recompute every part each frame)
+FAIL: L2 faction mechanic broken: ob {"rv":true,"ob":false,"irNet":true,"usNot":true,"fort":true,"us":true,"iads":true}
+FAIL: announcer needs its Settings > Audio slider (sAnn) and the pushLog hook
+DECISIONS FAIL (11)
