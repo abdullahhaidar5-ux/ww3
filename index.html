@@ -7513,7 +7513,7 @@ function dmgOut(src){if(src.isB)return wxNow().acc;const T=G.teams[src.team],c=s
   m*=upgK(T,src.kind,'dmg');return m;}
 function dmgIn(e,wpn){if(e.isB){const TB=G.teams[e.team];return TB?upgK(TB,e.kind,'taken')*(e.s&&e.s.dugout&&TB.F.mods.dugIn?TB.F.mods.dugIn:1):1;}const T=G.teams[e.team],s=e.s;let m=e.retreat?.7:1;if(e.hambT>G.t)m*=.67;/* martyr bonus also hardens them: -10% damage taken under a martyrdom banner, and after the Ayatollah / Dear Leader falls */if(isInf(s)&&auraNear(e,'mart'))m*=.9;if((T.mart||0)>G.t)m*=.9;if(G.shields&&G.shields.length)for(const S of G.shields)if(S.t>G.t&&S.team===e.team&&Math.hypot(e.x-S.x,e.y-S.y)<S.r){m*=S.k||.4;break;}if(e.rout>G.t)m*=1.25;m*=upgK(T,e.kind,'taken')*(msOf(T.fac).taken||1);
   if(wpn==='at'||wpn==='missile')m*=upgK(T,e.kind,'mis');return m;}
-function rofMult(u){return (u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*upgK(G.teams[u.team],u.kind,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.6:1)*(isInf(u.s)&&auraNear(u,'rof')?.8:1)*(isInf(u.s)&&auraNear(u,'mart')?.91:1)*ldRof(u);}
+function rofMult(u){return (u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*upgK(G.teams[u.team],u.kind,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.6:1)*(isInf(u.s)&&auraNear(u,'rof')?.8:1)*(isInf(u.s)&&auraNear(u,'mart')?.91:1)*ldRof(u)*(isInf(u.s)&&u.s.wpn==='gun'&&u.am!==undefined&&u.am<=0?1.5:1);}
 function rngOf(e){return e.s.rng*(e.iadsT>G.t?1.1:1)*(e.ordT>G.t?1.15:1)*upgK(G.teams[e.team],e.kind,'rng')*(e.s.droneSpot&&e.target&&droneSees(e.team,e.target)?1.4:1)*(e.s.cls==='arty'&&e.target&&blocSpot(e)?1.25:1);}
 const DS_N=[];function droneSees(team,t){if(t._dsT===G.t+team*.001)return t._dsV;let v=false;for(const o of nearby(t.x,t.y,360,DS_N)){if(!o.dead&&o.team===team&&(o.kind==='drone'||o.kind==='recon')&&Math.hypot(o.x-t.x,o.y-t.y)<360){v=true;break;}}t._dsT=G.t+team*.001;t._dsV=v;return v;}
 function saSpotted(team,t){for(const o of nearby(t.x,t.y,500,DS_N)){if(!o.dead&&o.team===team&&o.s&&o.s.airSpot&&Math.hypot(o.x-t.x,o.y-t.y)<(o.s.vis||480))return true;}return false;}
@@ -7883,7 +7883,7 @@ function nearestEnemy(src,range,s,minEff,foc){s=s||src.s;let best=null,bd=1e9;fo
   if(sc<bd){bd=sc;best=e;}}
   if(best&&src.kind==='drone'&&src._dvTg!==best){src._dvTg=best;if(G.t-(best._dvT??-9)>=3)best._dv=0;best._dv=(best._dv||0)+1;best._dvT=G.t;}return best;}
 function fire(src,t,dmg,wpn,splash){if(src.s&&src.s.missile&&!src.isB){bmLaunch(src,t,dmg,splash);return;}if(!src.isB)try{bfShoutFire(src,t,wpn,splash);}catch(_){}if(!src.isB&&!src._rip&&splash&&src.s.cls==='arty'&&wpn==='shell'){const gap=G.t-(src._arT??-99);src._arT=G.t;if(gap>25){dmg*=.3;if(t.team!=null&&t.team>=0&&G.teams[t.team]&&G.t-(G.teams[t.team].spotWarn??-99)>12){G.teams[t.team].spotWarn=G.t;log(t.team,'Spotting round! Artillery is zeroing in - move out before the salvo.','r');}}}  /* RF3: a new fire mission opens with a weak spotting round; the full salvo follows after the shells' flight time, so the target can run */
-  if(!src.isB&&!src._rip&&hasAmmo(src)){if(src.am===undefined)ammoInit(src);if(src.am<=0){if(!isInf(src.s))return;dmg*=.12;}else src.am--;}if(!src.isB){const ss=src.s;if(ss.finisher&&!t.isB&&t.s&&isVeh(t.s)&&t.hp<t.max*.5)dmg*=1.4;if(ss.dom==='air'&&!t.isB&&saSpotted(src.team,t))dmg*=1.3;
+  if(!src.isB&&!src._rip&&hasAmmo(src)){if(src.am===undefined)ammoInit(src);if(src.am<=0){if(!isInf(src.s)){if(G.t-(src._dryT??-99)>10){src._dryT=G.t;FXE('txt',[src.x|0,src.y|0,'OUT OF AMMO',src.team,-1]);}return;}dmg*=src.s.wpn==='gun'?.6:.2;}else src.am--;}if(!src.isB){const ss=src.s;if(ss.finisher&&!t.isB&&t.s&&isVeh(t.s)&&t.hp<t.max*.5)dmg*=1.4;if(ss.dom==='air'&&!t.isB&&saSpotted(src.team,t))dmg*=1.3;
   if(ss.ripple&&!src._rip&&G.timers.length<600){for(let k=1;k<ss.ripple;k++)G.timers.push({t:.16*k,fn:()=>{if(!src.dead&&!t.dead){src._rip=1;try{fire(src,t,dmg,wpn,splash);}finally{src._rip=0;}}}});}}
   if(!src.isB&&src.s.ambush&&hiddenNow(src)){dmg*=2;FXE('txt',[t.x|0,t.y|0,'AMBUSH',src.team,t.team]);}else if(!src.isB&&src.s.camo&&(DOCT[G.teams[src.team].fac]||{}).covert&&hiddenNow(src)){dmg*=1.5;FXE('txt',[t.x|0,t.y|0,'AMBUSH',src.team,t.team]);}src.lastFire=G.t;if(!src.isB&&(wpn==='shell'&&src.s.dom==='ground'||src.s.cls==='arty')){src.cbrT=G.t+10;if(G.cbrTeams&&G.t-(src.cbpT??-99)>8&&src.s.cls==='arty'){src.cbpT=G.t;for(const O of G.teams)if(G.cbrTeams&(1<<O.id)&&!ally(O.id,src.team))FXE('ping',[src.x|0,src.y|0,70],O.id);}}
   const ang=src.isB?src.ang:((['tank','arty','aa','ship','boat'].includes(src.s.cls))?src.tang:Math.atan2(t.y-src.y,t.x-src.x));
@@ -8280,7 +8280,7 @@ function usePower0(team,key,x,y){const T=G.teams[team],P0=powInfo(key,T.fac),w=T
   w.cd=P.cd;log(team,`${P.name} used.`);return true;}
 
 /* ---------- player actions (local input, AI and network commands all go through here) ---------- */
-function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId.get(i)).filter(u=>u&&!u.isB&&u.team===team);if(a.ids&&a.t!=='def'&&['go','atk','stop','gar','tun','board','atkCiv','fld','line','ret','form'].includes(a.t))for(const u of own(a.ids)){u.defend=null;if(!a.q)u.wq=null;if(a.t!=='ret')u.retreat=0;if(a.t!=='line'&&a.t!=='form'&&!(a.t==='go'&&a.fp))u.faceA=null;}
+function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId.get(i)).filter(u=>u&&!u.isB&&u.team===team);if(a.ids&&a.t!=='def'&&['go','atk','stop','gar','tun','board','atkCiv','fld','line','ret','form'].includes(a.t))for(const u of own(a.ids)){u.defend=null;u.resupRet=null;u.escort=0;u._rld=0;if(!a.q)u.wq=null;if(a.t!=='ret')u.retreat=0;if(a.t!=='line'&&a.t!=='form'&&!(a.t==='go'&&a.fp))u.faceA=null;}
   switch(a.t){
     case 'go':{const goF=(l,a,md)=>{if(a.fp&&l.length>1&&FM_TYPES.includes(a.fp)){const cx=l.reduce((s,u)=>s+u.x,0)/l.length,cy=l.reduce((s,u)=>s+u.y,0)/l.length;fmApply(l,a.fp,a.x,a.y,a.x-cx,a.y-cy,md,!!a.fm);}else formMove(l,a.x,a.y,md,!!a.fm);};const us=own(a.ids).filter(u=>!((u.kind==='harv'||u.kind==='dozer')&&a.mode==='amove'));const md=a.mode==='amove'?'amove':'move';
       if(a.q){for(const u of us)if(u.dgv||u.dgDig)vposLeave(u);const busy=us.filter(u=>u.order&&(u.order.type==='move'||u.order.type==='amove'));for(const u of busy){(u.wq=u.wq||[]).push({x:a.x,y:a.y,m:md});if(u.wq.length>8)u.wq.shift();}const idle=us.filter(u=>!busy.includes(u));if(idle.length)goF(idle,a,md);break;}
@@ -8332,7 +8332,12 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'stance':{const v=a.v|0;if(v>=0&&v<=3)for(const u of own(a.ids))if(!u.s.noAttack)u.st=v;break;}
     case 'lg':{lgCmd(team,a);break;}
     case 'spy':{polSpyCmd(team,a);break;}
-    case 'resup':{const P=supplyPoints()[team]||[];for(const u of own(a.ids)){if(!hasAmmo(u)||!P.length)continue;let b=null,bd=1e9;for(const p of P){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}if(!b)continue;const an=(u.id%12)*.5236,rr=Math.min(b.r*.5,60+(u.id%5)*18);setMove(u,b.x+Math.cos(an)*rr,b.y+Math.sin(an)*rr,'move');}break;}
+    case 'resup':{const us=own(a.ids);
+      if(a.k==='escort'&&a.tid){const tg=G.byId.get(a.tid);if(tg&&!tg.dead&&!tg.isB&&ally(tg.team,team)&&hasAmmo(tg)){for(const u of us)if(u.kind==='ammot'){u.escort=tg.id;u._rld=0;u.order=null;u.path=null;u.resupRet=null;}}break;}
+      if(a.tid){const tg=G.byId.get(a.tid);if(tg&&!tg.dead&&ally(tg.team,team)&&(tg.kind==='ammot'||(tg.isB&&!SUP_NOB.includes(tg.kind)))){for(const u of us){if(hasAmmo(u)){if(u.am!==undefined&&u.am<u.amx*.95)u.resupRet=u.resupRet||{x:u.x,y:u.y};const an=(u.id%12)*.5236,rr=tg.kind==='ammot'?65+(u.id%4)*14:Math.min((tg.r||120)*.8,80+(u.id%5)*18);setMove(u,tg.x+Math.cos(an)*rr,tg.y+Math.sin(an)*rr,'move');}else if(u.kind==='ammot')setMove(u,tg.x,tg.y,'move');}}break;}
+      const P=(supplyPoints()[team]||[]).slice();
+      for(const t of G.ents)if(!t.dead&&!t.isB&&t.kind==='ammot'&&ally(t.team,team)&&(t.am==null||t.am>t.amx*.15))P.push({x:t.x,y:t.y,r:AMMOT_R});
+      for(const u of us){if(!hasAmmo(u)){if(u.kind==='ammot'){const P0=supplyPoints()[team]||[];let b=null,bd=1e9;for(const p of P0){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}if(b){u.escort=0;u._rld=0;setMove(u,b.x,b.y,'move');}}continue;}if(!P.length)continue;let b=null,bd=1e9;for(const p of P){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}if(!b)continue;if(u.am!==undefined&&u.am<u.amx*.95)u.resupRet=u.resupRet||{x:u.x,y:u.y};const an=(u.id%12)*.5236,rr=Math.min(b.r*.5,60+(u.id%5)*18);setMove(u,b.x+Math.cos(an)*rr,b.y+Math.sin(an)*rr,'move');}break;}
     case 'low':{const v=a.v?1:0;for(const u of own(a.ids))if(!u.isB&&u.s.dom==='air'&&(u.s.cls==='heli'||u.s.cls==='jet'))u.low=v;break;}
     case 'stop':for(const u of own(a.ids)){u.order=null;u.target=null;u.path=null;u.wl=null;}break;
     case 'dig':digIn(team,own(a.ids));break;
@@ -8969,12 +8974,13 @@ function oilTarget(o){const ALL=new Array(16).fill(true);return{oil:o,isB:true,k
    through an enemy base or depot; craters, blown bridges, enemy checkpoints and enemy troops standing on a road cut it; 120 either side).
    Outside it units fight on until their ammo is empty, then they must come back or get an Ammo Truck (kind 'ammot', updAmmoTrucks; the money truck 'harv' never refills ammo) - there are no timers.
    Test range: unlimited ammo, no badge. Host-only; clients get am/supply as bits of the unit snapshot. */
-const AMMOT_R=170,AMMOT_CAP=800,AMMOT_FILL=.12,AMMOT_RATE=.22,AMMOT_N=6;   /* Ammo Truck (Abdullah 2026-11-13 21:46 "Separate ammo truck"): serve radius, stock in shots, refill per second inside your area (share of stock), share of a unit's magazine given per second (~5 s to fill), units served at once */
+const AMMOT_R=170,AMMOT_CAP=1000,AMMOT_FILL=.14,AMMOT_RATE=.28,AMMOT_N=6;   /* Ammo Truck: serve radius, class-weighted stock, refill/sec inside area, share of mag/sec (~3.6 s to fill), units served at once */
 const SUP_R={hq:380,depot:320,base:170,road:120,ammo:340};   // ammo = a captured ammo dump (orch/techbldgs): the strongest point, refills twice as fast
 const SUP_NOB=['wall','gate','mine','tunnel'];
 function ammoOn(){return !!G&&!G.sandbox;}
 function hasAmmo(u){const s=u.s;return ammoOn()&&!!s&&!u.isB&&s.dom==='ground'&&s.dmg>0&&s.rof>0&&!s.noAttack&&u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker';}
-function ammoCap(s){if(s.cls==='ammot')return AMMOT_CAP;if(s.amCap)return s.amCap;if(s.cls==='arty'||s.wpn==='missile')return 20;return Math.max(16,Math.min(300,Math.round(200/s.rof)));}
+function ammoCap(s){if(s.cls==='ammot')return AMMOT_CAP;if(s.amCap)return s.amCap;if(s.cls==='arty'||s.wpn==='missile')return 20;if(isInf(s)&&s.wpn==='gun')return Math.max(40,Math.min(300,Math.round(260/s.rof)));return Math.max(16,Math.min(300,Math.round(200/s.rof)));}
+function ammoWeight(u){const s=u.s;if(!s)return 80;if(s.cls==='arty'||s.wpn==='missile')return 180;if(s.cls==='tank')return 125;if(isInf(s))return s.wpn==='gun'?40:65;return 85;}
 function ammoInit(u){u.amx=ammoCap(u.s);u.am=u.amx;}
 // every team's area as circles {x,y,r} (allies share): buildings, held map buildings, and the beads along its supply lines (G.lg.bead from lgCover)
 function supplyData(){const N=G.teams.length;
@@ -8991,29 +8997,38 @@ function supplyData(){const N=G.teams.length;
     if(r)add(e.team,{x:e.x,y:e.y,r},false);}
   // every map building a side holds (oil derrick, power plant, quarry, mine, field hospital, ammo dump...: G.oil rows) is a forward supply point (Abdullah 2026-11-13 20:53)
   if(G.oil)for(const o of G.oil)if(!o.dead&&o.owner>=0&&o.owner<N&&o.tb!=='ammo')add(o.owner,{x:o.x,y:o.y,r:SUP_R.base},false);
-  const B=G.lg&&G.lg.bead;if(B)for(let k=0;k<N&&k<B.length;k++)if(B[k])for(const p of B[k])add(k,p,false);
+  const B=G.lg&&G.lg.bead;if(B)for(let k=0;k<N&&k<B.length;k++)if(B[k])for(const p of B[k])add(k,p,p.f>1);
   return G._supC={n:N,lgv,bv,sbv,oSig,aSig,P,hasFast};}
 function supplyPoints(){return supplyData().P;}
-/* Ammo Truck (kind 'ammot'): u.am = its stock of shots, u.amx = capacity (the fields the unit bar, snapshot and checkpoint already carry). Inside your area it reloads; units of its side within AMMOT_R get refilled over ~5 s, up to AMMOT_N at once, thirstiest first; a unit it serves counts as supplied. An idle truck drives to the nearest thirsty unit outside your area and parks 150 behind it (toward home), or back to your area to reload when low. Host only; no RNG. */
+/* Ammo Truck (kind 'ammot'): u.am = supply points stock, u.amx = capacity (AMMOT_CAP). Class-weighted refill so 1 truck serves ~8 tanks or ~25 infantry squads. Inside your area it reloads; units of its side within AMMOT_R get refilled, up to AMMOT_N at once, thirstiest first. Supports escort & auto-shuttle (t.escort). Host only; no RNG. */
 const AT_NB=[];
 function updAmmoTrucks(P,st){if(!ammoOn())return;
   for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||t.inTun)continue;if(t.am===undefined){t.amx=AMMOT_CAP;t.am=AMMOT_CAP;}
     if(t.sup&&t.am<t.amx)t.am=Math.min(t.amx,t.am+t.amx*AMMOT_FILL*st);
     const need=[];let thirsty=null,td=1e9;const idle=!t.order&&!t.path&&!t.target;
-    for(const u of G.ents){if(u.dead||u.isB||u.inTun||u.team!==t.team||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;const d=Math.hypot(u.x-t.x,u.y-t.y);
+    for(const u of G.ents){if(u.dead||u.isB||u.inTun||!ally(u.team,t.team)||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;const d=Math.hypot(u.x-t.x,u.y-t.y);
       if(u.am<u.amx&&d<AMMOT_R)need.push(u);
-      if(idle&&!u.sup&&u.am<u.amx*.5&&d<1100&&d<td){td=d;thirsty=u;}}
+      if(idle&&!t.escort&&!u.sup&&u.am<u.amx*.5&&d<1100&&d<td){td=d;thirsty=u;}}
     if(t.am>0){for(const u of need)u.sup=1;need.sort((a,b)=>a.am/a.amx-b.am/b.amx);
-      for(const u of need.slice(0,AMMOT_N)){const give=Math.min(u.amx-u.am,u.amx*AMMOT_RATE*st,t.am);if(give<=0)break;u.am+=give;t.am-=give;}}
+      for(const u of need.slice(0,AMMOT_N)){const w=ammoWeight(u),needF=(u.amx-u.am)/u.amx,frac=Math.min(needF,AMMOT_RATE*st,t.am/w);if(frac<=0)break;u.am=Math.min(u.amx,u.am+frac*u.amx);t.am=Math.max(0,t.am-frac*w);}}
+    if(t.escort){const et=G.byId.get(t.escort);if(!et||et.dead||et.inTun||!ally(et.team,t.team)){t.escort=0;t._rld=0;}
+      else{if(t.am<t.amx*.15&&!t.sup)t._rld=1;if(t._rld&&t.sup&&t.am>=t.amx*.85)t._rld=0;
+        const pts=P[t.team]||[];let b=null,bd=1e9;for(const p of pts){const d=Math.hypot(p.x-t.x,p.y-t.y);if(d<bd){bd=d;b=p;}}
+        if(t._rld&&b&&!t.sup&&(idle||(t.order&&t.order.auto))){setMove(t,b.x,b.y,'move');if(t.order)t.order.auto=1;}
+        else if(!t._rld&&(idle||(t.order&&t.order.auto&&Math.hypot(et.x-t.order.x,et.y-t.order.y)>AMMOT_R))&&Math.hypot(et.x-t.x,et.y-t.y)>AMMOT_R*.78){
+          const H=hqOf(t.team),hx=H?H.x-et.x:(t.x-et.x),hy=H?H.y-et.y:(t.y-et.y),hl=Math.max(1,Math.hypot(hx,hy));
+          setMove(t,et.x+hx/hl*105,et.y+hy/hl*105,'move');if(t.order)t.order.auto=1;}
+        continue;}}
     if(idle){const pts=P[t.team]||[];let b=null,bd=1e9;for(const p of pts){const d=Math.hypot(p.x-t.x,p.y-t.y);if(d<bd){bd=d;b=p;}}
       if(t.am<t.amx*.2&&b&&!t.sup)setMove(t,b.x,b.y,'move');
       else if(thirsty&&t.am>t.amx*.1&&td>AMMOT_R*.6){const H=hqOf(t.team),hx=H?H.x-thirsty.x:0,hy=H?H.y-thirsty.y:0,hl=Math.max(1,Math.hypot(hx,hy));setMove(t,thirsty.x+hx/hl*150,thirsty.y+hy/hl*150,'move');}}}}
 function updSupply(dt){if(G.lgd)lgMines(dt);G.supT=(G.supT||0)+dt;if(G.supT<.5)return;const st=G.supT;G.supT=0;if(G.lg)lgTick(st);polTick(st);const SD=supplyData(),P=SD.P,HF=SD.hasFast;
-  for(const u of G.ents){if(u.dead||u.isB||u.inTun)continue;const pts=P[u.team];if(!pts)continue;let ins=false,fk=1;const hf=HF[u.team];
-    for(let i=0,n=pts.length;i<n;i++){const p=pts[i];if(Math.abs(p.x-u.x)<p.r&&Math.abs(p.y-u.y)<p.r&&Math.hypot(p.x-u.x,p.y-u.y)<p.r){ins=true;if(p.f>fk)fk=p.f;if(!hf||!(p.f>=2)||fk>=2)break;}}
+  for(const u of G.ents){if(u.dead||u.isB||u.inTun)continue;const pts=P[u.team];if(!pts)continue;let ins=false,fk=0;const hf=HF[u.team];
+    for(let i=0,n=pts.length;i<n;i++){const p=pts[i];if(Math.abs(p.x-u.x)<p.r&&Math.abs(p.y-u.y)<p.r&&Math.hypot(p.x-u.x,p.y-u.y)<p.r){ins=true;const pf=p.f||1;if(pf>fk)fk=pf;if(!hf||!(pf>=2)||fk>=2)break;}}
     u.sup=ins?1:0;
-    if(hasAmmo(u)){if(u.am===undefined)ammoInit(u);if(ins&&u.am<u.amx)u.am=Math.min(u.amx,u.am+u.amx*.07*fk*st);}}
+    if(hasAmmo(u)){if(u.am===undefined)ammoInit(u);if(ins&&u.am<u.amx)u.am=Math.min(u.amx,u.am+u.amx*.07*(fk||1)*st);}}
   updAmmoTrucks(P,st);
+  for(const u of G.ents){if(!u.resupRet||u.dead||u.isB||u.inTun||u.am===undefined||!(u.amx>0))continue;if(u.am>=u.amx*.99){const r=u.resupRet;u.resupRet=null;setMove(u,r.x,r.y,'amove');}}
   // low / empty warnings (once per 25 s per side, only when it matters)
   if(ammoOn())for(const T of G.teams){if(T.out||G.t-(T.amWarn??-99)<25)continue;let low=0,zero=0,n=0;for(const u of G.ents){if(u.team!==T.id||u.dead||u.isB||u.am===undefined)continue;n++;if(u.am<=0)zero++;else if(u.am<u.amx*.25)low++;}
     if(n&&zero>=Math.max(2,n*.2)){T.amWarn=G.t;log(T.id,'Out of ammo! Bring them back inside your supply area (buildings, depots, supply lines) or call an Ammo Truck.','bad');}else if(n&&low+zero>=Math.max(2,n*.3)){T.amWarn=G.t;log(T.id,'Running low on ammo - your supply lines and depots refill it, or send an Ammo Truck.','w');}}}
@@ -9365,7 +9380,7 @@ function lgCuts(k){const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,out={};
     if(u.team==null||u.team<0||u.s.noAttack||u.kind==='harv'||u.kind==='dozer'||ally(u.team,k))continue;
     const i=sei[idx];(out[i]||(out[i]=[])).push(ss[idx]);}
   for(const i in out)out[i].sort((a,b)=>a-b);return out;}
-function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.map(()=>[]);L.cov=[];L.bead=[];
+function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.map(()=>[]);L.cov=[];L.bead=[];L.conn=[];L.cutPts=[];
   L.E.forEach((e,i)=>{if(e.a===e.b)return;adj[e.a].push([e.b,i,0]);adj[e.b].push([e.a,i,1]);});
   const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,allCuts=new Array(Nt);
   for(let k=0;k<Nt;k++)allCuts[k]=null;
@@ -9377,51 +9392,65 @@ function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.m
   for(let k=0;k<Nt;k++){const Ck=allCuts[k];if(Ck)for(const ei in Ck)Ck[ei].sort((a,b)=>a-b);}
   if(!L._bProj||L._bProjLen!==L.E.length||L._bProjEg!==(L.egVer|0)){L._bProj=new Map();L._bProjLen=L.E.length;L._bProjEg=L.egVer|0;}
   const BP=L._bProj;
-  for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach){L.cov.push(null);L.bead.push(null);continue;}
-    const left=new Float64Array(n).fill(-1),C={},cut=allCuts[k]||_LG_EMPTY,cv=i=>C[i]||(C[i]={v:[],d:[]});
+  for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach){L.cov.push(null);L.bead.push(null);L.conn.push(null);L.cutPts.push([]);continue;}
+    const left=new Float64Array(n).fill(-1),cLeft=new Float64Array(n).fill(-1),C={},cut=allCuts[k]||_LG_EMPTY,cv=i=>C[i]||(C[i]={v:[],d:[]}),connEdge=new Set(),cutMap=new Map();
+    const recCut=(ei,pos,why)=>{if(!cutMap.has(ei)){const e=L.E[ei],p=pos||(e?lgPoint(e,e.len/2):[0,0]);cutMap.set(ei,{ei,x:Math.round(p[0]),y:Math.round(p[1]),why});}};
     // walk edge ei from road position s0 in direction dir (+1 = toward end b) with budget r: returns how far it got and whether it reached the end
-    const walk=(ei,s0,dir,r)=>{const e=L.E[ei],c=cv(ei),len=e.len;if(lgBlk(ei,k)||lgRcFoe(ei,k)){const a=Math.min(r,dir>0?len-s0:s0);lgIvAdd(c.d,dir>0?s0:s0-a,dir>0?s0+a:s0);return -1;}
+    const walk=(ei,s0,dir,r,isC)=>{const e=L.E[ei],c=cv(ei),len=e.len;if(lgBlk(ei,k)||lgRcFoe(ei,k)){const a=Math.min(r,dir>0?len-s0:s0);lgIvAdd(c.d,dir>0?s0:s0-a,dir>0?s0+a:s0);const bw=lgBlkWhy(ei,k);if(bw)recCut(ei,[bw.x,bw.y],bw.why);return -1;}
       const cs=cut[ei]||[];let lim=dir>0?len:0;for(const x of cs){if(dir>0&&x>s0+1){lim=x;break;}if(dir<0&&x<s0-1)lim=x;}
-      const room=dir>0?lim-s0:s0-lim,go=Math.min(r,room);lgIvAdd(c.v,dir>0?s0:s0-go,dir>0?s0+go:s0);
-      if(go<r&&lim!==(dir>0?len:0)){const more=Math.min(r-go,dir>0?len-lim:lim);lgIvAdd(c.d,dir>0?lim:lim-more,dir>0?lim+more:lim);return -1;}
+      const room=dir>0?lim-s0:s0-lim,go=Math.min(r,room);lgIvAdd(c.v,dir>0?s0:s0-go,dir>0?s0+go:s0);if(isC&&go>0)connEdge.add(ei);
+      if(go<r&&lim!==(dir>0?len:0)){const more=Math.min(r-go,dir>0?len-lim:lim);lgIvAdd(c.d,dir>0?lim:lim-more,dir>0?lim+more:lim);recCut(ei,lgPoint(e,lim),'ENEMY ON ROAD');return -1;}
       return go>=room?r-room:-1;};
     // node sources: the base (while its Command Center stands), own depots and ports
-    for(let i=0;i<n;i++){const nd=L.N[i];if(!lgNodeOwn(nd,k))continue;let r=0;
-      if(nd.b>=0){if(G.ents.some(e=>e.kind==='hq'&&!e.dead&&e.built>=1&&ally(e.team,k)&&Math.hypot(e.x-nd.x,e.y-nd.y)<700))r=LG_REACH;}
-      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead)r=LG_REACH*((e.lcut||(nd.port&&lgPortBlk(nd)))?.5:1);}
-      if(r>left[i])left[i]=r;}
-    // building / captured-building sources: the nearest road within LG_ATTACH, covered both ways from the point closest to it
+    for(let i=0;i<n;i++){const nd=L.N[i];if(!lgNodeOwn(nd,k))continue;let r=0,isC=false;
+      if(nd.b>=0){if(G.ents.some(e=>e.kind==='hq'&&!e.dead&&e.built>=1&&ally(e.team,k)&&Math.hypot(e.x-nd.x,e.y-nd.y)<700)){r=LG_REACH;isC=true;}}
+      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead){const cutN=!!(e.lcut||(nd.port&&lgPortBlk(nd)));r=LG_REACH*(cutN?.5:1);isC=!cutN;}}
+      if(r>left[i])left[i]=r;if(isC&&r>cLeft[i])cLeft[i]=r;}
+    // building / captured-building sources: local coverage (Ammo Dump gets full LG_REACH; other buildings 0.45*LG_REACH)
     const src=[];for(const e of G.ents){if(e.dead||!e.isB||e.built<1||e.team==null||!ally(e.team,k)||e.kind==='hq'||e.kind==='depot'||e.kind==='shipyard'||e.kind==='wall'||e.kind==='gate'||e.kind==='mine'||e.kind==='garrison'||e.kind==='tunnel')continue;src.push(e);}
     for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,k))src.push(o);
     for(const b of src){const bk=b.id!=null?b.id:(-1-(b.i|0));let hit=BP.get(bk);
       if(hit===undefined){let bd=LG_ATTACH,bestS=0,bi=-1;const near=lgEdgesNear(b.x,b.y,LG_ATTACH);
         for(let ni=0;ni<near.length;ni++){const i=near[ni],e=L.E[i],q0=e.bb;if(b.x<q0[0]-LG_ATTACH||b.x>q0[2]+LG_ATTACH||b.y<q0[1]-LG_ATTACH||b.y>q0[3]+LG_ATTACH)continue;const q=lgProj(e,b.x,b.y);if(q.d<bd){bd=q.d;bestS=q.s;bi=i;}}
         hit=bi>=0?{bi,s:bestS}:null;BP.set(bk,hit);}
-      if(!hit)continue;const e=L.E[hit.bi];const ra=walk(hit.bi,hit.s,-1,LG_REACH),rb=walk(hit.bi,hit.s,1,LG_REACH);
+      if(!hit)continue;const e=L.E[hit.bi],rng=b.tb==='ammo'?LG_REACH:LG_REACH*.45,ra=walk(hit.bi,hit.s,-1,rng,false),rb=walk(hit.bi,hit.s,1,rng,false);
       if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;}
-    // captured road sections (lgRoadCap): a section a side holds is its supply area whole, and passes half a reach on past both ends
-    if(D.rc)for(const ei in D.rc){const q=D.rc[ei];if(!(q.o>=0)||!ally(q.o,k))continue;const e=L.E[ei];if(!e||e.a===e.b||lgBlk(+ei,k))continue;
-      const ra=walk(+ei,e.len,-1,e.len+LG_REACH*.5),rb=walk(+ei,0,1,e.len+LG_REACH*.5);
-      if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;}
-    // spread over the network, farthest budget first (Dijkstra on remaining road length)
-    const done=new Uint8Array(n);
-    for(;;){let b=-1,bv=0;for(let i=0;i<n;i++)if(!done[i]&&left[i]>bv){bv=left[i];b=i;}if(b<0)break;done[b]=1;
-      for(const [j,ei,rev] of adj[b]){const e=L.E[ei],rest=walk(ei,rev?e.len:0,rev?-1:1,bv);
-        if(rest>0&&!lgNodeFoe(L.N[j],k)&&rest>left[j]){left[j]=rest;done[j]=0;}}}
-    const bead=[];for(const ei in C){const c=C[ei];c.v=lgIvNorm(c.v);c.d=lgIvNorm(c.d);const e=L.E[ei],cm=e.cum,P=e.pts;
+    // spread over the network from hubs/buildings first (tracking cLeft for main-network connectivity)
+    const spread=()=>{const done=new Uint8Array(n);
+      for(;;){let b=-1,bv=0;for(let i=0;i<n;i++)if(!done[i]&&left[i]>bv){bv=left[i];b=i;}if(b<0)break;done[b]=1;const isC=cLeft[b]>0,cbv=cLeft[b];
+        for(const [j,ei,rev] of adj[b]){const e=L.E[ei],rest=walk(ei,rev?e.len:0,rev?-1:1,bv,isC&&cbv>0);
+          if(rest>0&&!lgNodeFoe(L.N[j],k)){if(rest>left[j]){left[j]=rest;done[j]=0;}
+            if(isC&&cbv>0){const crest=rest-(bv-cbv);if(crest>0&&crest>cLeft[j]){cLeft[j]=crest;done[j]=0;}}}}}};
+    spread();
+    // captured road sections: connected ones chain full supply + 0.55*LG_REACH past ends; cut-off ones keep local supply only
+    if(D.rc){const capIds=[];for(const ei in D.rc){const q=D.rc[ei];if(!(q.o>=0)||!ally(q.o,k))continue;const e=L.E[ei];if(!e||e.a===e.b||lgBlk(+ei,k))continue;capIds.push(+ei);}
+      const capConn=new Set();let grew=true;
+      while(grew){grew=false;for(const ei of capIds){if(capConn.has(ei))continue;const e=L.E[ei];if(cLeft[e.a]>0||cLeft[e.b]>0){capConn.add(ei);grew=true;connEdge.add(ei);
+        const ra=walk(ei,e.len,-1,e.len+LG_REACH*.55,true),rb=walk(ei,0,1,e.len+LG_REACH*.55,true);
+        if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;
+        if(ra>cLeft[e.a]&&!lgNodeFoe(L.N[e.a],k))cLeft[e.a]=ra;if(rb>cLeft[e.b]&&!lgNodeFoe(L.N[e.b],k))cLeft[e.b]=rb;}}
+        if(grew)spread();}
+      for(const ei of capIds){if(capConn.has(ei))continue;const e=L.E[ei];walk(ei,0,1,e.len,false);}}
+    const bead=[];for(const ei in C){const c=C[ei];c.v=lgIvNorm(c.v);c.d=lgIvNorm(c.d);const isC=connEdge.has(+ei);if(!isC&&c.v.length)c.iso=1;else c.iso=0;
+      const e=L.E[ei],cm=e.cum,P=e.pts,fk=isC?1.45:.75;
       for(const [a,b2] of c.v)for(let s=a;s<=b2+.5;s+=LG_ROADW){let m=1;while(m<cm.length-1&&cm[m]<s)m++;const f=cm[m]>cm[m-1]?Math.max(0,Math.min(1,(s-cm[m-1])/(cm[m]-cm[m-1]))):0;
-        bead.push({x:P[m-1][0]+(P[m][0]-P[m-1][0])*f,y:P[m-1][1]+(P[m][1]-P[m-1][1])*f,r:LG_ROADW,rd:1});}}
-    L.cov.push(C);L.bead.push(bead);}
-  let sg='';for(let k=0;k<Nt;k++){const C=L.cov[k];if(C)for(const ei in C){const c=C[ei];sg+=k+':'+ei+':'+c.v.map(q=>(q[0]|0)+'-'+(q[1]|0)).join(',')+'/'+c.d.length+';';}}if(sg!==L.csig){L.csig=sg;G.lgv=(G.lgv|0)+1;}}
+        bead.push({x:P[m-1][0]+(P[m][0]-P[m-1][0])*f,y:P[m-1][1]+(P[m][1]-P[m-1][1])*f,r:LG_ROADW,rd:1,f:fk,conn:isC?1:0,iso:isC?0:1});}}
+    L.cov.push(C);L.bead.push(bead);L.conn.push(connEdge);L.cutPts.push([...cutMap.values()]);}
+  let sg='';for(let k=0;k<Nt;k++){const C=L.cov[k];if(C)for(const ei in C){const c=C[ei];sg+=k+':'+ei+':'+(c.iso?1:0)+':'+c.v.map(q=>(q[0]|0)+'-'+(q[1]|0)).join(',')+'/'+c.d.length+';';}}if(sg!==L.csig){L.csig=sg;G.lgv=(G.lgv|0)+1;}}
 // cheap test: has anything that moves the supply lines changed since the last lgCover? (enemy units on roads, buildings, captures)
 function lgCoverSig(){const us=lgUnitSnap();let s='r'+(G.rubN|0)+',';
   for(let i=0,n=G.ents.length;i<n;i++){const e=G.ents[i];if(!e.dead&&e.isB&&e.built>=1&&e.team!=null)s+='b'+e.id+',';}
   const su=us.u,sei=us.ei,ss=us.s;
   for(let k=0,n=su.length;k<n;k++){const e=su[k];if(e.s.noAttack)continue;s+='u'+e.team+':'+sei[k]+':'+((ss[k]/60)|0)+',';}
   for(const o of G.oil||[])s+=o.dead?'x':(o.owner+1);if(G.lgd&&G.lgd.rc)for(const i in G.lgd.rc)s+='r'+i+':'+G.lgd.rc[i].o;return s;}
-// is road edge i closed for team k: cratered, over a blown bridge, or held by an enemy checkpoint
+// is road edge i closed for team k: cratered, over a blown bridge, or held by an enemy roadblock
 // fallen buildings on a road close it for supply until a Construction Vehicle clears the rubble (cached per rubble change)
 function lgRubK(i){if(!G.rubN)return-1;const D=G.lgd,e=G.lg.E[i];if(!e)return-1;const ck=(G.gridV|0)+':'+(G.rubV|0)+':'+G.rubN;if(!D.rk||D.rkS!==ck){D.rk={};D.rkS=ck;}if(D.rk[i]!==undefined)return D.rk[i];let r=-1;const P=e.pts;for(let j=1;j<P.length&&r<0;j++){const L=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]),n=Math.max(1,Math.ceil(L/20));for(let q=0;q<=n;q++){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*q/n,y=P[j-1][1]+(P[j][1]-P[j-1][1])*q/n;if(rubAt(x,y)){r=Math.floor(y/CELL)*GW+Math.floor(x/CELL);break;}}}D.rk[i]=r;return r;}
+function lgBlkWhy(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return{why:'CRATER',x:c.x,y:c.y};
+  if(G.rubN){const rk=lgRubK(i);if(rk>=0)return{why:'RUBBLE',x:(rk%GW)*CELL+CELL/2,y:((rk/GW)|0)*CELL+CELL/2};}
+  const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return{why:'BRIDGE DOWN',x:B[b].x,y:B[b].y};
+  if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return{why:'ROADBLOCK',x:q.x,y:q.y};
+  if(lgRcFoe(i,k)&&e){const m=lgPoint(e,e.len/2);return{why:'ENEMY BLOCK',x:m[0],y:m[1]};}return null;}
 function lgBlk(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return true;if(G.rubN&&lgRubK(i)>=0)return true;const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return true;
   if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return true;return false;}
 function lgPortBlk(nd){if(MODE==='client')return !!(G.lgPb&&G.lgPb.has(nd.e));const e=G.byId.get(nd.e);return !!(e&&e.blk);}
@@ -9436,9 +9465,9 @@ function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);L._inT
 
 /* ---------- CAPTURABLE ROADS (Abdullah 2026-11-14 18:40 "Make it so that units can capture roads": sections, any ground unit) ----------
    A SECTION = one edge of the road graph (between two crossroads / bases / depots / road ends). D.rc[edge] = {o: owner team or -1, c: team now capturing,
-   p: progress 0..1}. Ground units of one side standing within LG_CUTR of a section nobody of theirs holds, with no enemy ground unit on it, capture it in
+   p: progress 0..1, ct: contested 0/1}. Ground units of one side standing within LG_CUTR of a section nobody of theirs holds, with no enemy ground unit on it, capture it in
    ~10 s (LG_RCT; more units = faster, like derricks; contested = paused; progress fades when left alone). A section covered by a side's HQ/depot reach counts as that side's
-   until someone takes it. A held section is that side's supply area whole (lgCover) and passes half a reach on; one held by an enemy closes the road for you.
+   until someone takes it. A held section connected to a hub is full supply area (lgCover) and passes reach forward; an isolated held section keeps local supply only.
    Host only, once a second, no RNG; clients get D.rc in the lg pack. */
 const LG_RCT=10;
 function lgRcFoe(i,k){const D=G.lgd,q=D&&D.rc&&D.rc[i];return !!(q&&q.o>=0&&q.o<G.teams.length&&!ally(q.o,k));}
@@ -9450,14 +9479,15 @@ function lgRoadCap(st){if(MODE==='client')return;const L=G.lg,D=G.lgd;if(!L||!D|
   for(let idx=0,nu=su.length;idx<nu;idx++){const u=su[idx],t=u.team;if(t==null||t<0||t>=Nt||G.teams[t].reb||G.teams[t].out)continue;
     const i=sei[idx];if(E[i].a===E[i].b)continue;N[i*Nt+t]++;any=true;}
   let ch=false;
-  for(const k of Object.keys(D.rc)){const q=D.rc[k];if(q.p>0&&!(any&&N[k*Nt+q.c]>0)){q.p=Math.max(0,q.p-.05*dt);if(q.p<=0)q.c=-1;}}
+  for(const k of Object.keys(D.rc)){const q=D.rc[k];q.ct=0;if(q.p>0&&!(any&&N[k*Nt+q.c]>0)){q.p=Math.max(0,q.p-.05*dt);if(q.p<=0)q.c=-1;}}
   if(any)for(let i=0;i<NE;i++){let a=-1,na=0,foe=false;for(let t=0;t<Nt;t++){const n=N[i*Nt+t];if(n>na){na=n;a=t;}}if(a<0)continue;
-    for(let t=0;t<Nt;t++)if(N[i*Nt+t]&&!ally(t,a)){foe=true;break;}if(foe)continue;   // contested: paused
+    for(let t=0;t<Nt;t++)if(N[i*Nt+t]&&!ally(t,a)){foe=true;break;}
+    if(foe){const q=D.rc[i]||(D.rc[i]={o:-1,c:-1,p:0,ct:0});q.ct=1;continue;}   // contested: paused
     const own=lgRcOwner(i);if(own>=0&&ally(own,a))continue;
-    let q=D.rc[i];if(!q)q=D.rc[i]={o:-1,c:-1,p:0};
+    let q=D.rc[i];if(!q)q=D.rc[i]={o:-1,c:-1,p:0,ct:0};
     if(q.c!==a&&q.c>=0&&!ally(q.c,a)){q.p=Math.max(0,q.p-.25*dt);if(q.p<=0)q.c=a;continue;}
     q.c=a;q.p+=dt/LG_RCT*(1+.5*(Math.min(na,6)-1));
-    if(q.p>=1){const prev=own;q.o=a;q.p=0;q.c=-1;ch=true;D.v++;log(a,'Road captured.','g');if(prev>=0&&!ally(prev,a))log(prev,'Road lost.','bad');}}
+    if(q.p>=1){const prev=own;q.o=a;q.p=0;q.c=-1;q.ct=0;ch=true;D.v++;log(a,'Road captured.','g');if(prev>=0&&!ally(prev,a))log(prev,'Road lost.','bad');}}
   if(ch){L.cvs=null;if(L.reach&&L.cov)lgCover();}}
 // ---- building roads (to a forward depot: lgRoadTo) ----
 function lgPoint(job,s){const P=job.pts;let acc=0;for(let i=1;i<P.length;i++){const L=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc+L>=s){const f=L?(s-acc)/L:0;return[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f];}acc+=L;}return P[P.length-1];}
@@ -9518,14 +9548,14 @@ function lgAI2(T){if(!G.lgd||!G.lg.reach||T.ai.d<1||G.t<200)return;const D=G.lgd
       if(en>=6&&fr<3&&!G.ents.some(u=>u.order&&u.order.type==='lgj'&&u.order.bi===i)){const dz=G.ents.filter(u=>u.team===id&&u.kind==='dozer'&&!u.dead&&Math.hypot(u.x-b.x,u.y-b.y)<1600);if(dz.length){lgCmd(id,{k:'demo',x:b.x,y:b.y,ids:[dz[0].id]});break;}}}}}
 
 // ---- network packs (host -> clients, only the dynamic part; lives in teamGlobals) ----
-function lgPack(){const D=G.lgd;if(!D)return 0;lgFix(D);const L=G.lg,B=G.map.bridges||[],dy=[];for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e)dy.push(e);}return{rb:D.rb.map(r=>[r.a,r.b,r.team,r.pts.flat(),r.dp||0]),mn:D.mn.map(m=>[m.id,m.team,m.x,m.y]),ck:D.ck.map(q=>[q.id,q.team,q.x,q.y,q.ei]),pt:D.pt.map(p=>[p.x,p.y,p.h,p.nx,p.ny,p.team]),bv:D.bv,bd:Object.keys(D.bd).map(k=>{const q=D.bd[k],c=q.ch;return[+k,q.dead?1:0,q.hp==null?100:Math.round(100*q.hp/lgBrMax(B[k])),c?Math.max(0,Math.ceil(c.t-G.t)):-1,c?c.team:-1,c?c.x:0,c?c.y:0];}),dc:dy.filter(e=>e.lcut).map(e=>e.id),pb:dy.filter(e=>e.blk).map(e=>e.id),cr:Object.keys(D.cr).map(k=>[+k,D.cr[k].x,D.cr[k].y,Math.round(D.cr[k].t-G.t)]),rc:Object.keys(D.rc).map(k=>{const q=D.rc[k];return[+k,q.o,q.c,Math.round(q.p*100)];}),jb:D.job.map(j=>[j.id,j.team,j.a,j.b,Math.round(j.len),Math.round(j.prog/20)*20,j.pts.flat()])};}
+function lgPack(){const D=G.lgd;if(!D)return 0;lgFix(D);const L=G.lg,B=G.map.bridges||[],dy=[];for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e)dy.push(e);}return{rb:D.rb.map(r=>[r.a,r.b,r.team,r.pts.flat(),r.dp||0]),mn:D.mn.map(m=>[m.id,m.team,m.x,m.y]),ck:D.ck.map(q=>[q.id,q.team,q.x,q.y,q.ei]),pt:D.pt.map(p=>[p.x,p.y,p.h,p.nx,p.ny,p.team]),bv:D.bv,bd:Object.keys(D.bd).map(k=>{const q=D.bd[k],c=q.ch;return[+k,q.dead?1:0,q.hp==null?100:Math.round(100*q.hp/lgBrMax(B[k])),c?Math.max(0,Math.ceil(c.t-G.t)):-1,c?c.team:-1,c?c.x:0,c?c.y:0];}),dc:dy.filter(e=>e.lcut).map(e=>e.id),pb:dy.filter(e=>e.blk).map(e=>e.id),cr:Object.keys(D.cr).map(k=>[+k,D.cr[k].x,D.cr[k].y,Math.round(D.cr[k].t-G.t)]),rc:Object.keys(D.rc).map(k=>{const q=D.rc[k];return[+k,q.o,q.c,Math.round(q.p*100),q.ct?1:0];}),jb:D.job.map(j=>[j.id,j.team,j.a,j.b,Math.round(j.len),Math.round(j.prog/20)*20,j.pts.flat()])};}
 function lgApply(d){const D=G.lgd;if(!D||!d||typeof d!=='object')return;const un=a=>{const o=[];for(let i=0;i+1<a.length;i+=2)o.push([a[i],a[i+1]]);return o;};
   lgFix(D);let rs=0;if((d.rb||[]).length!==D.rb.length){D.rb=d.rb.map(r=>({a:r[0],b:r[1],team:r[2],pts:un(r[3]),dp:r[4]||0}));D.v++;rs=1;}
   D.mn=(d.mn||[]).map(m=>({id:m[0],team:m[1],x:m[2],y:m[3]}));D.ck=(d.ck||[]).map(q=>({id:q[0],team:q[1],x:q[2],y:q[3],ei:q[4],dg:[]}));
   if((d.pt||[]).length!==D.pt.length){D.pt=(d.pt||[]).map(p=>({x:p[0],y:p[1],h:p[2],nx:p[3],ny:p[4],team:p[5]}));rs=1;}
   D.bd={};for(const b of d.bd||[])D.bd[b[0]]={dead:b[1],hpp:b[2],ch:b[3]>=0?{t:G.t+b[3],team:b[4],x:b[5],y:b[6]}:null};if((d.bv|0)!==D.bv){D.bv=d.bv|0;rs=1;}
   G.lgDc=new Set(d.dc||[]);G.lgPb=new Set(d.pb||[]);if(rs)lgSync();
-  {const o={};for(const q of d.rc||[])o[q[0]]={o:q[1],c:q[2],p:q[3]/100};D.rc=o;}
+  {const o={};for(const q of d.rc||[])o[q[0]]={o:q[1],c:q[2],p:q[3]/100,ct:q[4]?1:0};D.rc=o;}
   D.cr={};for(const c of d.cr||[])D.cr[c[0]]={x:c[1],y:c[2],t:G.t+c[3]};D.job=(d.jb||[]).map(j=>({id:j[0],team:j[1],a:j[2],b:j[3],len:j[4],prog:j[5],pts:un(j[6]),done:0}));
   if(MODE==='client'&&G.lg.nS!=null){lgDyn();lgCompute();for(let j=G.lg.nS;j<G.lg.N.length;j++){const e=G.byId.get(G.lg.N[j].e);if(e)e.lcut=G.lgDc.has(e.id)?1:0;}lgCover();}
   G.lgv=(G.lgv|0)+1;}
@@ -9605,9 +9635,9 @@ function lgBridges(st){const D=G.lgd;for(const k of Object.keys(D.bd)){const s=D
 function lgPorts(){for(const e of G.ents){if(e.dead||!e.isB||e.kind!=='shipyard'||e.built<1)continue;let en=0,fr=0;
     for(const u of nearby(e.x,e.y,650,LG_N)){if(u.dead||u.isB||!u.s||u.s.dom!=='naval'||u.team==null||u.team<0)continue;if(Math.hypot(u.x-e.x,u.y-e.y)>650)continue;if(ally(u.team,e.team))fr++;else en++;}
     const b=en>0&&fr===0?1:0;if(b!==(e.blk|0)){e.blk=b;G.lgd.v++;log(e.team,b?'Your port is BLOCKADED by enemy warships - its supply lines are cut to half until you break it.':'The blockade of your port is broken - its supply lines are back.',b?'bad':'g');if(b)FXE('tping',[e.team,e.x|0,e.y|0,0]);}}}
-// ---- checkpoints ----
+// ---- roadblocks ----
 function lgCkTick(){const D=G.lgd;if(!D.ck.length)return;const ids=new Set();for(const d of G.dug||[])ids.add(d.id);const n0=D.ck.length;
-  D.ck=D.ck.filter(q=>{const ok=q.dg.some(i=>ids.has(i));if(!ok)log(q.team,'One of your road checkpoints was destroyed.','w');return ok;});if(D.ck.length!==n0)D.v++;}
+  D.ck=D.ck.filter(q=>{const ok=q.dg.some(i=>ids.has(i));if(!ok)log(q.team,'One of your roadblocks was destroyed.','w');return ok;});if(D.ck.length!==n0)D.v++;}
 // ---- mines: checked every step (vehicles are fast) ----
 function lgMines(dt){const D=G.lgd;if(!D||!D.mn||!D.mn.length)return;for(let i=D.mn.length-1;i>=0;i--){const m=D.mn[i];let hit=null,clr=false;
     for(const e of nearby(m.x,m.y,70,LG_N)){if(e.dead||e.isB||e.team==null||e.team<0||ally(e.team,m.team)||!e.s||e.s.dom!=='ground'||e.inTun)continue;const d=Math.hypot(e.x-m.x,e.y-m.y);
@@ -9641,7 +9671,7 @@ function lgCmd(team,a){const D=G.lgd,L=G.lg;if(!D||!L)return;lgFix(D);const k=a.
     const h=hs[0];setMove(h,q.x,q.y,'move');h.alq=q;log(team,`Transport Helicopter flying supplies to ${nm} ($${LG_AIRC} on delivery).`,'g');return;}
   let o=null;
   if(k==='mine'||k==='ckpt'){const q=lgNearRoad(a.x,a.y,110);if(!q){log(team,'Pick a spot on a road.','w');return;}
-    if(k==='ckpt'&&D.ck.some(c=>Math.hypot(c.x-q.x,c.y-q.y)<180)){log(team,'There is already a checkpoint there.','w');return;}o={type:'lgj',k,x:Math.round(q.x),y:Math.round(q.y),ei:q.i,a:+q.a.toFixed(3)};}
+    if(k==='ckpt'&&D.ck.some(c=>Math.hypot(c.x-q.x,c.y-q.y)<180)){log(team,'There is already a roadblock there.','w');return;}o={type:'lgj',k,x:Math.round(q.x),y:Math.round(q.y),ei:q.i,a:+q.a.toFixed(3)};}
   else if(k==='demo'||k==='fixb'){const i=lgNearBr(a.x,a.y,260);if(i<0){log(team,'Pick a bridge.','w');return;}const b=G.map.bridges[i],s=D.bd[i];
     if(k==='demo'&&(b.dead||(s&&s.ch))){log(team,b.dead?'That bridge is already down.':'Charges are already set on that bridge.','w');return;}if(k==='fixb'&&!b.dead){log(team,'That bridge is not destroyed.','w');return;}o={type:'lgj',k,bi:i};}
   else if(k==='pont'){if(D.pt.filter(p=>p.team===team).length>=LG_PONT_MAX){log(team,`At most ${LG_PONT_MAX} pontoon bridges per army.`,'w');return;}const p=lgPontPlan(a.x,a.y);
@@ -9651,7 +9681,7 @@ function lgCmd(team,a){const D=G.lgd,L=G.lg;if(!D||!L)return;lgFix(D);const k=a.
   if(!dz.length){let best=null,bd=1e18;for(const u of G.ents)if(u.team===team&&u.kind==='dozer'&&!u.dead&&!(u.order&&u.order.type!=='move')){const d=Math.hypot(u.x-tx,u.y-ty);if(d<bd){bd=d;best=u;}}if(best)dz=[best];}
   if(!dz.length){log(team,'No free Construction Vehicle for that job.','w');return;}
   const u=dz[0];u.order=Object.assign({p:0,age:0},o);u.target=null;u.path=null;u.wl=null;
-  log(team,{mine:'Engineers on the way to mine the road.',ckpt:'Engineers on the way to set up a checkpoint.',demo:'Engineers on the way to rig the bridge.',fixb:'Engineers on the way to rebuild the bridge.',pont:'Engineers on the way to lay a pontoon bridge.'}[k]+` ($${c})`,'g');}
+  log(team,{mine:'Engineers on the way to mine the road.',ckpt:'Engineers on the way to set up a roadblock.',demo:'Engineers on the way to rig the bridge.',fixb:'Engineers on the way to rebuild the bridge.',pont:'Engineers on the way to lay a pontoon bridge.'}[k]+` ($${c})`,'g');}
 function lgDoze(u,dt){const o=u.order;if(!o||o.type!=='lgj')return false;const D=G.lgd,B=G.map.bridges;if(!D){u.order=null;return true;}o.age+=dt;if(o.age>360){u.order=null;return true;}
   if(o.bi!=null){const b=B[o.bi],s=D.bd[o.bi];if(!b||(o.k==='demo'&&(b.dead||(s&&s.ch)))||(o.k==='fixb'&&!b.dead)){u.order=null;return true;}}
   if(o.x==null){const p=o.bi!=null?B[o.bi]:lgBrObj({x:o.pb.x,y:o.pb.y,h:o.pb.h,nx:o.pb.n[0],ny:o.pb.n[1]});const A=p.a,Bp=p.b,pick=Math.hypot(A[0]-u.x,A[1]-u.y)<=Math.hypot(Bp[0]-u.x,Bp[1]-u.y)?A:Bp;
@@ -9665,7 +9695,7 @@ function lgDone(u,o){const D=G.lgd,L=G.lg,team=u.team,k=o.k;
     log(team,'Mine laid on the road: the first enemy vehicle over it is hit. Enemy engineers can clear it.','g');}
   else if(k==='ckpt'){const my=D.ck.filter(c=>c.team===team);if(my.length>=LG_CK_MAX)D.ck.splice(D.ck.indexOf(my[0]),1);
     const nx=-Math.sin(o.a),ny=Math.cos(o.a),dg=[];for(const off of [-58,-34,34,58]){const d=dugAdd(team,'trench',o.x+nx*off,o.y+ny*off,o.a);if(d)dg.push(d.id);}
-    D.ck.push({id:D.id++,team,x:o.x,y:o.y,ei:o.ei,dg});D.v++;L.sig='';log(team,`Checkpoint up: enemy supply lines can't use this road while it stands.`,'g');}
+    D.ck.push({id:D.id++,team,x:o.x,y:o.y,ei:o.ei,dg});D.v++;L.sig='';log(team,`Roadblock up: enemy supply lines can't use this road while it stands.`,'g');}
   else if(k==='demo'){const b=G.map.bridges[o.bi];const s=D.bd[o.bi]||(D.bd[o.bi]={hp:lgBrMax(b)});s.ch={team,t:G.t+LG_CHG,x:o.x,y:o.y,df:0};D.v++;
     for(const T of G.teams)if(!T.reb&&!T.out){const fr=ally(T.id,team);log(T.id,fr?`Charges set - the bridge blows in ${LG_CHG} s.`:`Enemy engineers have rigged a bridge to blow in ${LG_CHG} s! Put infantry or a Construction Vehicle on the charges to clear them.`,fr?'g':'bad');FXE('tping',[T.id,o.x|0,o.y|0,0]);}}
   else if(k==='fixb'){const b=G.map.bridges[o.bi];if(!b||!b.dead)return;D.bd[o.bi]={hp:lgBrMax(b)};D.bv++;D.v++;lgBrApply();for(const e of G.ents)if(!e.isB&&e.path&&e.s&&e.s.dom!=='air')e.path=null;
@@ -10492,7 +10522,13 @@ function borderLand(dtex){const M=G.map,BX=Math.max(MAPW,MAPH)*.7,W2=MAPW+2*BX,H
   const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,polygonOffset:true,polygonOffsetFactor:2,polygonOffsetUnits:4});if(dtex)m.onBeforeCompile=sh=>{sh.uniforms.dmap={value:dtex};sh.uniforms.ttex={value:BORDER_TEX};sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vWP;attribute float fd;varying float vFD;').replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=position.xz;vFD=fd;');sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vWP;varying float vFD;uniform sampler2D dmap;uniform sampler2D ttex;').replace('#include <color_fragment>','#include <color_fragment>\n{vec2 mu=vWP/vec2('+MAPW.toFixed(1)+','+MAPH.toFixed(1)+');mu=1.-abs(mod(mu,2.)-1.);vec3 tl=pow(texture2D(ttex,vec2(mu.x,1.-mu.y)).rgb,vec3(2.2));float k=smoothstep(0.,1.,vFD);diffuseColor.rgb=mix(tl,diffuseColor.rgb,k*.85);float lu=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(lu),k*.35)*(1.-.28*k);}\n{vec2 tU=vWP/3200.;float dn=texture2D(dmap,tU*90.).r*.6+texture2D(dmap,tU*17.).r*.4;diffuseColor.rgb*=mix(.78,1.18,dn);float m1=texture2D(dmap,tU*.9+.21).r;diffuseColor.rgb*=.9+.2*m1;float fine=texture2D(dmap,tU*1400.).r;diffuseColor.rgb*=1.+(fine-.5)*.2;}');};const mesh2=new THREE.Mesh(g,m);mesh2.receiveShadow=true;mesh2.renderOrder=-1;WORLD.add(mesh2);}
 // tc: the painted ground canvas (the battle start passes it in before it is handed to the view as G.terrain)
 /* ---------- Graphics Phase 3: ground detail textures, road mask, persistent scars (rendering only) ---------- */
-let TDET=null,SCAR=null,ROADT=null;
+let TDET=null,SCAR=null,ROADT=null,SUP_TEX=null,SUP_CV=null;
+const SUPU={a:{value:0},t:{value:0},cb:{value:0},sig:'',at:0};
+function supTexInit(){if(SUP_TEX){SUP_TEX.dispose();SUP_TEX=null;}if(typeof document==='undefined')return null;
+  SUP_CV=document.createElement('canvas');SUP_CV.width=SUP_CV.height=256;
+  const x=SUP_CV.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,256,256);
+  const t=new THREE.CanvasTexture(SUP_CV);t.magFilter=t.minFilter=THREE.LinearFilter;t.generateMipmaps=false;t.flipY=false;t.needsUpdate=true;
+  SUPU.sig='';SUPU.a.value=0;return SUP_TEX=t;}
 function gfxLow(){try{return (typeof gfxPhone==='function'&&gfxPhone())||(typeof SET!=='undefined'&&SET&&SET.gfx==='low');}catch(e){return false;}}
 // 5 layers of 256x256 (grass, soil, rock, snow, gravel) stacked in one 256x1280 image per map (colour, normal); the
 // shader wraps inside a layer itself (tdS), with explicit gradients so the layer edges never show
@@ -10582,13 +10618,13 @@ function buildWorld(tc){
   // persistent burn marks / crater pits from big explosions (scarTex, rendering only). PC tier adds real CC0 ground
   // textures (grass, soil, rock, snow, gravel; TERR_DET) blended by slope, colour and theme, with their normal maps.
   // Phone tier keeps the old procedural detail and drops the 6-sample procedural bump, so it costs less than before.
-  const LOW=gfxLow(),TD=LOW?null:terrDetTex(),RMT=roadTex();scarInit();
+  const LOW=gfxLow(),TD=LOW?null:terrDetTex(),RMT=roadTex(),SPT=supTexInit();scarInit();
   const snowT=G.map.theme==='snow',wetOn=G.map.hasWater?1:0;
   const GBASE=[];for(let i=0;i<8;i++){const b=(typeof BASES!=='undefined'&&BASES)?BASES[i]:null;GBASE.push(new THREE.Vector3(b?b[0]:-1e5,b?b[1]:-1e5,b?290:1));}  // worn packed dirt around each base (ground shader)
   const tm=new THREE.MeshStandardMaterial({map:tex,roughness:.93,metalness:0,vertexColors:true});
-  const _tKey='terr|'+(TD?1:0)+'|'+(G.map.theme||'d')+'|'+(G.map.mud?1:0)+'|'+wetOn+'|'+MAPW+'x'+MAPH+'|'+SCAR.W+'x'+SCAR.H+'|'+SCAR.sc+'|'+RMT.image.width+'x'+RMT.image.height;
+  const _tKey='terr|'+(TD?1:0)+'|'+(G.map.theme||'d')+'|'+(G.map.mud?1:0)+'|'+wetOn+'|'+MAPW+'x'+MAPH+'|'+SCAR.W+'x'+SCAR.H+'|'+SCAR.sc+'|'+RMT.image.width+'x'+RMT.image.height+'|'+(SPT?1:0);
   tm.customProgramCacheKey=()=>_tKey;
-  tm.onBeforeCompile=sh=>{sh.uniforms.dmap={value:dtex};sh.uniforms.gWetK=WETG;sh.uniforms.scarT={value:SCAR.t};sh.uniforms.roadT={value:RMT};if(TD){sh.uniforms.tdA={value:TD.a};sh.uniforms.tdN={value:TD.n};sh.uniforms.tdB={value:TD.b};sh.uniforms.tdP={value:TD.m};sh.uniforms.gBase={value:GBASE};}
+  tm.onBeforeCompile=sh=>{sh.uniforms.dmap={value:dtex};sh.uniforms.gWetK=WETG;sh.uniforms.scarT={value:SCAR.t};sh.uniforms.roadT={value:RMT};if(SPT){sh.uniforms.uSupTex={value:SPT};sh.uniforms.uSupA=SUPU.a;sh.uniforms.uSupT=SUPU.t;sh.uniforms.uSupCB=SUPU.cb;}if(TD){sh.uniforms.tdA={value:TD.a};sh.uniforms.tdN={value:TD.n};sh.uniforms.tdB={value:TD.b};sh.uniforms.tdP={value:TD.m};sh.uniforms.gBase={value:GBASE};}
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying float vH;attribute float ao;varying float vAO;varying vec2 vWP;varying float vSl;').replace('#include <begin_vertex>','#include <begin_vertex>\nvH=position.y;vAO=ao;vWP=position.xz;vSl=1.-normalize(normal).y;');
     const M2='vec2 tU=vMapUv*vec2('+(MAPW/3200).toFixed(4)+','+(MAPH/3200).toFixed(4)+');';
     const COMMON='\n diffuseColor.rgb*=vAO;\n '+M2+'\n '+'{float m1=texture2D(dmap,tU*.9+.21).r,m2=texture2D(dmap,tU*2.3+.63).r;diffuseColor.rgb*=.9+.2*m1;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.06,1.,.9),smoothstep(.45,.7,m2)*.6);}'+'\n gSU=vWP*vec2('+(1/(SCAR.W*SCAR.sc)).toFixed(7)+','+(1/(SCAR.H*SCAR.sc)).toFixed(7)+');gScar=texture2D(scarT,gSU).rg;gRU=vWP*vec2('+(1/(RMT.image.width*RD_C)).toFixed(7)+','+(1/(RMT.image.height*RD_C)).toFixed(7)+');gRoad=texture2D(roadT,gRU).r;gWet='+(wetOn?'smoothstep('+(WL+3.6).toFixed(1)+','+(WL+.4).toFixed(1)+',vH)':'0.')+';';
@@ -10601,8 +10637,9 @@ function buildWorld(tc){
     const GG=G.map.theme==='snow'?null:G.map.mud?[.8,1.]:G.map.theme==='green'?[.9,1.]:[.52,1.15];
     const GRADE=GG?'\n {float lg=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(lg)*vec3(1.05,1.,.9),diffuseColor.rgb,'+GG[0].toFixed(2)+')*'+GG[1].toFixed(2)+';}':'';
     const SCARS='\n {float wt=gWet*(1.-gRoad);diffuseColor.rgb*=mix(1.,.6,wt);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3('+(snowT?'.72,.71,.7':G.map.theme==='green'?'.52,.52,.54':'1.04,.94,.8')+'),gRoad*'+(G.map.theme==='green'?'.55':'.4')+');float sN=texture2D(dmap,vWP*(1./19.)).r*.65+texture2D(dmap,vWP*(1./7.)+.31).r*.35;float pit=smoothstep(.015,.22,max(0.,.502-gScar.g));diffuseColor.rgb*=1.-pit*(.28+.12*sN);float brn=smoothstep(.03,.72,gScar.r*(.75+.45*sN));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.04,.034,.028),brn*.78);}';
-    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;varying float vAO;varying vec2 vWP;varying float vSl;uniform sampler2D dmap,scarT,roadT;uniform float gWetK;'+(TD?'uniform sampler2D tdA,tdN;vec3 tdS(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.1882),g2=dFdy(u)*vec2(1.,.1882);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2720.),g1,g2).rgb;}const mat2 tdR=mat2(.8,.6,-.6,.8);vec3 tdM(sampler2D s,vec2 u,float l){return mix(tdS(s,u,l),tdS(s,tdR*u*.43+vec2(.37,.71),l),.5);}vec3 tdMN(sampler2D s,vec2 u,float l){vec3 a=tdS(s,u,l),b=tdS(s,tdR*u*.43+vec2(.37,.71),l);vec2 nb=(b.xy*2.-1.)*tdR;return vec3(mix(a.xy,nb*.5+.5,.5),a.z);}uniform sampler2D tdB,tdP;uniform vec3 gBase[8];vec3 tdS2(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.2353),g2=dFdy(u)*vec2(1.,.2353);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2176.),g1,g2).rgb;}vec3 tdM2(sampler2D s,vec2 u,float l){return mix(tdS2(s,u,l),tdS2(s,tdR*u*.37+vec2(.61,.29),l),.42);}':'')+'vec2 gSU,gScar,gTN,gRU;float gRoad,gWet,gRgh=1.;')
-      .replace('#include <map_fragment>','#include <map_fragment>'+COMMON+' '+' {float mac=texture2D(dmap,tU*5.).r*.6+texture2D(dmap,tU*11.+.37).r*.4;float l0=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 pale=vec3(l0)*vec3(1.16,1.05,.86);diffuseColor.rgb=mix(diffuseColor.rgb,pale*1.12,smoothstep(.56,.74,mac)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.79,.78),smoothstep(.44,.26,mac)*.55);float l1=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l1),diffuseColor.rgb,.88);}'+DET+' '+' {float rk=clamp((1.-vColor.r)*5.,0.,1.)*.5*smoothstep(.1,.3,vSl);float nz=texture2D(dmap,tU*60.).r;float band=sin(vH*.75+nz*5.)*.5+.5;float band2=sin(vH*2.3+nz*9.)*.5+.5;vec3 rockc=vec3(.76,.67,.56)*(.88+.2*band)*(.94+.1*band2);float cr=smoothstep(.55,.6,texture2D(dmap,vec2(tU.x*300.,vH*.08)).r);rockc*=1.-cr*.15;diffuseColor.rgb=mix(diffuseColor.rgb,rockc*(diffuseColor.rgb/max(vec3(.05),vColor.rgb))*.9,rk*.6);}'+GRADE+SCARS)
+    const SUP_SH=SPT?'\n if(uSupA>.005){vec4 sp=texture2D(uSupTex,vWP/vec2('+MAPW.toFixed(1)+','+MAPH.toFixed(1)+'));vec3 cOk=uSupCB>.5?vec3(.0,.62,.45):vec3(.22,.88,.42);vec3 cCut=vec3(.96,.68,.18);vec3 cFoe=uSupCB>.5?vec3(.86,.38,.0):vec3(.96,.30,.24);float fOk=smoothstep(.42,.56,sp.r),bOk=smoothstep(.24,.48,sp.r)*(1.-smoothstep(.48,.72,sp.r));float dash=.65+.35*sin((vWP.x+vWP.y)*.045-uSupT*3.5);float fCut=smoothstep(.42,.56,sp.g)*(1.-fOk),bCut=smoothstep(.24,.48,sp.g)*(1.-smoothstep(.48,.72,sp.g))*(1.-fOk)*dash;float fFoe=smoothstep(.42,.56,sp.b)*(1.-fOk),bFoe=smoothstep(.24,.48,sp.b)*(1.-smoothstep(.48,.72,sp.b))*(1.-fOk);diffuseColor.rgb=mix(diffuseColor.rgb,cOk,uSupA*(fOk*.13+bOk*.58));diffuseColor.rgb=mix(diffuseColor.rgb,cCut,uSupA*(fCut*.14+bCut*.62));diffuseColor.rgb=mix(diffuseColor.rgb,cFoe,uSupA*(fFoe*.14+bFoe*.52));}':'';
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying float vH;varying float vAO;varying vec2 vWP;varying float vSl;uniform sampler2D dmap,scarT,roadT;uniform float gWetK;'+(SPT?'uniform sampler2D uSupTex;uniform float uSupA,uSupT,uSupCB;':'')+(TD?'uniform sampler2D tdA,tdN;vec3 tdS(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.1882),g2=dFdy(u)*vec2(1.,.1882);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2720.),g1,g2).rgb;}const mat2 tdR=mat2(.8,.6,-.6,.8);vec3 tdM(sampler2D s,vec2 u,float l){return mix(tdS(s,u,l),tdS(s,tdR*u*.43+vec2(.37,.71),l),.5);}vec3 tdMN(sampler2D s,vec2 u,float l){vec3 a=tdS(s,u,l),b=tdS(s,tdR*u*.43+vec2(.37,.71),l);vec2 nb=(b.xy*2.-1.)*tdR;return vec3(mix(a.xy,nb*.5+.5,.5),a.z);}uniform sampler2D tdB,tdP;uniform vec3 gBase[8];vec3 tdS2(sampler2D s,vec2 u,float l){vec2 g1=dFdx(u)*vec2(1.,.2353),g2=dFdy(u)*vec2(1.,.2353);return textureGrad(s,vec2(fract(u.x),(l*544.+16.+fract(u.y)*512.)/2176.),g1,g2).rgb;}vec3 tdM2(sampler2D s,vec2 u,float l){return mix(tdS2(s,u,l),tdS2(s,tdR*u*.37+vec2(.61,.29),l),.42);}':'')+'vec2 gSU,gScar,gTN,gRU;float gRoad,gWet,gRgh=1.;')
+      .replace('#include <map_fragment>','#include <map_fragment>'+COMMON+' '+' {float mac=texture2D(dmap,tU*5.).r*.6+texture2D(dmap,tU*11.+.37).r*.4;float l0=dot(diffuseColor.rgb,vec3(.3,.59,.11));vec3 pale=vec3(l0)*vec3(1.16,1.05,.86);diffuseColor.rgb=mix(diffuseColor.rgb,pale*1.12,smoothstep(.56,.74,mac)*.5);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.8,.79,.78),smoothstep(.44,.26,mac)*.55);float l1=dot(diffuseColor.rgb,vec3(.3,.59,.11));diffuseColor.rgb=mix(vec3(l1),diffuseColor.rgb,.88);}'+DET+' '+' {float rk=clamp((1.-vColor.r)*5.,0.,1.)*.5*smoothstep(.1,.3,vSl);float nz=texture2D(dmap,tU*60.).r;float band=sin(vH*.75+nz*5.)*.5+.5;float band2=sin(vH*2.3+nz*9.)*.5+.5;vec3 rockc=vec3(.76,.67,.56)*(.88+.2*band)*(.94+.1*band2);float cr=smoothstep(.55,.6,texture2D(dmap,vec2(tU.x*300.,vH*.08)).r);rockc*=1.-cr*.15;diffuseColor.rgb=mix(diffuseColor.rgb,rockc*(diffuseColor.rgb/max(vec3(.05),vColor.rgb))*.9,rk*.6);}'+GRADE+SCARS+SUP_SH)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n roughnessFactor*=(1.-gWet*.55-gRoad*.12)*gRgh*(1.-gWetK*.35);diffuseColor.rgb*=1.-gWetK*.27;')
       .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n'+(TD?' normal=normalize(normal+(viewMatrix*vec4(gTN.x*.85,0.,gTN.y*.85,0.)).xyz);':''));};
   TERR=new THREE.Mesh(g,tm);TERR.receiveShadow=true;WORLD.add(TERR);
@@ -12728,7 +12765,7 @@ function syncEnt(e,o,dt,d2C,on){
       if(P.rotor)P.rotor.rotation.y+=dt*(e.landed?3:28);if(P.blades){P.blades.rotation.y+=dt*(e.landed?2.5:13);if(P.rotor)P.rotor.visible=!e.landed;}if(P.tailR)P.tailR.rotation.z+=dt*(e.landed?6:42);if(P.tailR0)P.tailR0.rotation.x+=dt*(e.landed?6:42);
       if(P.glow)P.glow.visible=!e.landed;
       if(P.radar)P.radar.rotation.y+=dt*2.4;
-      if(P.cargo)P.cargo.visible=e.kind==='ammot'?(e.am==null||e.am>0):!!e.cargo;
+      if(P.cargo){if(e.kind==='ammot'){const f=e.amx?Math.max(0,e.am/e.amx):1;P.cargo.visible=f>.01;if(P.cargo.visible)P.cargo.scale.set(1,f>.7?1:f>.35?.68:.38,1);}else P.cargo.visible=!!e.cargo;}
       if((e.kind==='ew'||e.kind==='cbr')&&P.crane)P.crane.rotation.y+=dt*(e.kind==='ew'?2.2:.9);
       if(e.kind==='dozer'){const cr=P.crane;if(cr){cr.rotation.y=e.building?.5+Math.sin(G.t*1.3+e.id)*.9:lerpA(cr.rotation.y,.5,dt*2);}if(e.building&&Math.random()<dt*9){const ca=Math.cos(e.va),sa=Math.sin(e.va),hx=e.x+ca*30+rnd(-10,10),hy=e.y+sa*30+rnd(-10,10),gh=groundH(hx,hy)+rnd(4,14);part({x:hx,y:hy,h:gh,s:2.2,d:.08,add:true,c:[3,2.6,1.6]});for(let q=0;q<3;q++)part({x:hx,y:hy,h:gh,vx:rnd(-50,50),vy:rnd(-50,50),vh:rnd(30,90),add:true,c:C_SPARK,s:1.1,f:.6,grav:1,d:rnd(.25,.5)});if(Math.random()<.3)part({x:hx,y:hy,h:gh,vx:rnd(-6,6),vy:rnd(-6,6),rise:12,c:C_DUST,s:rnd(4,7),g:8,d:1.2,a:.3});}}
       const moving=G.t-(e.mv||-9)<.15||(e.mvC>0);
@@ -12857,15 +12894,42 @@ function updateFog(){const c=FOGC.b.getContext('2d'),W=FOGC.width,H=FOGC.height,
 const VGL={};function vetGlow(r){const k=r>2?3:2;if(VGL[k])return VGL[k];const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31),c=k===3?'255,205,90':'150,200,255';g.addColorStop(0,'rgba('+c+',.0)');g.addColorStop(.55,'rgba('+c+',.28)');g.addColorStop(.8,'rgba('+c+',.55)');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.fillRect(0,0,64,64);return VGL[k]=cv;}
 const RKV=new Map();   // rank-up flash: last rank seen per unit (view only)
 const SHORTN={inf:'INF',at:'ANTI-TANK',aa:'ANTI-AIR',tank:'TANK',arty:'ARTILLERY',apc:'CARRIER',hero:'HERO',champ:'HERO',hacker:'HACKER',dozer:'DOZER',demo:'DEMO',sniper:'SNIPER',mlrs:'MLRS',ifv:'CARRIER'};
-/* Supply area: faint rings around your buildings / depots show while ammo units are selected or while O is held;
-   the supply lines on the roads show at the same time (08c-logi lgWanted). */
-let SUPC={t:-9,P:null};
+/* Supply area: progressive disclosure via GPU terrain contour + Ammo Truck tethers/auras */
+let SUPC={t:-9,P:null},SUP_PULSE=null;
 function ringOn(c,x,y,r,col,fill){c.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,p=toScreen(px,groundH(px,py)+2,py);if(p.z>1)return;if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);}if(fill){c.fillStyle=fill;c.fill();}c.strokeStyle=col;c.stroke();}
-function supplyWanted(){return !!(KEYO||G.sel.some(u=>!u.isB&&u.team===ME&&u.am!==undefined));}
+function supplyWanted(){if(!G||!G.sel)return false;if(KEYO)return true;
+  return G.sel.some(u=>!u.dead&&u.team===ME&&(u.kind==='ammot'||u.kind==='dozer'||(u.isB&&(u.kind==='depot'||u.kind==='shipyard'||u.kind==='hq'))||(!u.isB&&u.am!==undefined&&u.amx&&u.am<u.amx*.35)));}
 let KEYO=false;
 try{if(0)addEventListener('keydown',e=>{if(e.key==='o'||e.key==='O')KEYO=true;});   /* hold-O supply view removed: O is Repair, L shows supply lines (UI audit 2026-11-14) */addEventListener('keyup',e=>{if(e.key==='o'||e.key==='O')KEYO=false;});addEventListener('blur',()=>{KEYO=false;});}catch(_){}
 function drawSupplyTowns(c){if(!G||G.over)return;try{ammoRowTick();}catch(_){}
-  if(supplyWanted()){if(G.t-SUPC.t>.3||!SUPC.P){SUPC={t:G.t,P:supplyPoints()[ME]||[]};}c.lineWidth=1.4;c.setLineDash([7,6]);for(const q of SUPC.P){if(q.rd||!inView(q.x,q.y,1.6))continue;ringOn(c,q.x,q.y,q.r,'rgba(150,215,255,.55)','rgba(120,190,255,.06)');}c.setLineDash([]);}
+  const want=typeof lgWanted==='function'?lgWanted():supplyWanted();
+  try{if(typeof supTexSync==='function')supTexSync(null,want);}catch(_){}
+  const now=performance.now();
+  // Ammo Truck resupply aura + active transfer links + escort tether
+  if(ammoOn()){const R=typeof AMMOT_R!=='undefined'?AMMOT_R:170,N=typeof AMMOT_N!=='undefined'?AMMOT_N:6;
+    for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||!ally(t.team,ME)||!vis(t))continue;
+      const tSel=G.sel.includes(t),srv=[];
+      if(t.am==null||t.am>0)for(const u of G.ents){if(u.dead||u.isB||u.inTun||!ally(u.team,t.team)||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;if(u.am<u.amx*.99&&Math.hypot(u.x-t.x,u.y-t.y)<R)srv.push(u);}
+      srv.sort((a,b)=>a.am/a.amx-b.am/b.amx);const act=srv.slice(0,N);
+      if((tSel||want||act.length)&&inView(t.x,t.y,.4)){c.save();c.lineWidth=tSel?1.8:1.2;c.setLineDash([7,5]);
+        ringOn(c,t.x,t.y,R,tSel?'rgba(100,240,145,.75)':'rgba(95,230,140,.32)',tSel?'rgba(85,220,130,.07)':null);
+        if(act.length){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y);if(tp.z<=1){c.lineWidth=1.8;c.strokeStyle='rgba(120,245,155,.85)';c.setLineDash([5,5]);c.lineDashOffset=-(now/45)%10;
+          for(const u of act){const up=toScreen(u.x,groundH(u.x,u.y)+10,u.y);if(up.z>1)continue;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(up.x,up.y);c.stroke();
+            const f=((now/700+u.id*.23)%1),bx=tp.x+(up.x-tp.x)*f,by=tp.y+(up.y-tp.y)*f;c.fillStyle='#a8ffbe';c.beginPath();c.arc(bx,by,2.4,0,7);c.fill();}}}
+        if(tSel&&t.escort){const et=G.byId.get(t.escort);if(et&&!et.dead&&vis(et)){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y),ep=toScreen(et.x,groundH(et.x,et.y)+10,et.y);
+          if(tp.z<=1&&ep.z<=1){c.setLineDash([4,4]);c.lineDashOffset=0;c.strokeStyle='rgba(120,215,255,.78)';c.lineWidth=1.6;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(ep.x,ep.y);c.stroke();}}}
+        c.restore();}}
+    // low-ammo selected units: subtle guide line toward nearest refill edge
+    const lowU=G.sel.filter(u=>!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.sup&&u.am<u.amx*.35);
+    if(lowU.length){let cx=0,cy=0;for(const u of lowU){cx+=u.x;cy+=u.y;}cx/=lowU.length;cy/=lowU.length;
+      if(G.t-SUPC.t>.3||!SUPC.P){SUPC={t:G.t,P:supplyPoints()[ME]||[]};}
+      let best=null,bd=1e18;for(const q of SUPC.P){const d=Math.hypot(q.x-cx,q.y-cy)-q.r;if(d<bd){bd=d;best=q;}}
+      for(const t of G.ents)if(!t.dead&&!t.isB&&t.kind==='ammot'&&ally(t.team,ME)&&(t.am==null||t.am>t.amx*.15)){const d=Math.hypot(t.x-cx,t.y-cy)-R;if(d<bd){bd=d;best={x:t.x,y:t.y,r:R};}}
+      if(best){const p0=toScreen(cx,groundH(cx,cy)+8,cy),p1=toScreen(best.x,groundH(best.x,best.y)+8,best.y);
+        if(p0.z<=1&&p1.z<=1){const dx=p1.x-p0.x,dy=p1.y-p0.y,L=Math.hypot(dx,dy);if(L>24){const cl=Math.min(L,180),ux=dx/L,uy=dy/L,ex=p0.x+ux*cl,ey=p0.y+uy*cl;
+          c.save();c.strokeStyle='rgba(95,235,140,.75)';c.lineWidth=2;c.setLineDash([5,5]);c.lineDashOffset=-(now/55)%10;c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(ex,ey);c.stroke();
+          c.setLineDash([]);c.fillStyle='#90f2a8';c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-ux*8-uy*4,ey-uy*8+ux*4);c.lineTo(ex-ux*8+uy*4,ey-uy*8-ux*4);c.closePath();c.fill();c.restore();}}}}
+    if(SUP_PULSE&&now<SUP_PULSE.until){const f=(SUP_PULSE.until-now)/2500;c.save();c.lineWidth=2.5;ringOn(c,SUP_PULSE.x,SUP_PULSE.y,SUP_PULSE.r*(1.1-.15*f),'rgba(100,245,145,'+(f*.9).toFixed(2)+')','rgba(95,235,140,'+(f*.12).toFixed(2)+')');c.restore();}else SUP_PULSE=null;}
   try{drawLogiWorld(c);hudTick();edgeTick();}catch(e){}}
 // small pictograms on the health bar: broken track (orange), jammed turret (blue), engine fire (red)
 function critIcons(c,x,y,crit){let i=0;for(const b of [1,2,4]){if(!(crit&b))continue;const cx=x-i*14;i++;c.fillStyle='rgba(0,0,0,.78)';c.beginPath();c.arc(cx,y,6.2,0,7);c.fill();
@@ -12896,14 +12960,22 @@ function drawHUD(){const c=hx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW
   _selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);
   for(const e of G.ents){if(e.dead||!vis(e))continue;const sel=_selSet.has(e);if(G.battle&&e.isB&&e.built>=1&&POWER.use[e.kind]&&(e.disv||e.dis>G.t)){const q=toScreen0(e.x,unitH(e)+BH[e.kind]+24,e.y,_hudP2);if(q.z<=1){const lp=ally(e.team,ME)&&pwView().low;c.save();c.textAlign='center';c.font='700 10px system-ui,sans-serif';c.fillStyle='rgba(0,0,0,.72)';c.fillRect(q.x-30,q.y-9,60,14);c.fillStyle=lp?'#ff6a55':'#7fd0ff';c.fillText('\u26A1 '+(lp?'NO POWER':'OFFLINE'),q.x,q.y+2);c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(q.x-26,q.y+3);c.lineTo(q.x-18,q.y-7);c.stroke();c.restore();}}   /* Battle: small no-power marker on an electronic building that is switched off */
     let mo;
-    if(SET.hp!=='all'&&!sel&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3))&&!(e.crit&&!e.isB))continue;
+    if(SET.hp!=='all'&&!sel&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3||(e.sup&&e.am<e.amx*.99)))&&!(e.crit&&!e.isB))continue;
     const top=e.isB?BH[e.kind]+8:entHeightMid(e)+(e.s.dom==='air'?14:16);const p=toScreen0(e.x,unitH(e)+top,e.y,_hudP);if(p.z>1||p.x<-40||p.y<-40||p.x>VW+40||p.y>VH+40)continue;
     const w=Math.max(e.isB?24:14,Math.min(e.isB?80:46,(e.isB?e.size*.7:e.r*2)*PPU));   /* orderfeel: small bars, not clutter */
     if(sel||e.hp<e.max||SET.hp==='all'){const f=Math.max(0,e.hp/e.max);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,p.y-1,w+2,5);c.fillStyle=f>.5?'#74d08f':f>.25?'#e3b341':'#ea5a40';c.fillRect(p.x-w/2,p.y,w*f,3);if(w>=30){c.fillStyle='rgba(0,0,0,.45)';for(let i=1;i<5;i++)c.fillRect(p.x-w/2+w*i/5,p.y,1,3);}}
     if(e.crit&&!e.isB)critIcons(c,p.x-w/2-8,p.y+2,e.crit);
-    if(ammoOn()&&e.am!==undefined&&e.amx&&!e.isB&&ally(e.team,ME)){const fa=e.am/e.amx,low=fa<.3,oos=!e.sup&&e.am<=0;
-      if(sel||low){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?9:4);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4);const fl=e.am<=0&&((performance.now()/260)|0)%2;c.fillStyle=e.am<=0?(fl?'#ff5a40':'#8a2a20'):low?'#f2d14a':'#c9b784';c.fillRect(p.x-w/2,y,Math.max(e.am<=0?w:2,w*fa),2);}
-      if(oos){const ix=p.x+w/2+7,iy=p.y+(sel?3:2);c.fillStyle='rgba(0,0,0,.7)';c.beginPath();c.arc(ix,iy,6,0,7);c.fill();c.strokeStyle='#ff8a5a';c.lineWidth=1.6;c.strokeRect(ix-3,iy-2.5,6,5);c.beginPath();c.moveTo(ix-5,iy+5);c.lineTo(ix+5,iy-5);c.stroke();if(mouse.in&&Math.hypot(mouse.x-ix,mouse.y-iy)<9){const tx='Out of ammo - bring it back to your supply area or send an Ammo Truck';c.font='600 11px system-ui,sans-serif';c.textAlign='left';const tw=c.measureText(tx).width;c.fillStyle='rgba(0,0,0,.85)';c.fillRect(ix+9,iy-10,tw+10,19);c.fillStyle='#ffb090';c.fillText(tx,ix+14,iy+3);}}}
+    if(ammoOn()&&e.am!==undefined&&e.amx&&!e.isB&&ally(e.team,ME)){const fa=e.am/e.amx,low=fa<.3,refill=!!(e.sup&&fa<.99),oos=!e.sup&&e.am<=0;
+      if(sel||low||refill){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?9:4);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4.5);
+        const fl=e.am<=0&&((performance.now()/260)|0)%2;
+        c.fillStyle=e.am<=0?(fl?'#ff5a40':'#8a2a20'):refill?'#62e884':low?'#f2d14a':'#c9b784';
+        c.fillRect(p.x-w/2,y,Math.max(e.am<=0?w:2,w*fa),2.5);
+        if(w>=20&&e.s&&['tank','arty','aa','at'].includes(e.s.cls)){c.fillStyle='rgba(0,0,0,.55)';for(let i=1;i<4;i++)c.fillRect(p.x-w/2+w*i/4,y,1,2.5);}
+        if(refill){const ry=y+((performance.now()/140)%4);c.fillStyle='#96ffad';c.beginPath();c.moveTo(p.x+w/2+4,ry-2);c.lineTo(p.x+w/2+7,ry+2);c.lineTo(p.x+w/2+1,ry+2);c.closePath();c.fill();}}
+      if(oos){const ix=p.x+w/2+8,iy=p.y+(sel?3:2),fl=((performance.now()/340)|0)%2;c.fillStyle='rgba(16,8,6,.85)';c.beginPath();c.arc(ix,iy,7,0,7);c.fill();c.strokeStyle=fl?'#ff5a40':'#f0a040';c.lineWidth=1.5;c.stroke();
+        c.fillStyle=fl?'#ff7a60':'#ffd27a';c.fillRect(ix-1.3,iy-3.5,2.6,4.5);c.beginPath();c.moveTo(ix-1.3,iy-3.5);c.lineTo(ix,iy-5.2);c.lineTo(ix+1.3,iy-3.5);c.fill();
+        c.strokeStyle='#ff4a38';c.lineWidth=1.6;c.beginPath();c.moveTo(ix-4.5,iy+4.5);c.lineTo(ix+4.5,iy-4.5);c.stroke();
+        if(mouse.in&&Math.hypot(mouse.x-ix,mouse.y-iy)<10){const tx='Out of ammo - press R to resupply or send an Ammo Truck';c.font='600 11px system-ui,sans-serif';c.textAlign='left';const tw=c.measureText(tx).width;c.fillStyle='rgba(0,0,0,.85)';c.fillRect(ix+9,iy-10,tw+10,19);c.fillStyle='#ffb090';c.fillText(tx,ix+14,iy+3);}}}
     if(e.aband&&!e.isB){c.font='bold 10px system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(0,0,0,.7)';c.fillText('ABANDONED',p.x+1,p.y-4);c.fillStyle=ally(e.team,ME)?'#e3b341':'#ffd166';c.fillText('ABANDONED',p.x,p.y-5);c.textAlign='left';}
     {if(mo===undefined)mo=!e.isB?moraleOf(e):null;if(mo&&(mo.v<.995||mo.st==='routing')&&(ally(e.team,ME)||sel||mo.v<.66)){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?5:0);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4);c.fillStyle=MOR_COL[mo.st];c.fillRect(p.x-w/2,y,Math.max(2,w*mo.v),2);if(mo.st==='fearless'){c.fillStyle='#5fd38a';c.beginPath();c.arc(p.x+w/2+5,y+1,2.2,0,7);c.fill();}}}
     if(!e.isB&&e.team===ME&&G.sqOf&&G.sqOf[e.id]){const q=G.sqOf[e.id];c.fillStyle='rgba(0,0,0,.7)';c.fillRect(p.x-w/2-13,p.y-3,10,10);c.fillStyle='#e3b341';c.font='700 10px IBM Plex Mono, monospace';c.textAlign='center';c.fillText(q,p.x-w/2-8,p.y+5);}
@@ -14951,6 +15023,11 @@ function issueCmd(w,t,rally){
     if(rally&&!units.length&&G.sel.some(b=>b.isB&&b.team===ME)){doAct({t:'rally',x:w.x,y:w.y,ids:G.sel.filter(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)).map(b=>b.id)});pushLog('Rally point set for the selected building.');try{RV.fl=performance.now()+1500;}catch(e){}if(!G.qShift){G.sel=[];try{updateUI();}catch(e){}}return true;}   /* setting a rally point always lets the building go (Abdullah 2026-11-14 19:06; "keep units selected" is for unit orders only) */
     if(!units.length)return false;const ids=units.map(u=>u.id);
     if(spyIssue(w,t,units))return true;
+    if(t&&ally(t.team,ME)&&!t.isB&&hasAmmo(t)&&units.every(u=>u.kind==='ammot')){doAct({t:'resup',k:'escort',ids,tid:t.id});speak(1);markT(t.x,t.y,26);pushLog('Ammo Truck escorting squad (auto-resupply & shuttle).');return true;}
+    if(t&&ally(t.team,ME)&&t.kind==='ammot'&&(t.am==null||t.am>0)&&units.some(u=>u!==t&&hasAmmo(u)&&u.am<u.amx*.95)){const rs=units.filter(u=>u!==t&&hasAmmo(u));doAct({t:'resup',ids:rs.map(u=>u.id),tid:t.id});speak(1);markT(t.x,t.y,26);pushLog('Units moving to Ammo Truck to resupply.');return true;}
+    if(!t&&G.lgd&&units.some(u=>u.kind==='dozer')){const dzIds=units.filter(u=>u.kind==='dozer').map(u=>u.id);
+      for(const k in G.lgd.cr){const c=G.lgd.cr[k];if(c&&c.t>G.t&&Math.hypot(c.x-w.x,c.y-w.y)<52){doAct({t:'go',ids:dzIds,x:c.x,y:c.y,mode:'move'});speak(1);mark({x:c.x,y:c.y,r:18,t:0,d:.5,c:0x74d08f});pushLog('Construction Vehicle repairing road crater.');return true;}}
+      if(typeof lgNearBr==='function'){const bi=lgNearBr(w.x,w.y,110);if(bi>=0&&G.map.bridges[bi]&&G.map.bridges[bi].dead){doAct({t:'lg',k:'fixb',ids:dzIds,x:w.x,y:w.y});speak(1);mark({x:G.map.bridges[bi].x,y:G.map.bridges[bi].y,r:24,t:0,d:.6,c:0x74d08f});return true;}}}
     if(!t&&G.rubN&&rubAt(w.x,w.y)&&units.some(u=>u.kind==='dozer')){const dz=units.filter(u=>u.kind==='dozer');doAct({t:'clr',ids:dz.map(u=>u.id),k:Math.floor(w.y/CELL)*GW+Math.floor(w.x/CELL)});const rest=units.filter(u=>u.kind!=='dozer');if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x:w.x,y:w.y,mode:'move'});speak(1);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:0x74d08f});pushLog('Clearing the rubble.');return true;}
     if(!t){const di=damAt(w);if(di>=0){doAct({t:'atkDam',ids,fi:di});speak(2);markT(G.dams[di].x,G.dams[di].y,40,null,'atk');pushLog('Attacking the dam - if it breaks, the valley floods.');return true;}}
     if(!t){const oi=G.oil.findIndex(o=>!o.dead&&!ally(o.owner,ME)&&o.owner>=0&&Math.hypot(o.x-w.x,o.y-w.y)<38);if(oi>=0){doAct({t:'atkOil',ids,fi:oi});speak(2);markT(G.oil[oi].x,G.oil[oi].y,30,null,'atk');return true;}}
@@ -14961,7 +15038,11 @@ function issueCmd(w,t,rally){
     if(t&&t.team===ME&&t.isB&&t.built<1&&units.some(u=>u.kind==='dozer')){doAct({t:'bldGo',ids:units.filter(u=>u.kind==='dozer').map(u=>u.id),tid:t.id,q:MODK.shift?1:0});speak(1);markT(t.x,t.y,30);return true;}
     if(t&&!ally(t.team,ME)&&t.aband&&units.some(u=>isInf(u.s)&&!u.s.noAttack)){const inf=units.filter(u=>isInf(u.s)&&!u.s.noAttack);doAct({t:'go',ids:inf.map(u=>u.id),x:t.x,y:t.y,mode:'move'});const rest=units.filter(u=>!inf.includes(u));if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x:t.x,y:t.y,mode:'amove'});speak(1);markT(t.x,t.y,30);pushLog('Infantry moving to capture the abandoned vehicle.');return true;}
     if(t&&ally(t.team,ME)&&t.aband&&!t.isB&&units.some(u=>isInf(u.s)&&!u.s.noAttack)){doAct({t:'go',ids:units.filter(u=>isInf(u.s)&&!u.s.noAttack).map(u=>u.id),x:t.x,y:t.y,mode:'move'});speak(1);markT(t.x,t.y,30);return true;}
-    if(t&&!ally(t.team,ME)){doAct({t:'atk',ids,tid:t.id});speak(2);markT(t.x,t.y,24,t,'atk');return true;}
+    if(t&&!ally(t.team,ME)){doAct({t:'atk',ids,tid:t.id});speak(2);markT(t.x,t.y,24,t,'atk');
+      if(ammoOn()&&units.some(u=>!isInf(u.s)&&u.am!==undefined&&u.am<=0)&&units.every(u=>u.am===undefined||isInf(u.s)||u.am<=0)){
+        pushLog('Out of ammo! Press R to resupply or send an Ammo Truck.','w');
+        try{const P=supplyPoints()[ME]||[];let b=null,bd=1e18,u0=units[0];for(const p of P){const d=Math.hypot(p.x-u0.x,p.y-u0.y);if(d<bd){bd=d;b=p;}}if(b)SUP_PULSE={x:b.x,y:b.y,r:Math.max(120,b.r),until:performance.now()+2500};}catch(_){}}
+      return true;}
     // a friendly soldier standing in front of a house must not swallow the click: with infantry selected, a right-click on
     // him over a house still means "go into that house" (found by the tutorial test: soldiers thrown out by a revolt stand
     // at the door, and the click on the ringed house only shuffled the squad). houseThru is shared with the cursor (clickIntent).
@@ -14972,6 +15053,7 @@ function issueCmd(w,t,rally){
        if(rest.length&&!(t&&t.kind==='garrison')){doAct({t:'atkCiv',ids:rest.map(u=>u.id),ci:c.i});speak(2);markT(c.x,c.y,24,null,'atk');return true;}
        if(inf.length)return true;}}
     const fi=fieldAt(w);if(fi>=0&&units.some(u=>u.kind==='harv')){doAct({t:'fld',ids,fi});const rest=units.filter(u=>u.kind!=='harv').map(u=>u.id);if(rest.length)doAct({t:'go',ids:rest,x:w.x,y:w.y,mode:'move'});return true;}
+    if(!t&&typeof lgPostAt==='function'){const rp=lgPostAt(w,68);if(rp&&units.some(u=>u.s.dom==='ground'&&u.kind!=='harv'&&u.kind!=='dozer')){const ow=lgRcOwner(rp.ei);if(ow<0||!ally(ow,ME)){doAct({t:'go',ids,x:rp.mx,y:rp.my,mode:'amove',...fmGoX(),q:G.qShift?1:0});speak(1);mark({x:rp.mx,y:rp.my,r:24,t:0,d:.6,c:0xe3b341});pushLog('Units moving to capture road sector.');return true;}}}
     doAct({t:'go',ids,x:w.x,y:w.y,mode:'move',...fmGoX(),q:G.qShift?1:0});speak(1);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:G.qShift?0xe3b341:0x74d08f});return true;
 }
 // Controls (mouse), default "Standard" scheme (Abdullah, 2026-10-28):
@@ -15008,7 +15090,7 @@ function selfSel(){return G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);}
 function prodSel(){return G.sel.some(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)&&b.built>=1);}
 function selectClick(t,shift){if(t&&t.team===ME){if(shift&&!t.isB){const i=G.sel.indexOf(t);i>=0?G.sel.splice(i,1):G.sel.push(t);}else G.sel=[t];}else if(t&&!shift)G.sel=[t];else if(!shift)G.sel=[];}
 // a click on one of your own units/buildings that the selection can use (board, enter, garrison, build, re-crew) instead of selecting it
-function helpOn(t,sel){return !!t&&t.team===ME&&((t.isB&&((t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack)));}
+function helpOn(t,sel){return !!t&&t.team===ME&&((t.isB&&((t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack))||(!t.isB&&t.kind==='ammot'&&(t.am==null||t.am>0)&&sel.some(u=>u!==t&&!u.isB&&u.team===ME&&typeof hasAmmo==='function'&&hasAmmo(u)&&u.am<u.amx*.95))||(!t.isB&&typeof hasAmmo==='function'&&hasAmmo(t)&&sel.length&&sel.every(u=>u.kind==='ammot')));}
 // Getting out needs no button (Abdullah 2026-10-28): with a loaded transport selected, right-click (tap) the transport
 // itself to unload there, Alt+right-click a spot to drive there and unload; with a garrisoned building or a tunnel
 // selected, right-click (tap) the ground and everyone comes out and runs there (an enemy: the garrison fires at it).
@@ -15055,8 +15137,9 @@ const CURD={
   rally:[5,30,'pointer',c=>flag(c,'#7be08f')],
   way:[5,30,'pointer',c=>{flag(c,'#e3b341');c.fillStyle='#000';c.beginPath();c.arc(24,26,4.6,0,7);c.fill();c.fillStyle='#e3b341';c.beginPath();c.arc(24,26,3,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.arc(14,29,2.6,0,7);c.fill();c.fillStyle='#e3b341';c.beginPath();c.arc(14,29,1.5,0,7);c.fill();}],
   capture:[5,30,'pointer',c=>flag(c,'#ffd166')],
+  resup:[16,16,'pointer',c=>{c.beginPath();c.arc(16,16,11,0,7);c.fillStyle='rgba(8,18,12,.85)';c.fill();c.lineWidth=3.5;c.strokeStyle='#000';c.stroke();c.lineWidth=2;c.strokeStyle='#62e884';c.stroke();c.fillStyle='#96ffad';c.fillRect(14,10,4,12);c.fillRect(10,14,12,4);}],
   enter:[16,16,'pointer',c=>{c.beginPath();c.moveTo(4,15);c.lineTo(16,4);c.lineTo(28,15);c.lineTo(28,29);c.lineTo(4,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#6fb2ff';c.fill();c.fillStyle='#06101c';c.fillRect(12,19,8,10);c.beginPath();c.moveTo(16,11);c.lineTo(16,18);c.moveTo(12.5,14.5);c.lineTo(16,18);c.lineTo(19.5,14.5);c.lineWidth=2;c.stroke();}],
-  exit:[16,16,'pointer',c=>{c.beginPath();c.moveTo(3,15);c.lineTo(13,5);c.lineTo(23,15);c.lineTo(23,29);c.lineTo(3,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#7be08f';c.fill();c.beginPath();c.moveTo(10,21);c.lineTo(29,21);c.moveTo(24,16);c.lineTo(29,21);c.lineTo(24,26);c.lineCap='round';c.lineWidth=5;c.strokeStyle='#06101c';c.stroke();c.lineWidth=2.4;c.strokeStyle='#fff';c.stroke();}],
+  exit:[16,16,'pointer',c=>{c.beginPath();c.moveTo(3,15);c.lineTo(13,5);c.lineTo(23,15);c.lineTo(23,29);c.lineTo(3,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#7be08f';c.fill();c.beginPath();c.moveTo(10,21);c.lineTo(29,21);c.lineTo(24,16);c.moveTo(29,21);c.lineTo(24,26);c.lineCap='round';c.lineWidth=5;c.strokeStyle='#06101c';c.stroke();c.lineWidth=2.4;c.strokeStyle='#fff';c.stroke();}],
   place:[16,16,'copy',c=>{c.lineWidth=3.6;c.strokeStyle='#000';c.strokeRect(6,6,20,20);c.lineWidth=1.8;c.strokeStyle='#ffd166';c.setLineDash([4,3]);c.strokeRect(6,6,20,20);c.setLineDash([]);c.beginPath();c.moveTo(16,10);c.lineTo(16,22);c.moveTo(10,16);c.lineTo(22,16);c.lineWidth=4;c.strokeStyle='#000';c.stroke();c.lineWidth=2;c.strokeStyle='#ffd166';c.stroke();}],
   aim:[16,16,'crosshair',c=>{for(const [r,w] of [[13.5,2.4],[8,2.4]]){c.beginPath();c.arc(16,16,r,0,7);c.lineWidth=w+2.2;c.strokeStyle='#000';c.stroke();c.lineWidth=w;c.strokeStyle='#ff6a3a';c.stroke();}c.fillStyle='#000';c.fillRect(14,14,4,4);c.fillStyle='#ff6a3a';c.fillRect(15,15,2,2);}],
   sell:[16,16,'pointer',c=>{c.beginPath();c.arc(16,16,12.5,0,7);c.lineWidth=3.6;c.strokeStyle='#000';c.stroke();c.fillStyle='#d9b43a';c.fill();c.beginPath();c.arc(16,16,9.2,0,7);c.lineWidth=1.4;c.strokeStyle='#7a5d0e';c.stroke();c.font='900 17px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#fff3b0';c.strokeText('$',16,17.5);c.fillStyle='#3d2e04';c.fillText('$',16,17.5);}],
@@ -15079,14 +15162,17 @@ function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),
   const w=screenToWorld(mouse.x,mouse.y);
   if(lo&&MODK.ctrl)return w&&forceTarget(t,w)?'force':'nogo';
   if(lo&&MODK.alt)return w&&!noGo(units,w)?'way':'nogo';
+  if(t&&ally(t.team,ME)){if(!t.isB&&((t.kind==='ammot'&&(t.am==null||t.am>0)&&units.some(u=>u!==t&&typeof hasAmmo==='function'&&hasAmmo(u)&&u.am<u.amx*.95))||(typeof hasAmmo==='function'&&hasAmmo(t)&&units.every(u=>u.kind==='ammot'))))return 'resup';}
   if(t&&t.team===ME)return helpOn(t,units)?(t.aband?'capture':'enter'):(ro&&w&&houseThru(t,units)&&groundIntent(units,w)==='enter')?'enter':'sel';
   if(t&&!ally(t.team,ME))return t.aband&&units.some(u=>isInf(u.s))?'capture':'attack';
   if(t&&t.aband&&!t.isB&&units.some(u=>isInf(u.s)))return 'capture';
   if(!w)return '';
   return t?'move':groundIntent(units,w);}
 // empty ground (or a city building / derrick / supply field) under the cursor with units selected
-function groundIntent(units,w){const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
+function groundIntent(units,w){if(G.lgd&&units.some(u=>u.kind==='dozer')){for(const k in G.lgd.cr){const c=G.lgd.cr[k];if(c&&c.t>G.t&&Math.hypot(c.x-w.x,c.y-w.y)<52)return 'repair';}if(typeof lgNearBr==='function'){const bi=lgNearBr(w.x,w.y,110);if(bi>=0&&G.map.bridges[bi]&&G.map.bridges[bi].dead)return 'repair';}}
+  const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
   if(oilAt(w,false)>=0)return 'attack';if(fieldAt(w)>=0&&units.some(u=>u.kind==='harv'))return 'move';
+  if(typeof lgPostAt==='function'){const rp=lgPostAt(w,68);if(rp&&units.some(u=>u.s.dom==='ground'&&u.kind!=='harv'&&u.kind!=='dozer')){const ow=lgRcOwner(rp.ei);if(ow<0||!ally(ow,ME))return 'capture';}}
   return noGo(units,w)?'nogo':'move';}
 const CURST={k:null,t:0,x:-1,y:-1,m:''};
 function cursorTick(force){const now=performance.now();if(!force&&now-CURST.t<50)return;
@@ -15319,10 +15405,13 @@ function stanceLabel(){const us=stUnits();if(!us.length)return'';const d=stDisp(
    the rest fall back to base; the old Z resupply key is gone */
 function retSel(){if(!G||G.over)return;const own=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead),am=own.filter(u=>u.am!==undefined).map(u=>u.id),rt=own.filter(u=>u.am===undefined).map(u=>u.id);if(am.length)doAct({t:'resup',ids:am});if(rt.length)doAct({t:'ret',ids:rt});if(own.length)try{speak(2);}catch(_){}}
 function resupplySel(){if(!G||G.over)return;const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.am!==undefined).map(u=>u.id);if(!ids.length)return;doAct({t:'resup',ids});try{speak(1);}catch(_){}}
-function ammoRowHTML(s){if(!ammoOn())return '';const us=s.filter(u=>!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.dead);if(!us.length)return '';
-  if(us.length===1){const u=us[0],f=u.am/u.amx,col=u.am<=0?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
-    return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.ceil(u.am)}/${u.amx} · ${u.sup?'In your supply area':u.am<=0?'OUT OF AMMO - bring it back or send an Ammo Truck':'Outside your supply area'}</span>`;}
-  let sum=0,mx=0,low=0,zero=0,oos=0;for(const u of us){sum+=u.am;mx+=u.amx;if(u.am<=0)zero++;else if(u.am<u.amx*.3)low++;if(!u.sup&&u.am<=0)oos++;}const f=sum/mx,col=zero?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
+function ammoRowHTML(s){if(!ammoOn())return '';const amUs=s.filter(u=>!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.dead);if(!amUs.length)return '';
+  if(amUs.length===1&&amUs[0].kind==='ammot'){const u=amUs[0],f=u.am/u.amx,col=f<.15?'#ff6a50':f<.35?'#f2d14a':'#7be08f';
+    return `<span class="ml">Stock</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.round(f*100)}% · ${u.sup?'Reloading in your supply area':u.escort?'Escorting squad · outside supply area':'Mobile resupply · outside supply area'}</span>`;}
+  const us=amUs.filter(u=>u.kind!=='ammot');const list=us.length?us:amUs;
+  if(list.length===1){const u=list[0],f=u.am/u.amx,col=u.am<=0?'#ff6a50':u.sup&&f<.99?'#62e884':f<.3?'#f2d14a':'#c9b784';
+    return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.ceil(u.am)}/${u.amx} · ${u.sup?(f<.99?'Refilling in your supply area':'In your supply area'):u.am<=0?'OUT OF AMMO (press R to resupply)':'Outside your supply area'}</span>`;}
+  let sum=0,mx=0,low=0,zero=0,oos=0;for(const u of list){sum+=u.am;mx+=u.amx;if(u.am<=0)zero++;else if(u.am<u.amx*.3)low++;if(!u.sup&&u.am<=0)oos++;}const f=sum/mx,col=zero?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
   return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.round(f*100)}%${zero?' · '+zero+' empty':''}${low?' · '+low+' low':''}${oos?' · '+oos+' need resupply':''}</span>`;}
 let AMT=0;function ammoRowTick(){if(performance.now()-AMT<400)return;AMT=performance.now();const el=document.getElementById('ammoRow');if(el&&G){const h=ammoRowHTML(G.sel.filter(e=>!e.dead));if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}}
 function cycleStance(){return;/* army stance removed (Abdullah 2026-11-14 18:31 "Remove army stance option") */const us=stUnits();if(!us.length)return;const c=stDisp(us[0]),n=c===1?2:c===2?3:1;doAct({t:'stance',ids:us.map(u=>u.id),v:n});sfxUI(480+n*40);if(typeof updateUI==='function')updateUI();}
@@ -15427,7 +15516,7 @@ function tcCmd(k){if(!G||G.over)return;const own=tcOwn(),ids=own.map(u=>u.id);
   else if(k==='no'){G.place=null;G.aim=null;TC.pick=null;}
   TC.stripK='';updateUI();tcStrip(true);}
 /* the Supply button shows only when it matters (a selected unit is under 60% ammo or has been out of supply 10 s+) and takes Clear's place so the strip still fits */
-function tcNeedSup(own){return ammoOn()&&own.some(u=>u.am!==undefined&&u.amx&&!u.sup&&u.am<=0);}
+function tcNeedSup(own){return ammoOn()&&own.some(u=>u.am!==undefined&&u.amx&&!u.sup&&u.am<u.amx*.6);}
 function tcStrip(force){const now=performance.now();if(!force&&now-TC.stripT<120)return;TC.stripT=now;
   let s=$('tstrip');if(!s){s=document.createElement('div');s.id='tstrip';s.hidden=true;s.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)tcCmd(b.dataset.k);});document.body.append(s);}
   const on=TOUCHUI&&TC.touch&&G&&!G.over&&!window.LOADING&&$('menu').hidden;const own=on?tcOwn():[];
@@ -16994,63 +17083,125 @@ function spyIssue(w,t,units){const sp=units.filter(u=>u.kind==='spy');if(!sp.len
   else if(!t){const oi=G.oil.findIndex(o=>o.pw&&!o.dead&&o.owner>=0&&!ally(o.owner,ME)&&Math.hypot(o.x-w.x,o.y-w.y)<42);
     if(oi>=0)a={t:'spy',ids,k:'sabo',fi:oi,x:G.oil[oi].x,y:G.oil[oi].y};}
   if(!a)return false;doAct(a);if(typeof speak==='function')speak(1);if(typeof markT==='function')markT(a.x,a.y,28);return units.every(u=>u.kind==='spy');}
-/* ---------- SUPPLY LINES interface (Battle, Abdullah 2026-11-13 20:19 "Bring supply lines into battle"): overlay (key L), craters, cut-off depots ---------- */
-const LGU={on:false,btn:null,rs:null,rk:''};
-function lgToggle(){LGU.on=!LGU.on;lgBtnSync();}
-function lgBtnSync(){if(LGU.btn){LGU.btn.className=LGU.on?'on':'';}}
-// the road overlay on the ground shows while it is switched on (L), with a Construction Vehicle selected, or on the minimap always
-function lgWanted(){return LGU.on||!!(G.sel&&G.sel.some(u=>u.kind==='dozer'&&u.team===ME))||(typeof supplyWanted==='function'&&supplyWanted());}
-function lgStroke(c,pts,sc){let on=false;c.beginPath();for(const p of pts){const q=toScreen(p[0],groundH(p[0],p[1])+3,p[1]);if(q.z>1){on=false;continue;}if(!on){c.moveTo(q.x,q.y);on=true;}else c.lineTo(q.x,q.y);}c.stroke();}
+/* ---------- SUPPLY LINES interface (Battle): GPU terrain lens (L), 3D roadside outposts, flow chevrons, cut causes ---------- */
+const LGU={on:false,btn:null,rs:null,rk:'',hov:-1};
+function lgToggle(){LGU.on=!LGU.on;lgBtnSync();if(typeof hudTick==='function')try{hudTick(true);}catch(_){}}
+function lgBtnSync(){if(LGU.btn){LGU.btn.className=LGU.on?'on':'';}const hs=typeof document!=='undefined'&&document.getElementById('hudS');if(hs)hs.classList.toggle('on',!!LGU.on);}
+function lgWanted(){return LGU.on||(typeof supplyWanted==='function'&&supplyWanted());}
+function lgStroke(c,pts){let on=false;c.beginPath();for(const p of pts){const q=toScreen(p[0],groundH(p[0],p[1])+3,p[1]);if(q.z>1){on=false;continue;}if(!on){c.moveTo(q.x,q.y);on=true;}else c.lineTo(q.x,q.y);}c.stroke();}
 function lgDensify(pts,step){const o=[pts[0]];for(let i=1;i<pts.length;i++){const a=pts[i-1],b=pts[i],L=Math.hypot(b[0]-a[0],b[1]-a[1]),k=Math.max(1,Math.ceil(L/step));for(let j=1;j<=k;j++)o.push([a[0]+(b[0]-a[0])*j/k,a[1]+(b[1]-a[1])*j/k]);}return o;}
-/* ROAD COLORS (Abdullah 2026-11-11 20:12 "a neutral road is one color. Captured road one color. Enemy road another color", 20:13 "Green for your team"):
-   a stretch on your (or an ally's) supply lines is green, on an enemy's red, nobody's light gray; a supply line that runs into a crater, a blown
-   bridge or an enemy checkpoint is dashed in its owner's color up to the break. Same sets feed the minimap and the ground. View only. */
-const LG_COL={mine:'#4ddc6a',foe:'#ff5a4a',neu:'#c9ced2'},LG_CLS=['mine','foe','neu'];
-function lgRoadCol(k){if(typeof SET!=='undefined'&&SET.cb&&typeof ID_CB!=='undefined')return k==='mine'?ID_CB[6]:k==='foe'?ID_CB[3]:LG_COL.neu;return LG_COL[k];}   // colour-blind mode: Okabe-Ito bluish green vs vermillion
+const LG_COL={mine:'#4ddc6a',cut:'#f0b840',foe:'#ff5a4a',neu:'#c9ced2'},LG_CLS=['mine','foe','neu'];
+function lgRoadCol(k){if(typeof SET!=='undefined'&&SET.cb&&typeof ID_CB!=='undefined')return k==='mine'?ID_CB[6]:k==='foe'?ID_CB[3]:k==='cut'?'#e69f00':LG_COL.neu;return LG_COL[k]||LG_COL.neu;}
 function lgTeamCls(o){return o==null||o<0||o>=G.teams.length?2:(!G.teams[o].reb&&ally(o,ME))?0:1;}
-// who supplies road edge i at distance s along it: 0 mine/ally, 1 enemy, 2 nobody; dash = that owner's line is closed on this road
+// who supplies road edge i at distance s along it: 0 mine/ally, 1 enemy, 2 nobody; dash = cut off or isolated
 function lgSegCls(i,s,L0){const C=G.lg.cov;if(!C)return [2,0];const inn=(V,x)=>V.some(q=>x>=q[0]-1&&x<=q[1]+1);let foe=null,fd=null;
-  for(let k=0;k<C.length;k++){const c=C[k]&&C[k][i];if(!c||G.teams[k].reb)continue;const on=inn(c.v,s),dd=!on&&inn(c.d,s);if(!on&&!dd)continue;if(ally(k,ME)){if(on)return [0,0];fd=fd||[0,1];}else if(on)foe=foe||[1,0];else fd=fd||[1,1];}
+  for(let k=0;k<C.length;k++){const c=C[k]&&C[k][i];if(!c||G.teams[k].reb)continue;const on=inn(c.v,s),dd=!on&&inn(c.d,s);if(!on&&!dd)continue;if(ally(k,ME)){if(on)return [0,c.iso?1:0];fd=fd||[0,1];}else if(on)foe=foe||[1,0];else fd=fd||[1,1];}
   return foe||fd||[2,0];}
 function lgRoadSets(){const L=G.lg,D=G.lgd;if(!L||!D||!L.cov)return null;
   const key=(G.lgv|0)+'|'+L.E.length+'|'+ME;if(LGU.rs&&LGU.rk===key)return LGU.rs;
   const S=[[],[],[],[],[],[]];
   L.E.forEach((e,i)=>{const P=e.pts,cm=e.cum;let cur=null,ck=-1;
     for(let j=1;j<P.length;j++){const a=P[j-1],b=P[j],[cl,dash]=lgSegCls(i,(cm[j-1]+cm[j])/2,e.len),k=cl*2+dash;
-      if(k!==ck){cur={p:[a],bb:[a[0],a[1],a[0],a[1]]};S[k].push(cur);ck=k;}
+      if(k!==ck){cur={p:[a],bb:[a[0],a[1],a[0],a[1]],ei:i};S[k].push(cur);ck=k;}
       cur.p.push(b);const q=cur.bb;q[0]=Math.min(q[0],b[0]);q[1]=Math.min(q[1],b[1]);q[2]=Math.max(q[2],b[0]);q[3]=Math.max(q[3],b[1]);}});
   const dots=[];for(const n of L.N){if(!(n.e||n.b>=0))continue;const o=n.e?n.tm:n.b;dots.push([n.x,n.y,lgTeamCls(o)]);}
   LGU.rs={S,dots};LGU.rk=key;return LGU.rs;}
+function lgSeen(x,y){if(!G||!G.teams||!G.teams[ME])return true;
+  if((typeof RP!=='undefined'&&RP.on&&!RP.fog)||(typeof NET!=='undefined'&&NET.spec&&NET.specAll))return true;
+  const D=Math.hypot(MAPW,MAPH);for(const r of (G.teams[ME].reveals||[]))if(r.r>=D&&r.t>0)return true;
+  for(const r of (G.teams[ME].reveals||[]))if(Math.hypot(r.x-x,r.y-y)<r.r)return true;
+  if(typeof _fogHs!=='undefined'&&_fogHs.length){for(let i=0;i<_fogHs.length;i+=3){const dx=_fogHs[i]-x,dy=_fogHs[i+1]-y,r=_fogHs[i+2];if(dx*dx+dy*dy<r*r)return true;}return false;}
+  for(const e of G.ents)if(!e.dead&&ally(e.team,ME)&&Math.hypot(e.x-x,e.y-y)<420)return true;
+  return false;}
 function lgDrawRoadsMini(c,sx,sy){const R=lgRoadSets();if(!R)return;c.lineCap='round';c.lineJoin='round';
-  for(let k=0;k<6;k++){if(!R.S[k].length)continue;c.strokeStyle=lgRoadCol(LG_CLS[k>>1]);c.lineWidth=k>>1===2?1:1.6;c.setLineDash(k&1?[3,3]:[]);c.beginPath();for(const pl of R.S[k])pl.p.forEach((p,i)=>i?c.lineTo(p[0]*sx,p[1]*sy):c.moveTo(p[0]*sx,p[1]*sy));c.stroke();}
-  c.setLineDash([]);for(const d of R.dots){c.fillStyle=lgRoadCol(LG_CLS[d[2]]);c.beginPath();c.arc(d[0]*sx,d[1]*sy,2.2,0,7);c.fill();}}
-function lgDrawRoadsWorld(c){const R=lgRoadSets();if(!R)return;
-  for(let k=0;k<6;k++){const col=lgRoadCol(LG_CLS[k>>1]),dash=k&1?[10,8]:[];
+  for(let k=0;k<6;k++){if(!R.S[k].length)continue;c.strokeStyle=k===1?lgRoadCol('cut'):lgRoadCol(LG_CLS[k>>1]);c.lineWidth=k>>1===2?1:k===0?1.8:1.4;c.setLineDash(k&1?[3,3]:[]);c.beginPath();for(const pl of R.S[k])pl.p.forEach((p,i)=>i?c.lineTo(p[0]*sx,p[1]*sy):c.moveTo(p[0]*sx,p[1]*sy));c.stroke();}
+  c.setLineDash([]);for(const d of R.dots){c.fillStyle=lgRoadCol(LG_CLS[d[2]]);c.beginPath();c.arc(d[0]*sx,d[1]*sy,2.4,0,7);c.fill();}}
+// GPU terrain-draped merged supply zone updater (called from drawSupplyTowns / drawLogiWorld)
+function supTexSync(dt,wanted){if(typeof SUP_CV==='undefined'||!SUP_CV||typeof SUP_TEX==='undefined'||!SUP_TEX||!G||!G.lg)return;
+  const tg=wanted?1:0;SUPU.a.value+=(tg-SUPU.a.value)*Math.min(1,(dt||.016)*7);SUPU.t.value=performance.now()/1000;
+  SUPU.cb.value=(typeof SET!=='undefined'&&SET.cb)?1:0;
+  if(SUPU.a.value<=.005&&tg<=0)return;
+  const now=performance.now();if(now-SUPU.at<180&&SUPU.sig)return;SUPU.at=now;
+  let trSig='';for(const e of G.ents)if(!e.dead&&!e.isB&&e.kind==='ammot'&&ally(e.team,ME)&&(e.am==null||e.am>0))trSig+=e.id+':'+(e.x/20|0)+','+(e.y/20|0)+';';
+  const sig=(G.lgv|0)+'|'+ME+'|'+(LGU.on?1:0)+'|'+trSig;if(sig===SUPU.sig)return;SUPU.sig=sig;
+  const x=SUP_CV.getContext('2d'),W=256,H=256,sx=W/MAPW,sy=H/MAPH;
+  x.globalCompositeOperation='source-over';x.fillStyle='#000';x.fillRect(0,0,W,H);
+  x.globalCompositeOperation='lighten';
+  const radFill=(wx,wy,r,cCore,cMid)=>{const px=wx*sx,py=wy*sy,pr=Math.max(4,r*sx),g=x.createRadialGradient(px,py,pr*.72,px,py,pr);
+    g.addColorStop(0,cCore);g.addColorStop(.55,cMid);g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.beginPath();x.arc(px,py,pr,0,7);x.fill();};
+  for(const e of G.ents){if(e.dead||e.inTun||!ally(e.team,ME))continue;
+    if(e.isB){if(e.built<1||(typeof SUP_NOB!=='undefined'&&SUP_NOB.includes(e.kind)))continue;
+      const cut=e.kind==='depot'&&lgDepCut(e);const r=e.kind==='hq'?380:e.kind==='depot'?320*(cut?.5:1):170;
+      radFill(e.x,e.y,r,cut?'#00ff00':'#ff0000',cut?'#008000':'#800000');}
+    else if(e.kind==='ammot'&&(e.am==null||e.am>0)){radFill(e.x,e.y,typeof AMMOT_R!=='undefined'?AMMOT_R:170,'#ff0000','#800000');}}
+  for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,ME))radFill(o.x,o.y,o.tb==='ammo'?340:170,'#ff0000','#800000');
+  const R=lgRoadSets();if(R){const rw=Math.max(3,(typeof LG_ROADW!=='undefined'?LG_ROADW:120)*sx);x.lineCap='round';x.lineJoin='round';
+    const strokeArr=(arr,cLo,cHi)=>{if(!arr.length)return;x.strokeStyle=cLo;x.lineWidth=rw*2.15;x.beginPath();for(const pl of arr)pl.p.forEach((p,i)=>i?x.lineTo(p[0]*sx,p[1]*sy):x.moveTo(p[0]*sx,p[1]*sy));x.stroke();
+      x.strokeStyle=cHi;x.lineWidth=rw*1.45;x.beginPath();for(const pl of arr)pl.p.forEach((p,i)=>i?x.lineTo(p[0]*sx,p[1]*sy):x.moveTo(p[0]*sx,p[1]*sy));x.stroke();};
+    strokeArr(R.S[0],'#680000','#ff0000');
+    strokeArr(R.S[1],'#006800','#00ff00');
+    if(LGU.on){strokeArr(R.S[2],'#000068','#0000ff');strokeArr(R.S[3],'#000048','#0000b8');}}
+  SUP_TEX.needsUpdate=true;}
+function lgDrawChev(c,pts,col,phase,step){let acc=0,next=phase%step;for(let i=1;i<pts.length;i++){const ax=pts[i-1][0],ay=pts[i-1][1],bx=pts[i][0],by=pts[i][1],L=Math.hypot(bx-ax,by-ay);if(L<1e-3)continue;
+  while(next<=acc+L){const f=(next-acc)/L,x=ax+(bx-ax)*f,y=ay+(by-ay)*f,p=toScreen(x,groundH(x,y)+4,y);if(p.z<=1&&p.x>=-20&&p.y>=-20&&p.x<=VW+20&&p.y<=VH+20){
+    const p2=toScreen(x+(bx-ax)/L*18,groundH(x,y)+4,y+(by-ay)/L*18);if(p2.z<=1){const a=Math.atan2(p2.y-p.y,p2.x-p.x);
+      c.save();c.translate(p.x,p.y);c.rotate(a);c.strokeStyle=col;c.lineWidth=2;c.beginPath();c.moveTo(-4,-4);c.lineTo(3,0);c.lineTo(-4,4);c.stroke();c.restore();}}
+    next+=step;}acc+=L;}}
+function lgDrawRoadsWorld(c){const R=lgRoadSets();if(!R)return;const ph=(performance.now()/1000)*55;
+  for(let k=0;k<6;k++){const isCut=k===1,col=isCut?lgRoadCol('cut'):lgRoadCol(LG_CLS[k>>1]),dash=k&1?[10,8]:[];
     for(const pl of R.S[k]){const b=pl.bb,p=pl.p;if(!inView((b[0]+b[2])/2,(b[1]+b[3])/2,.9)&&!inView(p[0][0],p[0][1],.4)&&!inView(p[p.length-1][0],p[p.length-1][1],.4))continue;
-      const P=lgDensify(p,140);c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=4;lgStroke(c,P);c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=2;lgStroke(c,P);}}
-  c.setLineDash([]);for(const d of R.dots){if(!inView(d[0],d[1],.1))continue;const q=toScreen(d[0],groundH(d[0],d[1])+3,d[1]);if(q.z>1)continue;c.fillStyle=lgRoadCol(LG_CLS[d[2]]);c.strokeStyle='rgba(0,0,0,.6)';c.lineWidth=1.5;c.beginPath();c.arc(q.x,q.y,5,0,7);c.fill();c.stroke();}}
+      const P=lgDensify(p,140);if(k===0){c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=3.6;lgStroke(c,P);c.strokeStyle='rgba(77,220,106,.55)';c.lineWidth=2.2;lgStroke(c,P);lgDrawChev(c,P,'rgba(175,255,195,.85)',ph,160);continue;}
+      if(k===1){c.setLineDash([8,8]);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=4;lgStroke(c,P);c.strokeStyle=col;c.lineWidth=2.2;lgStroke(c,P);c.setLineDash([]);continue;}
+      if(!LGU.on&&k>1)continue;c.setLineDash([]);c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=3.5;lgStroke(c,P);c.setLineDash(dash);c.strokeStyle=col;c.lineWidth=1.8;lgStroke(c,P);}}
+  c.setLineDash([]);
+  // junction boundary ticks so players see exact road section splits
+  if(LGU.on){const L=G.lg;if(L&&L.N)for(const nd of L.N){if(!inView(nd.x,nd.y,.15)||!lgSeen(nd.x,nd.y))continue;const q=toScreen(nd.x,groundH(nd.x,nd.y)+4,nd.y);if(q.z>1)continue;
+    c.fillStyle=nd.b>=0||nd.e?lgRoadCol(LG_CLS[lgTeamCls(nd.e?nd.tm:nd.b)]):'rgba(220,228,232,.75)';c.strokeStyle='rgba(0,0,0,.7)';c.lineWidth=1.5;c.beginPath();c.arc(q.x,q.y,nd.b>=0||nd.e?5:3.2,0,7);c.fill();c.stroke();}}}
 function drawLogiWorld(c){if(!G||!G.lg||!G.lgd||G.over)return;
   lgUiTick();battleBanner();
   if(G.roadV!==G.roadVS){G.roadVS=G.roadV;try{roadTexRefresh();}catch(e){}}
   const L=G.lg,D=G.lgd,me=G.teams[ME];if(!me)return;c.save();c.lineCap='round';c.lineJoin='round';
+  const ps=lgRcPosts();
+  // detect hovered road post (only when mouse is on battlefield)
+  let hov=-1;if(typeof mouse!=='undefined'&&mouse.in&&!G.place&&!G.aim){let bd=38;for(const p of ps){if(!inView(p.mx,p.my,.2))continue;const sp=toScreen(p.mx,p.h+8,p.my);if(sp.z>1)continue;const d=Math.hypot(mouse.x-sp.x,mouse.y-sp.y);if(d<bd){bd=d;hov=p.ei;}}}
+  LGU.hov=hov;
   if(lgWanted())lgDrawRoadsWorld(c);
   // craters
   for(const k in D.cr){const q=D.cr[k];if(q.t<=G.t||!inView(q.x,q.y,.1))continue;const p=toScreen(q.x,groundH(q.x,q.y)+20,q.y);if(p.z>1)continue;
-    c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-34,p.y-22,68,17);c.fillStyle='#ff6a55';c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.fillText('ROAD CUT '+Math.ceil(q.t-G.t)+'s',p.x,p.y-9);
-    c.strokeStyle='#ff5a4a';c.lineWidth=3;c.beginPath();c.moveTo(p.x-7,p.y-2);c.lineTo(p.x+7,p.y+12);c.moveTo(p.x+7,p.y-2);c.lineTo(p.x-7,p.y+12);c.stroke();}
+    lgTag(c,q.x,q.y,30,'✕ CRATER '+Math.ceil(q.t-G.t)+'s','#ff7a68','rgba(28,8,6,.86)');}
+  // cut-cause badges along friendly lines (roadblocks, rubble, enemy blocks, ambushes)
+  if(lgWanted()&&L.cutPts&&L.cutPts[ME])for(const q of L.cutPts[ME]){if(q.why==='CRATER'||q.why==='BRIDGE DOWN'||!inView(q.x,q.y,.15)||!lgSeen(q.x,q.y))continue;
+    lgTag(c,q.x,q.y,34,'✕ '+q.why,'#ffb84a','rgba(28,18,6,.86)');}
   // roads under construction: finished part solid, the rest dashed
   for(const j of D.job){if(j.team!==ME&&!ally(j.team,ME))continue;const P=lgDensify(j.pts,100);let acc=0,done=[],todo=[];P.forEach((p,i)=>{if(i)acc+=Math.hypot(p[0]-P[i-1][0],p[1]-P[i-1][1]);(acc<=j.prog?done:todo).push(p);});if(done.length&&todo.length)todo.unshift(done[done.length-1]);
     c.setLineDash([]);if(done.length>1){c.strokeStyle='rgba(0,0,0,.5)';c.lineWidth=6;lgStroke(c,done);c.strokeStyle='#d9c27a';c.lineWidth=3;lgStroke(c,done);}
     if(todo.length>1){c.setLineDash([6,8]);c.strokeStyle='#f0d060';c.lineWidth=2;lgStroke(c,todo);c.setLineDash([]);}
-    const fp=lgPoint(j,j.prog),p=toScreen(fp[0],groundH(fp[0],fp[1])+60,fp[1]);if(p.z<=1){c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-38,p.y-16,76,16);c.fillStyle='#f0d060';c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.fillText('ROAD '+Math.round(100*j.prog/Math.max(1,j.len))+'%',p.x,p.y-4);}}
-  // capturable road checkpoint rings & badges on every road section (view only)
-  {const ps=lgRcPosts();for(const p of ps){if(!inView(p.mx,p.my,.2))continue;const q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,own=lgRcOwner(p.ei),cls=lgTeamCls(own),col=lgRoadCol(LG_CLS[cls]);
-    if(typeof ringOn==='function'){c.lineWidth=cap?2.2:1.5;c.setLineDash(cap?[]:[6,5]);ringOn(c,p.mx,p.my,55,cap?lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe'):col,cls===0?'rgba(77,220,106,.08)':cls===1?'rgba(255,90,74,.10)':'rgba(201,206,210,.08)');c.setLineDash([]);}
+    const fp=lgPoint(j,j.prog);lgTag(c,fp[0],fp[1],56,'ROAD '+Math.round(100*j.prog/Math.max(1,j.len))+'%','#f0d060');}
+  // highlight whole road section when hovered, capturing, contested, or newly captured ripple
+  const now=performance.now();
+  for(const p of ps){const q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,ct=!!(q&&q.ct),ripT=LGG.rip&&LGG.rip[p.ei],rip=ripT&&(now-ripT<1600);
+    if(!(hov===p.ei||cap||ct||rip))continue;
+    const e=L.E[p.ei];if(!e||!inView(p.mx,p.my,.7))continue;
+    const seen=lgSeen(p.mx,p.my)||ally(lgRcOwner(p.ei),ME);if(!seen)continue;
+    const pu=.55+.45*Math.sin(now/180),sc=ct?'rgba(245,180,55,'+(.45+.35*pu)+')':rip?'rgba(105,245,145,'+(1-(now-ripT)/1600)*.85+')':cap?(lgTeamCls(q.c)===0?'rgba(85,235,120,'+(.45+.3*pu)+')':'rgba(255,95,75,'+(.45+.3*pu)+')'):'rgba(255,230,130,.52)';
+    const P=lgDensify(e.pts,140);c.strokeStyle='rgba(0,0,0,.4)';c.lineWidth=9;lgStroke(c,P);c.strokeStyle=sc;c.lineWidth=4.5;lgStroke(c,P);}
+  // roadside outpost HUD: clean progress arc / contested lock / hover info (NO permanent text wall)
+  for(const p of ps){if(!inView(p.mx,p.my,.2))continue;const own=lgRcOwner(p.ei),mine=own>=0&&ally(own,ME);
+    const q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,ct=!!(q&&q.ct);
+    if(!mine&&!lgSeen(p.mx,p.my))continue;
+    const cls=lgTeamCls(own),col=lgRoadCol(LG_CLS[cls]),isHov=hov===p.ei;
+    if((cap||ct||isHov||LGU.on)&&typeof ringOn==='function'){
+      c.lineWidth=cap||ct?2.2:1.4;c.setLineDash(cap||ct?[]:[6,5]);
+      const rc=ct?'#f0b840':cap?lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe'):col;
+      ringOn(c,p.mx,p.my,55,rc,ct?'rgba(240,184,64,.10)':cls===0?'rgba(77,220,106,.06)':cls===1?'rgba(255,90,74,.08)':'rgba(201,206,210,.06)');c.setLineDash([]);}
     const sp=toScreen(p.x,p.h+34,p.y);if(sp.z>1)continue;
-    if(cap){const cc=lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe');c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.6)';c.beginPath();c.arc(sp.x,sp.y,14,0,6.2832);c.stroke();
+    if(ct){lgTag(c,p.x,p.y,44,'⚔ CONTESTED','#f5c04a','rgba(28,20,6,.86)');}
+    else if(cap){const cc=lgRoadCol(lgTeamCls(q.c)===0?'mine':'foe');c.lineWidth=5;c.strokeStyle='rgba(0,0,0,.65)';c.beginPath();c.arc(sp.x,sp.y,14,0,6.2832);c.stroke();
       c.lineWidth=3;c.strokeStyle=cc;c.beginPath();c.arc(sp.x,sp.y,14,-1.5708,-1.5708+6.2832*Math.min(1,q.p));c.stroke();
       lgTag(c,p.x,p.y,54,'CAPTURING '+Math.round(100*Math.min(1,q.p))+'%',cc);}
-    else if(cls!==0||lgWanted()){lgTag(c,p.x,p.y,36,cls===0?'⚑ ROAD HELD':cls===1?'⚑ ENEMY POST':'⚑ CAPTURE ROAD',col);}}}
+    else if(isHov){const iso=mine&&L.cov&&L.cov[ME]&&L.cov[ME][p.ei]&&L.cov[ME][p.ei].iso;
+      const lb=cls===0?(iso?'CUT OFF · LOCAL SUPPLY':'✓ SUPPLY ROAD'):cls===1?'⚑ ENEMY ROAD · CAPTURE':'⚑ CAPTURE ROAD';
+      lgTag(c,p.x,p.y,42,lb,iso?'#f0b840':col);}}
   try{drawLogi2(c);}catch(e){}
   c.restore();}
 function drawLogiMini(c,sx,sy){if(!G||!G.lg||!G.lgd)return;c.save();c.lineCap='round';
@@ -17060,24 +17211,47 @@ function drawLogiMini(c,sx,sy){if(!G||!G.lg||!G.lgd)return;c.save();c.lineCap='r
 /* the one-line Battle banner at the top: what wins, and when each side's missile strike is ready */
 function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return Math.max((1-f/100)*T.sup.charge,0);}
 function battleBanner(){if(!G||!G.battle)return;if(typeof cqBanner==='function'){cqBanner();return;}}
-function lgUiInit(){if(LGU.btn||typeof document==='undefined')return;const b=document.createElement('button');b.id='lgBtn';b.textContent='Supply lines (L)';b.title='Show or hide the supply lines on the ground: green = yours (units on them refill ammo), red = the enemy\'s, gray = nobody\'s, dashed = cut off by a crater, a blown bridge or a checkpoint. L key.';
-  b.style.cssText='position:fixed;right:8px;bottom:222px;z-index:55;padding:5px 9px;font:600 12px system-ui,sans-serif;color:#e8f2e8;background:rgba(10,16,12,.86);border:1px solid #4a6a52;border-radius:6px;cursor:pointer;display:none';
-  b.onclick=()=>lgToggle();document.body.appendChild(b);LGU.btn=b;}
-function lgUiTick(){lgUiInit();if(G&&G.lgM&&!(G.sel||[]).some(u=>!u.dead&&u.team===ME&&(u.kind==='dozer'||u.kind==='airlift'))){G.lgM=null;lgHint();}
-  if(G&&MODE==='client'&&G.lg&&G.lg.nS!=null&&performance.now()-(LGU.dt||0)>1000){LGU.dt=performance.now();const s0=G.lg.dsig;lgDyn();if(G.lg.dsig!==s0)try{lgCompute();}catch(e){}else if(G.lg.reach)try{const cs=lgCoverSig();if(cs!==G.lg.cvs){G.lg.cvs=cs;lgCover();}}catch(e){}}
-  if(!LGU.btn)return;const show=!!(G&&G.lgd&&!G.sandbox&&!G.over);const d=show?'block':'none';if(LGU.btn.style.display!==d){LGU.btn.style.display=d;LGU.rt=0;}
-  /* smoothaudit: the minimap's place is read twice a second, not every frame (each read forced the browser to lay out the page again after the HUD's DOM changes) */
-  if(show){const nw=performance.now();if(nw-(LGU.rt||0)<500&&innerWidth===LGU.iw&&innerHeight===LGU.ih)return;LGU.rt=nw;LGU.iw=innerWidth;LGU.ih=innerHeight;const mmEl=document.getElementById('mm');if(mmEl){const r=mmEl.getBoundingClientRect();if(r.width){const y=Math.max(8,innerHeight-r.top+6);LGU.btn.style.bottom=y+'px';LGU.btn.style.right=Math.max(8,innerWidth-r.right)+'px';}}}}
-/* ---------- LOGISTICS stage 5b-9 interface (orch/logistics3): engineer jobs, airlift, depot panel, bridges, ports ---------- */
-const BRGRP=new WeakMap(),LGG={g:null,bv:-1,n:-1,pg:null,pn:-1,ps:[]};
+function lgUiInit(){}
+function lgUiTick(){if(G&&G.lgM&&!(G.sel||[]).some(u=>!u.dead&&u.team===ME&&(u.kind==='dozer'||u.kind==='airlift'))){G.lgM=null;lgHint();}
+  if(G&&MODE==='client'&&G.lg&&G.lg.nS!=null&&performance.now()-(LGU.dt||0)>1000){LGU.dt=performance.now();const s0=G.lg.dsig;lgDyn();if(G.lg.dsig!==s0)try{lgCompute();}catch(e){}else if(G.lg.reach)try{const cs=lgCoverSig();if(cs!==G.lg.cvs){G.lg.cvs=cs;lgCover();}}catch(e){}}}
+/* ---------- LOGISTICS stage 5b-9 interface: 3D roadside outposts, bridges, ports, roadblocks ---------- */
+const BRGRP=new WeakMap(),LGG={g:null,bv:-1,n:-1,pg:null,pn:-1,ps:[],rcG:null,rcGrp:null,rcV:[],rip:{}};
 function lgDepCut(e){return MODE==='client'?!!(G.lgDc&&G.lgDc.has(e.id)):!!e.lcut;}
 function lgBlkd(e){return MODE==='client'?!!(G.lgPb&&G.lgPb.has(e.id)):!!e.blk;}
-// midpoint capture-zone positions for each static road section (cached per match; view only)
 function lgRcPosts(){const L=G&&G.lg;if(!L||!L.E)return [];const n=L.n0||0;if(LGG.pg===G&&LGG.pn===n)return LGG.ps;
   LGG.pg=G;LGG.pn=n;const out=[];
-  for(let i=0;i<n;i++){const e=L.E[i];if(!e||e.a===e.b||e.len<80)continue;const m=lgPoint(e,e.len/2);
-    out.push({ei:i,mx:m[0],my:m[1],x:m[0],y:m[1],h:groundH(m[0],m[1])});}
+  for(let i=0;i<n;i++){const e=L.E[i];if(!e||e.a===e.b||e.len<80)continue;const m=lgPoint(e,e.len/2),q=lgProj(e,m[0],m[1],true),a=q.a||0;
+    let sx=m[0]-Math.sin(a)*20,sy=m[1]+Math.cos(a)*20;if(typeof G.map.isWater==='function'&&G.map.isWater(sx,sy)){sx=m[0]+Math.sin(a)*20;sy=m[1]-Math.cos(a)*20;if(G.map.isWater(sx,sy)){sx=m[0];sy=m[1];}}
+    out.push({ei:i,mx:m[0],my:m[1],x:sx,y:sy,h:groundH(sx,sy),ang:a});}
   LGG.ps=out;return out;}
+function lgPostAt(w,rad=68){if(!w)return null;const ps=lgRcPosts();let best=null,bd=rad;for(const p of ps){const d=Math.min(Math.hypot(w.x-p.mx,w.y-p.my),Math.hypot(w.x-p.x,w.y-p.y));if(d<bd){bd=d;best=p;}}return best;}
+function lgRcGfx(){if(typeof THREE==='undefined'||typeof WORLD==='undefined'||!WORLD||typeof mats!=='function')return;
+  const ps=lgRcPosts(),D=G&&G.lgd;if(!D)return;
+  if(LGG.rcG!==G){if(LGG.rcGrp&&LGG.rcGrp.parent)LGG.rcGrp.parent.remove(LGG.rcGrp);LGG.rcG=G;LGG.rcV=[];LGG.rip={};mats();
+    const grp=LGG.rcGrp=new THREE.Group();const B=Bld();
+    B.box(16,1.2,12,0,.6,0,'#7c7b72');B.box(11,3.1,2.2,0,2.1,-5,'#929088');B.box(11,2.2,1.8,0,1.7,5,'#6a6452');B.box(5.5,2.2,3.4,-4,2.2,1.5,'#a4916a');
+    B.cyl(.45,.55,26,6,4.5,13,0,'#d0d4d8');B.cyl(.3,.35,18,6,-5.5,9,-2,'#62676b');
+    const baseGeo=B.geo(),flagGeo=new THREE.PlaneGeometry(11,6.5);flagGeo.translate(5.5,0,0);const lampGeo=new THREE.SphereGeometry(1.4,8,6);
+    for(const p of ps){const g=new THREE.Group();g.position.set(p.x,p.h,p.y);g.rotation.y=-p.ang;
+      const bm=new THREE.Mesh(baseGeo,MAT.std);bm.castShadow=bm.receiveShadow=true;g.add(bm);
+      const fm=new THREE.Mesh(flagGeo,new THREE.MeshBasicMaterial({color:0x9aa0a4,side:THREE.DoubleSide}));fm.position.set(4.5,13.5,0);g.add(fm);
+      const lm=new THREE.Mesh(lampGeo,new THREE.MeshBasicMaterial({color:0x889096}));lm.position.set(-5.5,18.5,-2);g.add(lm);
+      grp.add(g);LGG.rcV.push({p,g,fm,lm,own:-9,prevOwn:-9,col:0});}
+    WORLD.add(grp);}
+  const now=performance.now();
+  for(const v of LGG.rcV){const p=v.p,own=lgRcOwner(p.ei),q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,ct=!!(q&&q.ct);
+    const seen=ally(own,ME)||lgSeen(p.mx,p.my);v.g.visible=seen;if(!seen)continue;
+    if(v.prevOwn!==-9&&v.prevOwn!==own&&own>=0&&ally(own,ME)){LGG.rip[p.ei]=now;try{sfxUI(640);}catch(_){}}
+    v.prevOwn=own;
+    const dispOwn=cap?q.c:own;
+    if(v.own!==dispOwn){v.own=dispOwn;const T=dispOwn>=0?G.teams[dispOwn]:null;let mp=null;try{if(T&&typeof idFlagTex==='function')mp=idFlagTex(T);}catch(_){}
+      v.fm.material.map=mp;v.fm.material.color.set(mp?'#ffffff':(T?T.color:'#90969a'));v.fm.material.needsUpdate=true;}
+    const fy=cap?(6.5+16*Math.min(1,q.p)):own>=0?22.5:13.5;
+    v.fm.position.y+=(fy-v.fm.position.y)*.18;
+    v.fm.rotation.y=.35+Math.sin(G.t*3.1+p.ei)*.22;v.fm.rotation.z=Math.sin(G.t*4.3+p.ei)*.04;
+    const iso=own>=0&&ally(own,ME)&&G.lg&&G.lg.cov&&G.lg.cov[ME]&&G.lg.cov[ME][p.ei]&&G.lg.cov[ME][p.ei].iso;
+    const lc=ct?0xf5b840:cap?(lgTeamCls(q.c)===0?0x4ddc6a:0xff5a4a):own<0?0x889096:ally(own,ME)?(iso?0xf0b840:0x4ddc6a):0xff5a4a;
+    if(v.col!==lc){v.col=lc;v.lm.material.color.setHex(lc);}}}
 // 3D: hide the deck of a blown bridge (the piers stay standing), build / show pontoon bridges
 function lgPontMesh(b){const g=new THREE.Group();g.position.set(b.x,0,b.y);g.rotation.y=-Math.atan2(b.n[1],b.n[0]);const L=b.h*2+30;
   const fm=new THREE.MeshStandardMaterial({color:lin('#3d4430'),roughness:.8}),dm=new THREE.MeshStandardMaterial({color:lin('#6b5d48'),roughness:.95});
@@ -17089,10 +17263,12 @@ function lgPontMesh(b){const g=new THREE.Group();g.position.set(b.x,0,b.y);g.rot
 function lgGfx(){const D=G.lgd,B=G.map&&G.map.bridges;if(!D||!B||typeof THREE==='undefined'||typeof WORLD==='undefined'||!WORLD)return;if(LGG.g===G&&LGG.bv===D.bv&&LGG.n===B.length)return;LGG.g=G;LGG.bv=D.bv;LGG.n=B.length;
   for(const b of B){let grp=BRGRP.get(b);if(!grp&&b.pont){try{grp=lgPontMesh(b);BRGRP.set(b,grp);WORLD.add(grp);}catch(e){}}if(!grp)continue;
     if(b.pont){grp.visible=!b.dead;continue;}for(const c of grp.children)if(c.position.y>-5)c.visible=!b.dead;}}
-function lgTag(c,x,y,h,txt,col,bg){const p=toScreen(x,groundH(x,y)+h,y);if(p.z>1)return;c.font='bold 11px system-ui,sans-serif';c.textAlign='center';const w=c.measureText(txt).width+12;c.fillStyle=bg||'rgba(0,0,0,.78)';c.fillRect(p.x-w/2,p.y-12,w,16);c.fillStyle=col;c.fillText(txt,p.x,p.y);}
-function drawLogi2(c){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;lgGfx();
+function lgTag(c,x,y,h,txt,col,bg){const p=toScreen(x,groundH(x,y)+h,y);if(p.z>1)return;c.font='bold 11px system-ui,sans-serif';c.textAlign='center';const w=c.measureText(txt).width+14;
+  c.fillStyle=bg||'rgba(8,12,10,.84)';c.beginPath();if(c.roundRect)c.roundRect(p.x-w/2,p.y-13,w,17,4);else c.rect(p.x-w/2,p.y-13,w,17);c.fill();
+  c.strokeStyle=col;c.lineWidth=1;c.stroke();c.fillStyle=col;c.fillText(txt,p.x,p.y-1);}
+function drawLogi2(c){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;lgGfx();lgRcGfx();
   for(const m of D.mn)if(ally(m.team,ME)&&inView(m.x,m.y,.1)){const p=toScreen(m.x,groundH(m.x,m.y)+2,m.y);if(p.z>1)continue;c.fillStyle='rgba(0,0,0,.7)';c.beginPath();c.moveTo(p.x,p.y-8);c.lineTo(p.x+8,p.y);c.lineTo(p.x,p.y+8);c.lineTo(p.x-8,p.y);c.fill();c.fillStyle='#ffb04a';c.beginPath();c.moveTo(p.x,p.y-5);c.lineTo(p.x+5,p.y);c.lineTo(p.x,p.y+5);c.lineTo(p.x-5,p.y);c.fill();if(lgWanted())lgTag(c,m.x,m.y,26,'MINE','#ffb04a');}
-  for(const q of D.ck)if(inView(q.x,q.y,.1))lgTag(c,q.x,q.y,46,'CHECKPOINT',ally(q.team,ME)?'#7ee88f':'#ff6a55');
+  for(const q of D.ck)if(inView(q.x,q.y,.1)&&(ally(q.team,ME)||lgSeen(q.x,q.y)))lgTag(c,q.x,q.y,46,'ROADBLOCK',ally(q.team,ME)?'#7ee88f':'#ff6a55');
   for(let i=0;i<B.length;i++){const b=B[i],s=D.bd[i];if(!inView(b.x,b.y,.2))continue;
     if(b.dead)lgTag(c,b.x,b.y,30,b.pont?'PONTOON DESTROYED':'BRIDGE DOWN','#ff6a55');
     else if(s&&s.ch){const left=Math.max(0,Math.ceil(s.ch.t-G.t)),fl=(G.t*3|0)%2;lgTag(c,s.ch.x,s.ch.y,40,'CHARGES '+left+'s',fl?'#fff':'#ff6a55',fl?'rgba(160,20,10,.85)':'rgba(0,0,0,.8)');}
@@ -17102,14 +17278,19 @@ function drawLogi2(c){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;lgGfx();
     if(!mine||e.built<1)continue;if(lgDepCut(e))lgTag(c,e.x,e.y,64,'CUT OFF','#ff6a55');else if(lgWanted())lgTag(c,e.x,e.y,64,'ON NETWORK','#7ee88f');}
   if(MODE!=='client')for(const u of G.ents)if(u.alq&&!u.dead&&ally(u.team,ME)&&inView(u.x,u.y,.1))lgTag(c,u.x,u.y,unitH(u)+30,'AIRLIFT','#7ee88f');}
 function drawLogiMini2(c,sx,sy){const D=G.lgd,B=G.map.bridges||[];if(!D.mn)return;
-  for(const p of lgRcPosts()){const x=p.mx*sx,y=p.my*sy;c.fillStyle='rgba(0,0,0,.8)';c.fillRect(x-2.6,y-2.6,5.2,5.2);c.fillStyle=lgRoadCol(LG_CLS[lgTeamCls(lgRcOwner(p.ei))]);c.fillRect(x-1.7,y-1.7,3.4,3.4);}
+  const now=performance.now();
+  for(const p of lgRcPosts()){const own=lgRcOwner(p.ei);if(!ally(own,ME)&&!lgSeen(p.mx,p.my))continue;const x=p.mx*sx,y=p.my*sy,q=D.rc&&D.rc[p.ei],cap=q&&q.p>0&&q.c>=0,ct=!!(q&&q.ct);
+    c.fillStyle='rgba(0,0,0,.85)';c.beginPath();c.moveTo(x,y-3.4);c.lineTo(x+3.4,y);c.lineTo(x,y+3.4);c.lineTo(x-3.4,y);c.closePath();c.fill();
+    c.fillStyle=ct?'#f0b840':lgRoadCol(LG_CLS[lgTeamCls(own)]);c.beginPath();c.moveTo(x,y-2.2);c.lineTo(x+2.2,y);c.lineTo(x,y+2.2);c.lineTo(x-2.2,y);c.closePath();c.fill();
+    if((cap||ct)&&((now/240|0)%2)){c.strokeStyle=ct?'#f0b840':lgRoadCol(LG_CLS[lgTeamCls(q.c)]);c.lineWidth=1.2;c.beginPath();c.arc(x,y,5,0,7);c.stroke();}}
+  for(const k in D.cr){const q=D.cr[k];if(q.t<=G.t)continue;c.strokeStyle='#ff6a55';c.lineWidth=1.8;const x=q.x*sx,y=q.y*sy;c.beginPath();c.moveTo(x-3,y-3);c.lineTo(x+3,y+3);c.moveTo(x+3,y-3);c.lineTo(x-3,y+3);c.stroke();}
   for(const b of B)if(b.dead){c.strokeStyle='#ff4a3a';c.lineWidth=2;const x=b.x*sx,y=b.y*sy;c.beginPath();c.moveTo(x-4,y-4);c.lineTo(x+4,y+4);c.moveTo(x+4,y-4);c.lineTo(x-4,y+4);c.stroke();}
   for(const q of D.ck){c.fillStyle=ally(q.team,ME)?'#7ee88f':'#ff6a55';c.fillRect(q.x*sx-2,q.y*sy-2,4,4);}
   for(const m of D.mn)if(ally(m.team,ME)){c.fillStyle='#ffb04a';c.fillRect(m.x*sx-1.5,m.y*sy-1.5,3,3);}
   for(const e of G.ents)if(!e.dead&&e.isB&&e.kind==='shipyard'&&lgBlkd(e)){c.strokeStyle='#ff4a3a';c.lineWidth=1.5;c.beginPath();c.arc(e.x*sx,e.y*sy,6,0,7);c.stroke();}}
-// command bar buttons + one-click targeting (left-click picks the spot, right-click cancels)
+// command bar buttons + one-click targeting (left-click cancels, right-click picks the spot)
 function lgMode(k){G.lgM=G.lgM===k?null:k;G.wallM=null;G.wallP=null;G.amove=false;G.defm=false;G.place=null;G.aim=null;try{sfxUI(560);}catch(e){}updateUI();}
-const LG_HINT={mine:'Mine a road: right-click a spot on a road',ckpt:'Checkpoint: right-click a spot on a road',demo:'Blow a bridge: right-click the bridge',fixb:'Rebuild a bridge: right-click the blown bridge',pont:'Pontoon bridge: right-click on a narrow river',alift:'Airlift: right-click one of your Supply Depots'};
+const LG_HINT={mine:'Mine a road: right-click a spot on a road',ckpt:'Roadblock: right-click a spot on a road',demo:'Blow a bridge: right-click the bridge',fixb:'Rebuild a bridge: right-click the blown bridge',pont:'Pontoon bridge: right-click on a narrow river',alift:'Airlift: right-click one of your Supply Depots'};
 function lgHint(){const h=typeof wallHintEl==='function'?wallHintEl():null;if(!h)return;if(G&&G.lgM){h.hidden=false;h.textContent=LG_HINT[G.lgM]+' · left-click or Esc cancels';}else if(!G||!G.wallM)h.hidden=true;}
 function lgRow(el,s){if(!G||G.sandbox||!G.lgd)return;const own=s.filter(u=>u.team===ME&&!u.dead);
   const doz=own.filter(u=>!u.isB&&u.kind==='dozer'),hel=own.filter(u=>!u.isB&&u.kind==='airlift'),dep=own.length===1&&own[0].isB&&(own[0].kind==='depot'||own[0].kind==='shipyard')&&!(own[0].built<1)?own[0]:null;
@@ -17117,7 +17298,7 @@ function lgRow(el,s){if(!G||G.sandbox||!G.lgd)return;const own=s.filter(u=>u.tea
   const r=document.createElement('div');r.className='cmdrow lgr';el.append(r);   /* placed in the one order dock by ordDock() (08-ui) */
   const mk=(t,ti,fn,on)=>{const b=document.createElement('button');b.textContent=t;b.title=ti;b.onclick=fn;if(on)b.classList.add('on');r.append(b);return b;};
   if(doz.length){mk('✹ Mine road',`Lay a hidden mine on a road ($${LGC.mine}): the first enemy vehicle over it is hit. Enemy engineers can clear it. Up to ${LG_MINE_MAX}.`,()=>lgMode('mine'),G.lgM==='mine');
-    mk('⛔ Checkpoint',`Set up a checkpoint on a road ($${LGC.ckpt}): enemy supply lines can't use that road while it stands. Up to ${LG_CK_MAX}.`,()=>lgMode('ckpt'),G.lgM==='ckpt');
+    mk('⛔ Roadblock',`Build a fortified roadblock ($${LGC.ckpt}): enemy supply lines can't use that road while it stands. Up to ${LG_CK_MAX}.`,()=>lgMode('ckpt'),G.lgM==='ckpt');
     mk('💥 Blow bridge',`Rig a bridge with charges ($${LGC.demo}): it blows ${LG_CHG} s later. Enemy infantry or engineers on the charges can clear them.`,()=>lgMode('demo'),G.lgM==='demo');
     mk('🌉 Rebuild',`Rebuild a blown bridge ($${LGC.fixb}, ${LGT.fixb} s of work).`,()=>lgMode('fixb'),G.lgM==='fixb');
     mk('≋ Pontoon',`Lay a pontoon bridge across a narrow river ($${LGC.pont}, ${LGT.pont} s). Up to ${LG_PONT_MAX}.`,()=>lgMode('pont'),G.lgM==='pont');}
@@ -17126,7 +17307,7 @@ function lgRow(el,s){if(!G||G.sandbox||!G.lgd)return;const own=s.filter(u=>u.tea
     const sp=document.createElement('span');sp.style.cssText='font:600 12px system-ui,sans-serif;align-self:center;padding:0 6px;color:'+(/CUT|BLOCK/.test(st)?'#ff8a75':'#9fe8a8');sp.textContent=st;r.append(sp);
     if(dep.kind==='depot')mk('⚑ Rally here','New units from your barracks and factories gather at this depot.',()=>{doAct({t:'rally',x:dep.x,y:dep.y});try{mark({x:dep.x,y:dep.y,r:22,t:0,d:.8,c:0x7ee88f});sfxUI(560);}catch(e){}});
     mk('🛣 Road to here','Build a road from your network to this '+(dep.kind==='depot'?'depot':'port')+' (selected or nearest Construction Vehicle).',()=>{doAct({t:'lg',k:'droad',tid:dep.id,ids:[]});try{sfxUI(560);}catch(e){}});}}
-function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;if(e.button===0){e.stopImmediatePropagation();e.preventDefault();G.lgM=null;updateUI();return;}e.stopImmediatePropagation();e.preventDefault();   /* road jobs: RIGHT-click does it, left-click cancels (Abdullah 2026-11-15 00:26 "Make road jobs and launch right click") */   /* road jobs: left-click does it, right-click cancels (Abdullah 2026-11-14 21:17 specials with left-click) */e.stopImmediatePropagation();e.preventDefault();
+function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;if(e.button===0){e.stopImmediatePropagation();e.preventDefault();G.lgM=null;updateUI();return;}e.stopImmediatePropagation();e.preventDefault();
   mpos(e);const w=screenToWorld(mouse.x,mouse.y);if(!w)return;const k=G.lgM;
   if(k==='alift'){const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&u.kind==='airlift'&&!u.dead).map(u=>u.id);let tid=0,ti=-1,bd=1e9;
     for(const b of G.ents)if(b.isB&&!b.dead&&b.team===ME&&b.kind==='depot'){const d=Math.hypot(b.x-w.x,b.y-w.y);if(d<130&&d<bd){bd=d;tid=b.id;}}
@@ -18181,11 +18362,20 @@ function hudAlert(m,k){if(!G||!m||(k!=='bad'&&k!=='w'))return;if(HUDS.g!==G){HUD
   const last=HUDS.al[0];if(last&&last.m===m&&G.t-last.t<2)return;HUDS.al.unshift({m,k,t:G.t});if(HUDS.al.length>30)HUDS.al.length=30;if(!HUDS.open)HUDS.unread=Math.min(99,HUDS.unread+1);HUDS.t=0;}
 function hudBuild(){let b=document.getElementById('hudBar');if(b)return b;b=document.createElement('div');b.id='hudBar';
   b.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:56;display:flex;gap:5px;align-items:center;padding:3px 7px;background:linear-gradient(180deg,rgba(16,22,26,.9),rgba(9,13,16,.92));backdrop-filter:blur(8px);border:1px solid rgba(195,212,224,.22);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.45);font:600 13.5px/1.2 system-ui,sans-serif;color:#f4e9c2;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:calc(100vw - 150px)';
-  const st=document.createElement('style');st.textContent='#hudBar .hs{padding:3px 9px;border-radius:5px;background:rgba(255,255,255,.07)}#hudBar #hudWx{color:#cfe3ea;background:rgba(111,143,153,.16);border:1px solid rgba(111,143,153,.38);font-size:12.5px;cursor:default}#hudBar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;font:600 13px system-ui,sans-serif;color:#cfd8c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:0 8px;cursor:pointer}#hudBar button.on{background:rgba(111,178,255,.28);color:#fff;border-color:#6fb2ff}#hudBar #hudAl.hot{background:rgba(234,90,64,.35);border-color:#ea5a40;color:#fff}#hudFeed{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:65;width:min(520px,calc(100vw - 160px));background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid #e8c252;box-shadow:0 12px 32px rgba(0,0,0,.62);border-radius:9px;padding:8px 12px;font:500 13.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#dfe7ec;max-height:260px;overflow:auto}#hudFeed div{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.07)}#hudFeed div:last-child{border-bottom:0}#hudFeed .bad{color:#ff9a8a}#hudFeed .w{color:#f3cf65}';document.head.appendChild(st);
+  const st=document.createElement('style');st.textContent='#hudBar .hs{padding:3px 9px;border-radius:5px;background:rgba(255,255,255,.07)}#hudBar #hudS{cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}#hudBar #hudS:hover{background:rgba(255,255,255,.13)}#hudBar #hudS.on{background:rgba(77,220,106,.22);border-color:#4ddc6a}#hudBar #hudWx{color:#cfe3ea;background:rgba(111,143,153,.16);border:1px solid rgba(111,143,153,.38);font-size:12.5px;cursor:default}#hudBar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;font:600 13px system-ui,sans-serif;color:#cfd8c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:0 8px;cursor:pointer}#hudBar button.on{background:rgba(111,178,255,.28);color:#fff;border-color:#6fb2ff}#hudBar #hudAl.hot{background:rgba(234,90,64,.35);border-color:#ea5a40;color:#fff}#hudFeed{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:65;width:min(520px,calc(100vw - 160px));background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid #e8c252;box-shadow:0 12px 32px rgba(0,0,0,.62);border-radius:9px;padding:8px 12px;font:500 13.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#dfe7ec;max-height:260px;overflow:auto}#hudFeed div{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.07)}#hudFeed div:last-child{border-bottom:0}#hudFeed .bad{color:#ff9a8a}#hudFeed .w{color:#f3cf65}';document.head.appendChild(st);
   b.innerHTML='<span class="hs" id="hudM"></span><span class="hs" id="hudS"></span><span class="hs" id="hudWx" hidden></span><button id="hudAl" title="Alerts: missile strikes, cut supply lines, sonar contacts and other warnings. Click to read the last ones.">&#9888; 0</button> <button id="hudHelp" title="Show or hide the controls help line (Settings can keep it on)">?</button><span id="hudLy" style="position:relative"><button id="hudLyB" title="Map layers (key L toggles supply roads)">Layers &#9662;</button><span id="hudOv" style="display:none;position:absolute;top:30px;right:0;flex-direction:column;gap:4px;padding:7px;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid #e8c252;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.58);z-index:65"></span></span>';
   document.body.appendChild(b);try{icoWatch();}catch(e){}const ov=b.querySelector('#hudOv');
   for(const [k,n,t] of HUD_OV){const x=document.createElement('button');x.dataset.o=k;x.textContent=n;x.style.textAlign='left';x.title='Show or hide: '+t;x.onclick=()=>hudToggle(k);ov.appendChild(x);}
   const lb=b.querySelector('#hudLyB');lb.onclick=e=>{e.stopPropagation();ov.style.display=ov.style.display==='flex'?'none':'flex';};document.addEventListener('mousedown',e=>{if(ov.style.display==='flex'&&!e.target.closest('#hudLy'))ov.style.display='none';});
+  const hs=b.querySelector('#hudS');
+  hs.onclick=()=>{if(typeof lgToggle==='function')lgToggle();};
+  hs.oncontextmenu=e=>{e.preventDefault();if(!G||typeof centerOn!=='function')return;const pts=[];
+    for(const u of G.ents)if(!u.dead&&u.isB&&u.team===ME&&u.kind==='depot'&&u.built>=1&&typeof lgDepCut==='function'&&lgDepCut(u))pts.push([u.x,u.y]);
+    if(G.lg&&G.lg.cutPts&&G.lg.cutPts[ME])for(const c of G.lg.cutPts[ME])pts.push([c.x,c.y]);
+    for(const u of G.ents)if(!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.am<=0)pts.push([u.x,u.y]);
+    for(const u of G.ents)if(!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&u.am>0&&u.am<u.amx*.25)pts.push([u.x,u.y]);
+    if(!pts.length){const h=G.ents.find(q=>!q.dead&&q.isB&&q.team===ME&&q.kind==='hq');if(h)centerOn(h.x,h.y);return;}
+    HUDS.sj=((HUDS.sj||0))%pts.length;const p=pts[HUDS.sj++];centerOn(p[0],p[1]);};
   b.querySelector('#hudHelp').onclick=()=>{HUDS.help=!HUDS.help;hudDeclutter();};
   b.querySelector('#hudAl').onclick=()=>{HUDS.open=!HUDS.open;if(HUDS.open){HUDS.unread=0;if(typeof fhClose==='function')fhClose(false);}HUDS.sig='';hudTick(true);};return b;}
 function hudToggle(k){if(k==='supply'){if(typeof lgToggle==='function')lgToggle();}else OVL[k]=!OVL[k];HUDS.sig='';hudTick(true);}
@@ -18193,10 +18383,17 @@ function hudOn(k){return k==='supply'?!!(typeof LGU!=='undefined'&&LGU.on):OVL[k
 function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
   const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
   const b=hudBuild();b.hidden=false;const T=G.teams[ME];
-  let cut=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.team===ME&&e.kind==='depot'&&e.built>=1&&lgDepCut(e))cut++;
-  const sb=!!G.sandbox;const sig=[sb?1:0,Math.floor(T.credits),cut,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
+  let cut=0,dry=0,low=0;
+  for(const e of G.ents){if(e.dead||e.team!==ME)continue;if(e.isB){if(e.kind==='depot'&&e.built>=1&&lgDepCut(e))cut++;}else if(e.am!==undefined&&e.amx){if(e.am<=0)dry++;else if(e.am<e.amx*.25)low++;}}
+  const lcut=(G.lg&&G.lg.cutPts&&G.lg.cutPts[ME])?G.lg.cutPts[ME].length:0;const totCut=cut+lcut,lguOn=!!(typeof LGU!=='undefined'&&LGU.on);
+  const sb=!!G.sandbox;const sig=[sb?1:0,Math.floor(T.credits),totCut,dry,low,lguOn?1:0,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
   b.querySelector('#hudM').textContent='$'+Math.floor(T.credits).toLocaleString('en-US');b.querySelector('#hudM').title='Money: supply trucks, oil derricks and the buildings you capture pay it.';
-  const s=b.querySelector('#hudS');s.textContent=cut?'Supply: '+cut+' depot'+(cut>1?'s':'')+' cut off':'Supply lines OK';s.style.color=cut?'#ff9a8a':'#9be39b';s.title='Supply Depots of yours that no road links to your Command Center (they reach half as far). Build a road to them or clear the crater.';s.hidden=sb;   /* Test range: unlimited ammo, no supply chip */
+  const s=b.querySelector('#hudS');
+  if(totCut||dry){s.textContent='Supply: '+[totCut?totCut+' cut':'',dry?dry+' dry':''].filter(Boolean).join(' · ');s.style.color='#ff9a8a';}
+  else if(low){s.textContent='Supply: '+low+' low';s.style.color='#f3cf65';}
+  else{s.textContent='Supply OK';s.style.color='#9be39b';}
+  s.classList.toggle('on',lguOn);
+  s.title='Left-click: toggle supply lines lens (L) · Right-click: jump to cut depot/road or dry units';s.hidden=sb;   /* Test range: unlimited ammo, no supply chip */
   const a=b.querySelector('#hudAl');{const tx='\u26A0 '+(HUDS.unread||HUDS.al.length);if(a.dataset.tx!==tx){a.dataset.tx=tx;a.textContent=tx;try{if(typeof icoPut==='function')icoPut(a,'alert');}catch(_){}}}a.classList.toggle('hot',!!HUDS.unread);   /* toggle, never overwrite: the icon pass adds .hasico (it sizes the alert icon) */
   for(const x of b.querySelectorAll('#hudOv button')){x.classList.toggle('on',!!hudOn(x.dataset.o));if(x.dataset.o==='supply')x.hidden=sb;}
   let f=document.getElementById('hudFeed');if(!HUDS.open){if(f)f.remove();}else{if(!f){f=document.createElement('div');f.id='hudFeed';document.body.appendChild(f);}

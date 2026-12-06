@@ -90,7 +90,7 @@ function lgCuts(k){const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,out={};
     if(u.team==null||u.team<0||u.s.noAttack||u.kind==='harv'||u.kind==='dozer'||ally(u.team,k))continue;
     const i=sei[idx];(out[i]||(out[i]=[])).push(ss[idx]);}
   for(const i in out)out[i].sort((a,b)=>a-b);return out;}
-function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.map(()=>[]);L.cov=[];L.bead=[];
+function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.map(()=>[]);L.cov=[];L.bead=[];L.conn=[];L.cutPts=[];
   L.E.forEach((e,i)=>{if(e.a===e.b)return;adj[e.a].push([e.b,i,0]);adj[e.b].push([e.a,i,1]);});
   const us=lgUnitSnap(),su=us.u,sei=us.ei,ss=us.s,allCuts=new Array(Nt);
   for(let k=0;k<Nt;k++)allCuts[k]=null;
@@ -102,51 +102,65 @@ function lgCover(){const L=G.lg,D=G.lgd,n=L.N.length,Nt=G.teams.length,adj=L.N.m
   for(let k=0;k<Nt;k++){const Ck=allCuts[k];if(Ck)for(const ei in Ck)Ck[ei].sort((a,b)=>a-b);}
   if(!L._bProj||L._bProjLen!==L.E.length||L._bProjEg!==(L.egVer|0)){L._bProj=new Map();L._bProjLen=L.E.length;L._bProjEg=L.egVer|0;}
   const BP=L._bProj;
-  for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach){L.cov.push(null);L.bead.push(null);continue;}
-    const left=new Float64Array(n).fill(-1),C={},cut=allCuts[k]||_LG_EMPTY,cv=i=>C[i]||(C[i]={v:[],d:[]});
+  for(let k=0;k<Nt;k++){const T=G.teams[k];if(T.reb||T.out||!L.reach){L.cov.push(null);L.bead.push(null);L.conn.push(null);L.cutPts.push([]);continue;}
+    const left=new Float64Array(n).fill(-1),cLeft=new Float64Array(n).fill(-1),C={},cut=allCuts[k]||_LG_EMPTY,cv=i=>C[i]||(C[i]={v:[],d:[]}),connEdge=new Set(),cutMap=new Map();
+    const recCut=(ei,pos,why)=>{if(!cutMap.has(ei)){const e=L.E[ei],p=pos||(e?lgPoint(e,e.len/2):[0,0]);cutMap.set(ei,{ei,x:Math.round(p[0]),y:Math.round(p[1]),why});}};
     // walk edge ei from road position s0 in direction dir (+1 = toward end b) with budget r: returns how far it got and whether it reached the end
-    const walk=(ei,s0,dir,r)=>{const e=L.E[ei],c=cv(ei),len=e.len;if(lgBlk(ei,k)||lgRcFoe(ei,k)){const a=Math.min(r,dir>0?len-s0:s0);lgIvAdd(c.d,dir>0?s0:s0-a,dir>0?s0+a:s0);return -1;}
+    const walk=(ei,s0,dir,r,isC)=>{const e=L.E[ei],c=cv(ei),len=e.len;if(lgBlk(ei,k)||lgRcFoe(ei,k)){const a=Math.min(r,dir>0?len-s0:s0);lgIvAdd(c.d,dir>0?s0:s0-a,dir>0?s0+a:s0);const bw=lgBlkWhy(ei,k);if(bw)recCut(ei,[bw.x,bw.y],bw.why);return -1;}
       const cs=cut[ei]||[];let lim=dir>0?len:0;for(const x of cs){if(dir>0&&x>s0+1){lim=x;break;}if(dir<0&&x<s0-1)lim=x;}
-      const room=dir>0?lim-s0:s0-lim,go=Math.min(r,room);lgIvAdd(c.v,dir>0?s0:s0-go,dir>0?s0+go:s0);
-      if(go<r&&lim!==(dir>0?len:0)){const more=Math.min(r-go,dir>0?len-lim:lim);lgIvAdd(c.d,dir>0?lim:lim-more,dir>0?lim+more:lim);return -1;}
+      const room=dir>0?lim-s0:s0-lim,go=Math.min(r,room);lgIvAdd(c.v,dir>0?s0:s0-go,dir>0?s0+go:s0);if(isC&&go>0)connEdge.add(ei);
+      if(go<r&&lim!==(dir>0?len:0)){const more=Math.min(r-go,dir>0?len-lim:lim);lgIvAdd(c.d,dir>0?lim:lim-more,dir>0?lim+more:lim);recCut(ei,lgPoint(e,lim),'ENEMY ON ROAD');return -1;}
       return go>=room?r-room:-1;};
     // node sources: the base (while its Command Center stands), own depots and ports
-    for(let i=0;i<n;i++){const nd=L.N[i];if(!lgNodeOwn(nd,k))continue;let r=0;
-      if(nd.b>=0){if(G.ents.some(e=>e.kind==='hq'&&!e.dead&&e.built>=1&&ally(e.team,k)&&Math.hypot(e.x-nd.x,e.y-nd.y)<700))r=LG_REACH;}
-      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead)r=LG_REACH*((e.lcut||(nd.port&&lgPortBlk(nd)))?.5:1);}
-      if(r>left[i])left[i]=r;}
-    // building / captured-building sources: the nearest road within LG_ATTACH, covered both ways from the point closest to it
+    for(let i=0;i<n;i++){const nd=L.N[i];if(!lgNodeOwn(nd,k))continue;let r=0,isC=false;
+      if(nd.b>=0){if(G.ents.some(e=>e.kind==='hq'&&!e.dead&&e.built>=1&&ally(e.team,k)&&Math.hypot(e.x-nd.x,e.y-nd.y)<700)){r=LG_REACH;isC=true;}}
+      else if(nd.e){const e=G.byId.get(nd.e);if(e&&!e.dead){const cutN=!!(e.lcut||(nd.port&&lgPortBlk(nd)));r=LG_REACH*(cutN?.5:1);isC=!cutN;}}
+      if(r>left[i])left[i]=r;if(isC&&r>cLeft[i])cLeft[i]=r;}
+    // building / captured-building sources: local coverage (Ammo Dump gets full LG_REACH; other buildings 0.45*LG_REACH)
     const src=[];for(const e of G.ents){if(e.dead||!e.isB||e.built<1||e.team==null||!ally(e.team,k)||e.kind==='hq'||e.kind==='depot'||e.kind==='shipyard'||e.kind==='wall'||e.kind==='gate'||e.kind==='mine'||e.kind==='garrison'||e.kind==='tunnel')continue;src.push(e);}
     for(const o of G.oil||[])if(!o.dead&&o.owner>=0&&ally(o.owner,k))src.push(o);
     for(const b of src){const bk=b.id!=null?b.id:(-1-(b.i|0));let hit=BP.get(bk);
       if(hit===undefined){let bd=LG_ATTACH,bestS=0,bi=-1;const near=lgEdgesNear(b.x,b.y,LG_ATTACH);
         for(let ni=0;ni<near.length;ni++){const i=near[ni],e=L.E[i],q0=e.bb;if(b.x<q0[0]-LG_ATTACH||b.x>q0[2]+LG_ATTACH||b.y<q0[1]-LG_ATTACH||b.y>q0[3]+LG_ATTACH)continue;const q=lgProj(e,b.x,b.y);if(q.d<bd){bd=q.d;bestS=q.s;bi=i;}}
         hit=bi>=0?{bi,s:bestS}:null;BP.set(bk,hit);}
-      if(!hit)continue;const e=L.E[hit.bi];const ra=walk(hit.bi,hit.s,-1,LG_REACH),rb=walk(hit.bi,hit.s,1,LG_REACH);
+      if(!hit)continue;const e=L.E[hit.bi],rng=b.tb==='ammo'?LG_REACH:LG_REACH*.45,ra=walk(hit.bi,hit.s,-1,rng,false),rb=walk(hit.bi,hit.s,1,rng,false);
       if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;}
-    // captured road sections (lgRoadCap): a section a side holds is its supply area whole, and passes half a reach on past both ends
-    if(D.rc)for(const ei in D.rc){const q=D.rc[ei];if(!(q.o>=0)||!ally(q.o,k))continue;const e=L.E[ei];if(!e||e.a===e.b||lgBlk(+ei,k))continue;
-      const ra=walk(+ei,e.len,-1,e.len+LG_REACH*.5),rb=walk(+ei,0,1,e.len+LG_REACH*.5);
-      if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;}
-    // spread over the network, farthest budget first (Dijkstra on remaining road length)
-    const done=new Uint8Array(n);
-    for(;;){let b=-1,bv=0;for(let i=0;i<n;i++)if(!done[i]&&left[i]>bv){bv=left[i];b=i;}if(b<0)break;done[b]=1;
-      for(const [j,ei,rev] of adj[b]){const e=L.E[ei],rest=walk(ei,rev?e.len:0,rev?-1:1,bv);
-        if(rest>0&&!lgNodeFoe(L.N[j],k)&&rest>left[j]){left[j]=rest;done[j]=0;}}}
-    const bead=[];for(const ei in C){const c=C[ei];c.v=lgIvNorm(c.v);c.d=lgIvNorm(c.d);const e=L.E[ei],cm=e.cum,P=e.pts;
+    // spread over the network from hubs/buildings first (tracking cLeft for main-network connectivity)
+    const spread=()=>{const done=new Uint8Array(n);
+      for(;;){let b=-1,bv=0;for(let i=0;i<n;i++)if(!done[i]&&left[i]>bv){bv=left[i];b=i;}if(b<0)break;done[b]=1;const isC=cLeft[b]>0,cbv=cLeft[b];
+        for(const [j,ei,rev] of adj[b]){const e=L.E[ei],rest=walk(ei,rev?e.len:0,rev?-1:1,bv,isC&&cbv>0);
+          if(rest>0&&!lgNodeFoe(L.N[j],k)){if(rest>left[j]){left[j]=rest;done[j]=0;}
+            if(isC&&cbv>0){const crest=rest-(bv-cbv);if(crest>0&&crest>cLeft[j]){cLeft[j]=crest;done[j]=0;}}}}}};
+    spread();
+    // captured road sections: connected ones chain full supply + 0.55*LG_REACH past ends; cut-off ones keep local supply only
+    if(D.rc){const capIds=[];for(const ei in D.rc){const q=D.rc[ei];if(!(q.o>=0)||!ally(q.o,k))continue;const e=L.E[ei];if(!e||e.a===e.b||lgBlk(+ei,k))continue;capIds.push(+ei);}
+      const capConn=new Set();let grew=true;
+      while(grew){grew=false;for(const ei of capIds){if(capConn.has(ei))continue;const e=L.E[ei];if(cLeft[e.a]>0||cLeft[e.b]>0){capConn.add(ei);grew=true;connEdge.add(ei);
+        const ra=walk(ei,e.len,-1,e.len+LG_REACH*.55,true),rb=walk(ei,0,1,e.len+LG_REACH*.55,true);
+        if(ra>left[e.a]&&!lgNodeFoe(L.N[e.a],k))left[e.a]=ra;if(rb>left[e.b]&&!lgNodeFoe(L.N[e.b],k))left[e.b]=rb;
+        if(ra>cLeft[e.a]&&!lgNodeFoe(L.N[e.a],k))cLeft[e.a]=ra;if(rb>cLeft[e.b]&&!lgNodeFoe(L.N[e.b],k))cLeft[e.b]=rb;}}
+        if(grew)spread();}
+      for(const ei of capIds){if(capConn.has(ei))continue;const e=L.E[ei];walk(ei,0,1,e.len,false);}}
+    const bead=[];for(const ei in C){const c=C[ei];c.v=lgIvNorm(c.v);c.d=lgIvNorm(c.d);const isC=connEdge.has(+ei);if(!isC&&c.v.length)c.iso=1;else c.iso=0;
+      const e=L.E[ei],cm=e.cum,P=e.pts,fk=isC?1.45:.75;
       for(const [a,b2] of c.v)for(let s=a;s<=b2+.5;s+=LG_ROADW){let m=1;while(m<cm.length-1&&cm[m]<s)m++;const f=cm[m]>cm[m-1]?Math.max(0,Math.min(1,(s-cm[m-1])/(cm[m]-cm[m-1]))):0;
-        bead.push({x:P[m-1][0]+(P[m][0]-P[m-1][0])*f,y:P[m-1][1]+(P[m][1]-P[m-1][1])*f,r:LG_ROADW,rd:1});}}
-    L.cov.push(C);L.bead.push(bead);}
-  let sg='';for(let k=0;k<Nt;k++){const C=L.cov[k];if(C)for(const ei in C){const c=C[ei];sg+=k+':'+ei+':'+c.v.map(q=>(q[0]|0)+'-'+(q[1]|0)).join(',')+'/'+c.d.length+';';}}if(sg!==L.csig){L.csig=sg;G.lgv=(G.lgv|0)+1;}}
+        bead.push({x:P[m-1][0]+(P[m][0]-P[m-1][0])*f,y:P[m-1][1]+(P[m][1]-P[m-1][1])*f,r:LG_ROADW,rd:1,f:fk,conn:isC?1:0,iso:isC?0:1});}}
+    L.cov.push(C);L.bead.push(bead);L.conn.push(connEdge);L.cutPts.push([...cutMap.values()]);}
+  let sg='';for(let k=0;k<Nt;k++){const C=L.cov[k];if(C)for(const ei in C){const c=C[ei];sg+=k+':'+ei+':'+(c.iso?1:0)+':'+c.v.map(q=>(q[0]|0)+'-'+(q[1]|0)).join(',')+'/'+c.d.length+';';}}if(sg!==L.csig){L.csig=sg;G.lgv=(G.lgv|0)+1;}}
 // cheap test: has anything that moves the supply lines changed since the last lgCover? (enemy units on roads, buildings, captures)
 function lgCoverSig(){const us=lgUnitSnap();let s='r'+(G.rubN|0)+',';
   for(let i=0,n=G.ents.length;i<n;i++){const e=G.ents[i];if(!e.dead&&e.isB&&e.built>=1&&e.team!=null)s+='b'+e.id+',';}
   const su=us.u,sei=us.ei,ss=us.s;
   for(let k=0,n=su.length;k<n;k++){const e=su[k];if(e.s.noAttack)continue;s+='u'+e.team+':'+sei[k]+':'+((ss[k]/60)|0)+',';}
   for(const o of G.oil||[])s+=o.dead?'x':(o.owner+1);if(G.lgd&&G.lgd.rc)for(const i in G.lgd.rc)s+='r'+i+':'+G.lgd.rc[i].o;return s;}
-// is road edge i closed for team k: cratered, over a blown bridge, or held by an enemy checkpoint
+// is road edge i closed for team k: cratered, over a blown bridge, or held by an enemy roadblock
 // fallen buildings on a road close it for supply until a Construction Vehicle clears the rubble (cached per rubble change)
 function lgRubK(i){if(!G.rubN)return-1;const D=G.lgd,e=G.lg.E[i];if(!e)return-1;const ck=(G.gridV|0)+':'+(G.rubV|0)+':'+G.rubN;if(!D.rk||D.rkS!==ck){D.rk={};D.rkS=ck;}if(D.rk[i]!==undefined)return D.rk[i];let r=-1;const P=e.pts;for(let j=1;j<P.length&&r<0;j++){const L=Math.hypot(P[j][0]-P[j-1][0],P[j][1]-P[j-1][1]),n=Math.max(1,Math.ceil(L/20));for(let q=0;q<=n;q++){const x=P[j-1][0]+(P[j][0]-P[j-1][0])*q/n,y=P[j-1][1]+(P[j][1]-P[j-1][1])*q/n;if(rubAt(x,y)){r=Math.floor(y/CELL)*GW+Math.floor(x/CELL);break;}}}D.rk[i]=r;return r;}
+function lgBlkWhy(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return{why:'CRATER',x:c.x,y:c.y};
+  if(G.rubN){const rk=lgRubK(i);if(rk>=0)return{why:'RUBBLE',x:(rk%GW)*CELL+CELL/2,y:((rk/GW)|0)*CELL+CELL/2};}
+  const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return{why:'BRIDGE DOWN',x:B[b].x,y:B[b].y};
+  if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return{why:'ROADBLOCK',x:q.x,y:q.y};
+  if(lgRcFoe(i,k)&&e){const m=lgPoint(e,e.len/2);return{why:'ENEMY BLOCK',x:m[0],y:m[1]};}return null;}
 function lgBlk(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return true;if(G.rubN&&lgRubK(i)>=0)return true;const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return true;
   if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return true;return false;}
 function lgPortBlk(nd){if(MODE==='client')return !!(G.lgPb&&G.lgPb.has(nd.e));const e=G.byId.get(nd.e);return !!(e&&e.blk);}
@@ -161,9 +175,9 @@ function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);L._inT
 
 /* ---------- CAPTURABLE ROADS (Abdullah 2026-11-14 18:40 "Make it so that units can capture roads": sections, any ground unit) ----------
    A SECTION = one edge of the road graph (between two crossroads / bases / depots / road ends). D.rc[edge] = {o: owner team or -1, c: team now capturing,
-   p: progress 0..1}. Ground units of one side standing within LG_CUTR of a section nobody of theirs holds, with no enemy ground unit on it, capture it in
+   p: progress 0..1, ct: contested 0/1}. Ground units of one side standing within LG_CUTR of a section nobody of theirs holds, with no enemy ground unit on it, capture it in
    ~10 s (LG_RCT; more units = faster, like derricks; contested = paused; progress fades when left alone). A section covered by a side's HQ/depot reach counts as that side's
-   until someone takes it. A held section is that side's supply area whole (lgCover) and passes half a reach on; one held by an enemy closes the road for you.
+   until someone takes it. A held section connected to a hub is full supply area (lgCover) and passes reach forward; an isolated held section keeps local supply only.
    Host only, once a second, no RNG; clients get D.rc in the lg pack. */
 const LG_RCT=10;
 function lgRcFoe(i,k){const D=G.lgd,q=D&&D.rc&&D.rc[i];return !!(q&&q.o>=0&&q.o<G.teams.length&&!ally(q.o,k));}
@@ -175,14 +189,15 @@ function lgRoadCap(st){if(MODE==='client')return;const L=G.lg,D=G.lgd;if(!L||!D|
   for(let idx=0,nu=su.length;idx<nu;idx++){const u=su[idx],t=u.team;if(t==null||t<0||t>=Nt||G.teams[t].reb||G.teams[t].out)continue;
     const i=sei[idx];if(E[i].a===E[i].b)continue;N[i*Nt+t]++;any=true;}
   let ch=false;
-  for(const k of Object.keys(D.rc)){const q=D.rc[k];if(q.p>0&&!(any&&N[k*Nt+q.c]>0)){q.p=Math.max(0,q.p-.05*dt);if(q.p<=0)q.c=-1;}}
+  for(const k of Object.keys(D.rc)){const q=D.rc[k];q.ct=0;if(q.p>0&&!(any&&N[k*Nt+q.c]>0)){q.p=Math.max(0,q.p-.05*dt);if(q.p<=0)q.c=-1;}}
   if(any)for(let i=0;i<NE;i++){let a=-1,na=0,foe=false;for(let t=0;t<Nt;t++){const n=N[i*Nt+t];if(n>na){na=n;a=t;}}if(a<0)continue;
-    for(let t=0;t<Nt;t++)if(N[i*Nt+t]&&!ally(t,a)){foe=true;break;}if(foe)continue;   // contested: paused
+    for(let t=0;t<Nt;t++)if(N[i*Nt+t]&&!ally(t,a)){foe=true;break;}
+    if(foe){const q=D.rc[i]||(D.rc[i]={o:-1,c:-1,p:0,ct:0});q.ct=1;continue;}   // contested: paused
     const own=lgRcOwner(i);if(own>=0&&ally(own,a))continue;
-    let q=D.rc[i];if(!q)q=D.rc[i]={o:-1,c:-1,p:0};
+    let q=D.rc[i];if(!q)q=D.rc[i]={o:-1,c:-1,p:0,ct:0};
     if(q.c!==a&&q.c>=0&&!ally(q.c,a)){q.p=Math.max(0,q.p-.25*dt);if(q.p<=0)q.c=a;continue;}
     q.c=a;q.p+=dt/LG_RCT*(1+.5*(Math.min(na,6)-1));
-    if(q.p>=1){const prev=own;q.o=a;q.p=0;q.c=-1;ch=true;D.v++;log(a,'Road captured.','g');if(prev>=0&&!ally(prev,a))log(prev,'Road lost.','bad');}}
+    if(q.p>=1){const prev=own;q.o=a;q.p=0;q.c=-1;q.ct=0;ch=true;D.v++;log(a,'Road captured.','g');if(prev>=0&&!ally(prev,a))log(prev,'Road lost.','bad');}}
   if(ch){L.cvs=null;if(L.reach&&L.cov)lgCover();}}
 // ---- building roads (to a forward depot: lgRoadTo) ----
 function lgPoint(job,s){const P=job.pts;let acc=0;for(let i=1;i<P.length;i++){const L=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(acc+L>=s){const f=L?(s-acc)/L:0;return[P[i-1][0]+(P[i][0]-P[i-1][0])*f,P[i-1][1]+(P[i][1]-P[i-1][1])*f];}acc+=L;}return P[P.length-1];}
@@ -243,14 +258,14 @@ function lgAI2(T){if(!G.lgd||!G.lg.reach||T.ai.d<1||G.t<200)return;const D=G.lgd
       if(en>=6&&fr<3&&!G.ents.some(u=>u.order&&u.order.type==='lgj'&&u.order.bi===i)){const dz=G.ents.filter(u=>u.team===id&&u.kind==='dozer'&&!u.dead&&Math.hypot(u.x-b.x,u.y-b.y)<1600);if(dz.length){lgCmd(id,{k:'demo',x:b.x,y:b.y,ids:[dz[0].id]});break;}}}}}
 
 // ---- network packs (host -> clients, only the dynamic part; lives in teamGlobals) ----
-function lgPack(){const D=G.lgd;if(!D)return 0;lgFix(D);const L=G.lg,B=G.map.bridges||[],dy=[];for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e)dy.push(e);}return{rb:D.rb.map(r=>[r.a,r.b,r.team,r.pts.flat(),r.dp||0]),mn:D.mn.map(m=>[m.id,m.team,m.x,m.y]),ck:D.ck.map(q=>[q.id,q.team,q.x,q.y,q.ei]),pt:D.pt.map(p=>[p.x,p.y,p.h,p.nx,p.ny,p.team]),bv:D.bv,bd:Object.keys(D.bd).map(k=>{const q=D.bd[k],c=q.ch;return[+k,q.dead?1:0,q.hp==null?100:Math.round(100*q.hp/lgBrMax(B[k])),c?Math.max(0,Math.ceil(c.t-G.t)):-1,c?c.team:-1,c?c.x:0,c?c.y:0];}),dc:dy.filter(e=>e.lcut).map(e=>e.id),pb:dy.filter(e=>e.blk).map(e=>e.id),cr:Object.keys(D.cr).map(k=>[+k,D.cr[k].x,D.cr[k].y,Math.round(D.cr[k].t-G.t)]),rc:Object.keys(D.rc).map(k=>{const q=D.rc[k];return[+k,q.o,q.c,Math.round(q.p*100)];}),jb:D.job.map(j=>[j.id,j.team,j.a,j.b,Math.round(j.len),Math.round(j.prog/20)*20,j.pts.flat()])};}
+function lgPack(){const D=G.lgd;if(!D)return 0;lgFix(D);const L=G.lg,B=G.map.bridges||[],dy=[];for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e)dy.push(e);}return{rb:D.rb.map(r=>[r.a,r.b,r.team,r.pts.flat(),r.dp||0]),mn:D.mn.map(m=>[m.id,m.team,m.x,m.y]),ck:D.ck.map(q=>[q.id,q.team,q.x,q.y,q.ei]),pt:D.pt.map(p=>[p.x,p.y,p.h,p.nx,p.ny,p.team]),bv:D.bv,bd:Object.keys(D.bd).map(k=>{const q=D.bd[k],c=q.ch;return[+k,q.dead?1:0,q.hp==null?100:Math.round(100*q.hp/lgBrMax(B[k])),c?Math.max(0,Math.ceil(c.t-G.t)):-1,c?c.team:-1,c?c.x:0,c?c.y:0];}),dc:dy.filter(e=>e.lcut).map(e=>e.id),pb:dy.filter(e=>e.blk).map(e=>e.id),cr:Object.keys(D.cr).map(k=>[+k,D.cr[k].x,D.cr[k].y,Math.round(D.cr[k].t-G.t)]),rc:Object.keys(D.rc).map(k=>{const q=D.rc[k];return[+k,q.o,q.c,Math.round(q.p*100),q.ct?1:0];}),jb:D.job.map(j=>[j.id,j.team,j.a,j.b,Math.round(j.len),Math.round(j.prog/20)*20,j.pts.flat()])};}
 function lgApply(d){const D=G.lgd;if(!D||!d||typeof d!=='object')return;const un=a=>{const o=[];for(let i=0;i+1<a.length;i+=2)o.push([a[i],a[i+1]]);return o;};
   lgFix(D);let rs=0;if((d.rb||[]).length!==D.rb.length){D.rb=d.rb.map(r=>({a:r[0],b:r[1],team:r[2],pts:un(r[3]),dp:r[4]||0}));D.v++;rs=1;}
   D.mn=(d.mn||[]).map(m=>({id:m[0],team:m[1],x:m[2],y:m[3]}));D.ck=(d.ck||[]).map(q=>({id:q[0],team:q[1],x:q[2],y:q[3],ei:q[4],dg:[]}));
   if((d.pt||[]).length!==D.pt.length){D.pt=(d.pt||[]).map(p=>({x:p[0],y:p[1],h:p[2],nx:p[3],ny:p[4],team:p[5]}));rs=1;}
   D.bd={};for(const b of d.bd||[])D.bd[b[0]]={dead:b[1],hpp:b[2],ch:b[3]>=0?{t:G.t+b[3],team:b[4],x:b[5],y:b[6]}:null};if((d.bv|0)!==D.bv){D.bv=d.bv|0;rs=1;}
   G.lgDc=new Set(d.dc||[]);G.lgPb=new Set(d.pb||[]);if(rs)lgSync();
-  {const o={};for(const q of d.rc||[])o[q[0]]={o:q[1],c:q[2],p:q[3]/100};D.rc=o;}
+  {const o={};for(const q of d.rc||[])o[q[0]]={o:q[1],c:q[2],p:q[3]/100,ct:q[4]?1:0};D.rc=o;}
   D.cr={};for(const c of d.cr||[])D.cr[c[0]]={x:c[1],y:c[2],t:G.t+c[3]};D.job=(d.jb||[]).map(j=>({id:j[0],team:j[1],a:j[2],b:j[3],len:j[4],prog:j[5],pts:un(j[6]),done:0}));
   if(MODE==='client'&&G.lg.nS!=null){lgDyn();lgCompute();for(let j=G.lg.nS;j<G.lg.N.length;j++){const e=G.byId.get(G.lg.N[j].e);if(e)e.lcut=G.lgDc.has(e.id)?1:0;}lgCover();}
   G.lgv=(G.lgv|0)+1;}
@@ -330,9 +345,9 @@ function lgBridges(st){const D=G.lgd;for(const k of Object.keys(D.bd)){const s=D
 function lgPorts(){for(const e of G.ents){if(e.dead||!e.isB||e.kind!=='shipyard'||e.built<1)continue;let en=0,fr=0;
     for(const u of nearby(e.x,e.y,650,LG_N)){if(u.dead||u.isB||!u.s||u.s.dom!=='naval'||u.team==null||u.team<0)continue;if(Math.hypot(u.x-e.x,u.y-e.y)>650)continue;if(ally(u.team,e.team))fr++;else en++;}
     const b=en>0&&fr===0?1:0;if(b!==(e.blk|0)){e.blk=b;G.lgd.v++;log(e.team,b?'Your port is BLOCKADED by enemy warships - its supply lines are cut to half until you break it.':'The blockade of your port is broken - its supply lines are back.',b?'bad':'g');if(b)FXE('tping',[e.team,e.x|0,e.y|0,0]);}}}
-// ---- checkpoints ----
+// ---- roadblocks ----
 function lgCkTick(){const D=G.lgd;if(!D.ck.length)return;const ids=new Set();for(const d of G.dug||[])ids.add(d.id);const n0=D.ck.length;
-  D.ck=D.ck.filter(q=>{const ok=q.dg.some(i=>ids.has(i));if(!ok)log(q.team,'One of your road checkpoints was destroyed.','w');return ok;});if(D.ck.length!==n0)D.v++;}
+  D.ck=D.ck.filter(q=>{const ok=q.dg.some(i=>ids.has(i));if(!ok)log(q.team,'One of your roadblocks was destroyed.','w');return ok;});if(D.ck.length!==n0)D.v++;}
 // ---- mines: checked every step (vehicles are fast) ----
 function lgMines(dt){const D=G.lgd;if(!D||!D.mn||!D.mn.length)return;for(let i=D.mn.length-1;i>=0;i--){const m=D.mn[i];let hit=null,clr=false;
     for(const e of nearby(m.x,m.y,70,LG_N)){if(e.dead||e.isB||e.team==null||e.team<0||ally(e.team,m.team)||!e.s||e.s.dom!=='ground'||e.inTun)continue;const d=Math.hypot(e.x-m.x,e.y-m.y);
@@ -366,7 +381,7 @@ function lgCmd(team,a){const D=G.lgd,L=G.lg;if(!D||!L)return;lgFix(D);const k=a.
     const h=hs[0];setMove(h,q.x,q.y,'move');h.alq=q;log(team,`Transport Helicopter flying supplies to ${nm} ($${LG_AIRC} on delivery).`,'g');return;}
   let o=null;
   if(k==='mine'||k==='ckpt'){const q=lgNearRoad(a.x,a.y,110);if(!q){log(team,'Pick a spot on a road.','w');return;}
-    if(k==='ckpt'&&D.ck.some(c=>Math.hypot(c.x-q.x,c.y-q.y)<180)){log(team,'There is already a checkpoint there.','w');return;}o={type:'lgj',k,x:Math.round(q.x),y:Math.round(q.y),ei:q.i,a:+q.a.toFixed(3)};}
+    if(k==='ckpt'&&D.ck.some(c=>Math.hypot(c.x-q.x,c.y-q.y)<180)){log(team,'There is already a roadblock there.','w');return;}o={type:'lgj',k,x:Math.round(q.x),y:Math.round(q.y),ei:q.i,a:+q.a.toFixed(3)};}
   else if(k==='demo'||k==='fixb'){const i=lgNearBr(a.x,a.y,260);if(i<0){log(team,'Pick a bridge.','w');return;}const b=G.map.bridges[i],s=D.bd[i];
     if(k==='demo'&&(b.dead||(s&&s.ch))){log(team,b.dead?'That bridge is already down.':'Charges are already set on that bridge.','w');return;}if(k==='fixb'&&!b.dead){log(team,'That bridge is not destroyed.','w');return;}o={type:'lgj',k,bi:i};}
   else if(k==='pont'){if(D.pt.filter(p=>p.team===team).length>=LG_PONT_MAX){log(team,`At most ${LG_PONT_MAX} pontoon bridges per army.`,'w');return;}const p=lgPontPlan(a.x,a.y);
@@ -376,7 +391,7 @@ function lgCmd(team,a){const D=G.lgd,L=G.lg;if(!D||!L)return;lgFix(D);const k=a.
   if(!dz.length){let best=null,bd=1e18;for(const u of G.ents)if(u.team===team&&u.kind==='dozer'&&!u.dead&&!(u.order&&u.order.type!=='move')){const d=Math.hypot(u.x-tx,u.y-ty);if(d<bd){bd=d;best=u;}}if(best)dz=[best];}
   if(!dz.length){log(team,'No free Construction Vehicle for that job.','w');return;}
   const u=dz[0];u.order=Object.assign({p:0,age:0},o);u.target=null;u.path=null;u.wl=null;
-  log(team,{mine:'Engineers on the way to mine the road.',ckpt:'Engineers on the way to set up a checkpoint.',demo:'Engineers on the way to rig the bridge.',fixb:'Engineers on the way to rebuild the bridge.',pont:'Engineers on the way to lay a pontoon bridge.'}[k]+` ($${c})`,'g');}
+  log(team,{mine:'Engineers on the way to mine the road.',ckpt:'Engineers on the way to set up a roadblock.',demo:'Engineers on the way to rig the bridge.',fixb:'Engineers on the way to rebuild the bridge.',pont:'Engineers on the way to lay a pontoon bridge.'}[k]+` ($${c})`,'g');}
 function lgDoze(u,dt){const o=u.order;if(!o||o.type!=='lgj')return false;const D=G.lgd,B=G.map.bridges;if(!D){u.order=null;return true;}o.age+=dt;if(o.age>360){u.order=null;return true;}
   if(o.bi!=null){const b=B[o.bi],s=D.bd[o.bi];if(!b||(o.k==='demo'&&(b.dead||(s&&s.ch)))||(o.k==='fixb'&&!b.dead)){u.order=null;return true;}}
   if(o.x==null){const p=o.bi!=null?B[o.bi]:lgBrObj({x:o.pb.x,y:o.pb.y,h:o.pb.h,nx:o.pb.n[0],ny:o.pb.n[1]});const A=p.a,Bp=p.b,pick=Math.hypot(A[0]-u.x,A[1]-u.y)<=Math.hypot(Bp[0]-u.x,Bp[1]-u.y)?A:Bp;
@@ -390,7 +405,7 @@ function lgDone(u,o){const D=G.lgd,L=G.lg,team=u.team,k=o.k;
     log(team,'Mine laid on the road: the first enemy vehicle over it is hit. Enemy engineers can clear it.','g');}
   else if(k==='ckpt'){const my=D.ck.filter(c=>c.team===team);if(my.length>=LG_CK_MAX)D.ck.splice(D.ck.indexOf(my[0]),1);
     const nx=-Math.sin(o.a),ny=Math.cos(o.a),dg=[];for(const off of [-58,-34,34,58]){const d=dugAdd(team,'trench',o.x+nx*off,o.y+ny*off,o.a);if(d)dg.push(d.id);}
-    D.ck.push({id:D.id++,team,x:o.x,y:o.y,ei:o.ei,dg});D.v++;L.sig='';log(team,`Checkpoint up: enemy supply lines can't use this road while it stands.`,'g');}
+    D.ck.push({id:D.id++,team,x:o.x,y:o.y,ei:o.ei,dg});D.v++;L.sig='';log(team,`Roadblock up: enemy supply lines can't use this road while it stands.`,'g');}
   else if(k==='demo'){const b=G.map.bridges[o.bi];const s=D.bd[o.bi]||(D.bd[o.bi]={hp:lgBrMax(b)});s.ch={team,t:G.t+LG_CHG,x:o.x,y:o.y,df:0};D.v++;
     for(const T of G.teams)if(!T.reb&&!T.out){const fr=ally(T.id,team);log(T.id,fr?`Charges set - the bridge blows in ${LG_CHG} s.`:`Enemy engineers have rigged a bridge to blow in ${LG_CHG} s! Put infantry or a Construction Vehicle on the charges to clear them.`,fr?'g':'bad');FXE('tping',[T.id,o.x|0,o.y|0,0]);}}
   else if(k==='fixb'){const b=G.map.bridges[o.bi];if(!b||!b.dead)return;D.bd[o.bi]={hp:lgBrMax(b)};D.bv++;D.v++;lgBrApply();for(const e of G.ents)if(!e.isB&&e.path&&e.s&&e.s.dom!=='air')e.path=null;

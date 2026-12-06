@@ -165,7 +165,7 @@ function syncEnt(e,o,dt,d2C,on){
       if(P.rotor)P.rotor.rotation.y+=dt*(e.landed?3:28);if(P.blades){P.blades.rotation.y+=dt*(e.landed?2.5:13);if(P.rotor)P.rotor.visible=!e.landed;}if(P.tailR)P.tailR.rotation.z+=dt*(e.landed?6:42);if(P.tailR0)P.tailR0.rotation.x+=dt*(e.landed?6:42);
       if(P.glow)P.glow.visible=!e.landed;
       if(P.radar)P.radar.rotation.y+=dt*2.4;
-      if(P.cargo)P.cargo.visible=e.kind==='ammot'?(e.am==null||e.am>0):!!e.cargo;
+      if(P.cargo){if(e.kind==='ammot'){const f=e.amx?Math.max(0,e.am/e.amx):1;P.cargo.visible=f>.01;if(P.cargo.visible)P.cargo.scale.set(1,f>.7?1:f>.35?.68:.38,1);}else P.cargo.visible=!!e.cargo;}
       if((e.kind==='ew'||e.kind==='cbr')&&P.crane)P.crane.rotation.y+=dt*(e.kind==='ew'?2.2:.9);
       if(e.kind==='dozer'){const cr=P.crane;if(cr){cr.rotation.y=e.building?.5+Math.sin(G.t*1.3+e.id)*.9:lerpA(cr.rotation.y,.5,dt*2);}if(e.building&&Math.random()<dt*9){const ca=Math.cos(e.va),sa=Math.sin(e.va),hx=e.x+ca*30+rnd(-10,10),hy=e.y+sa*30+rnd(-10,10),gh=groundH(hx,hy)+rnd(4,14);part({x:hx,y:hy,h:gh,s:2.2,d:.08,add:true,c:[3,2.6,1.6]});for(let q=0;q<3;q++)part({x:hx,y:hy,h:gh,vx:rnd(-50,50),vy:rnd(-50,50),vh:rnd(30,90),add:true,c:C_SPARK,s:1.1,f:.6,grav:1,d:rnd(.25,.5)});if(Math.random()<.3)part({x:hx,y:hy,h:gh,vx:rnd(-6,6),vy:rnd(-6,6),rise:12,c:C_DUST,s:rnd(4,7),g:8,d:1.2,a:.3});}}
       const moving=G.t-(e.mv||-9)<.15||(e.mvC>0);
@@ -294,15 +294,42 @@ function updateFog(){const c=FOGC.b.getContext('2d'),W=FOGC.width,H=FOGC.height,
 const VGL={};function vetGlow(r){const k=r>2?3:2;if(VGL[k])return VGL[k];const cv=document.createElement('canvas');cv.width=cv.height=64;const x=cv.getContext('2d'),g=x.createRadialGradient(32,32,4,32,32,31),c=k===3?'255,205,90':'150,200,255';g.addColorStop(0,'rgba('+c+',.0)');g.addColorStop(.55,'rgba('+c+',.28)');g.addColorStop(.8,'rgba('+c+',.55)');g.addColorStop(1,'rgba('+c+',0)');x.fillStyle=g;x.fillRect(0,0,64,64);return VGL[k]=cv;}
 const RKV=new Map();   // rank-up flash: last rank seen per unit (view only)
 const SHORTN={inf:'INF',at:'ANTI-TANK',aa:'ANTI-AIR',tank:'TANK',arty:'ARTILLERY',apc:'CARRIER',hero:'HERO',champ:'HERO',hacker:'HACKER',dozer:'DOZER',demo:'DEMO',sniper:'SNIPER',mlrs:'MLRS',ifv:'CARRIER'};
-/* Supply area: faint rings around your buildings / depots show while ammo units are selected or while O is held;
-   the supply lines on the roads show at the same time (08c-logi lgWanted). */
-let SUPC={t:-9,P:null};
+/* Supply area: progressive disclosure via GPU terrain contour + Ammo Truck tethers/auras */
+let SUPC={t:-9,P:null},SUP_PULSE=null;
 function ringOn(c,x,y,r,col,fill){c.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,p=toScreen(px,groundH(px,py)+2,py);if(p.z>1)return;if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);}if(fill){c.fillStyle=fill;c.fill();}c.strokeStyle=col;c.stroke();}
-function supplyWanted(){return !!(KEYO||G.sel.some(u=>!u.isB&&u.team===ME&&u.am!==undefined));}
+function supplyWanted(){if(!G||!G.sel)return false;if(KEYO)return true;
+  return G.sel.some(u=>!u.dead&&u.team===ME&&(u.kind==='ammot'||u.kind==='dozer'||(u.isB&&(u.kind==='depot'||u.kind==='shipyard'||u.kind==='hq'))||(!u.isB&&u.am!==undefined&&u.amx&&u.am<u.amx*.35)));}
 let KEYO=false;
 try{if(0)addEventListener('keydown',e=>{if(e.key==='o'||e.key==='O')KEYO=true;});   /* hold-O supply view removed: O is Repair, L shows supply lines (UI audit 2026-11-14) */addEventListener('keyup',e=>{if(e.key==='o'||e.key==='O')KEYO=false;});addEventListener('blur',()=>{KEYO=false;});}catch(_){}
 function drawSupplyTowns(c){if(!G||G.over)return;try{ammoRowTick();}catch(_){}
-  if(supplyWanted()){if(G.t-SUPC.t>.3||!SUPC.P){SUPC={t:G.t,P:supplyPoints()[ME]||[]};}c.lineWidth=1.4;c.setLineDash([7,6]);for(const q of SUPC.P){if(q.rd||!inView(q.x,q.y,1.6))continue;ringOn(c,q.x,q.y,q.r,'rgba(150,215,255,.55)','rgba(120,190,255,.06)');}c.setLineDash([]);}
+  const want=typeof lgWanted==='function'?lgWanted():supplyWanted();
+  try{if(typeof supTexSync==='function')supTexSync(null,want);}catch(_){}
+  const now=performance.now();
+  // Ammo Truck resupply aura + active transfer links + escort tether
+  if(ammoOn()){const R=typeof AMMOT_R!=='undefined'?AMMOT_R:170,N=typeof AMMOT_N!=='undefined'?AMMOT_N:6;
+    for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||!ally(t.team,ME)||!vis(t))continue;
+      const tSel=G.sel.includes(t),srv=[];
+      if(t.am==null||t.am>0)for(const u of G.ents){if(u.dead||u.isB||u.inTun||!ally(u.team,t.team)||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;if(u.am<u.amx*.99&&Math.hypot(u.x-t.x,u.y-t.y)<R)srv.push(u);}
+      srv.sort((a,b)=>a.am/a.amx-b.am/b.amx);const act=srv.slice(0,N);
+      if((tSel||want||act.length)&&inView(t.x,t.y,.4)){c.save();c.lineWidth=tSel?1.8:1.2;c.setLineDash([7,5]);
+        ringOn(c,t.x,t.y,R,tSel?'rgba(100,240,145,.75)':'rgba(95,230,140,.32)',tSel?'rgba(85,220,130,.07)':null);
+        if(act.length){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y);if(tp.z<=1){c.lineWidth=1.8;c.strokeStyle='rgba(120,245,155,.85)';c.setLineDash([5,5]);c.lineDashOffset=-(now/45)%10;
+          for(const u of act){const up=toScreen(u.x,groundH(u.x,u.y)+10,u.y);if(up.z>1)continue;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(up.x,up.y);c.stroke();
+            const f=((now/700+u.id*.23)%1),bx=tp.x+(up.x-tp.x)*f,by=tp.y+(up.y-tp.y)*f;c.fillStyle='#a8ffbe';c.beginPath();c.arc(bx,by,2.4,0,7);c.fill();}}}
+        if(tSel&&t.escort){const et=G.byId.get(t.escort);if(et&&!et.dead&&vis(et)){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y),ep=toScreen(et.x,groundH(et.x,et.y)+10,et.y);
+          if(tp.z<=1&&ep.z<=1){c.setLineDash([4,4]);c.lineDashOffset=0;c.strokeStyle='rgba(120,215,255,.78)';c.lineWidth=1.6;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(ep.x,ep.y);c.stroke();}}}
+        c.restore();}}
+    // low-ammo selected units: subtle guide line toward nearest refill edge
+    const lowU=G.sel.filter(u=>!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.sup&&u.am<u.amx*.35);
+    if(lowU.length){let cx=0,cy=0;for(const u of lowU){cx+=u.x;cy+=u.y;}cx/=lowU.length;cy/=lowU.length;
+      if(G.t-SUPC.t>.3||!SUPC.P){SUPC={t:G.t,P:supplyPoints()[ME]||[]};}
+      let best=null,bd=1e18;for(const q of SUPC.P){const d=Math.hypot(q.x-cx,q.y-cy)-q.r;if(d<bd){bd=d;best=q;}}
+      for(const t of G.ents)if(!t.dead&&!t.isB&&t.kind==='ammot'&&ally(t.team,ME)&&(t.am==null||t.am>t.amx*.15)){const d=Math.hypot(t.x-cx,t.y-cy)-R;if(d<bd){bd=d;best={x:t.x,y:t.y,r:R};}}
+      if(best){const p0=toScreen(cx,groundH(cx,cy)+8,cy),p1=toScreen(best.x,groundH(best.x,best.y)+8,best.y);
+        if(p0.z<=1&&p1.z<=1){const dx=p1.x-p0.x,dy=p1.y-p0.y,L=Math.hypot(dx,dy);if(L>24){const cl=Math.min(L,180),ux=dx/L,uy=dy/L,ex=p0.x+ux*cl,ey=p0.y+uy*cl;
+          c.save();c.strokeStyle='rgba(95,235,140,.75)';c.lineWidth=2;c.setLineDash([5,5]);c.lineDashOffset=-(now/55)%10;c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(ex,ey);c.stroke();
+          c.setLineDash([]);c.fillStyle='#90f2a8';c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-ux*8-uy*4,ey-uy*8+ux*4);c.lineTo(ex-ux*8+uy*4,ey-uy*8-ux*4);c.closePath();c.fill();c.restore();}}}}
+    if(SUP_PULSE&&now<SUP_PULSE.until){const f=(SUP_PULSE.until-now)/2500;c.save();c.lineWidth=2.5;ringOn(c,SUP_PULSE.x,SUP_PULSE.y,SUP_PULSE.r*(1.1-.15*f),'rgba(100,245,145,'+(f*.9).toFixed(2)+')','rgba(95,235,140,'+(f*.12).toFixed(2)+')');c.restore();}else SUP_PULSE=null;}
   try{drawLogiWorld(c);hudTick();edgeTick();}catch(e){}}
 // small pictograms on the health bar: broken track (orange), jammed turret (blue), engine fire (red)
 function critIcons(c,x,y,crit){let i=0;for(const b of [1,2,4]){if(!(crit&b))continue;const cx=x-i*14;i++;c.fillStyle='rgba(0,0,0,.78)';c.beginPath();c.arc(cx,y,6.2,0,7);c.fill();
@@ -333,14 +360,22 @@ function drawHUD(){const c=hx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW
   _selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);
   for(const e of G.ents){if(e.dead||!vis(e))continue;const sel=_selSet.has(e);if(G.battle&&e.isB&&e.built>=1&&POWER.use[e.kind]&&(e.disv||e.dis>G.t)){const q=toScreen0(e.x,unitH(e)+BH[e.kind]+24,e.y,_hudP2);if(q.z<=1){const lp=ally(e.team,ME)&&pwView().low;c.save();c.textAlign='center';c.font='700 10px system-ui,sans-serif';c.fillStyle='rgba(0,0,0,.72)';c.fillRect(q.x-30,q.y-9,60,14);c.fillStyle=lp?'#ff6a55':'#7fd0ff';c.fillText('\u26A1 '+(lp?'NO POWER':'OFFLINE'),q.x,q.y+2);c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(q.x-26,q.y+3);c.lineTo(q.x-18,q.y-7);c.stroke();c.restore();}}   /* Battle: small no-power marker on an electronic building that is switched off */
     let mo;
-    if(SET.hp!=='all'&&!sel&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3))&&!(e.crit&&!e.isB))continue;
+    if(SET.hp!=='all'&&!sel&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3||(e.sup&&e.am<e.amx*.99)))&&!(e.crit&&!e.isB))continue;
     const top=e.isB?BH[e.kind]+8:entHeightMid(e)+(e.s.dom==='air'?14:16);const p=toScreen0(e.x,unitH(e)+top,e.y,_hudP);if(p.z>1||p.x<-40||p.y<-40||p.x>VW+40||p.y>VH+40)continue;
     const w=Math.max(e.isB?24:14,Math.min(e.isB?80:46,(e.isB?e.size*.7:e.r*2)*PPU));   /* orderfeel: small bars, not clutter */
     if(sel||e.hp<e.max||SET.hp==='all'){const f=Math.max(0,e.hp/e.max);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,p.y-1,w+2,5);c.fillStyle=f>.5?'#74d08f':f>.25?'#e3b341':'#ea5a40';c.fillRect(p.x-w/2,p.y,w*f,3);if(w>=30){c.fillStyle='rgba(0,0,0,.45)';for(let i=1;i<5;i++)c.fillRect(p.x-w/2+w*i/5,p.y,1,3);}}
     if(e.crit&&!e.isB)critIcons(c,p.x-w/2-8,p.y+2,e.crit);
-    if(ammoOn()&&e.am!==undefined&&e.amx&&!e.isB&&ally(e.team,ME)){const fa=e.am/e.amx,low=fa<.3,oos=!e.sup&&e.am<=0;
-      if(sel||low){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?9:4);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4);const fl=e.am<=0&&((performance.now()/260)|0)%2;c.fillStyle=e.am<=0?(fl?'#ff5a40':'#8a2a20'):low?'#f2d14a':'#c9b784';c.fillRect(p.x-w/2,y,Math.max(e.am<=0?w:2,w*fa),2);}
-      if(oos){const ix=p.x+w/2+7,iy=p.y+(sel?3:2);c.fillStyle='rgba(0,0,0,.7)';c.beginPath();c.arc(ix,iy,6,0,7);c.fill();c.strokeStyle='#ff8a5a';c.lineWidth=1.6;c.strokeRect(ix-3,iy-2.5,6,5);c.beginPath();c.moveTo(ix-5,iy+5);c.lineTo(ix+5,iy-5);c.stroke();if(mouse.in&&Math.hypot(mouse.x-ix,mouse.y-iy)<9){const tx='Out of ammo - bring it back to your supply area or send an Ammo Truck';c.font='600 11px system-ui,sans-serif';c.textAlign='left';const tw=c.measureText(tx).width;c.fillStyle='rgba(0,0,0,.85)';c.fillRect(ix+9,iy-10,tw+10,19);c.fillStyle='#ffb090';c.fillText(tx,ix+14,iy+3);}}}
+    if(ammoOn()&&e.am!==undefined&&e.amx&&!e.isB&&ally(e.team,ME)){const fa=e.am/e.amx,low=fa<.3,refill=!!(e.sup&&fa<.99),oos=!e.sup&&e.am<=0;
+      if(sel||low||refill){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?9:4);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4.5);
+        const fl=e.am<=0&&((performance.now()/260)|0)%2;
+        c.fillStyle=e.am<=0?(fl?'#ff5a40':'#8a2a20'):refill?'#62e884':low?'#f2d14a':'#c9b784';
+        c.fillRect(p.x-w/2,y,Math.max(e.am<=0?w:2,w*fa),2.5);
+        if(w>=20&&e.s&&['tank','arty','aa','at'].includes(e.s.cls)){c.fillStyle='rgba(0,0,0,.55)';for(let i=1;i<4;i++)c.fillRect(p.x-w/2+w*i/4,y,1,2.5);}
+        if(refill){const ry=y+((performance.now()/140)%4);c.fillStyle='#96ffad';c.beginPath();c.moveTo(p.x+w/2+4,ry-2);c.lineTo(p.x+w/2+7,ry+2);c.lineTo(p.x+w/2+1,ry+2);c.closePath();c.fill();}}
+      if(oos){const ix=p.x+w/2+8,iy=p.y+(sel?3:2),fl=((performance.now()/340)|0)%2;c.fillStyle='rgba(16,8,6,.85)';c.beginPath();c.arc(ix,iy,7,0,7);c.fill();c.strokeStyle=fl?'#ff5a40':'#f0a040';c.lineWidth=1.5;c.stroke();
+        c.fillStyle=fl?'#ff7a60':'#ffd27a';c.fillRect(ix-1.3,iy-3.5,2.6,4.5);c.beginPath();c.moveTo(ix-1.3,iy-3.5);c.lineTo(ix,iy-5.2);c.lineTo(ix+1.3,iy-3.5);c.fill();
+        c.strokeStyle='#ff4a38';c.lineWidth=1.6;c.beginPath();c.moveTo(ix-4.5,iy+4.5);c.lineTo(ix+4.5,iy-4.5);c.stroke();
+        if(mouse.in&&Math.hypot(mouse.x-ix,mouse.y-iy)<10){const tx='Out of ammo - press R to resupply or send an Ammo Truck';c.font='600 11px system-ui,sans-serif';c.textAlign='left';const tw=c.measureText(tx).width;c.fillStyle='rgba(0,0,0,.85)';c.fillRect(ix+9,iy-10,tw+10,19);c.fillStyle='#ffb090';c.fillText(tx,ix+14,iy+3);}}}
     if(e.aband&&!e.isB){c.font='bold 10px system-ui,sans-serif';c.textAlign='center';c.fillStyle='rgba(0,0,0,.7)';c.fillText('ABANDONED',p.x+1,p.y-4);c.fillStyle=ally(e.team,ME)?'#e3b341':'#ffd166';c.fillText('ABANDONED',p.x,p.y-5);c.textAlign='left';}
     {if(mo===undefined)mo=!e.isB?moraleOf(e):null;if(mo&&(mo.v<.995||mo.st==='routing')&&(ally(e.team,ME)||sel||mo.v<.66)){const y=p.y+(sel||e.hp<e.max||SET.hp==='all'?5:0);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,y-1,w+2,4);c.fillStyle=MOR_COL[mo.st];c.fillRect(p.x-w/2,y,Math.max(2,w*mo.v),2);if(mo.st==='fearless'){c.fillStyle='#5fd38a';c.beginPath();c.arc(p.x+w/2+5,y+1,2.2,0,7);c.fill();}}}
     if(!e.isB&&e.team===ME&&G.sqOf&&G.sqOf[e.id]){const q=G.sqOf[e.id];c.fillStyle='rgba(0,0,0,.7)';c.fillRect(p.x-w/2-13,p.y-3,10,10);c.fillStyle='#e3b341';c.font='700 10px IBM Plex Mono, monospace';c.textAlign='center';c.fillText(q,p.x-w/2-8,p.y+5);}

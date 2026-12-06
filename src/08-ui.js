@@ -557,6 +557,11 @@ function issueCmd(w,t,rally){
     if(rally&&!units.length&&G.sel.some(b=>b.isB&&b.team===ME)){doAct({t:'rally',x:w.x,y:w.y,ids:G.sel.filter(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)).map(b=>b.id)});pushLog('Rally point set for the selected building.');try{RV.fl=performance.now()+1500;}catch(e){}if(!G.qShift){G.sel=[];try{updateUI();}catch(e){}}return true;}   /* setting a rally point always lets the building go (Abdullah 2026-11-14 19:06; "keep units selected" is for unit orders only) */
     if(!units.length)return false;const ids=units.map(u=>u.id);
     if(spyIssue(w,t,units))return true;
+    if(t&&ally(t.team,ME)&&!t.isB&&hasAmmo(t)&&units.every(u=>u.kind==='ammot')){doAct({t:'resup',k:'escort',ids,tid:t.id});speak(1);markT(t.x,t.y,26);pushLog('Ammo Truck escorting squad (auto-resupply & shuttle).');return true;}
+    if(t&&ally(t.team,ME)&&t.kind==='ammot'&&(t.am==null||t.am>0)&&units.some(u=>u!==t&&hasAmmo(u)&&u.am<u.amx*.95)){const rs=units.filter(u=>u!==t&&hasAmmo(u));doAct({t:'resup',ids:rs.map(u=>u.id),tid:t.id});speak(1);markT(t.x,t.y,26);pushLog('Units moving to Ammo Truck to resupply.');return true;}
+    if(!t&&G.lgd&&units.some(u=>u.kind==='dozer')){const dzIds=units.filter(u=>u.kind==='dozer').map(u=>u.id);
+      for(const k in G.lgd.cr){const c=G.lgd.cr[k];if(c&&c.t>G.t&&Math.hypot(c.x-w.x,c.y-w.y)<52){doAct({t:'go',ids:dzIds,x:c.x,y:c.y,mode:'move'});speak(1);mark({x:c.x,y:c.y,r:18,t:0,d:.5,c:0x74d08f});pushLog('Construction Vehicle repairing road crater.');return true;}}
+      if(typeof lgNearBr==='function'){const bi=lgNearBr(w.x,w.y,110);if(bi>=0&&G.map.bridges[bi]&&G.map.bridges[bi].dead){doAct({t:'lg',k:'fixb',ids:dzIds,x:w.x,y:w.y});speak(1);mark({x:G.map.bridges[bi].x,y:G.map.bridges[bi].y,r:24,t:0,d:.6,c:0x74d08f});return true;}}}
     if(!t&&G.rubN&&rubAt(w.x,w.y)&&units.some(u=>u.kind==='dozer')){const dz=units.filter(u=>u.kind==='dozer');doAct({t:'clr',ids:dz.map(u=>u.id),k:Math.floor(w.y/CELL)*GW+Math.floor(w.x/CELL)});const rest=units.filter(u=>u.kind!=='dozer');if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x:w.x,y:w.y,mode:'move'});speak(1);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:0x74d08f});pushLog('Clearing the rubble.');return true;}
     if(!t){const di=damAt(w);if(di>=0){doAct({t:'atkDam',ids,fi:di});speak(2);markT(G.dams[di].x,G.dams[di].y,40,null,'atk');pushLog('Attacking the dam - if it breaks, the valley floods.');return true;}}
     if(!t){const oi=G.oil.findIndex(o=>!o.dead&&!ally(o.owner,ME)&&o.owner>=0&&Math.hypot(o.x-w.x,o.y-w.y)<38);if(oi>=0){doAct({t:'atkOil',ids,fi:oi});speak(2);markT(G.oil[oi].x,G.oil[oi].y,30,null,'atk');return true;}}
@@ -567,7 +572,11 @@ function issueCmd(w,t,rally){
     if(t&&t.team===ME&&t.isB&&t.built<1&&units.some(u=>u.kind==='dozer')){doAct({t:'bldGo',ids:units.filter(u=>u.kind==='dozer').map(u=>u.id),tid:t.id,q:MODK.shift?1:0});speak(1);markT(t.x,t.y,30);return true;}
     if(t&&!ally(t.team,ME)&&t.aband&&units.some(u=>isInf(u.s)&&!u.s.noAttack)){const inf=units.filter(u=>isInf(u.s)&&!u.s.noAttack);doAct({t:'go',ids:inf.map(u=>u.id),x:t.x,y:t.y,mode:'move'});const rest=units.filter(u=>!inf.includes(u));if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x:t.x,y:t.y,mode:'amove'});speak(1);markT(t.x,t.y,30);pushLog('Infantry moving to capture the abandoned vehicle.');return true;}
     if(t&&ally(t.team,ME)&&t.aband&&!t.isB&&units.some(u=>isInf(u.s)&&!u.s.noAttack)){doAct({t:'go',ids:units.filter(u=>isInf(u.s)&&!u.s.noAttack).map(u=>u.id),x:t.x,y:t.y,mode:'move'});speak(1);markT(t.x,t.y,30);return true;}
-    if(t&&!ally(t.team,ME)){doAct({t:'atk',ids,tid:t.id});speak(2);markT(t.x,t.y,24,t,'atk');return true;}
+    if(t&&!ally(t.team,ME)){doAct({t:'atk',ids,tid:t.id});speak(2);markT(t.x,t.y,24,t,'atk');
+      if(ammoOn()&&units.some(u=>!isInf(u.s)&&u.am!==undefined&&u.am<=0)&&units.every(u=>u.am===undefined||isInf(u.s)||u.am<=0)){
+        pushLog('Out of ammo! Press R to resupply or send an Ammo Truck.','w');
+        try{const P=supplyPoints()[ME]||[];let b=null,bd=1e18,u0=units[0];for(const p of P){const d=Math.hypot(p.x-u0.x,p.y-u0.y);if(d<bd){bd=d;b=p;}}if(b)SUP_PULSE={x:b.x,y:b.y,r:Math.max(120,b.r),until:performance.now()+2500};}catch(_){}}
+      return true;}
     // a friendly soldier standing in front of a house must not swallow the click: with infantry selected, a right-click on
     // him over a house still means "go into that house" (found by the tutorial test: soldiers thrown out by a revolt stand
     // at the door, and the click on the ringed house only shuffled the squad). houseThru is shared with the cursor (clickIntent).
@@ -578,6 +587,7 @@ function issueCmd(w,t,rally){
        if(rest.length&&!(t&&t.kind==='garrison')){doAct({t:'atkCiv',ids:rest.map(u=>u.id),ci:c.i});speak(2);markT(c.x,c.y,24,null,'atk');return true;}
        if(inf.length)return true;}}
     const fi=fieldAt(w);if(fi>=0&&units.some(u=>u.kind==='harv')){doAct({t:'fld',ids,fi});const rest=units.filter(u=>u.kind!=='harv').map(u=>u.id);if(rest.length)doAct({t:'go',ids:rest,x:w.x,y:w.y,mode:'move'});return true;}
+    if(!t&&typeof lgPostAt==='function'){const rp=lgPostAt(w,68);if(rp&&units.some(u=>u.s.dom==='ground'&&u.kind!=='harv'&&u.kind!=='dozer')){const ow=lgRcOwner(rp.ei);if(ow<0||!ally(ow,ME)){doAct({t:'go',ids,x:rp.mx,y:rp.my,mode:'amove',...fmGoX(),q:G.qShift?1:0});speak(1);mark({x:rp.mx,y:rp.my,r:24,t:0,d:.6,c:0xe3b341});pushLog('Units moving to capture road sector.');return true;}}}
     doAct({t:'go',ids,x:w.x,y:w.y,mode:'move',...fmGoX(),q:G.qShift?1:0});speak(1);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:G.qShift?0xe3b341:0x74d08f});return true;
 }
 // Controls (mouse), default "Standard" scheme (Abdullah, 2026-10-28):
@@ -614,7 +624,7 @@ function selfSel(){return G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);}
 function prodSel(){return G.sel.some(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)&&b.built>=1);}
 function selectClick(t,shift){if(t&&t.team===ME){if(shift&&!t.isB){const i=G.sel.indexOf(t);i>=0?G.sel.splice(i,1):G.sel.push(t);}else G.sel=[t];}else if(t&&!shift)G.sel=[t];else if(!shift)G.sel=[];}
 // a click on one of your own units/buildings that the selection can use (board, enter, garrison, build, re-crew) instead of selecting it
-function helpOn(t,sel){return !!t&&t.team===ME&&((t.isB&&((t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack)));}
+function helpOn(t,sel){return !!t&&t.team===ME&&((t.isB&&((t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack))||(!t.isB&&t.kind==='ammot'&&(t.am==null||t.am>0)&&sel.some(u=>u!==t&&!u.isB&&u.team===ME&&typeof hasAmmo==='function'&&hasAmmo(u)&&u.am<u.amx*.95))||(!t.isB&&typeof hasAmmo==='function'&&hasAmmo(t)&&sel.length&&sel.every(u=>u.kind==='ammot')));}
 // Getting out needs no button (Abdullah 2026-10-28): with a loaded transport selected, right-click (tap) the transport
 // itself to unload there, Alt+right-click a spot to drive there and unload; with a garrisoned building or a tunnel
 // selected, right-click (tap) the ground and everyone comes out and runs there (an enemy: the garrison fires at it).
@@ -661,8 +671,9 @@ const CURD={
   rally:[5,30,'pointer',c=>flag(c,'#7be08f')],
   way:[5,30,'pointer',c=>{flag(c,'#e3b341');c.fillStyle='#000';c.beginPath();c.arc(24,26,4.6,0,7);c.fill();c.fillStyle='#e3b341';c.beginPath();c.arc(24,26,3,0,7);c.fill();c.fillStyle='#000';c.beginPath();c.arc(14,29,2.6,0,7);c.fill();c.fillStyle='#e3b341';c.beginPath();c.arc(14,29,1.5,0,7);c.fill();}],
   capture:[5,30,'pointer',c=>flag(c,'#ffd166')],
+  resup:[16,16,'pointer',c=>{c.beginPath();c.arc(16,16,11,0,7);c.fillStyle='rgba(8,18,12,.85)';c.fill();c.lineWidth=3.5;c.strokeStyle='#000';c.stroke();c.lineWidth=2;c.strokeStyle='#62e884';c.stroke();c.fillStyle='#96ffad';c.fillRect(14,10,4,12);c.fillRect(10,14,12,4);}],
   enter:[16,16,'pointer',c=>{c.beginPath();c.moveTo(4,15);c.lineTo(16,4);c.lineTo(28,15);c.lineTo(28,29);c.lineTo(4,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#6fb2ff';c.fill();c.fillStyle='#06101c';c.fillRect(12,19,8,10);c.beginPath();c.moveTo(16,11);c.lineTo(16,18);c.moveTo(12.5,14.5);c.lineTo(16,18);c.lineTo(19.5,14.5);c.lineWidth=2;c.stroke();}],
-  exit:[16,16,'pointer',c=>{c.beginPath();c.moveTo(3,15);c.lineTo(13,5);c.lineTo(23,15);c.lineTo(23,29);c.lineTo(3,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#7be08f';c.fill();c.beginPath();c.moveTo(10,21);c.lineTo(29,21);c.moveTo(24,16);c.lineTo(29,21);c.lineTo(24,26);c.lineCap='round';c.lineWidth=5;c.strokeStyle='#06101c';c.stroke();c.lineWidth=2.4;c.strokeStyle='#fff';c.stroke();}],
+  exit:[16,16,'pointer',c=>{c.beginPath();c.moveTo(3,15);c.lineTo(13,5);c.lineTo(23,15);c.lineTo(23,29);c.lineTo(3,29);c.closePath();c.lineJoin='round';c.lineWidth=3;c.strokeStyle='#06101c';c.stroke();c.fillStyle='#7be08f';c.fill();c.beginPath();c.moveTo(10,21);c.lineTo(29,21);c.lineTo(24,16);c.moveTo(29,21);c.lineTo(24,26);c.lineCap='round';c.lineWidth=5;c.strokeStyle='#06101c';c.stroke();c.lineWidth=2.4;c.strokeStyle='#fff';c.stroke();}],
   place:[16,16,'copy',c=>{c.lineWidth=3.6;c.strokeStyle='#000';c.strokeRect(6,6,20,20);c.lineWidth=1.8;c.strokeStyle='#ffd166';c.setLineDash([4,3]);c.strokeRect(6,6,20,20);c.setLineDash([]);c.beginPath();c.moveTo(16,10);c.lineTo(16,22);c.moveTo(10,16);c.lineTo(22,16);c.lineWidth=4;c.strokeStyle='#000';c.stroke();c.lineWidth=2;c.strokeStyle='#ffd166';c.stroke();}],
   aim:[16,16,'crosshair',c=>{for(const [r,w] of [[13.5,2.4],[8,2.4]]){c.beginPath();c.arc(16,16,r,0,7);c.lineWidth=w+2.2;c.strokeStyle='#000';c.stroke();c.lineWidth=w;c.strokeStyle='#ff6a3a';c.stroke();}c.fillStyle='#000';c.fillRect(14,14,4,4);c.fillStyle='#ff6a3a';c.fillRect(15,15,2,2);}],
   sell:[16,16,'pointer',c=>{c.beginPath();c.arc(16,16,12.5,0,7);c.lineWidth=3.6;c.strokeStyle='#000';c.stroke();c.fillStyle='#d9b43a';c.fill();c.beginPath();c.arc(16,16,9.2,0,7);c.lineWidth=1.4;c.strokeStyle='#7a5d0e';c.stroke();c.font='900 17px Arial,sans-serif';c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle='#fff3b0';c.strokeText('$',16,17.5);c.fillStyle='#3d2e04';c.fillText('$',16,17.5);}],
@@ -685,14 +696,17 @@ function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),
   const w=screenToWorld(mouse.x,mouse.y);
   if(lo&&MODK.ctrl)return w&&forceTarget(t,w)?'force':'nogo';
   if(lo&&MODK.alt)return w&&!noGo(units,w)?'way':'nogo';
+  if(t&&ally(t.team,ME)){if(!t.isB&&((t.kind==='ammot'&&(t.am==null||t.am>0)&&units.some(u=>u!==t&&typeof hasAmmo==='function'&&hasAmmo(u)&&u.am<u.amx*.95))||(typeof hasAmmo==='function'&&hasAmmo(t)&&units.every(u=>u.kind==='ammot'))))return 'resup';}
   if(t&&t.team===ME)return helpOn(t,units)?(t.aband?'capture':'enter'):(ro&&w&&houseThru(t,units)&&groundIntent(units,w)==='enter')?'enter':'sel';
   if(t&&!ally(t.team,ME))return t.aband&&units.some(u=>isInf(u.s))?'capture':'attack';
   if(t&&t.aband&&!t.isB&&units.some(u=>isInf(u.s)))return 'capture';
   if(!w)return '';
   return t?'move':groundIntent(units,w);}
 // empty ground (or a city building / derrick / supply field) under the cursor with units selected
-function groundIntent(units,w){const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
+function groundIntent(units,w){if(G.lgd&&units.some(u=>u.kind==='dozer')){for(const k in G.lgd.cr){const c=G.lgd.cr[k];if(c&&c.t>G.t&&Math.hypot(c.x-w.x,c.y-w.y)<52)return 'repair';}if(typeof lgNearBr==='function'){const bi=lgNearBr(w.x,w.y,110);if(bi>=0&&G.map.bridges[bi]&&G.map.bridges[bi].dead)return 'repair';}}
+  const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
   if(oilAt(w,false)>=0)return 'attack';if(fieldAt(w)>=0&&units.some(u=>u.kind==='harv'))return 'move';
+  if(typeof lgPostAt==='function'){const rp=lgPostAt(w,68);if(rp&&units.some(u=>u.s.dom==='ground'&&u.kind!=='harv'&&u.kind!=='dozer')){const ow=lgRcOwner(rp.ei);if(ow<0||!ally(ow,ME))return 'capture';}}
   return noGo(units,w)?'nogo':'move';}
 const CURST={k:null,t:0,x:-1,y:-1,m:''};
 function cursorTick(force){const now=performance.now();if(!force&&now-CURST.t<50)return;
@@ -925,10 +939,13 @@ function stanceLabel(){const us=stUnits();if(!us.length)return'';const d=stDisp(
    the rest fall back to base; the old Z resupply key is gone */
 function retSel(){if(!G||G.over)return;const own=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead),am=own.filter(u=>u.am!==undefined).map(u=>u.id),rt=own.filter(u=>u.am===undefined).map(u=>u.id);if(am.length)doAct({t:'resup',ids:am});if(rt.length)doAct({t:'ret',ids:rt});if(own.length)try{speak(2);}catch(_){}}
 function resupplySel(){if(!G||G.over)return;const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.am!==undefined).map(u=>u.id);if(!ids.length)return;doAct({t:'resup',ids});try{speak(1);}catch(_){}}
-function ammoRowHTML(s){if(!ammoOn())return '';const us=s.filter(u=>!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.dead);if(!us.length)return '';
-  if(us.length===1){const u=us[0],f=u.am/u.amx,col=u.am<=0?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
-    return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.ceil(u.am)}/${u.amx} · ${u.sup?'In your supply area':u.am<=0?'OUT OF AMMO - bring it back or send an Ammo Truck':'Outside your supply area'}</span>`;}
-  let sum=0,mx=0,low=0,zero=0,oos=0;for(const u of us){sum+=u.am;mx+=u.amx;if(u.am<=0)zero++;else if(u.am<u.amx*.3)low++;if(!u.sup&&u.am<=0)oos++;}const f=sum/mx,col=zero?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
+function ammoRowHTML(s){if(!ammoOn())return '';const amUs=s.filter(u=>!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.dead);if(!amUs.length)return '';
+  if(amUs.length===1&&amUs[0].kind==='ammot'){const u=amUs[0],f=u.am/u.amx,col=f<.15?'#ff6a50':f<.35?'#f2d14a':'#7be08f';
+    return `<span class="ml">Stock</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.round(f*100)}% · ${u.sup?'Reloading in your supply area':u.escort?'Escorting squad · outside supply area':'Mobile resupply · outside supply area'}</span>`;}
+  const us=amUs.filter(u=>u.kind!=='ammot');const list=us.length?us:amUs;
+  if(list.length===1){const u=list[0],f=u.am/u.amx,col=u.am<=0?'#ff6a50':u.sup&&f<.99?'#62e884':f<.3?'#f2d14a':'#c9b784';
+    return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.ceil(u.am)}/${u.amx} · ${u.sup?(f<.99?'Refilling in your supply area':'In your supply area'):u.am<=0?'OUT OF AMMO (press R to resupply)':'Outside your supply area'}</span>`;}
+  let sum=0,mx=0,low=0,zero=0,oos=0;for(const u of list){sum+=u.am;mx+=u.amx;if(u.am<=0)zero++;else if(u.am<u.amx*.3)low++;if(!u.sup&&u.am<=0)oos++;}const f=sum/mx,col=zero?'#ff6a50':f<.3?'#f2d14a':'#c9b784';
   return `<span class="ml">Ammo</span><span class="mbar"><i style="width:${Math.round(f*100)}%;background:${col}"></i></span><span class="mt" style="color:${col}">${Math.round(f*100)}%${zero?' · '+zero+' empty':''}${low?' · '+low+' low':''}${oos?' · '+oos+' need resupply':''}</span>`;}
 let AMT=0;function ammoRowTick(){if(performance.now()-AMT<400)return;AMT=performance.now();const el=document.getElementById('ammoRow');if(el&&G){const h=ammoRowHTML(G.sel.filter(e=>!e.dead));if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h;}}}
 function cycleStance(){return;/* army stance removed (Abdullah 2026-11-14 18:31 "Remove army stance option") */const us=stUnits();if(!us.length)return;const c=stDisp(us[0]),n=c===1?2:c===2?3:1;doAct({t:'stance',ids:us.map(u=>u.id),v:n});sfxUI(480+n*40);if(typeof updateUI==='function')updateUI();}
@@ -1033,7 +1050,7 @@ function tcCmd(k){if(!G||G.over)return;const own=tcOwn(),ids=own.map(u=>u.id);
   else if(k==='no'){G.place=null;G.aim=null;TC.pick=null;}
   TC.stripK='';updateUI();tcStrip(true);}
 /* the Supply button shows only when it matters (a selected unit is under 60% ammo or has been out of supply 10 s+) and takes Clear's place so the strip still fits */
-function tcNeedSup(own){return ammoOn()&&own.some(u=>u.am!==undefined&&u.amx&&!u.sup&&u.am<=0);}
+function tcNeedSup(own){return ammoOn()&&own.some(u=>u.am!==undefined&&u.amx&&!u.sup&&u.am<u.amx*.6);}
 function tcStrip(force){const now=performance.now();if(!force&&now-TC.stripT<120)return;TC.stripT=now;
   let s=$('tstrip');if(!s){s=document.createElement('div');s.id='tstrip';s.hidden=true;s.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)tcCmd(b.dataset.k);});document.body.append(s);}
   const on=TOUCHUI&&TC.touch&&G&&!G.over&&!window.LOADING&&$('menu').hidden;const own=on?tcOwn():[];
