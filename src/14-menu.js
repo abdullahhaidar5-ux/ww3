@@ -221,7 +221,7 @@ function mxBuild(){
   const foot=(s,...k)=>{const f=mxEl('div','mxfoot');f.append(...k);s.appendChild(f);return f;};
   const go=(t,fn,cls)=>{const b=mxEl('button',cls||'mxgo',t);b.type='button';b.onclick=fn;return b;};
   /* --- title --- */
-  const T=scr('title');T.innerHTML='<h1 id="mxlogo">World War <span>3</span></h1><p id="mxtag">Real-time modern warfare: build your base, hold your supply lines, win the battle.</p>';
+  const T=scr('title');T.innerHTML='<h1 id="mxlogo">World War <span>3</span></h1><p id="mxtag">Real-time modern warfare: build your base, command your forces, win the battle.</p>';
   const menu=mxEl('div');menu.id='mxmenu';T.appendChild(menu);
   const item=(t,fn,cls,tip)=>{const b=mxEl('button','mxi'+(cls?' '+cls:''),t);b.type='button';b.onclick=()=>{mxTick(660);fn();};b.onmouseenter=()=>mxTick(520);if(tip)b.title=tip;menu.appendChild(b);return b;};
   MX.cont=item('',()=>mxClick('svContinue'),'','Pick up where you left off: your latest Battle');MX.cont.hidden=true;
@@ -239,7 +239,7 @@ function mxBuild(){
    pr.append(g('pickMap'));pw.append(pl,pr);P.append(pw);
    const opt=(h,p,el)=>{const d=mxEl('div','mxopt');d.append(mxEl('h3','',h),mxEl('p','',p),el);P.appendChild(d);};
    opt('Conditions','Time of day and weather. Low sun, dusk and night change what you can see and how far.',g('wx'));
-   opt('Season','Mud slows wheels, snow slows infantry. Roads matter more.',g('ssnRow'));
+   opt('Season','Mud slows wheels, snow slows infantry.',g('ssnRow'));
    MX.startP=go('Start battle',()=>mxClick('start'));foot(P,go('← Back',()=>menuBack(),'mxlink'),MX.startP);}
   /* --- test range: one small window (Abdullah 2026-11-13 19:59 "Why can't I choose nations in test range") --- */
   {const R=scr('t-range','<h2 class="mxh">Test range</h2><p class="mxsub">Pick a map, a target and your nation. Same rules as Battle, with unlimited money and a passive target.</p>');
@@ -253,9 +253,9 @@ function mxBuild(){
   /* --- Play (one game, Abdullah 2026-11-13 20:18; was "Single player", 2026-11-07 21:41 "There's a single player window or section and then multiplayer and test range") --- */
   const SP=scr('single','<h2 class="mxh">Play</h2><p class="mxsub">Battle against the computer, the story missions, or learn the game.</p>');const sl=mxEl('div','mxlist');SP.appendChild(sl);
   const sitem=(t,d,fn,cls)=>{const b=mxEl('button','mxi'+(cls?' '+cls:''));b.type='button';b.append(t,mxEl('small','',d));b.onclick=()=>{mxTick(660);fn();};b.onmouseenter=()=>mxTick(520);sl.appendChild(b);return b;};
-  sitem('Battle','Command Center, supply trucks and supply lines, tech up, destroy every enemy building',()=>{mxMapSync();menuGo('c-players');});
+  sitem('Battle','Command Center, supply trucks, tech up, destroy every enemy building',()=>{mxMapSync();menuGo('c-players');});
   sitem('Missions','The story missions',()=>mxClick('campaign'),'dim sep');
-  sitem('Tutorial','First time? A guided 10-minute Battle, supply lines included',()=>mxClick('tutorial'),'dim');
+  sitem('Tutorial','First time? A guided 10-minute Battle tutorial',()=>mxClick('tutorial'),'dim');
   sitem('Load game','Load a saved battle',()=>mxClick('svLoadBtn'),'dim');
   /* --- play online --- */
   const OL=scr('online','<h2 class="mxh">Multiplayer</h2><p class="mxsub">Play a Battle online: start one or join a friend - open games, invite codes and links are below.</p>');

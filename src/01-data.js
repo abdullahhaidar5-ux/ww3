@@ -99,7 +99,7 @@ const STRUCT={
   radio:{name:'Radio & TV Station',hp:1100,size:44,cost:1500,time:14,req:'barracks',limit:2,desc:'Not built in Battle (a Conquest building, removed 2026-11-14). Broadcasts to the towns around it: your towns grow more loyal, enemy towns in range grow restless. Unlocks Leaflet Drops on enemy towns. Fragile - bomb the enemy one.'},
   uplink:{name:'Strike Center',hp:1800,size:70,cost:2500,time:20,req:'factory'},
   // Supply Depot: a forward drop-off point. Supply trucks unload at the nearest depot or HQ instead of driving home.
-  depot:{name:'Supply Depot',hp:1000,size:54,cost:600,time:8,desc:'Supply trucks unload here instead of driving back to the HQ. Build one beside a far supply field. Also refills ammo of troops near it.'},
+  depot:{name:'Supply Depot',hp:1000,size:54,cost:600,time:8,desc:'Supply trucks unload here instead of driving back to the HQ. Build one beside a far supply field.'},
   // Income building: every nation has one (same price and output, national flavour). A slow, steady trickle for
   // once the supply fields are mined out - $3.5/s for the first, each extra one earns less (max 4).
   // a city building held by infantry (not buildable: created when troops move in)
@@ -164,7 +164,7 @@ const COURAGE={};   // derived below from MORALE_STYLE (integrate1) - one table 
 const MSTYLES={   // rout = campaign battles: the side breaks below this share of the enemy's strength for 10 s (0 = never; Abdullah 2026-11-06 20:12 "base routing on morale system, zealous never routes"); routHome = when defending its own province
  zeal:{n:'Zealous',rout:0,cour:1.6,loss:.2,ferv:.07,taken:1.07,zeal:1,desc:'Slow to break; fervor rises as comrades fall and banners rally the faithful. They hold their ground, so they take heavier losses.'},
  prof:{n:'Professional',rout:.15,cour:1.25,loss:1.3,art:.7,off:1.9,desc:'Steady under artillery and quick to rally near officers; heavy losses sap them more than other armies.'},
- home:{n:'Home defenders',rout:.2,routHome:.08,cour:1,loss:1,home:1.4,desc:'Much braver inside their own supply area (near their buildings, depots and supply lines); ordinary soldiers beyond it.'},
+ home:{n:'Home defenders',rout:.2,routHome:.08,cour:1,loss:1,home:1.4,desc:'Much braver near their own base and Command Center; ordinary soldiers beyond it.'},
  fire:{n:'Firepower-reliant',rout:.25,cour:.85,loss:1.15,lone:1.5,sup:1.1,taken:.95,desc:'Lowest morale: they break sooner, especially with no armor, artillery or air support nearby. Balanced by stronger fire support and sturdier modern gear.'}};
 const MORALE_STYLE={};
 for(const[st,l]of Object.entries({zeal:'IR RS DW KP RV OB BI',prof:'US RU GB FR DE JP KR AU CA IT GR PL TR CN PK ES SE CL EU',home:'JO OM ZA TH ET LY SD KZ TW KD VN BR NG ID SY IQ VE AF AZ PH MX CO AR DZ MA IN UA CU EG',fire:'AE SA IL'}))for(const k of l.split(' '))MORALE_STYLE[k]=st;
@@ -239,13 +239,13 @@ for(const k in SPEC){const F=FACTIONS[k];if(!F)continue;const [kind,o]=SPEC[k];F
 // HERO SQUADS (Abdullah 2026-11-04): one elite squad per nation ('champ' kind, Barracks), max one alive, 150 s wait after it falls,
 // unlocked by General rank (HERO_RANK), same cost and same ability cooldown for every nation. Each has ONE button ability (HAB).
 const HERO_RANK=3,HERO_REBUY=150,HERO_CD=90;
-const HAB={strike:{n:'Precision strike',d:'Calls three precision shells on the nearest enemy group in 500 m.'},demo:{n:'Plant charges',d:'Blows up the nearest enemy building within 150 m after 3 seconds (a third of its health).'},rally:{n:'Rally the line',d:'Friendly infantry within 300 m heal a quarter, shake off fear and hit 25% harder for 10 seconds.'},recon:{n:'See through the fog',d:'Reveals everything within 520 m for 12 seconds and marks it: your forces do 25% more damage to it.'},ambush:{n:'Ambush',d:'The squad and infantry within 220 m hit double for 8 seconds and take a third less damage.'},cut:{n:'Cut the supply line',d:'Blows up the nearest enemy supply road within 260 m: the enemy line is cut behind it for about two and a half minutes.'}};
+const HAB={strike:{n:'Precision strike',d:'Calls three precision shells on the nearest enemy group in 500 m.'},demo:{n:'Plant charges',d:'Blows up the nearest enemy building within 150 m after 3 seconds (a third of its health).'},rally:{n:'Rally the line',d:'Friendly infantry within 300 m heal a quarter, shake off fear and hit 25% harder for 10 seconds.'},recon:{n:'See through the fog',d:'Reveals everything within 520 m for 12 seconds and marks it: your forces do 25% more damage to it.'},ambush:{n:'Ambush',d:'The squad and infantry within 220 m hit double for 8 seconds and take a third less damage.'}};
 const HEROES={US:['Delta Force Operators','strike'],EU:['Special Forces Détachement','strike'],UA:['SSO Special Operators','strike'],KR:['707th Special Mission Team','strike'],
   RU:['Spetsnaz Assault Group','demo'],PK:['SSG Commandos','demo'],CN:['PLA Special Forces','demo'],EG:['Unit 777 Commandos','demo'],
   IR:['IRGC Special Forces','rally'],TR:['Maroon Beret Commandos','rally'],KP:['Storm Corps Veterans','rally'],
   IL:['Sayeret Recon Team','recon'],SA:['Royal Special Forces','recon'],AE:['Presidential Guard SF','recon'],
   RS:['Radwan Commander Squad','ambush'],CU:['Black Wasps','ambush'],IN:['Para SF Commandos','ambush'],
-  DW:['Veteran Militia Commander','cut']};
+  DW:['Veteran Militia Commander','ambush']};
 for(const k in HEROES){const F=FACTIONS[k];if(!F)continue;F.units=F.units||{};F.units.champ=Object.assign({},F.units.champ||{},{name:HEROES[k][0],hab:HEROES[k][1]});}
 // Electronic warfare beyond RU: nations with a real EW arm can also build the jamming/spoof truck from the War Factory (same stats, max 2, General rank gate in the UI).
 for(const [k,nm] of [['US','AN/ULQ EW Vehicle'],['CN','PLA EW Jamming Truck'],['IR','IRGC EW Truck'],['IL','IDF EW Truck']]){const F=FACTIONS[k];if(!F||F.special==='ew')continue;F.extra=[...(F.extra||[]),'ew'];F.units=F.units||{};F.units.ew=Object.assign({},F.units.ew||{},{name:nm});}
@@ -636,7 +636,7 @@ function natFix(f){if(FKEYS.includes(f))return f;if(NATFALL[f])return NATFALL[f]
    matchR(a,b) = exchange ratio dollar for dollar, including who outranges whom; >= MATCH_WIN "beats", <= 1/MATCH_WIN "weak to".
    UNOTE keeps only the tactical notes that are not a counter list. View/UI only: the simulation never reads these. */
 const UNOTE={inf:'Takes 35% less damage in woods or beside buildings; gets suppressed under heavy fire',hacker:'Disables buildings',hero:'Picks off infantry from long range',
-  champ:'Elite squad: tough, accurate, one special ability (see the button when selected) · Only one at a time',harv:'Gathers supply (money)',ammot:'Refills ammo for friendly units close to it · Limited stock',dozer:'Builds and repairs',
+  champ:'Elite squad: tough, accurate, one special ability (see the button when selected) · Only one at a time',harv:'Gathers supply (money)',dozer:'Builds and repairs',
   tank:'Thickest armor in front: side hits do 20% more damage, rear hits 60% more',drone:'Explodes on groups of vehicles and infantry',ship:'Shells coasts and boats from long range'};
 const MATCH_K=['inf','at','tank','aa','arty','heli','jet','drone'],MATCH_SEA=['boat','ship','sub'],MATCH_B=['turret','sam'],MATCH_WIN=1.5,matchC={};
 function matchS(fac,k){return STRUCT[k]?Object.assign({},bstats(fac,k),{armor:'bld',dom:'ground',spd:0}):stats(fac,k);}
@@ -667,7 +667,7 @@ function powBan(k){return !!POWERS[k]&&POW_KEEP.indexOf(k)<0;}
 function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&!FORT_NAT[fac]);}
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
-function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','tank','arty','ammot',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:['boat','fast','sub','ship','minel','sweep','lander']};}
+function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:['boat','fast','sub','ship','minel','sweep','lander']};}
 function allUnits(fac){const r=roster(fac);return CATS.flatMap(c=>r[c]);}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}
@@ -767,10 +767,10 @@ const POWERS={
   barrage:{name:'Artillery Barrage',desc:'10 shells over a wide area',cd:170,r:180},
   repair:{name:'Emergency Repair',desc:'Restore 60% health to your forces in an area',cd:120,r:230},
   flare:{name:'Illumination Flares',desc:'Light up an area for about 30 seconds so everybody can see in it, friend and foe. Made for night battles',cd:60,r:300},
-  mil:{name:'Proxy Militia',desc:'Call in local fighters at a spot you pick, near your supply area: riflemen and an RPG team (plus an armed technical at higher levels) arrive under your command',cd:240,r:110},
+  mil:{name:'Proxy Militia',desc:'Call in local fighters at a spot you pick, near your base: riflemen and an RPG team (plus an armed technical at higher levels) arrive under your command',cd:240,r:110},
   bb:{name:'Bunker Buster',desc:'Two guided heavy bombs on one spot. Costs $2200 each time and is not available in the first 5 minutes. Heavy damage to buildings in a small radius, and the ONLY thing that can destroy a Mountain Fortress (both bombs must hit)',cd:420,r:70,cash:2200},
   reinf:{name:'Call-In Reinforcements',desc:'Pay $1200: a platoon (2 tanks, an AA vehicle, 4 riflemen and an AT team) is called in from your nearest map edge and drives to your base. Arrives after 12 seconds, can be ambushed on the way. Not during the setup phase',cd:300,self:true,cash:1200},
-  smug:{name:'Smuggling Route',desc:'Open a back-channel route at a spot in your supply area: a smuggler truck brings in a steady stream of cash for a while, more when you are sanctioned. The enemy cuts it by destroying the truck',cd:260,r:90},
+  smug:{name:'Smuggling Route',desc:'Open a back-channel route at a spot near your base: a smuggler truck brings in a steady stream of cash for a while, more when you are sanctioned. The enemy cuts it by destroying the truck',cd:260,r:90},
   sanc:{name:'Sanctions',desc:'Sanction the richest enemy: their income drops 20% for 60 seconds (their Smuggling Routes upgrade cuts that to 8%)',cd:420,self:true},
 };
 // Every nation's own signature general power (unlocked like the others). Effects differ; cooldowns balance them.

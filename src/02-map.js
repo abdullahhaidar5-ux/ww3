@@ -598,7 +598,7 @@ function mkMap(seed,mk,ssn){
   // BATTLE has no towns (Abdullah 2026-11-13 19:55 "I thought we removed towns in battle", 19:57 "...buildings where units could garrison in
   // around the map like generals but not named towns"): the Battle game (Generals rules) gets no cities, hamlets or town roads on ANY map; newGame sets NO_TOWNS for a Battle build only. Conquest is unchanged.
   if(NO_TOWNS){M.cities=[];M.hamlets=[];}   /* the houses stay (neutral garrisonable buildings, Generals style): only the named-town layer goes; the roads between the bases stay (they carry the supply lines) */
-  if(!D.manual)try{buildRoadNet(M,grid);}catch(e){M.roadNet=[];}
+  M.roadNet=[];
   // Season (look only; the layout above is identical in every season, so fairness doesn't change): winter = the snow theme,
   // autumn = mud (ground tint, puddles, orange leaves; the sim slows off-road wheels, G.ssn), summer = green/desert as the map says.
   ssn=ssn||seasonOf(mk);M.ssn=ssn;M.baseTheme=M.theme;if(ssn===3)M.theme='snow';else if(M.theme==='snow')M.theme='green';M.mud=ssn===2;
@@ -690,7 +690,7 @@ function findPath(dom,sx,sy,tx,ty){
   const push=(f,i)=>{let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=f)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=f;HI[k]=i;};
   const pop=()=>{const top=HI[0];HN--;if(HN>0){const f=HF[HN],v=HI[HN];let k=0;for(;;){const l=2*k+1,r=l+1;let m=-1,mf=f;if(l<HN&&HF[l]<mf){m=l;mf=HF[l];}if(r<HN&&HF[r]<mf){m=r;}if(m<0)break;HF[k]=HF[m];HI[k]=HI[m];k=m;}HF[k]=f;HI[k]=v;}return top;};
   const hfn=(cx,cy)=>{const dx=Math.abs(cx-gx),dy=Math.abs(cy-gy);return dx+dy-.586*Math.min(dx,dy);};
-  const WC=dom==='ground'?wallCost():null;const BC=dom==='ground'&&P_B?boccCost():null;const RM=P_ROAD&&dom==='ground'&&G.roadMask?G.roadMask:null;let bestN=start,bestH=hfn(s0[0],s0[1]);
+  const WC=dom==='ground'?wallCost():null;const BC=dom==='ground'&&P_B?boccCost():null;const RM=null;let bestN=start,bestH=hfn(s0[0],s0[1]);
   P_mark[start]=st;P_g[start]=0;P_came[start]=-1;push(hfn(s0[0],s0[1]),start);let it=0,found=false;
   const maxIt=(typeof G!=='undefined'&&G&&typeof PF_N!=='undefined')?Math.min(4500,Math.max(1500,PF_N-(G.pfN||0))):Math.max(9000,PN*.45);
   while(HN>0&&it++<maxIt&&HN<PN*4-8){const cur=pop();if(P_closed[cur]===st)continue;P_closed[cur]=st;if(cur===goal){found=true;break;}
@@ -719,7 +719,7 @@ function groundH0(x,y){if(!G||!G.map)return 0;const M=G.map,ed=-M.edge(x,y);
   const far=Math.max(0,Math.min(1,(ed-90)/260));let bf=1;
   if(far>0){for(let bi=0;bi<BASES.length;bi++){const b=BASES[bi],dx=x-b[0],dy=y-b[1];if(dx>-580&&dx<580&&dy>-580&&dy<580){const d2=dx*dx+dy*dy;if(d2<336400){const v=(Math.sqrt(d2)-330)/250;if(v<=0){bf=0;break;}if(v<bf)bf=v;}}}
   if(bf>0){h+=far*bf*(5+7*Math.sin(x*.0042+1.3)*Math.cos(y*.0051+.4)+4*Math.sin(x*.011+y*.007));
-  const rm=G.roadMask;let onR=0;if(rm){const i=(y/rm.C|0)*rm.w+(x/rm.C|0);onR=rm.f?rm.f[i]||0:(rm.d[i]?1:0);}
+  let onR=0;
   if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
   if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
   if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
@@ -781,15 +781,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
      for(const sg of [-1,1]){off(sg*w*.24,1.6);t.strokeStyle='rgba(84,72,56,.15)';t.lineWidth=w*.24;t.stroke();off(sg*w*.24,1.2);t.strokeStyle='rgba(70,60,46,.12)';t.lineWidth=w*.12;t.stroke();off(sg*w*.24+w*.1*sg,1);t.strokeStyle='rgba(196,172,128,.16)';t.lineWidth=w*.05;t.stroke();}
      off(0,2);t.strokeStyle='rgba(168,146,104,.28)';t.lineWidth=w*.2;t.stroke();
      for(let i=0;i<P.length;i+=2){if(srand()>.35)continue;const [x,y]=P[i];t.fillStyle='rgba(66,54,38,.22)';t.beginPath();t.ellipse(x+srnd(-w*.35,w*.35),y+srnd(-w*.35,w*.35),srnd(2,6),srnd(1.5,4),srnd(0,3),0,7);t.fill();}}};
-  {const crosses=(a,b)=>{const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/30);for(let i=1;i<n-1;i++){const x=a[0]+(b[0]-a[0])*i/n,y=a[1]+(b[1]-a[1])*i/n;if(M.edge(x,y)>-25||M.mtn(x,y)>-30)return true;}return false;};
-   const mid=(a,b)=>{for(let k=0;k<6;k++){const m=[(a[0]+b[0])/2+srnd(-60,60),(a[1]+b[1])/2+srnd(-60,60)];if(M.edge(m[0],m[1])<-60)return m;}return[(a[0]+b[0])/2,(a[1]+b[1])/2];};
-   const linked=new Set(),ends=[];for(const b of M.bridges)for(const e of [b.a,b.b])ends.push(e);
-   for(const e of ends){const c=BASES.map((B,i)=>[i,Math.hypot(B[0]-e[0],B[1]-e[1])]).filter(([i])=>!crosses(BASES[i],e)).sort((p,q)=>p[1]-q[1]);if(c.length){const i=c[0][0];road([BASES[i],mid(BASES[i],e),e],38);linked.add(i);}}
-   BASES.forEach((B,i)=>{if(linked.has(i))return;const c=ends.filter(e=>!crosses(B,e)).sort((p,q)=>Math.hypot(p[0]-B[0],p[1]-B[1])-Math.hypot(q[0]-B[0],q[1]-B[1]));if(c.length){road([B,mid(B,c[0]),c[0]],34);return;}
-     let hx=MAPW/2,hy=MAPH/2;const a=Math.atan2(hy-B[1],hx-B[0]);const L=Math.hypot(hx-B[0],hy-B[1]);for(let r=300;r<L;r+=20){const x=B[0]+Math.cos(a)*r,y=B[1]+Math.sin(a)*r;if(M.edge(x,y)>-170||M.mtn(x,y)>-120){hx=B[0]+Math.cos(a)*(r-40);hy=B[1]+Math.sin(a)*(r-40);break;}}
-     if(!crosses(B,[hx,hy]))road([B,mid(B,[hx,hy]),[hx,hy]],34);});}
-  for(const rp of (M.roads||[]))road(rp.map(([x,y])=>[x*WK,y*WK]),36); // roads drawn in the map editor
-  for(const rp of (M.roadNet||[]))if(rp.length>=2)road(rp,30); // Conquest town-to-town roads (units drive faster on them)
+  /* roads removed */
   if(!draw){const N0=Math.max(1,Math.round(2*276*TS0))**2,m=BASES.length*(3185+N0);for(let k=0;k<m;k++)srand();}
   else for(const [bx,by] of BASES){const R=276;
     // worn dirt apron blending pad into terrain
@@ -823,7 +815,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
 
     t.restore();}}
   if(draw)for(const f of M.fields){const g=t.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*1.8);g.addColorStop(0,'rgba(120,96,60,.6)');g.addColorStop(1,'rgba(120,96,60,0)');t.fillStyle=g;t.beginPath();t.arc(f.x,f.y,f.r*1.8,0,7);t.fill();}
-  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h);for(const [a,b] of RP){const r=2;const ci=a/C|0,cj=b/C|0;for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const x=ci+i,y=cj+j;if(x>=0&&y>=0&&x<w&&y<h&&Math.hypot(i,j)<=r)d[y*w+x]=1;}}const f=new Float32Array(w*h),R2=7;for(const [a,b] of RP){const ci=a/C|0,cj=b/C|0;for(let i=-R2;i<=R2;i++)for(let j=-R2;j<=R2;j++){const x=ci+i,y=cj+j;if(x<0||y<0||x>=w||y>=h)continue;const v=1-Math.max(0,(Math.hypot(i,j)-2)/(R2-2));if(v>f[y*w+x])f[y*w+x]=v;}}G.roadMask={C,w,h,d,f};}
+  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h),f=new Float32Array(w*h);G.roadMask={C,w,h,d,f};G.roadDraw=[];}
   const roadD=(x,y)=>{let m=1e12;for(const [a,b] of RP){const d=(a-x)**2+(b-y)**2;if(d<m)m=d;}return Math.sqrt(m);};
   const clear=(x,y,pad=0)=>!M.cityNear(x,y,30+pad)&&Math.abs(M.depth(x,y))>M.hw(x)+60+pad&&M.mtn(x,y)<-30-pad&&BASES.every(([bx,by])=>Math.hypot(x-bx,y-by)>340)&&M.fields.every(f=>Math.hypot(f.x-x,f.y-y)>f.r+60)&&M.oil.every(o=>Math.hypot(o.x-x,o.y-y)>70)&&(M.tech||[]).every(o=>Math.hypot(o.x-x,o.y-y)>100);   // no trees, rocks or scrub on a capturable building's pad
   const AR=Math.min(3,Math.max(1,MAPW*MAPH/(3200*2200)));for(let i=0;i<26*TA;i++){const x=srnd(0,MAPW),y=srnd(0,MAPH);if(!clear(x,y))continue;const r=srnd(14,34);if(draw){const g=t.createRadialGradient(x,y,r*.2,x,y,r);g.addColorStop(0,'rgba(40,34,22,.35)');g.addColorStop(.8,'rgba(40,34,22,.1)');g.addColorStop(.9,'rgba(170,150,110,.25)');g.addColorStop(1,'rgba(170,150,110,0)');t.fillStyle=g;t.beginPath();t.arc(x,y,r,0,7);t.fill();}}

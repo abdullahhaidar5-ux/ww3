@@ -15,9 +15,8 @@ const ENC_NOTE={
   tank:'Main battle tanks combine a stabilized high-velocity gun, thick composite armor and a powerful engine. They lead armored assaults and break enemy lines, but need infantry and air-defence cover in towns and against anti-tank missiles.',
   arty:'Self-propelled guns and rocket launchers shell targets many kilometers away, then move before counter-battery fire arrives. Superb against massed troops and buildings, nearly helpless once the enemy reaches them.',
   aa:'Mobile air-defence vehicles carry radar-guided guns or short-range missiles to protect columns and bases from helicopters, jets and drones.',
-  ammot:'Ammo trucks follow the army: they top up the ammunition of friendly units close to them, carry a limited stock and reload inside your own area. Light armor, no weapon: keep them behind the front.',
-  harv:'Supply trucks are the logistics backbone: fuel, ammunition and food move by road. Armies lose more equipment to broken supply than to enemy fire.',
-  dozer:'Combat engineers build bridges, fortifications and camps and clear obstacles, often under fire. The heavy construction vehicle is how an army digs in and builds forward. Right-click fallen-building rubble with one to clear the way for tanks and supply trucks.',
+  harv:'Supply trucks haul harvested resources back to your Command Center or Supply Depot to fund your army and base.',
+  dozer:'Combat engineers build bases, fortifications and defenses, and clear obstacles under fire. Right-click fallen-building rubble with one to clear the way for your vehicles.',
   heli:'Attack helicopters hunt armor from behind hills and tree lines with guided missiles and cannon. Fast and flexible, they are vulnerable to air defense and massed small-arms fire.',
   jet:'Strike fighters and fighter-bombers drop precision-guided bombs and fire missiles at targets far behind the line, then leave before air defenses can react.',
   drone:'Armed strike drones and loitering munitions turned small, cheap aircraft into precision weapons: they find a target, circle, and dive onto it.',
@@ -35,9 +34,9 @@ const ENC_BNOTE={
   turret:'Fixed gun positions cover approaches and chokepoints. Real defense lines combine such guns with mines, wire and observers.',
   sam:'Surface-to-air missile sites guard cities and bases from jets and helicopters, often with a radar nearby to cue the launchers.',
   coast:'Coastal missile batteries deny the sea near a shoreline to enemy ships, hiding mobile launchers among the hills and ports.',
-  tunnel:'Tunnel networks let a defender hide, move and resupply under the enemy\'s air power, a method used by many armies in mountains and hills.',
+  tunnel:'Tunnel networks let a defender hide, move and repair inside underground shelters out of reach of enemy air power, a method used by many armies in mountains and hills.',
   uplink:'The Strike Center stands for the long-range missile and air-strike commands that plan and launch deep attacks far behind the front.',
-  depot:'A forward supply depot stores fuel and ammunition near the fighting so trucks do not need to drive back to the main base.',
+  depot:'A forward supply depot lets Supply Trucks unload harvested resources close to remote supply fields without driving all the way back to the main base.',
   fort:'A mountain fortress is a hardened position dug into rock, built to survive bombardment and to hold a pass for a long time.',
   econ:'Civil and commercial offices that keep an economy running during a war.'};
 const ENC_BCOUNTER={hq:'Lose it and you cannot build any more: guard it with air defense and a strong garrison',barracks:'Takes damage from artillery and air strikes; protect it with Defense Guns',factory:'Weak to air strikes and artillery',airfield:'Weak to missiles and bombers; defend with SAM sites',shipyard:'Weak to naval gunfire and missiles',tunnel:'Garrison fights from cover · Vulnerable to heavy artillery and bunker-busting strikes',uplink:'Launches the nation\'s strike salvo · Vulnerable to anything that reaches it, so guard it',depot:'Lets trucks unload far from the HQ · Unarmed, easy to snipe',fort:'Shrugs off almost everything that attacks head-on · Vulnerable to long-range missiles and sustained bombardment'};

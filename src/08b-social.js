@@ -66,12 +66,10 @@ const TUTB=[
   hl:()=>tutBPlace('barracks',120,90),cam:()=>tutHQ(),ok:()=>!!tutBld('barracks')},
  {k:'fac',t:'The War Factory builds tanks and other vehicles. It needs a Barracks first.',a:'With your Dozer selected, open Build and place a War Factory next to your base. Right-click a half-built building with another Dozer to help.',
   hl:()=>tutBPlace('factory',150,-60),cam:()=>tutHQ(),ok:()=>!!tutBld('factory')},
- {k:'sup',t:'SUPPLY LINES: troops refill ammo near your buildings and along your supply roads (green). Outside them they fight until empty, then must come back or get an Ammo Truck (War Factory). Craters and blown bridges cut a line.',a:'Press L to show your supply lines (the minimap shows them too).',
-  hl:()=>({d:'#mm'}),cam:()=>tutHQ(),ok:()=>!!(typeof LGU!=='undefined'&&LGU.on)},
  {k:'veh',t:'Now put the factory to work. A selected production building shows what it can make and its own queue. Vehicles are built only in the War Factory.',a:'Click your War Factory, then click a vehicle to train it.',
   hl:()=>{const b=tutBld('factory');if(!b)return{w:tutHQ()};return G.sel.includes(b)?{d:'#u_tank'}:{w:b};},cam:()=>tutBld('factory'),
   enter:()=>{TUTS.k0=tutMob().length;},ok:()=>tutMob().length>TUTS.k0},
- {k:'atk',t:'Your army is ready. Select it (Ctrl+A selects everything), then send it at the enemy with a right-click. Keep an eye on its ammo bar far from your supply lines. Destroy every enemy building to win.',a:'Select your army and right-click an enemy building.',
+ {k:'atk',t:'Your army is ready. Select it (Ctrl+A selects everything), then send it at the enemy with a right-click. Destroy every enemy building to win.',a:'Select your army and right-click an enemy building.',
   enter:()=>{G.teams[ME].credits+=2500;},hl:()=>({w:tutFoeHQ()}),cam:()=>tutFoeHQ(),ok:()=>false}];
 let TUT=TUTB;
 let TUTS=null;
@@ -96,7 +94,7 @@ function tutHLHide(){const h=document.getElementById('tutHL');if(h)h.style.displ
 function tutExit(){if(G)G.tut=false;TUTS=null;const el=document.getElementById('tut');if(el)el.hidden=true;tutHLHide();}
 function tutDone(){try{localStorage.setItem(TUT_KEY,'1');}catch(e){}TUTS=null;tutHLHide();const el=document.getElementById('tut');if(el)el.hidden=true;
   let r=document.getElementById('tutReady');if(r)r.remove();r=document.createElement('div');r.id='tutReady';
-  r.innerHTML=`<div class="c"><h2>You're ready!</h2>Three tips for a real match:<ol><li>Supply Trucks pay for everything: build a Supply Depot beside a far supply field and grab oil derricks.</li><li>Push your supply lines forward with Supply Depots along the roads (press <b>L</b>); crater the enemy's roads and hunt its supply trucks.</li><li>Right-click orders, <b>F</b> + click attack-move, <b>X</b> stops. Attack as one big group.</li></ol><div class="r"><button id="tutGo">Start a real match</button><button id="tutMenu" class="g">Main menu</button></div></div>`;
+  r.innerHTML=`<div class="c"><h2>You're ready!</h2>Three tips for a real match:<ol><li>Supply Trucks pay for everything: build a Supply Depot beside a far supply field and grab oil derricks.</li><li>Mix infantry, anti-tank teams, tanks and air defense so your push can answer any threat, and capture map structures for extra bonuses.</li><li>Right-click orders, <b>F</b> + click attack-move, <b>X</b> stops. Attack as one big group.</li></ol><div class="r"><button id="tutGo">Start a real match</button><button id="tutMenu" class="g">Main menu</button></div></div>`;
   document.body.append(r);$('tutGo').onclick=()=>{r.remove();$('end').hidden=true;try{G.tut=false;}catch(e){}initAudio();startSingle();};
   $('tutMenu').onclick=()=>{r.remove();const c=$('change');if(c)c.click();};setTimeout(()=>{if(G)G.tut=false;},50);}
 function tutHLTick(){let h=document.getElementById('tutHL');if(!TUTS||!G||!G.tut||G.over||TUTS.wait||!$('menu').hidden){if(h)h.style.display='none';return;}
@@ -133,5 +131,5 @@ function startBattleTutorial(){TUT=TUTB;MODE='single';ME=0;const en=FKEYS.find(k
 function socialMenu(){const row=document.getElementById('openSettings');
   if(row&&!$('openMyb')){const b=document.createElement('button');b.className='big ghost';b.id='openMyb';b.style.cssText='font-size:15px;padding:7px 16px;margin-left:6px';b.textContent='My battles';b.onclick=bhOpen;row.after(b);}
   const st=$('start');if(st&&!$('tutorial')){const t=document.createElement('button');t.className='big ghost';t.id='tutorial';t.textContent=(()=>{try{return localStorage.getItem(TUT_KEY)==='1'?'Tutorial (replay)':'▶ Tutorial: learn Battle (10 min)';}catch(e){return 'Tutorial';}})();
-    t.title='A guided first Battle against a calm enemy, supply lines included (about 10 minutes). Single-player only.';t.onclick=()=>{initAudio();startBattleTutorial();};st.before(t);}}
+    t.title='A guided first Battle against a calm enemy (about 10 minutes). Single-player only.';t.onclick=()=>{initAudio();startBattleTutorial();};st.before(t);}}
 try{socialMenu();}catch(e){console.warn('social menu',e);}

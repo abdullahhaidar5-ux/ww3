@@ -45,7 +45,10 @@ html body #side #panel{grid-column:3!important;grid-row:1!important;display:grid
  background:linear-gradient(180deg,#0c2522,#06140f)!important;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #39434c,0 0 0 2px #cfd7de!important}
 html body #side #panel .btn{position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;border-radius:1px!important;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--tc) 75%,#fff)!important;background-color:#1b2a22!important;background-size:auto 60%!important;background-repeat:no-repeat!important;background-position:center 14%!important;box-shadow:inset 0 0 0 1px #000!important;transform:none!important}
-html body #side #panel .btn>*:not(.q):not(.p):not(.n):not(.ic):not(.zhIc){display:none!important}
+html body #side #panel .btn>*:not(.q):not(.p):not(.n):not(.ic):not(.zhIc):not(.qx){display:none!important}
+html body #side #panel .btn .qx{display:none!important;position:absolute!important;left:2px;top:2px;width:20px;height:20px;align-items:center;justify-content:center;border-radius:3px;background:rgba(130,22,22,.92);border:1px solid rgba(255,150,140,.55);color:#fff;font:800 12px/1 system-ui,sans-serif;z-index:4;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.7)}
+html body #side #panel .btn.hasq .qx{display:inline-flex!important}
+html body #side #panel .btn.hasq .qx:hover{background:#dc3226;border-color:#fff;box-shadow:0 0 8px rgba(255,90,72,.85)}
 html body #side #panel .btn.hasic.hasic.hasic.hasic.hasic>canvas.uic{display:block!important;position:absolute!important;left:0!important;top:5.6%!important;width:100%!important;height:60%!important;min-height:0!important;object-fit:contain!important;transform:none!important;background:none!important;box-shadow:none!important;border-radius:0!important;pointer-events:none!important;z-index:0!important}
 html body #side #panel .btn.hasic.hasic.hasic.hasic.hasic[data-zbg="c"]>canvas.uic{display:none!important}
 html body #side #panel .btn>.n{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;position:absolute!important;left:0;right:0;bottom:0;margin:0!important;padding:2px 3px!important;font:700 11px/1.15 system-ui,Segoe UI,sans-serif!important;color:#f2f6f8!important;text-align:center;white-space:normal!important;text-overflow:clip!important;background:linear-gradient(180deg,rgba(0,0,0,.35),rgba(0,0,0,.8))!important;text-shadow:0 1px 1px #000;z-index:2}
@@ -106,7 +109,8 @@ html body #hudBar #hudM{display:none!important}
 html body #side #amenu{left:clamp(216px,calc(14.5vw + 20px),282px)!important;right:auto!important;bottom:calc(100% + 8px)!important;z-index:30!important;border-radius:8px!important;padding:6px!important;background:linear-gradient(180deg,rgba(16,22,26,.97),rgba(10,14,18,.98))!important;border:1px solid rgba(195,212,224,.22)!important;border-top:2px solid var(--tc,#e8c252)!important;box-shadow:0 12px 32px rgba(0,0,0,.68)!important;backdrop-filter:blur(10px)}
 html body #side #amenu button{border-radius:5px!important}
 html body #side #amenu button>i.ic{width:16px!important;height:16px!important;flex:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;margin:0!important}
-#pq{display:none!important}   /* the gray queue strip above the bar is gone (Abdullah 18:33); queue counts stay on the buttons */
+#pq{z-index:12;filter:drop-shadow(0 4px 12px rgba(0,0,0,.55))}
+html body:has(#side.min) #pq{display:none!important}
 #news,#mwPip{display:none!important}
 .stanceBtn,[data-k="sn"]{display:none!important}   /* army stance removed */
 #pwMeter{display:none!important}   /* power lives in the bar's top console now */
@@ -170,9 +174,11 @@ html body #side #panel .btn.zhL{background-image:radial-gradient(circle at 50% 3
 html body #side #panel .btn.zhSR{background-color:#1b2a22!important;background-size:auto!important;background-position:center!important;background-repeat:no-repeat!important}
 html body #side #panel .btn.zhSR.zhSell{background-image:radial-gradient(circle at 50% 38%,#2a4d34,#122218 75%)!important}
 html body #side #panel .btn.zhSR.zhRep{background-image:radial-gradient(circle at 50% 38%,#24425c,#101d28 75%)!important}
+html body #side #panel .btn.zhSR.zhCnl{background-image:radial-gradient(circle at 50% 38%,#74241c,#2a0b08 75%)!important;border-color:#ff7a6a!important}
 html body #side #panel .btn.zhSR.on{box-shadow:inset 0 0 0 2px #8fd0ff,0 0 10px #8fd0ff!important}
 html body #side #panel .btn.zhSR:disabled{filter:grayscale(.9) brightness(.5)!important}
 html body #side #panel .btn.zhL.rdy{box-shadow:inset 0 0 0 2px #ffd23a,0 0 12px #ff7a3a!important;animation:zhPulse 1.2s ease-in-out infinite}`;document.head.append(st);}
+{const st=document.createElement('style');st.textContent='.btn .qx{display:none}.btn.hasq .qx{display:inline-flex;position:absolute;left:2px;top:2px;width:20px;height:20px;align-items:center;justify-content:center;border-radius:3px;background:rgba(130,22,22,.92);border:1px solid rgba(255,150,140,.55);color:#fff;font:800 12px/1 system-ui,sans-serif;z-index:4;cursor:pointer}.btn.hasq .qx:hover{background:#dc3226;border-color:#fff}';document.head.append(st);}
 
 const ZH={star:false,sig:'',pow:0};
 /* which grid the selection gets: Construction Vehicle -> buildings; a production building -> its units; any other own building -> upgrades;
@@ -219,7 +225,9 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
     const T=G.teams[ME];let ref=0,hurt=0,rep=0;for(const b of bl){ref+=Math.floor(bstats(T.fac,b.kind).cost*SELL_PCT);if(b.hp<b.max)hurt++;if(zhIsRep(b))rep++;}
     const k=bl.length+'|'+ref+'|'+hurt+'|'+rep;if(sl.dataset.k!==k){sl.dataset.k=k;sl.hidden=rp.hidden=!bl.length;
       sl.querySelector('.n').textContent='Sell $'+ref;sl.dataset.nm='Sell';sl.dataset.desc='Sell the selected building'+(bl.length>1?'s':'')+' for half its price after a 3 second sell-off ['+kbShow((KB.cur.sell||'v'))+'].';
-      rp.querySelector('.n').textContent=rep?'Repairing':'Repair';rp.dataset.nm='Repair';rp.dataset.desc='Repair the selected building'+(bl.length>1?'s':'')+' over time. It costs a quarter of its price for a full repair, paid as it heals. Press again to stop ['+kbShow((KB.cur.rep||'o'))+'].';rp.disabled=!hurt&&!rep;rp.classList.toggle('on',!!rep);}}}
+      rp.querySelector('.n').textContent=rep?'Repairing':'Repair';rp.dataset.nm='Repair';rp.dataset.desc='Repair the selected building'+(bl.length>1?'s':'')+' over time. It costs a quarter of its price for a full repair, paid as it heals. Press again to stop ['+kbShow((KB.cur.rep||'o'))+'].';rp.disabled=!hurt&&!rep;rp.classList.toggle('on',!!rep);}
+    {let cn=$('zhCancel');if(!cn||cn.parentNode!==pnS){cn=document.createElement('button');cn.id='zhCancel';cn.type='button';cn.className='btn hasic zhSR zhCnl';cn.innerHTML='<span class="n"></span>';try{icoPut(cn,'cnl');}catch(_){}cn.onclick=e=>doCancel(e.shiftKey);pnS.append(cn);}
+      const ci=typeof cancelInfo==='function'?cancelInfo():null;const ck=ci?ci.k:'';if(cn.dataset.k!==ck){cn.dataset.k=ck;cn.hidden=!ci;if(ci){const lb=ci.k==='bld'?'Cancel Build':ci.k==='q'?'Cancel Unit':'Cancel Place';cn.querySelector('.n').textContent=lb;cn.dataset.nm=lb;cn.dataset.desc=ci.tip||'';}}}}}
   /* the strike building gets its own LAUNCH button (Abdullah 18:26 "Missile city ... there is no way to use it") */
   {const pnL=$('panel');if(pnL){let lb=$('zhLaunch');if(!lb||lb.parentNode!==pnL){lb=document.createElement('button');lb.id='zhLaunch';lb.type='button';lb.className='btn zhL';lb.dataset.tab='upg';lb.dataset.from='uplink';lb.innerHTML='<span class="n"></span>';try{icoPut(lb,'rocket');}catch(_){}lb.onclick=()=>{const sb=$('supbtn');if(sb&&!sb.disabled)sb.click();};pnL.prepend(lb);}
     const sb=$('supbtn'),nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),dis=!sb||sb.disabled,lbl='LAUNCH '+nm+(st?' · '+st:'');if(lb.dataset.k!==lbl+dis){lb.dataset.k=lbl+dis;lb.querySelector('.n').textContent=dis?nm+(st?' · '+st:''):'LAUNCH '+nm;lb.dataset.nm=lb.querySelector('.n').textContent;lb.dataset.desc='Fire your strike: click LAUNCH, then click the target on the map.';lb.disabled=dis;lb.classList.toggle('rdy',!dis);}}}
@@ -244,7 +252,7 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
         else{pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');}}
     }else if(od.classList.contains('zhin')||pn0.style.gridTemplateColumns||pn0.style.paddingRight){ZH_R.odKey='';ZH_R.odNode=null;od.classList.remove('zhin');{const fm=document.getElementById('fmb');if(fm)fm.classList.remove('zhfm');}pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');od.style.left=od.style.top=od.style.width=od.style.height='';}}
     else if(pn0&&(pn0.style.gridTemplateColumns||pn0.style.paddingRight)){ZH_R.odKey='';ZH_R.odNode=null;pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');}}
-  const pn=$('panel');if(pn){let e=pn.querySelector('.zhEmpty');const od2=document.querySelector('.orddock.zhin');const vis=!!od2||[...pn.querySelectorAll(':scope>[data-tab]')].some(b=>!b.hidden&&b.dataset.tab===TAB)||(!!$('zhSell')&&!$('zhSell').hidden);
+  const pn=$('panel');if(pn){let e=pn.querySelector('.zhEmpty');const od2=document.querySelector('.orddock.zhin');const vis=!!od2||[...pn.querySelectorAll(':scope>[data-tab]')].some(b=>!b.hidden&&b.dataset.tab===TAB)||(!!$('zhSell')&&!$('zhSell').hidden)||(!!$('zhCancel')&&!$('zhCancel').hidden);
     if(!vis){if(!e){e=document.createElement('div');e.className='zhEmpty';pn.append(e);}const mt=w==='none'?'Select your Construction Vehicle to build, or a building to train units':'Nothing available here yet';if(e.textContent!==mt)e.textContent=mt;if(e.hidden)e.hidden=false;}else if(e&&!e.hidden)e.hidden=true;}
   {const rk=document.querySelector('#side .sup.rk .bar i');if(rk){const wd=rk.style.width;if(wd&&rk.style.getPropertyValue('--rk')!==wd)rk.style.setProperty('--rk',wd);}}}
 

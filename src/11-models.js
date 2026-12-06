@@ -1882,17 +1882,65 @@ function ashade(h,f){const n=parseInt(h.slice(1),16),r=Math.min(255,Math.round((
 const ADDG=new Map();
 function addonGeo(key,fn){let g=ADDG.get(key);if(!g){g=fn();ADDG.set(key,g);if(typeof gcKeep==='function')for(const x of (Array.isArray(g)?g:[g]))gcKeep(x);}return g;}   /* shared by every unit that carries it: never freed by the GPU clean-up */
 
-/* art-west: armoured combat dozer, built once per paint and shared by every unit: track frames with grousers and sprockets, hull, hood, glazed cab with roof, exhaust, blade on push arms, rear ripper (+x = forward) */
-function dozerGeo(col){return addonGeo('dozer'+col,()=>{const B=Bld(),P=col,Pd=ashade(col,.7),D='#2b2b27',Dk='#1c1c1a',Gl='#26343a',Ste='#4a4d46';
-  for(const z of [-7.2,7.2]){B.box(26,5,4.4,-1,4.4,z,D);B.cyl(3.6,3.6,4.4,14,-13,5,z,Dk,Math.PI/2);B.cyl(3.6,3.6,4.4,14,11.5,5,z,Dk,Math.PI/2);B.cyl(1.6,1.6,4.8,10,-13,5,z,Ste,Math.PI/2);B.cyl(1.6,1.6,4.8,10,11.5,5,z,Ste,Math.PI/2);
-    for(let i=0;i<13;i++){B.box(1.2,.7,4.9,-12+i*1.9,1.8,z,Dk);B.box(1.2,.7,4.9,-12+i*1.9,7.1,z,Dk);}
-    for(let i=0;i<5;i++)B.cyl(1.7,1.7,4.7,8,-9+i*4.6,3.2,z,Ste,Math.PI/2);B.box(24,.6,5,-1,7.5,z,Pd);}
-  B.box(20,5.5,10.5,-1,9.2,0,P);B.box(11,4,9,7.5,12.6,0,P);B.box(11.4,.8,9.4,7.5,14.8,0,Pd);for(let i=0;i<5;i++)B.box(.5,.5,7,12.7,9.6+i*.9,0,Dk);
-  B.box(8,7.4,8.6,-5,15.4,0,P);B.box(8.3,5,8.9,-5,16.2,0,Gl);B.box(9.6,.9,10,-5,19.7,0,Pd);B.box(.6,4.6,.6,-8.8,17,-4,Ste);B.box(.6,4.6,.6,-8.8,17,4,Ste);
-  B.cyl(.5,.6,6,8,8.6,17.4,-3.4,D);B.cyl(.7,.7,.5,8,8.6,20.5,-3.4,Dk);B.box(.5,.5,2,11,15.1,-4.2,'#e8e0b0');B.box(.5,.5,2,11,15.1,4.2,'#e8e0b0');
-  B.box(2.8,8.4,23,19.5,6.8,0,P);B.box(2.4,1.2,23.4,19.2,11.4,0,Pd);B.box(1.6,1.2,23,20.8,2.4,0,Ste);B.box(.6,6.5,1.2,21.2,7,-6,Pd);B.box(.6,6.5,1.2,21.2,7,6,Pd);
-  for(const z of [-9.5,9.5]){B.box(11,1.7,1.9,13,5.6,z,Ste);B.box(2,2.6,2.2,17.5,6,z,Dk);}
-  B.box(4,6,9,-14.3,8.5,0,Pd);for(const z of [-3,0,3])B.box(1.4,5,1,-17.4,5.4,z,Ste);B.box(1.6,1.2,10,-16.6,8.6,0,Ste);
+/* art-west: realistic heavy armored high-drive combat dozer (CAT D9R/D7R style), built once per paint and shared by every unit (+x = forward) */
+function dozerGeo(col){return addonGeo('dozer'+col,()=>{const B=Bld(),P=col,Pd=ashade(col,.7),D='#2b2b27',Dk='#1c1c1a',Gl='#1c2b33',Ste='#4d524b',Ed='#8a9096',Cr='#bfc8ce',Am='#f09c24',Lt='#f2e6b0';
+  const cylSpan=(r,seg,x1,y1,z1,x2,y2,z2,c)=>{const dx=x2-x1,dy=y2-y1,dz=z2-z1,L=Math.hypot(dx,dy,dz);if(L<1e-4)return;const uy=Math.max(-1,Math.min(1,dy/L)),rz=-Math.acos(uy),ry=Math.atan2(-dz,dx);B.cyl(r,r,L,seg,(x1+x2)/2,(y1+y2)/2,(z1+z2)/2,c,0,ry,rz);};
+  // High-drive triangular crawler tracks (z = +-7.2)
+  for(const z of [-7.2,7.2]){
+    B.box(22,2.2,3.8,-.8,3.6,z,D);B.box(8.5,2.0,3.2,-4.5,5.8,z,D,0,0,-.52);B.box(4.2,1.5,2.4,9.2,3.6,z,Ste);
+    // elevated planetary drive sprocket (x=-6.5, y=8.2, r=3.3) with bolted hub + gear teeth ring
+    B.cyl(3.3,3.3,4.4,14,-6.5,8.2,z,Dk,Math.PI/2);B.cyl(1.85,2.0,5.0,10,-6.5,8.2,z,Ste,Math.PI/2);B.cyl(1.0,1.0,5.3,8,-6.5,8.2,z,P,Math.PI/2);
+    for(let i=0;i<10;i++){const a=i*Math.PI/5;B.box(.6,.6,4.6,-6.5+Math.cos(a)*3.25,8.2+Math.sin(a)*3.25,z,Ste,0,0,a);}
+    // front & rear idlers (y=3.4)
+    for(const ix of [-12.6,11.2]){B.cyl(2.1,2.1,4.3,12,ix,3.4,z,Dk,Math.PI/2);B.cyl(1.0,1.0,4.7,8,ix,3.4,z,Ste,Math.PI/2);}
+    // 6 lower road wheels + 2 carrier rollers
+    for(let i=0;i<6;i++){const rx=-9.6+i*3.5;B.cyl(1.25,1.25,4.5,8,rx,2.6,z,Ste,Math.PI/2);B.cyl(.6,.6,4.8,6,rx,2.6,z,Dk,Math.PI/2);}
+    B.cyl(.95,.95,4.3,8,-1.2,7.1,z,Ste,Math.PI/2);B.cyl(.95,.95,4.3,8,5.4,5.6,z,Ste,Math.PI/2);
+    // lower flat run + angled front/rear diagonal upper track runs + segmented grouser pads
+    B.box(24.0,.55,4.6,-.7,1.5,z,Dk);for(let i=0;i<13;i++)B.box(1.15,.45,4.95,-12.1+i*1.9,1.25,z,D);
+    B.box(10.0,.55,4.6,-10.1,8.05,z,Dk,0,0,.73);for(let i=0;i<5;i++){const f=i/4;B.box(1.1,.45,4.95,-13.0+f*6.2,5.3+f*5.5,z,D,0,0,.73);}
+    B.box(19.8,.55,4.6,2.85,8.1,z,Dk,0,0,-.33);for(let i=0;i<10;i++){const f=i/9;B.box(1.1,.45,4.95,-5.8+f*17.2,11.0-f*5.8,z,D,0,0,-.33);}
+    B.box(.6,2.2,4.8,-14.3,3.5,z,D);B.box(.6,2.2,4.8,13.0,3.5,z,D);
+    // armored track fenders & side step plates
+    B.box(11,.7,5.2,-5.8,12.1,z,Pd);B.box(5.5,.6,5.0,8.5,6.9,z,Pd,0,0,-.33);B.box(5.5,.45,2.2,-2.5,9.2,z+(z>0?2.6:-2.6),Ste);
+  }
+  // Tapered armored engine hood & nose gantry
+  B.box(22,4.8,10.2,-1.0,7.6,0,Pd);B.box(21,1.0,9.6,-.5,4.9,0,D);B.box(8.5,4.0,11.2,-6.5,9.2,0,P);
+  B.box(12.2,4.8,9.4,6.4,11.2,0,P);B.box(12.0,2.2,8.2,6.2,13.9,0,P,0,0,-.10);B.box(11.4,.65,7.4,6.0,15.05,0,Pd,0,0,-.10);
+  B.box(3.4,6.4,9.6,12.2,10.8,0,Pd);B.box(3.0,1.4,8.8,12.0,14.1,0,P,0,0,-.25);
+  B.box(.6,4.6,7.0,13.7,10.7,0,Dk);for(let i=0;i<5;i++)B.box(.5,.35,7.6,14.1,8.9+i*.95,0,Ste);
+  for(const z of [-3.5,3.5])B.box(.7,4.8,.5,14.0,10.8,z,Ste);
+  for(const z of [-4.85,4.85])for(let i=0;i<5;i++)B.box(.9,2.2,.3,2.5+i*1.8,12.0,z,Dk);
+  B.cyl(1.1,1.1,2.2,10,6.2,15.8,2.5,Dk);B.cyl(1.3,1.3,.4,10,6.2,17.0,2.5,Ste);
+  B.cyl(.65,.75,5.4,10,7.8,16.6,-2.5,D);B.cyl(.95,.95,3.0,10,7.8,15.8,-2.5,Ste);B.cyl(.5,.5,1.8,8,7.8,19.6,-2.5,Dk);B.box(1.1,.35,.9,7.4,20.5,-2.5,Dk,0,0,.35);
+  for(const z of [-4.1,4.1]){B.box(1.2,1.1,1.4,12.8,13.6,z,D);B.box(.3,.7,1.0,13.4,13.6,z,Lt);}
+  // Armored ROPS/FOPS cab
+  B.box(10.0,3.6,9.6,-6.2,12.6,0,P);B.box(1.2,5.4,9.2,-1.6,16.4,0,P,0,0,.22);B.box(1.2,5.8,9.2,-10.8,16.4,0,P);
+  for(const z of [-4.4,4.4])B.box(8.6,5.4,.9,-6.2,16.4,z,P);
+  for(const z of [-2.2,2.2]){B.box(.4,3.4,3.6,-1.0,16.6,z,Gl,0,0,.22);B.box(.35,3.0,3.2,-11.3,16.6,z,Gl);}
+  for(const z of [-4.75,4.75])for(const x of [-4.0,-8.0])B.box(2.8,3.2,.35,x,16.6,z,Gl);
+  for(const z of [-4.6,4.6]){B.box(.7,5.8,.7,-1.4,16.5,z,Pd,0,0,.22);B.box(.7,5.8,.7,-6.0,16.5,z,Pd);B.box(.8,5.8,.8,-10.7,16.5,z,Pd);}
+  for(const z of [-5.0,5.0])for(let i=0;i<3;i++)B.box(7.2,.28,.25,-6.0,15.6+i*.95,z,Ste);
+  B.box(11.8,1.0,10.8,-6.1,19.8,0,Pd);for(const x of [-10.2,-6.1,-2.0])B.box(.9,.55,11.1,x,20.4,0,Ste);
+  B.box(3.4,1.3,4.4,-7.8,20.9,1.6,Ste);B.box(3.5,.8,3.2,-7.8,21.0,1.6,Dk);
+  B.cyl(.55,.65,1.0,8,-3.2,20.9,-2.8,Am);B.cyl(.7,.7,.3,8,-3.2,20.4,-2.8,Dk);
+  for(const z of [-3.2,3.2]){B.box(.8,.8,1.1,-11.6,19.6,z,D);B.box(.25,.55,.8,-12.0,19.6,z,Lt);}
+  for(const z of [-5.3,5.3]){B.box(.4,4.6,.3,-3.4,12.2,z,Ste);B.box(.4,4.6,.3,-5.8,12.2,z,Ste);for(let i=0;i<3;i++)B.box(2.4,.28,.4,-4.6,10.4+i*1.3,z,Ste);B.box(.3,4.5,.3,-2.6,15.6,z,Ste);}
+  // Curved 5-segment concave C-shaped moldboard blade (width 24, x=19..22.5) + push arms + lift/tilt cylinders
+  B.box(1.5,2.2,23.6,21.4,2.7,0,P,0,0,.42);B.box(1.6,2.3,23.6,20.3,4.5,0,P,0,0,.22);B.box(1.6,2.3,23.6,19.7,6.4,0,P);
+  B.box(1.6,2.3,23.6,20.1,8.3,0,P,0,0,-.22);B.box(1.5,2.1,23.6,21.0,10.0,0,Pd,0,0,-.45);
+  B.box(1.2,1.3,24.0,22.2,1.85,0,Ed,0,0,.48);
+  for(const z of [-11.8,11.8]){B.box(3.4,9.2,.9,21.0,6.0,z,Pd,0,z>0?-.18:.18,0);B.box(2.2,1.8,1.1,22.1,2.2,z,Ed);}
+  B.box(.8,.7,22.8,20.8,12.8,0,Pd);B.box(.6,.5,22.8,20.9,11.8,0,Pd);for(let i=-3;i<=3;i++)B.box(.7,2.2,.55,20.8,11.8,i*3.4,Ste);
+  for(const z of [-8.8,-4.4,0,4.4,8.8])B.box(1.8,7.6,.7,18.8,6.2,z,Pd);
+  for(const sg of [-1,1]){B.cyl(1.4,1.4,1.8,10,2.2,4.6,sg*9.6,Dk,Math.PI/2);B.box(17.2,1.6,1.5,10.5,4.2,sg*10.0,Ste,0,sg*-.04,-.05);
+    B.box(6.2,1.0,1.0,16.0,6.4,sg*9.6,Ste,0,0,.58);B.box(1.8,2.4,1.9,18.8,4.0,sg*10.2,Dk);
+    B.box(2.0,2.0,1.8,13.2,12.6,sg*3.8,Pd);cylSpan(.85,10,13.2,12.5,sg*3.8,16.5,9.3,sg*4.3,D);cylSpan(.48,8,16.3,9.5,sg*4.25,19.6,6.2,sg*4.8,Cr);}
+  cylSpan(.65,8,13.5,5.4,9.4,16.2,6.9,9.6,D);cylSpan(.38,8,16.0,6.8,9.6,18.8,8.4,9.8,Cr);
+  // Rear 3-shank hydraulic ripper
+  B.box(3.4,5.8,9.2,-12.6,7.6,0,D);B.box(2.4,2.2,11.4,-15.4,8.2,0,Pd);
+  for(const z of [-2.8,2.8]){cylSpan(.65,8,-12.2,10.6,z,-14.3,9.5,z,D);cylSpan(.38,8,-14.1,9.6,z,-16.2,8.4,z,Cr);}
+  for(const z of [-3.8,0,3.8]){B.box(2.0,2.6,1.4,-16.6,8.2,z,Dk);B.box(1.4,3.6,.85,-17.3,6.0,z,Ste,0,0,-.22);B.box(1.3,3.0,.8,-17.4,3.6,z,Ste,0,0,.28);B.box(1.5,1.2,.9,-16.6,2.2,z,Dk,0,0,.45);B.cone(.55,1.2,6,-15.8,1.85,z,Ed,0,0,-1.1);}
   return B.geo();});}
 // a tube of length L from (x0,y0) at elevation a (rad) along +x, with a dark muzzle
 function atube(B,x0,y0,z,L,r,a,col,mz){const ca=Math.cos(a),sa=Math.sin(a);B.cyl(r,r,L,8,x0+L/2*ca,y0+L/2*sa,z,col,0,0,a-Math.PI/2);if(mz)B.cyl(r*.72,r*.72,.35,8,x0+(L+.05)*ca,y0+(L+.05)*sa,z,mz,0,0,a-Math.PI/2);}

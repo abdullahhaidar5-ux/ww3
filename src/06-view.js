@@ -297,40 +297,9 @@ const SHORTN={inf:'INF',at:'ANTI-TANK',aa:'ANTI-AIR',tank:'TANK',arty:'ARTILLERY
 /* Supply area: progressive disclosure via GPU terrain contour + Ammo Truck tethers/auras */
 let SUPC={t:-9,P:null},SUP_PULSE=null;
 function ringOn(c,x,y,r,col,fill){c.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,px=x+Math.cos(a)*r,py=y+Math.sin(a)*r,p=toScreen(px,groundH(px,py)+2,py);if(p.z>1)return;if(i)c.lineTo(p.x,p.y);else c.moveTo(p.x,p.y);}if(fill){c.fillStyle=fill;c.fill();}c.strokeStyle=col;c.stroke();}
-function supplyWanted(){if(!G||!G.sel)return false;if(KEYO)return true;
-  return G.sel.some(u=>!u.dead&&u.team===ME&&(u.kind==='ammot'||u.kind==='dozer'||(u.isB&&(u.kind==='depot'||u.kind==='shipyard'||u.kind==='hq'))||(!u.isB&&u.am!==undefined&&u.amx&&u.am<u.amx*.35)));}
+function supplyWanted(){return false;}
 let KEYO=false;
-try{if(0)addEventListener('keydown',e=>{if(e.key==='o'||e.key==='O')KEYO=true;});   /* hold-O supply view removed: O is Repair, L shows supply lines (UI audit 2026-11-14) */addEventListener('keyup',e=>{if(e.key==='o'||e.key==='O')KEYO=false;});addEventListener('blur',()=>{KEYO=false;});}catch(_){}
-function drawSupplyTowns(c){if(!G||G.over)return;try{ammoRowTick();}catch(_){}
-  const want=typeof lgWanted==='function'?lgWanted():supplyWanted();
-  try{if(typeof supTexSync==='function')supTexSync(null,want);}catch(_){}
-  const now=performance.now();
-  // Ammo Truck resupply aura + active transfer links + escort tether
-  if(ammoOn()){const R=typeof AMMOT_R!=='undefined'?AMMOT_R:170,N=typeof AMMOT_N!=='undefined'?AMMOT_N:6;
-    for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||!ally(t.team,ME)||!vis(t))continue;
-      const tSel=G.sel.includes(t),srv=[];
-      if(t.am==null||t.am>0)for(const u of G.ents){if(u.dead||u.isB||u.inTun||!ally(u.team,t.team)||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;if(u.am<u.amx*.99&&Math.hypot(u.x-t.x,u.y-t.y)<R)srv.push(u);}
-      srv.sort((a,b)=>a.am/a.amx-b.am/b.amx);const act=srv.slice(0,N);
-      if((tSel||want||act.length)&&inView(t.x,t.y,.4)){c.save();c.lineWidth=tSel?1.8:1.2;c.setLineDash([7,5]);
-        ringOn(c,t.x,t.y,R,tSel?'rgba(100,240,145,.75)':'rgba(95,230,140,.32)',tSel?'rgba(85,220,130,.07)':null);
-        if(act.length){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y);if(tp.z<=1){c.lineWidth=1.8;c.strokeStyle='rgba(120,245,155,.85)';c.setLineDash([5,5]);c.lineDashOffset=-(now/45)%10;
-          for(const u of act){const up=toScreen(u.x,groundH(u.x,u.y)+10,u.y);if(up.z>1)continue;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(up.x,up.y);c.stroke();
-            const f=((now/700+u.id*.23)%1),bx=tp.x+(up.x-tp.x)*f,by=tp.y+(up.y-tp.y)*f;c.fillStyle='#a8ffbe';c.beginPath();c.arc(bx,by,2.4,0,7);c.fill();}}}
-        if(tSel&&t.escort){const et=G.byId.get(t.escort);if(et&&!et.dead&&vis(et)){const tp=toScreen(t.x,groundH(t.x,t.y)+14,t.y),ep=toScreen(et.x,groundH(et.x,et.y)+10,et.y);
-          if(tp.z<=1&&ep.z<=1){c.setLineDash([4,4]);c.lineDashOffset=0;c.strokeStyle='rgba(120,215,255,.78)';c.lineWidth=1.6;c.beginPath();c.moveTo(tp.x,tp.y);c.lineTo(ep.x,ep.y);c.stroke();}}}
-        c.restore();}}
-    // low-ammo selected units: subtle guide line toward nearest refill edge
-    const lowU=G.sel.filter(u=>!u.dead&&!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&!u.sup&&u.am<u.amx*.35);
-    if(lowU.length){let cx=0,cy=0;for(const u of lowU){cx+=u.x;cy+=u.y;}cx/=lowU.length;cy/=lowU.length;
-      if(G.t-SUPC.t>.3||!SUPC.P){SUPC={t:G.t,P:supplyPoints()[ME]||[]};}
-      let best=null,bd=1e18;for(const q of SUPC.P){const d=Math.hypot(q.x-cx,q.y-cy)-q.r;if(d<bd){bd=d;best=q;}}
-      for(const t of G.ents)if(!t.dead&&!t.isB&&t.kind==='ammot'&&ally(t.team,ME)&&(t.am==null||t.am>t.amx*.15)){const d=Math.hypot(t.x-cx,t.y-cy)-R;if(d<bd){bd=d;best={x:t.x,y:t.y,r:R};}}
-      if(best){const p0=toScreen(cx,groundH(cx,cy)+8,cy),p1=toScreen(best.x,groundH(best.x,best.y)+8,best.y);
-        if(p0.z<=1&&p1.z<=1){const dx=p1.x-p0.x,dy=p1.y-p0.y,L=Math.hypot(dx,dy);if(L>24){const cl=Math.min(L,180),ux=dx/L,uy=dy/L,ex=p0.x+ux*cl,ey=p0.y+uy*cl;
-          c.save();c.strokeStyle='rgba(95,235,140,.75)';c.lineWidth=2;c.setLineDash([5,5]);c.lineDashOffset=-(now/55)%10;c.beginPath();c.moveTo(p0.x,p0.y);c.lineTo(ex,ey);c.stroke();
-          c.setLineDash([]);c.fillStyle='#90f2a8';c.beginPath();c.moveTo(ex,ey);c.lineTo(ex-ux*8-uy*4,ey-uy*8+ux*4);c.lineTo(ex-ux*8+uy*4,ey-uy*8-ux*4);c.closePath();c.fill();c.restore();}}}}
-    if(SUP_PULSE&&now<SUP_PULSE.until){const f=(SUP_PULSE.until-now)/2500;c.save();c.lineWidth=2.5;ringOn(c,SUP_PULSE.x,SUP_PULSE.y,SUP_PULSE.r*(1.1-.15*f),'rgba(100,245,145,'+(f*.9).toFixed(2)+')','rgba(95,235,140,'+(f*.12).toFixed(2)+')');c.restore();}else SUP_PULSE=null;}
-  try{drawLogiWorld(c);hudTick();edgeTick();}catch(e){}}
+function drawSupplyTowns(c){if(!G||G.over)return;if(typeof SUPU!=='undefined'&&SUPU.a)SUPU.a.value=0;try{battleBanner();hudTick();edgeTick();}catch(e){}}
 // small pictograms on the health bar: broken track (orange), jammed turret (blue), engine fire (red)
 function critIcons(c,x,y,crit){let i=0;for(const b of [1,2,4]){if(!(crit&b))continue;const cx=x-i*14;i++;c.fillStyle='rgba(0,0,0,.78)';c.beginPath();c.arc(cx,y,6.2,0,7);c.fill();
     if(b===1){c.fillStyle='#f0a040';for(let q=-1;q<=1;q++)c.fillRect(cx-4.5+q*3.2+1.6,y-1.6,2.4,3.2);c.strokeStyle='#ff5a40';c.lineWidth=1.4;c.beginPath();c.moveTo(cx-4,y+4);c.lineTo(cx+4,y-4);c.stroke();}
@@ -535,7 +504,6 @@ function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=perform
   if(G.civ)for(const k of G.civ){if(k.dead||!(k.ow>=0||k.cp>0)||k.ti>=0)continue;const x=k.x*sx,y=k.y*sy,t=k.ow>=0?k.ow:k.cpT;if(!G.teams[t])continue;c.fillStyle='#000';c.fillRect(x-3.5,y-3.5,7,7);c.fillStyle=G.teams[t].color;if(k.ow>=0)c.fillRect(x-2.5,y-2.5,5,5);else{c.fillRect(x-2.5,y-2.5,5,2.5*0+Math.max(1,5*Math.min(1,k.cp)));}}
   for(const o of G.oil){const x=o.x*sx,y=o.y*sy;if(o.tb){tbMini(c,x,y,o);continue;}if(o.pw){c.fillStyle='#0b0f0d';c.fillRect(x-5,y-5,10,10);c.fillStyle=o.dead?'#5a2a20':o.owner>=0?G.teams[o.owner].color:'#9a9a90';c.fillRect(x-3.6,y-3.6,7.2,7.2);c.fillStyle=o.dead?'#caa':'#fff3b0';c.beginPath();c.moveTo(x+1.2,y-3.4);c.lineTo(x-2,y+.4);c.lineTo(x-.1,y+.4);c.lineTo(x-1.2,y+3.4);c.lineTo(x+2,y-.5);c.lineTo(x+.1,y-.5);c.closePath();c.fill();continue;}c.fillStyle='#0b0f0d';c.beginPath();c.moveTo(x,y-5);c.lineTo(x+5,y);c.lineTo(x,y+5);c.lineTo(x-5,y);c.closePath();c.fill();c.fillStyle=o.dead?'#5a2a20':(o.res0&&o.res<=0)?'#555852':o.owner>=0?G.teams[o.owner].color:'#9a9a90';c.beginPath();c.moveTo(x,y-3.2);c.lineTo(x+3.2,y);c.lineTo(x,y+3.2);c.lineTo(x-3.2,y);c.closePath();c.fill();}
   try{drawNavy2Mini(c,sx,sy,now);}catch(e){}
-  try{drawLogiMini(c,sx,sy);}catch(e){}
   // strike warnings
   for(const st of (G.strikes||[])){const x=st.x*sx,y=st.y*sy,r=Math.max(4,st.r*sx);c.strokeStyle=ally(st.team,ME)?'rgba(116,208,143,.9)':'rgba(234,90,64,.95)';c.lineWidth=1.5;c.setLineDash([3,2]);c.beginPath();c.arc(x,y,r,0,7);c.stroke();c.setLineDash([]);c.beginPath();c.moveTo(x-r-3,y);c.lineTo(x+r+3,y);c.moveTo(x,y-r-3);c.lineTo(x,y+r+3);c.stroke();}
   // units and buildings

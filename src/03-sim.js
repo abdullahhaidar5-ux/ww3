@@ -329,8 +329,8 @@ function loiter(u,dt){if(!u.lc||Math.hypot(u.lc.x-u.x,u.lc.y-u.y)>700)u.lc={x:u.
 const ROAD_W=1.3,ROAD_T=1.15;
 // Seasons: Autumn mud slows wheeled vehicles (a lot) and tracked ones (a little) off the roads; Winter snow slows infantry (and a little the
 // vehicles) off the roads. Roads are never slowed, so they matter more. Deterministic: depends only on G.ssn and the road mask.
-function ssnK(u,whl,foot){const s=G.ssn;if(s!==2&&s!==3)return 1;const rm=G.roadMask;if(rm&&rm.d[((u.y/rm.C)|0)*rm.w+((u.x/rm.C)|0)])return 1;return s===2?(whl?.72:foot?1:.9):(foot?.84:whl?.88:.94);}
-function roadK(u,whl,foot){const rm=G.roadMask;if(!rm||!rm.d[((u.y/rm.C)|0)*rm.w+((u.x/rm.C)|0)])return 1;return whl?ROAD_W:ROAD_T;}
+function ssnK(u,whl,foot){const s=G.ssn;if(s!==2&&s!==3)return 1;return s===2?(whl?.72:foot?1:.9):(foot?.84:whl?.88:.94);}
+function roadK(){return 1;}
 function stepTo(u,x,y,dt,fin){if(u.s.dom==='air'&&isFW(u)){const t=u.target;let gx=x,gy=y;
     if(t&&!t.dead&&t.x===x&&t.y===y){const dd=Math.hypot(t.x-u.x,t.y-u.y);if(dd>420){const a=Math.atan2(t.y-u.y,t.x-u.x)+Math.PI/2,off=((u.id%5)-2)*Math.min(90,(dd-260)*.35);gx=t.x+Math.cos(a)*off;gy=t.y+Math.sin(a)*off;}}
     flyFW(u,gx,gy,dt,!!(t&&!t.dead&&Math.hypot(t.x-u.x,t.y-u.y)<260));return;}
@@ -426,7 +426,7 @@ function navTo0(u,x,y,dt,fin){const d=u.s.dom;if(d==='air'){stepTo(u,x,y,dt,fin)
   if(goalMoved||(due&&(dirty||u._pSt||u._pFail))){
     const stag=10+(u.id%40)*.05;
     if(losB(d,u.x,u.y,x,y,wRad)){u.path=[[x,y]];u.pgx=x;u.pgy=y;u._pGv=gv;u._pBv=bv;u._pRv=rv;u._pSt=0;u._pFail=0;u.prt=G.t+stag;}   // a straight line counts only when no building stands on it (vehicles used to drive into a building and lean on it)
-    else if((G.pfTok||0)>=1&&(G.pfMs||0)<PF_MS&&(G.pfN||0)<PF_N){G.pfTok-=1;const t0=performance.now();if(d==='ground')P_B=true;let P;try{P_ROAD=u.kind==='harv';P=findPath(d,u.x,u.y,x,y);}finally{P_ROAD=false;P_B=false;}G.pfMs=(G.pfMs||0)+performance.now()-t0;
+    else if((G.pfTok||0)>=1&&(G.pfMs||0)<PF_MS&&(G.pfN||0)<PF_N){G.pfTok-=1;const t0=performance.now();if(d==='ground')P_B=true;let P;try{P_ROAD=false;P=findPath(d,u.x,u.y,x,y);}finally{P_ROAD=false;P_B=false;}G.pfMs=(G.pfMs||0)+performance.now()-t0;
       u.path=P||[[x,y]];u.pgx=x;u.pgy=y;u._pGv=gv;u._pBv=bv;u._pRv=rv;u._pSt=0;u._pFail=P?0:1;u.prt=G.t+stag;}
     else if(goalMoved){u.v=(u.v||0)*.85;return;}
     else u.prt=G.t+.25+(u.id%10)*.03;}
@@ -612,7 +612,7 @@ function fearlessT(T,u){return !!(NOBREAK[T.fac]||msOf(T.fac).rout===0||(T.mart|
 const RZ_N=[];
 function rallyZone(u){for(const o of nearby(u.x,u.y,380,RZ_N)){if(o.dead||!ally(o.team,u.team))continue;const d=Math.hypot(o.x-u.x,o.y-u.y);if(o.kind==='hq'&&o.isB&&d<(o.size||80)/2+260)return 'HQ';if(o.kind==='garrison'&&o.civ&&o.civ.occ&&o.civ.occ.length&&d<210)return 'stronghold';}return auraNear(u,'morale')?'officer':null;}
 function moraleTick(u,dt){const T0=G.teams[u.team];if(fearlessT(T0,u)){u.fear=0;u.last=0;u.mz=false;if(u.rout){u.rout=0;FXE('txt',[u.x|0,u.y|0,'RALLIED',u.team,-2]);}return false;}const C=courageOf(u);let f=u.fear||0;
-  u.mT=(u.mT||0)-dt;if(u.mT<=0){u.mT=1+(u.id%5)*.05;let fr=0,en=0,q=0,qn=0,sp=0;for(const o of nearby(u.x,u.y,300,MOR_N)){if(o.dead||o.isB||o.s.dom==='air')continue;if(ally(o.team,u.team)){fr+=o.s.cost||300;if(o.s.cls==='tank'||o.s.cls==='arty')sp=1;}else{en+=o.s.cost||300;if(!o.s.noAttack){qn++;q|=1<<((o.x>u.x?1:0)+(o.y>u.y?2:0));}}}u.odds=en/Math.max(1,fr);u.nsup=!sp&&msOf(T0.fac).lone?1:0;try{u.hm=msOf(T0.fac).home?!!u.sup:false;   /* home ground = inside your own supply area (buildings, depots, supply lines) */}catch(_){u.hm=false;}
+  u.mT=(u.mT||0)-dt;if(u.mT<=0){u.mT=1+(u.id%5)*.05;let fr=0,en=0,q=0,qn=0,sp=0;for(const o of nearby(u.x,u.y,300,MOR_N)){if(o.dead||o.isB||o.s.dom==='air')continue;if(ally(o.team,u.team)){fr+=o.s.cost||300;if(o.s.cls==='tank'||o.s.cls==='arty')sp=1;}else{en+=o.s.cost||300;if(!o.s.noAttack){qn++;q|=1<<((o.x>u.x?1:0)+(o.y>u.y?2:0));}}}u.odds=en/Math.max(1,fr);u.nsup=!sp&&msOf(T0.fac).lone?1:0;try{const h=hqOf(u.team);u.hm=msOf(T0.fac).home?!!(h&&Math.hypot(u.x-h.x,u.y-h.y)<950):false;}catch(_){u.hm=false;}
     u.sur=qn>=4&&((q&1)+(q>>1&1)+(q>>2&1)+(q>>3&1))>=3;u.rz=rallyZone(u);u.mz=isInf(u.s)&&auraNear(u,'mart');u._cov=isInf(u.s)&&coverAt(u.x,u.y)?1:0;}
   if(u._cov===undefined)u._cov=isInf(u.s)&&coverAt(u.x,u.y)?1:0;
   if(u.rout>G.t){u.target=null;u.order=null;u.guard=null;const R=u.rtTo;if(R){if(Math.hypot(R.x-u.x,R.y-u.y)>30)navTo(u,R.x,R.y,dt,true);}f=Math.max(0,f-dt*(u.rz||u.mz?.3:.04));u.fear=f;
@@ -862,9 +862,9 @@ function gpowFx(team,P,x,y,dur){const fx=P.fx,inR=e=>Math.hypot(e.x-x,e.y-y)<P.r
 function militiaSpot(team){const hq=hqOf(team);if(!hq)return null;let eh=null,ed=1e9;for(const O of G.teams){if(O.id===team||ally(O.id,team)||O.out)continue;const h=hqOf(O.id);if(!h)continue;const d=Math.hypot(h.x-hq.x,h.y-hq.y);if(d<ed){ed=d;eh=h;}}if(!eh)return null;
   let best=null,bd=1e9;for(const o of G.oil||[]){if(o.dead||(o.owner>=0&&(o.owner===team||ally(o.owner,team))))continue;const d=Math.hypot(o.x-eh.x,o.y-eh.y);if(d<bd){bd=d;best=o;}}
   const x=best?best.x:(hq.x+eh.x)/2,y=best?best.y:(hq.y+eh.y)/2;return nearestPassXY('ground',x,y)||null;}
-// economy pack: a chosen spot must lie in (or just outside) your own supply area; otherwise it slides to the nearest edge of it. x=y=0 (AI) uses fallback fx,fy.
-function supSnap(team,x,y){const P=(supplyPoints()[team]||[]);if(!P.length)return null;let b=null,bd=1e18;for(const p of P){const d=Math.hypot(p.x-x,p.y-y)-p.r;if(d<bd){bd=d;b=p;}}if(!b)return null;
-  if(bd>0){const d=Math.hypot(b.x-x,b.y-y)||1,k=b.r*.85/d;x=b.x+(x-b.x)*k;y=b.y+(y-b.y)*k;}
+// economy pack: a chosen spot snaps near your HQ or nearest friendly building
+function supSnap(team,x,y){let b=hqOf(team);if(!b){let bd=1e18;for(const e of G.ents)if(!e.dead&&e.isB&&e.team===team&&e.built>=1){const d=(e.x-x)**2+(e.y-y)**2;if(d<bd){bd=d;b=e;}}}if(!b)return null;
+  const r=b.kind==='hq'?380:220,d=Math.hypot(b.x-x,b.y-y);if(d>r){const k=r*.85/d;x=b.x+(x-b.x)*k;y=b.y+(y-b.y)*k;}
   return nearestPassXY('ground',x,y)||null;}
 // Smuggling Route: a smuggler truck pays cash every 2 s until it expires or the enemy destroys it (G.smugs = [{team,id,t,lv}], in the checkpoint)
 function smugOn(team){return (G.smugs||[]).some(m=>m.team===team&&m.t>G.t&&G.byId.get(m.id)&&!G.byId.get(m.id).dead);}
@@ -959,14 +959,9 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'ldr':{if(a.k==='a'||a.k==='u')ldCast(team,a.k,+a.x||0,+a.y||0);break;}
     case 'hab':{const u=G.byId.get(a.tid);if(u&&u.team===team&&!u.dead)heroAbility(u);break;}
     case 'stance':{const v=a.v|0;if(v>=0&&v<=3)for(const u of own(a.ids))if(!u.s.noAttack)u.st=v;break;}
-    case 'lg':{lgCmd(team,a);break;}
+    case 'lg':{break;}
     case 'spy':{polSpyCmd(team,a);break;}
-    case 'resup':{const us=own(a.ids);
-      if(a.k==='escort'&&a.tid){const tg=G.byId.get(a.tid);if(tg&&!tg.dead&&!tg.isB&&ally(tg.team,team)&&hasAmmo(tg)){for(const u of us)if(u.kind==='ammot'){u.escort=tg.id;u._rld=0;u.order=null;u.path=null;u.resupRet=null;}}break;}
-      if(a.tid){const tg=G.byId.get(a.tid);if(tg&&!tg.dead&&ally(tg.team,team)&&(tg.kind==='ammot'||(tg.isB&&!SUP_NOB.includes(tg.kind)))){for(const u of us){if(hasAmmo(u)){if(u.am!==undefined&&u.am<u.amx*.95)u.resupRet=u.resupRet||{x:u.x,y:u.y};const an=(u.id%12)*.5236,rr=tg.kind==='ammot'?65+(u.id%4)*14:Math.min((tg.r||120)*.8,80+(u.id%5)*18);setMove(u,tg.x+Math.cos(an)*rr,tg.y+Math.sin(an)*rr,'move');}else if(u.kind==='ammot')setMove(u,tg.x,tg.y,'move');}}break;}
-      const P=(supplyPoints()[team]||[]).slice();
-      for(const t of G.ents)if(!t.dead&&!t.isB&&t.kind==='ammot'&&ally(t.team,team)&&(t.am==null||t.am>t.amx*.15))P.push({x:t.x,y:t.y,r:AMMOT_R});
-      for(const u of us){if(!hasAmmo(u)){if(u.kind==='ammot'){const P0=supplyPoints()[team]||[];let b=null,bd=1e9;for(const p of P0){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}if(b){u.escort=0;u._rld=0;setMove(u,b.x,b.y,'move');}}continue;}if(!P.length)continue;let b=null,bd=1e9;for(const p of P){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}if(!b)continue;if(u.am!==undefined&&u.am<u.amx*.95)u.resupRet=u.resupRet||{x:u.x,y:u.y};const an=(u.id%12)*.5236,rr=Math.min(b.r*.5,60+(u.id%5)*18);setMove(u,b.x+Math.cos(an)*rr,b.y+Math.sin(an)*rr,'move');}break;}
+    case 'resup':{break;}
     case 'low':{const v=a.v?1:0;for(const u of own(a.ids))if(!u.isB&&u.s.dom==='air'&&(u.s.cls==='heli'||u.s.cls==='jet'))u.low=v;break;}
     case 'stop':for(const u of own(a.ids)){u.order=null;u.target=null;u.path=null;u.wl=null;}break;
     case 'dig':digIn(team,own(a.ids));break;
@@ -1256,8 +1251,6 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
   // then trucks up to 3-4.
   const harvs=mine.filter(e=>e.kind==='harv'&&!e.cv).length,dzN=mine.filter(e=>e.kind==='dozer').length;
   if(hq&&!qItems(T,'hq').length){if(!harvs)enqueue(id,'harv');else if(!dzN)enqueue(id,'dozer');else if(harvs<3+(G.t>300?1:0))enqueue(id,'harv');}
-  /* Ammo trucks (Abdullah 2026-11-13 21:46 "Separate ammo truck"): one per 8 combat units, two at 18+, from the War Factory; they idle behind the front and drive to thirsty units (updAmmoTrucks). */
-  if(ammoOn()&&done(id,'factory')&&T.ai.t%6===2&&!qItems(T,'factory').some(i=>i.kind==='ammot')){const nA=mine.filter(e=>!e.isB&&!e.s.noAttack&&e.s.dom==='ground'&&!['harv','dozer','hacker'].includes(e.kind)).length,want=Math.min(2,nA>=8?1+(nA>=18?1:0):0);if(unitCount(id,'ammot')<want&&T.credits>=stats(T.fac,'ammot').cost+250)enqueue(id,'ammot');}
   aiExpand(T,mine,hq);
   {const fnd=mine.filter(e=>e.isB&&e.nd&&e.built<1);const dzs=mine.filter(e=>e.kind==='dozer');for(const b of fnd){if(dzs.some(u=>u.order&&u.order.type==='build'&&u.order.target===b))continue;const fr=dzs.filter(u=>(!u.order||u.order.type!=='build')&&!(u.dzFlee>G.t)).sort((p,q)=>dist(p,b)-dist(q,b))[0];if(fr){fr.order={type:'build',target:b};fr.path=null;}}}
   // protect the builders: while an AI Construction Vehicle works on a foundation, up to 3 idle fighters stand guard at it; a dozer under fire backs off to the HQ (its building pauses) and returns when clear
@@ -1378,8 +1371,6 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
   if(T.ai.t%4===0){const free=G.oil.filter(o=>!ally(o.owner,id)).sort((a,b)=>dist(a,anchor)-dist(b,anchor))[0];if(free){const inf=mine.find(u=>!u.isB&&u.kind==='inf'&&!u.order&&!u.target&&!u.amb);if(inf&&Math.hypot(free.x-anchor.x,free.y-anchor.y)<1700)setMove(inf,free.x,free.y,'move');}}
   if(T.ai.t%7===3){const mineB=G.oil.find(o=>o.tb&&o.owner===id&&!o.dead&&G.ents.some(e=>!e.dead&&!e.isB&&e.team>=0&&e.team!==G.reb&&!ally(e.team,id)&&e.s.dom==='ground'&&Math.hypot(e.x-o.x,e.y-o.y)<220));if(mineB){const sq=army.filter(u=>!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&u.s.cls==='inf'&&Math.hypot(u.x-mineB.x,u.y-mineB.y)<1200).slice(0,5);for(const u of sq)setMove(u,mineB.x,mineB.y,'amove');}}   // the AI defends the quarries, mines, plants and hospitals it holds
   if(T.ai.t%9===0){const tgt=G.oil.filter(o=>!o.dead&&o.owner>=0&&!ally(o.owner,id)).sort((p,q)=>dist(p,anchor)-dist(q,anchor))[0];if(tgt&&dist(tgt,anchor)<1500){const sq=army.filter(u=>!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&canTarget(u.s,tgt.tg)).slice(0,4);for(const u of sq){u.order={type:'attack',target:tgt.tg};u.path=null;}}}
-  // ammo & supply: empty troops (or low ones with nothing to shoot) outside the supply area fall back to the nearest point of it; Hard AI hunts enemy supply trucks; a couple of infantry garrison nearby buildings
-  if(T.ai.t%3===1){const P=supplyPoints()[id]||[];if(P.length)for(const u of army){if(u.am===undefined||u.sup||!(u.am<=0||(!u.target&&u.am<=u.amx*.2)))continue;let b=P[0],bd=1e9;for(const p of P){const d=Math.hypot(p.x-u.x,p.y-u.y);if(d<bd){bd=d;b=p;}}setMove(u,b.x+((u.id%7)-3)*14,b.y+((u.id%5)-2)*14,'move');}}
   if(T.ai.t%7===0&&DIFF[T.ai.d??1].focus){const tk=G.ents.filter(e=>!e.dead&&!e.isB&&e.kind==='harv'&&e.team!==id&&!ally(e.team,id)&&dist(e,anchor)<1500).sort((p,q)=>dist(p,anchor)-dist(q,anchor))[0];if(tk){const sq=army.filter(u=>!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&canTarget(u.s,tk)&&u.am!==0).slice(0,3);for(const u of sq){u.order={type:'attack',target:tk};u.path=null;}}}
   // garrison: a couple of idle infantry take the nearest free civilian building near the base or the front (cover; Battle has no towns)
   if(T.ai.t%11===0&&G.civ){const idle=mine.filter(u=>!u.isB&&u.kind==='inf'&&!u.order&&!u.target&&!u.amb&&canGarrison(u));
@@ -1606,61 +1597,16 @@ function oilTarget(o){const ALL=new Array(16).fill(true);return{oil:o,isB:true,k
 const AMMOT_R=170,AMMOT_CAP=1000,AMMOT_FILL=.14,AMMOT_RATE=.28,AMMOT_N=6;   /* Ammo Truck: serve radius, class-weighted stock, refill/sec inside area, share of mag/sec (~3.6 s to fill), units served at once */
 const SUP_R={hq:380,depot:320,base:170,road:120,ammo:340};   // ammo = a captured ammo dump (orch/techbldgs): the strongest point, refills twice as fast
 const SUP_NOB=['wall','gate','mine','tunnel'];
-function ammoOn(){return !!G&&!G.sandbox;}
-function hasAmmo(u){const s=u.s;return ammoOn()&&!!s&&!u.isB&&s.dom==='ground'&&s.dmg>0&&s.rof>0&&!s.noAttack&&u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker';}
+function ammoOn(){return false;}
+function hasAmmo(){return false;}
 function ammoCap(s){if(s.cls==='ammot')return AMMOT_CAP;if(s.amCap)return s.amCap;if(s.cls==='arty'||s.wpn==='missile')return 20;if(isInf(s)&&s.wpn==='gun')return Math.max(40,Math.min(300,Math.round(260/s.rof)));return Math.max(16,Math.min(300,Math.round(200/s.rof)));}
 function ammoWeight(u){const s=u.s;if(!s)return 80;if(s.cls==='arty'||s.wpn==='missile')return 180;if(s.cls==='tank')return 125;if(isInf(s))return s.wpn==='gun'?40:65;return 85;}
 function ammoInit(u){u.amx=ammoCap(u.s);u.am=u.amx;}
-// every team's area as circles {x,y,r} (allies share): buildings, held map buildings, and the beads along its supply lines (G.lg.bead from lgCover)
-function supplyData(){const N=G.teams.length;
-  if(MODE!=='client')bocc();
-  let oSig='';if(G.oil)for(let i=0;i<G.oil.length;i++){const o=G.oil[i];oSig+=o.dead?'x':(o.owner+1)+',';}
-  let aSig='';for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)if(ally(i,j))aSig+=i+','+j+';';
-  const lgv=G.lgv|0,bv=G.boccV|0,sbv=G.supBv|0,C=G._supC;
-  if(MODE!=='client'&&C&&C.n===N&&C.lgv===lgv&&C.bv===bv&&C.sbv===sbv&&C.oSig===oSig&&C.aSig===aSig)return C;
-  const P=[],hasFast=new Uint8Array(N);for(let i=0;i<N;i++)P.push([]);
-  const add=(o,p,fast)=>{for(let t=0;t<N;t++)if(ally(o,t)){P[t].push(p);if(fast)hasFast[t]=1;}};
-  if(G.oil)for(const o of G.oil)if(!o.dead&&o.owner>=0&&o.owner<N&&o.tb==='ammo')add(o.owner,{x:o.x,y:o.y,r:SUP_R.ammo,f:2},true);
-  for(const e of G.ents){if(e.dead||e.inTun||e.team==null||e.team<0||e.team>=N)continue;let r=0;
-    if(e.isB){if(e.built<1||SUP_NOB.includes(e.kind))continue;r=e.kind==='hq'?SUP_R.hq:e.kind==='depot'?SUP_R.depot:SUP_R.base;}
-    if(r)add(e.team,{x:e.x,y:e.y,r},false);}
-  // every map building a side holds (oil derrick, power plant, quarry, mine, field hospital, ammo dump...: G.oil rows) is a forward supply point (Abdullah 2026-11-13 20:53)
-  if(G.oil)for(const o of G.oil)if(!o.dead&&o.owner>=0&&o.owner<N&&o.tb!=='ammo')add(o.owner,{x:o.x,y:o.y,r:SUP_R.base},false);
-  const B=G.lg&&G.lg.bead;if(B)for(let k=0;k<N&&k<B.length;k++)if(B[k])for(const p of B[k])add(k,p,p.f>1);
-  return G._supC={n:N,lgv,bv,sbv,oSig,aSig,P,hasFast};}
+function supplyData(){const N=G.teams.length,P=[],hasFast=new Uint8Array(N);for(let i=0;i<N;i++)P.push([]);return{n:N,lgv:0,bv:0,sbv:0,oSig:'',aSig:'',P,hasFast};}
 function supplyPoints(){return supplyData().P;}
-/* Ammo Truck (kind 'ammot'): u.am = supply points stock, u.amx = capacity (AMMOT_CAP). Class-weighted refill so 1 truck serves ~8 tanks or ~25 infantry squads. Inside your area it reloads; units of its side within AMMOT_R get refilled, up to AMMOT_N at once, thirstiest first. Supports escort & auto-shuttle (t.escort). Host only; no RNG. */
-const AT_NB=[];
-function updAmmoTrucks(P,st){if(!ammoOn())return;
-  for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||t.inTun)continue;if(t.am===undefined){t.amx=AMMOT_CAP;t.am=AMMOT_CAP;}
-    if(t.sup&&t.am<t.amx)t.am=Math.min(t.amx,t.am+t.amx*AMMOT_FILL*st);
-    const need=[];let thirsty=null,td=1e9;const idle=!t.order&&!t.path&&!t.target;
-    for(const u of G.ents){if(u.dead||u.isB||u.inTun||!ally(u.team,t.team)||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;const d=Math.hypot(u.x-t.x,u.y-t.y);
-      if(u.am<u.amx&&d<AMMOT_R)need.push(u);
-      if(idle&&!t.escort&&!u.sup&&u.am<u.amx*.5&&d<1100&&d<td){td=d;thirsty=u;}}
-    if(t.am>0){for(const u of need)u.sup=1;need.sort((a,b)=>a.am/a.amx-b.am/b.amx);
-      for(const u of need.slice(0,AMMOT_N)){const w=ammoWeight(u),needF=(u.amx-u.am)/u.amx,frac=Math.min(needF,AMMOT_RATE*st,t.am/w);if(frac<=0)break;u.am=Math.min(u.amx,u.am+frac*u.amx);t.am=Math.max(0,t.am-frac*w);}}
-    if(t.escort){const et=G.byId.get(t.escort);if(!et||et.dead||et.inTun||!ally(et.team,t.team)){t.escort=0;t._rld=0;}
-      else{if(t.am<t.amx*.15&&!t.sup)t._rld=1;if(t._rld&&t.sup&&t.am>=t.amx*.85)t._rld=0;
-        const pts=P[t.team]||[];let b=null,bd=1e9;for(const p of pts){const d=Math.hypot(p.x-t.x,p.y-t.y);if(d<bd){bd=d;b=p;}}
-        if(t._rld&&b&&!t.sup&&(idle||(t.order&&t.order.auto))){setMove(t,b.x,b.y,'move');if(t.order)t.order.auto=1;}
-        else if(!t._rld&&(idle||(t.order&&t.order.auto&&Math.hypot(et.x-t.order.x,et.y-t.order.y)>AMMOT_R))&&Math.hypot(et.x-t.x,et.y-t.y)>AMMOT_R*.78){
-          const H=hqOf(t.team),hx=H?H.x-et.x:(t.x-et.x),hy=H?H.y-et.y:(t.y-et.y),hl=Math.max(1,Math.hypot(hx,hy));
-          setMove(t,et.x+hx/hl*105,et.y+hy/hl*105,'move');if(t.order)t.order.auto=1;}
-        continue;}}
-    if(idle){const pts=P[t.team]||[];let b=null,bd=1e9;for(const p of pts){const d=Math.hypot(p.x-t.x,p.y-t.y);if(d<bd){bd=d;b=p;}}
-      if(t.am<t.amx*.2&&b&&!t.sup)setMove(t,b.x,b.y,'move');
-      else if(thirsty&&t.am>t.amx*.1&&td>AMMOT_R*.6){const H=hqOf(t.team),hx=H?H.x-thirsty.x:0,hy=H?H.y-thirsty.y:0,hl=Math.max(1,Math.hypot(hx,hy));setMove(t,thirsty.x+hx/hl*150,thirsty.y+hy/hl*150,'move');}}}}
-function updSupply(dt){if(G.lgd)lgMines(dt);G.supT=(G.supT||0)+dt;if(G.supT<.5)return;const st=G.supT;G.supT=0;if(G.lg)lgTick(st);polTick(st);const SD=supplyData(),P=SD.P,HF=SD.hasFast;
-  for(const u of G.ents){if(u.dead||u.isB||u.inTun)continue;const pts=P[u.team];if(!pts)continue;let ins=false,fk=0;const hf=HF[u.team];
-    for(let i=0,n=pts.length;i<n;i++){const p=pts[i];if(Math.abs(p.x-u.x)<p.r&&Math.abs(p.y-u.y)<p.r&&Math.hypot(p.x-u.x,p.y-u.y)<p.r){ins=true;const pf=p.f||1;if(pf>fk)fk=pf;if(!hf||!(pf>=2)||fk>=2)break;}}
-    u.sup=ins?1:0;
-    if(hasAmmo(u)){if(u.am===undefined)ammoInit(u);if(ins&&u.am<u.amx)u.am=Math.min(u.amx,u.am+u.amx*.07*(fk||1)*st);}}
-  updAmmoTrucks(P,st);
-  for(const u of G.ents){if(!u.resupRet||u.dead||u.isB||u.inTun||u.am===undefined||!(u.amx>0))continue;if(u.am>=u.amx*.99){const r=u.resupRet;u.resupRet=null;setMove(u,r.x,r.y,'amove');}}
-  // low / empty warnings (once per 25 s per side, only when it matters)
-  if(ammoOn())for(const T of G.teams){if(T.out||G.t-(T.amWarn??-99)<25)continue;let low=0,zero=0,n=0;for(const u of G.ents){if(u.team!==T.id||u.dead||u.isB||u.am===undefined)continue;n++;if(u.am<=0)zero++;else if(u.am<u.amx*.25)low++;}
-    if(n&&zero>=Math.max(2,n*.2)){T.amWarn=G.t;log(T.id,'Out of ammo! Bring them back inside your supply area (buildings, depots, supply lines) or call an Ammo Truck.','bad');}else if(n&&low+zero>=Math.max(2,n*.3)){T.amWarn=G.t;log(T.id,'Running low on ammo - your supply lines and depots refill it, or send an Ammo Truck.','w');}}}
+function updAmmoTrucks(){}
+function updAmmo(){}
+function updSupply(dt){G.supT=(G.supT||0)+dt;if(G.supT<.5)return;const st=G.supT;G.supT=0;polTick(st);}
 /* Roads: the map's road network is the supply-line graph (03c-logistics). Battle has no towns: the old town and hamlet buildings are plain
    civilian buildings any infantry can garrison (G.civ, c.ti=-1). */
 function initRoads(){for(const c of G.civ)c.ti=-1;lgInit();}
