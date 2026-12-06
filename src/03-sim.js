@@ -1626,8 +1626,8 @@ const AT_NB=[];
 function updAmmoTrucks(P,st){if(!ammoOn())return;
   for(const t of G.ents){if(t.dead||t.isB||t.kind!=='ammot'||t.inTun)continue;if(t.am===undefined){t.amx=AMMOT_CAP;t.am=AMMOT_CAP;}
     if(t.sup&&t.am<t.amx)t.am=Math.min(t.amx,t.am+t.amx*AMMOT_FILL*st);
-    const need=[];let thirsty=null,td=1e9;const idle=!t.order&&!t.path&&!t.target,rad=idle?1100:AMMOT_R;
-    for(const u of nearby(t.x,t.y,rad,AT_NB)){if(u.dead||u.isB||u.inTun||u.team!==t.team||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;const d=Math.hypot(u.x-t.x,u.y-t.y);
+    const need=[];let thirsty=null,td=1e9;const idle=!t.order&&!t.path&&!t.target;
+    for(const u of G.ents){if(u.dead||u.isB||u.inTun||u.team!==t.team||u===t||u.am===undefined||u.kind==='ammot'||!(u.amx>0))continue;const d=Math.hypot(u.x-t.x,u.y-t.y);
       if(u.am<u.amx&&d<AMMOT_R)need.push(u);
       if(idle&&!u.sup&&u.am<u.amx*.5&&d<1100&&d<td){td=d;thirsty=u;}}
     if(t.am>0){for(const u of need)u.sup=1;need.sort((a,b)=>a.am/a.amx-b.am/b.amx);

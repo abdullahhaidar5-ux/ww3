@@ -73,7 +73,7 @@ function lgIvAdd(L,a,b){if(b-a<1)return;L.push([a,b]);}
 function lgIvNorm(L){if(L.length<2)return L;L.sort((p,q)=>p[0]-q[0]);const o=[L[0].slice()];for(let i=1;i<L.length;i++){const t=o[o.length-1];if(L[i][0]<=t[1]+1)t[1]=Math.max(t[1],L[i][1]);else o.push(L[i].slice());}return o;}
 function lgUnitSnap(){const L=G.lg;if(!L.eg)lgGrid();
   const us=L._us||(L._us={g:null,up:-1,t:-1,ne:-1,ev:-1,u:[],ei:[],s:[]});
-  if(us.g===G&&us.up===(G.upN|0)&&us.t===G.t&&us.ne===L.E.length&&us.ev===(L.egVer|0))return us;
+  if(L._inTick&&us.g===G&&us.up===(G.upN|0)&&us.t===G.t&&us.ne===L.E.length&&us.ev===(L.egVer|0))return us;
   us.g=G;us.up=G.upN|0;us.t=G.t;us.ne=L.E.length;us.ev=L.egVer|0;
   const su=us.u,sei=us.ei,ss=us.s;su.length=0;sei.length=0;ss.length=0;
   const E=L.E;if(!E.length)return us;
@@ -150,14 +150,14 @@ function lgRubK(i){if(!G.rubN)return-1;const D=G.lgd,e=G.lg.E[i];if(!e)return-1;
 function lgBlk(i,k){const D=G.lgd,c=D.cr[i];if(c&&c.t>G.t)return true;if(G.rubN&&lgRubK(i)>=0)return true;const e=G.lg.E[i],B=G.map.bridges;if(e&&e.br)for(const b of e.br)if(B[b]&&B[b].dead)return true;
   if(D.ck)for(const q of D.ck)if(q.ei===i&&!ally(q.team,k))return true;return false;}
 function lgPortBlk(nd){if(MODE==='client')return !!(G.lgPb&&G.lgPb.has(nd.e));const e=G.byId.get(nd.e);return !!(e&&e.blk);}
-function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);if(L.ref!==D||L.E.length!==L.n0+D.rb.length)lgSync();lgDyn();lgBridges(st);lgPorts();lgCkTick();lgAirTick();
+function lgTick(st){if(!G.lg||!G.lgd)return;const L=G.lg,D=G.lgd;lgFix(D);L._inTick=true;if(L._us)L._us.t=-1;try{if(L.ref!==D||L.E.length!==L.n0+D.rb.length)lgSync();lgDyn();lgBridges(st);lgPorts();lgCkTick();lgAirTick();
   // craters heal on their own, six times faster with a friendly construction vehicle next to them
   for(const k of Object.keys(D.cr)){const c=D.cr[k];let rate=1;for(const e of nearby(c.x,c.y,170,LG_N))if(e.kind==='dozer'&&!e.dead&&Math.hypot(e.x-c.x,e.y-c.y)<170){rate=6;break;}c.t-=(rate-1)*st;if(c.t<=G.t){delete D.cr[k];D.v++;D.dm[k]=0;}}
   let s='';for(const k of Object.keys(D.cr))s+='c'+k;for(const t2 of G.teams)s+=t2.out?'o':'';s+='|'+D.rb.length+'|'+L.dsig+'|'+D.bv+'|';for(const q of D.ck)s+=q.id+',';for(let j=L.nS;j<L.N.length;j++)s+=lgPortBlk(L.N[j])?'b':'.';for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(e&&e.air>G.t)s+='a'+j;}for(const T of G.teams)s+=hqOf(T.id)?'h':'-';
   if(s!==L.sig||!L.reach){L.sig=s;lgCompute();
     for(let j=L.nS;j<L.N.length;j++){const e=G.byId.get(L.N[j].e);if(!e||e.kind!=='depot')continue;if(e.lcut&&!e.lcut0)log(e.team,'A forward Supply Depot is CUT OFF from your supply network - half range until a road links it again.','bad');else if(!e.lcut&&e.lcut0)log(e.team,'Your forward Supply Depot is back on the supply network.','g');e.lcut0=e.lcut;}}
   if(L.reach){L.cvT=(L.cvT||0)+st;if(L.cvT>=1){L.cvT=0;const cs=lgCoverSig();if(cs!==L.cvs){L.cvs=cs;lgCover();}}}
-  lgRoadCap(st);lgJobs(st);}
+  lgRoadCap(st);lgJobs(st);}finally{L._inTick=false;}}
 
 /* ---------- CAPTURABLE ROADS (Abdullah 2026-11-14 18:40 "Make it so that units can capture roads": sections, any ground unit) ----------
    A SECTION = one edge of the road graph (between two crossroads / bases / depots / road ends). D.rc[edge] = {o: owner team or -1, c: team now capturing,

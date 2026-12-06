@@ -11,21 +11,28 @@ export function routeHost(msg, fromId, byId, send) {
     else { const w = byId.get(msg.slice(0, i)); if (w) send(w, frame); }
     return;
   }
-  // a batch: group the records per receiving player, so each gets one frame
-  const per = new Map(), bcast = [];
-  const add = (w, rec) => { const a = per.get(w); if (a) a.push(rec); else per.set(w, [rec]); };
+  // a batch: group the records per receiving player in arrival order, so each gets one frame
+  const per = new Map(), recs = [];
+  let hasBcast = false;
   for (const r of msg.split('\n')) {
     const i = r.indexOf('|');
     if (i < 0 || i > 40) continue;
     const rec = fromId + r.slice(i);
-    if (i === 0) bcast.push(rec);
-    else { const w = byId.get(r.slice(0, i)); if (w) add(w, rec); }
+    if (i === 0) { hasBcast = true; recs.push([null, rec]); }
+    else {
+      const w = byId.get(r.slice(0, i));
+      if (w) { recs.push([w, rec]); if (!hasBcast) { const a = per.get(w); if (a) a.push(rec); else per.set(w, [rec]); } }
+    }
   }
-  const bstr = bcast.length ? bcast.join('\n') : '';
-  if (bstr) {
-    for (const w of byId.values()) { const a = per.get(w); if (a) per.delete(w); send(w, a ? bstr + '\n' + a.join('\n') : bstr); }
+  if (!hasBcast) {
+    for (const [w, a] of per) send(w, a.length === 1 ? a[0] : a.join('\n'));
+    return;
   }
-  for (const [w, a] of per) send(w, a.length === 1 ? a[0] : a.join('\n'));
+  for (const w of byId.values()) {
+    const out = [];
+    for (let k = 0; k < recs.length; k++) { const [tw, rec] = recs[k]; if (tw === null || tw === w) out.push(rec); }
+    if (out.length) send(w, out.length === 1 ? out[0] : out.join('\n'));
+  }
 }
 
 // player -> host: every record goes to the host, tagged with the player's id (whatever "to" the player wrote)

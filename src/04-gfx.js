@@ -359,7 +359,7 @@ function buildWorld(tc){
   WATER.renderOrder=1;WATER.visible=!!G.map.hasWater;WORLD.add(WATER);
   // bridges
   const bm=new THREE.MeshStandardMaterial({color:lin('#8b8880'),roughness:.9}),rm=new THREE.MeshStandardMaterial({color:lin('#5e625f'),roughness:.55,metalness:.4}),pm=new THREE.MeshStandardMaterial({color:lin('#7d7a72'),roughness:.95});
-  const dk=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#4b4a47';x.fillRect(0,0,512,128);const id=x.getImageData(0,0,512,128);for(let i=0;i<id.data.length;i+=4){const n=(Math.random()-.5)*18;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n;}x.putImageData(id,0,0);
+  const dk=(()=>{const c=document.createElement('canvas');c.width=512;c.height=128;const x=c.getContext('2d');x.fillStyle='#4b4a47';x.fillRect(0,0,512,128);const id=x.getImageData(0,0,512,128);let ns=1337;for(let i=0;i<id.data.length;i+=4){ns=(Math.imul(ns,1664525)+1013904223)>>>0;const n=(ns/4294967296-.5)*18;id.data[i]+=n;id.data[i+1]+=n;id.data[i+2]+=n;}x.putImageData(id,0,0);
     for(let k=0;k<30;k++){const gx=Math.random()*512,gy=Math.random()*128;const g=x.createRadialGradient(gx,gy,0,gx,gy,10+Math.random()*24);g.addColorStop(0,'rgba(30,28,26,.25)');g.addColorStop(1,'rgba(30,28,26,0)');x.fillStyle=g;x.fillRect(0,0,512,128);}
     x.fillStyle='#8f8b82';x.fillRect(0,0,512,10);x.fillRect(0,118,512,10);x.fillStyle='rgba(210,202,180,.45)';x.fillRect(0,14,512,2);x.fillRect(0,112,512,2);x.fillStyle='rgba(200,170,80,.45)';for(let i=0;i<512;i+=32)x.fillRect(i,62,18,3);
     x.fillStyle='rgba(30,30,28,.6)';for(let i=0;i<512;i+=128)x.fillRect(i,10,2,108);x.strokeStyle='rgba(20,20,18,.18)';x.lineWidth=7;for(const y of [36,92]){x.beginPath();x.moveTo(0,y);x.lineTo(512,y);x.stroke();}
