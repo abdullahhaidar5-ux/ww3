@@ -1090,7 +1090,8 @@ body.tstripOn #info .orddock{display:none!important}
 #info .orddock .cmdrow:not(.tact):not(.lgr){display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#info .orddock .cmdrow>*{pointer-events:auto}
 #info .orddock .cmdrow.tact,#info .orddock .cmdrow.lgr{padding-bottom:5px;border-bottom:1px solid rgba(255,255,255,.09)}
 #info .orddock .cmdrow button{flex:1 0 auto;min-width:0;min-height:30px;padding:3px 8px;display:flex;align-items:center;justify-content:flex-start;gap:6px;font:600 13px/1.1 system-ui,'Segoe UI',sans-serif;letter-spacing:.01em;white-space:nowrap;overflow:visible;text-overflow:clip;border-radius:4px;background:rgba(30,40,35,.96);box-shadow:none}
-#info .orddock .cmdrow button>i{font-style:normal;font-size:14px;line-height:1;opacity:.92}
+#info .orddock .cmdrow button>i{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;flex:none;font-style:normal;font-size:14px;line-height:1;opacity:.95}
+#info .orddock .cmdrow button>i svg{width:100%;height:100%;display:block}
 #info .orddock .cmdrow button>kbd{font:700 11px/1 var(--mono,monospace);padding:2px 4px;border-radius:3px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06);color:#c9d3cc;margin-left:auto}
 #info .orddock .cmdrow button.on>kbd{border-color:#74d08f;color:#c9f5d6}
 #info .orddock .cmdrow button:hover{border-color:#6f8f77;background:rgba(40,54,46,.98)}

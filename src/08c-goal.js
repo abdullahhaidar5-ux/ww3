@@ -15,9 +15,9 @@ function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}
 function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn');if(o&&o.dataset.h){o.dataset.h='';o.innerHTML='';}return;}
   if(G.over){const o=$('cqBn');if(o&&o.dataset.h){o.dataset.h='';o.innerHTML='';}return;}let b=$('cqBn');
   if(!b){if(!$('goalCss')){const st=document.createElement('style');st.id='goalCss';st.textContent=`#cqBn{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px));color:#e6e1cc;font:500 12px/1.35 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:3px}
-#cqBn .gl{display:inline-block;padding:2px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;border-radius:6px;background:rgba(8,12,10,.62);border:1px solid rgba(255,255,255,.10)}
+#cqBn .gl{display:inline-block;padding:3px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;border-radius:7px;background:linear-gradient(180deg,rgba(16,22,26,.88),rgba(9,13,16,.9));backdrop-filter:blur(8px);border:1px solid rgba(195,212,224,.22);box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #cqBn b{font-weight:700;letter-spacing:.12em;text-transform:uppercase;font-size:10.5px;color:#d9c48a}#cqBn i{font-style:normal;opacity:.45;margin:0 8px}#cqBn .gn{color:#f3dc8c}#cqBn .gs{color:#ffd77a}#cqBn .gk{color:#9fd36b}#cqBn .gb{opacity:.8}
-#cqBn .gl.fl{animation:goalFl 1.3s ease-out}@keyframes goalFl{0%{background-color:rgba(243,220,140,.45);color:#fff}100%{background-color:rgba(8,12,10,.62)}}
+#cqBn .gl.fl{animation:goalFl 1.3s ease-out}@keyframes goalFl{0%{background:rgba(243,220,140,.45);color:#fff}100%{background:linear-gradient(180deg,rgba(16,22,26,.88),rgba(9,13,16,.9))}}
 #cqBn .sl{font-size:11.5px;margin-top:1px}`;document.head.appendChild(st);}
     b=document.createElement('div');b.id='cqBn';document.body.appendChild(b);}
   const g=goalText();if(!g){if(b.dataset.h){b.dataset.h='';b.innerHTML='';}return;}

@@ -307,6 +307,25 @@ function critIcons(c,x,y,crit){let i=0;for(const b of [1,2,4]){if(!(crit&b))cont
     if(b===1){c.fillStyle='#f0a040';for(let q=-1;q<=1;q++)c.fillRect(cx-4.5+q*3.2+1.6,y-1.6,2.4,3.2);c.strokeStyle='#ff5a40';c.lineWidth=1.4;c.beginPath();c.moveTo(cx-4,y+4);c.lineTo(cx+4,y-4);c.stroke();}
     else if(b===2){c.strokeStyle='#8fc4ff';c.lineWidth=1.6;c.beginPath();c.arc(cx-.5,y+.5,2.6,Math.PI,0);c.moveTo(cx+1,y-1);c.lineTo(cx+5,y-3);c.stroke();c.strokeStyle='#ff5a40';c.lineWidth=1.3;c.beginPath();c.moveTo(cx-4,y+4);c.lineTo(cx+4,y-4);c.stroke();}
     else{c.fillStyle='#ff6a2a';c.beginPath();c.moveTo(cx,y-5);c.quadraticCurveTo(cx+4.5,y,cx+2.4,y+4);c.lineTo(cx-2.4,y+4);c.quadraticCurveTo(cx-4.5,y,cx,y-5);c.fill();c.fillStyle='#ffd35a';c.beginPath();c.moveTo(cx,y-1);c.quadraticCurveTo(cx+2,y+1.5,cx+1,y+3.4);c.lineTo(cx-1,y+3.4);c.quadraticCurveTo(cx-2,y+1.5,cx,y-1);c.fill();}}}
+const BLD_TITLE={hq:'COMMAND HQ',barracks:'BARRACKS',gen:'POWER GENERATOR',factory:'WAR FACTORY',airfield:'AIRFIELD',shipyard:'SHIPYARD',turret:'DEFENSE GUN',sam:'AA MISSILE SITE',coast:'COASTAL BATTERY',tunnel:'TUNNEL',radio:'RADIO & TV',uplink:'STRIKE CENTER',depot:'SUPPLY DEPOT',econ:'REVENUE CENTER',fort:'MOUNTAIN FORTRESS'};
+const _BLD_TW={};
+function drawBldGlyph(c,k,x,y,col){c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.35;c.lineCap='round';c.lineJoin='round';
+  if(k==='hq'){c.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?2.1:4.8;c.lineTo(x+Math.cos(a)*r,y+Math.sin(a)*r);}c.closePath();c.fill();}
+  else if(k==='barracks'){c.beginPath();c.moveTo(x-4.5,y+3.5);c.lineTo(x-4.5,y-.5);c.lineTo(x,y-4.5);c.lineTo(x+4.5,y-.5);c.lineTo(x+4.5,y+3.5);c.closePath();c.stroke();c.fillRect(x-1.2,y+.5,2.4,3);}
+  else if(k==='gen'){c.beginPath();c.moveTo(x+1,y-4.8);c.lineTo(x-3,y+.4);c.lineTo(x+.2,y+.4);c.lineTo(x-1.2,y+4.8);c.lineTo(x+3,y-.6);c.lineTo(x-.2,y-.6);c.closePath();c.fill();}
+  else if(k==='factory'){c.beginPath();c.moveTo(x-4.5,y+3.8);c.lineTo(x-4.5,y-.5);c.lineTo(x-1.5,y-3.5);c.lineTo(x-1.5,y-.5);c.lineTo(x+1.5,y-3.5);c.lineTo(x+1.5,y+3.8);c.closePath();c.stroke();c.fillRect(x+2.4,y-4.2,1.8,8);}
+  else if(k==='airfield'){c.beginPath();c.moveTo(x,y-4.8);c.lineTo(x+1.4,y-1.2);c.lineTo(x+4.8,y+1.2);c.lineTo(x+1.2,y+1.2);c.lineTo(x+1,y+4);c.lineTo(x+2.4,y+4.8);c.lineTo(x-2.4,y+4.8);c.lineTo(x-1,y+4);c.lineTo(x-1.2,y+1.2);c.lineTo(x-4.8,y+1.2);c.lineTo(x-1.4,y-1.2);c.closePath();c.fill();}
+  else if(k==='shipyard'){c.beginPath();c.moveTo(x,y-4.5);c.lineTo(x,y+2.5);c.moveTo(x-2.8,y-2);c.lineTo(x+2.8,y-2);c.moveTo(x-4,y+.8);c.quadraticCurveTo(x,y+5,x+4,y+.8);c.stroke();}
+  else if(k==='turret'||k==='coast'){c.beginPath();c.arc(x-1,y+1.5,2.8,Math.PI,0);c.lineTo(x+1.8,y+3.8);c.lineTo(x-3.8,y+3.8);c.closePath();c.fill();c.beginPath();c.moveTo(x+.5,y);c.lineTo(x+4.8,y-3);c.stroke();}
+  else if(k==='sam'){c.beginPath();c.moveTo(x-3.8,y+3.8);c.lineTo(x+2.8,y-2.8);c.moveTo(x+2.8,y-2.8);c.lineTo(x+.5,y-3);c.moveTo(x+2.8,y-2.8);c.lineTo(x+3,y-.5);c.moveTo(x-4.2,y+.8);c.lineTo(x+4.2,y+4.2);c.stroke();}
+  else if(k==='tunnel'||k==='fort'){c.beginPath();c.moveTo(x-4.5,y+3.5);c.lineTo(x-4.5,y);c.arc(x,y,4.5,Math.PI,0);c.lineTo(x+4.5,y+3.5);c.stroke();c.fillRect(x-2.2,y,4.4,3.5);}
+  else if(k==='radio'){c.beginPath();c.moveTo(x,y-3.5);c.lineTo(x-2.8,y+4);c.moveTo(x,y-3.5);c.lineTo(x+2.8,y+4);c.moveTo(x-1.8,y+1);c.lineTo(x+1.8,y+1);c.stroke();c.beginPath();c.arc(x,y-3.5,2.2,-2.5,-.6);c.stroke();c.beginPath();c.arc(x,y-3.5,4.2,-2.5,-.6);c.stroke();}
+  else if(k==='uplink'){c.beginPath();c.arc(x,y,3.5,0,7);c.moveTo(x-5,y);c.lineTo(x+5,y);c.moveTo(x,y-5);c.lineTo(x,y+5);c.stroke();}
+  else if(k==='depot'){c.strokeRect(x-4,y-1,3.6,4);c.strokeRect(x+.4,y-1,3.6,4);c.strokeRect(x-2,y-4.2,4,3);}
+  else if(k==='econ'){c.beginPath();c.arc(x,y,4.2,0,7);c.stroke();c.beginPath();c.moveTo(x,y-2.8);c.lineTo(x,y+2.8);c.moveTo(x+1.8,y-1.6);c.lineTo(x-1.4,y-1.6);c.lineTo(x-1.4,y);c.lineTo(x+1.4,y);c.lineTo(x+1.4,y+1.6);c.lineTo(x-1.8,y+1.6);c.stroke();}
+  else if(k==='oil'){c.beginPath();c.moveTo(x,y-4.6);c.lineTo(x-3.5,y+4);c.moveTo(x,y-4.6);c.lineTo(x+3.5,y+4);c.moveTo(x-2.2,y+1);c.lineTo(x+2.2,y+1);c.moveTo(x-1.3,y-1.6);c.lineTo(x+1.3,y-1.6);c.stroke();}
+  else{c.strokeRect(x-4,y-3.2,8,6.8);c.fillRect(x-1.5,y,3,3.6);}
+  c.restore();}
 function drawHUD(){const c=hx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW,VH);
   try{drawSupplyTowns(c);}catch(_){}
   _selSet.clear();for(let i=0;i<G.sel.length;i++)_selSet.add(G.sel[i]);
@@ -352,6 +371,20 @@ function drawHUD(){const c=hx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW
      c.fillStyle='rgba(8,12,10,.82)';c.fillRect(p.x-W/2,p.y-H,W,H);c.strokeStyle=n>=CAP?'#ea5a40':n?'#74d08f':'#55655c';c.lineWidth=1.5;c.strokeRect(p.x-W/2+.5,p.y-H+.5,W-1,H-1);
      c.fillStyle=n>=CAP?'#ea5a40':'#e8efe9';c.textAlign='center';c.font='700 12px Saira Condensed, sans-serif';c.fillText(t1,p.x,p.y-H+13);c.font='500 10px IBM Plex Mono, monospace';c.fillStyle=n?'#b9d8c2':'#7f8f86';c.fillText(t2,p.x,p.y-H+25);
      c.fillStyle='rgba(0,0,0,.5)';c.fillRect(p.x-W/2+3,p.y-3,W-6,2);c.fillStyle=n>=CAP?'#ea5a40':'#74d08f';c.fillRect(p.x-W/2+3,p.y-3,(W-6)*n/CAP,2);}}}
+  if(cam.dist<=1400){c.save();c.font='bold 11px system-ui,sans-serif';c.textAlign='left';c.textBaseline='middle';
+    for(const e of G.ents){if(!e.isB||e.dead||e.kind==='garrison'||!vis(e))continue;if(e.team===ME&&isTun(e)&&e.built>=1)continue;
+      const lbl=BLD_TITLE[e.kind]||(STRUCT[e.kind]&&STRUCT[e.kind].name.toUpperCase())||e.kind.toUpperCase();
+      const top=(BH[e.kind]||28)+12,p=toScreen0(e.x,unitH(e)+top,e.y,_hudP);if(p.z>1||p.x<-110||p.y<-40||p.x>VW+110||p.y>VH+40)continue;
+      const tw=_BLD_TW[lbl]||(_BLD_TW[lbl]=Math.ceil(c.measureText(lbl).width)),bw=tw+26,bh=17,bx=p.x-bw/2;
+      const pwOff=G.battle&&e.built>=1&&POWER.use[e.kind]&&(e.disv||e.dis>G.t);
+      const by=p.y-(pwOff?42:26),T=e.team>=0&&G.teams[e.team],col=T?T.color:'#b9c2b3',sel=_selSet.has(e);
+      c.globalAlpha=e.mem?.65:1;
+      c.fillStyle='rgba(8,12,10,.80)';c.fillRect(bx,by,bw,bh);
+      c.strokeStyle=sel?'#ffe27a':'rgba(255,255,255,.16)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+      c.fillStyle=col;c.fillRect(bx,by,4,bh);
+      drawBldGlyph(c,e.kind,bx+12,by+bh/2,col);
+      c.fillStyle='#e8f2e8';c.fillText(lbl,bx+20,by+bh/2+1);}
+    c.restore();}
   // garrison prompt: with infantry selected, outline the city building under the cursor and say how many fit
   {const inf=G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&typeof canGarrison==='function'&&canGarrison(u));if(inf&&!G.place&&!G.aim){const now=performance.now();if(now-(drawHUD.ht||0)>90){drawHUD.ht=now;const w=screenToWorld(mouse.x,mouse.y);drawHUD.hc=civUnder(mouse.x,mouse.y,w);}
     const cv=drawHUD.hc;if(cv&&!cv.dead){const own=cv.g&&!cv.g.dead,mine=own&&ally(cv.g.team,ME),enemy=own&&!mine;const n=MODE==='client'?(own?(cv.g.occN|0):0):cv.occ.length,cap=cv.cap;const bh=cv.h,g0=groundH(cv.x,cv.y),hw=cv.dug?16:CELL/2;
@@ -371,6 +404,7 @@ function drawHUD(){const c=hx;c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,VW
         const bw=270,bh=24+ln.length*15,bx=Math.max(4,Math.min(c.canvas.width-bw-4,p.x-bw/2)),by=p.y-h-22-bh;c.fillStyle='rgba(8,12,10,.9)';c.fillRect(bx,by,bw,bh);c.fillStyle=T?T.color:'#b9c2b3';c.fillRect(bx,by,4,bh);c.fillStyle='#ffe27a';c.font='bold 12px system-ui,sans-serif';c.textAlign='left';c.fillText(hd,bx+12,by+16);c.fillStyle='#e8f2e8';c.font='12px system-ui,sans-serif';ln.forEach((l,i)=>c.fillText(l,bx+12,by+32+i*15));}
       c.restore();}
     if(o.pw&&inView(o.x,o.y,.1)){const T=o.owner>=0&&G.teams[o.owner];c.save();c.font='bold 11px system-ui,sans-serif';c.textAlign='center';const txt=o.dead?'POWER PLANT - DESTROYED':'POWER PLANT',w=c.measureText(txt).width+18,h=18;c.fillStyle='rgba(8,12,10,.78)';c.fillRect(p.x-w/2,p.y-h-18,w,h);c.fillStyle=T?T.color:'#b9c2b3';c.fillRect(p.x-w/2,p.y-h-18,4,h);c.fillStyle=o.dead?'#ea5a40':'#ffe27a';c.fillText('\u26A1',p.x-w/2+13,p.y-23);c.fillStyle='#e8f2e8';c.fillText(txt,p.x+8,p.y-23);c.restore();}
+    if(!o.tb&&!o.pw&&inView(o.x,o.y,.1)&&cam.dist<=1400){const T=o.owner>=0&&G.teams[o.owner],txt=o.dead?'OIL DERRICK - DESTROYED':'OIL DERRICK';c.save();c.font='bold 11px system-ui,sans-serif';const tw=_BLD_TW[txt]||(_BLD_TW[txt]=Math.ceil(c.measureText(txt).width)),bw=tw+26,bh=17,bx=p.x-bw/2,by=p.y-bh-18,col=T?T.color:'#b9c2b3';c.fillStyle='rgba(8,12,10,.80)';c.fillRect(bx,by,bw,bh);c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh-1);c.fillStyle=col;c.fillRect(bx,by,4,bh);drawBldGlyph(c,'oil',bx+12,by+bh/2,col);c.textAlign='left';c.textBaseline='middle';c.fillStyle=o.dead?'#ea5a40':'#e8f2e8';c.fillText(txt,bx+20,by+bh/2+1);c.restore();}
     if(o.res0&&!o.dead&&inView(o.x,o.y,.05)){const r=Math.max(0,o.res/o.res0);c.textAlign='center';if(r<=0){c.font='700 12px Saira Condensed, sans-serif';c.fillStyle='rgba(0,0,0,.6)';c.fillRect(p.x-22,p.y+14,44,15);c.fillStyle='#b9b2a2';c.fillText('DRY',p.x,p.y+26);}else{c.fillStyle='rgba(0,0,0,.72)';c.fillRect(p.x-26,p.y+14,52,15);c.fillStyle=r<.2?'#ea5a40':r<.5?'#e3b341':'#c9a24a';c.fillRect(p.x-25,p.y+25,50*r,3);c.font='600 10px IBM Plex Mono, monospace';c.fillStyle='#e8e2cf';c.fillText('OIL '+Math.ceil(r*100)+'%',p.x,p.y+23);}}
     if(!o.dead&&o.hp<o.max){const f=Math.max(0,o.hp/o.max);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-25,p.y+8,50,5);c.fillStyle=f>.5?'#74d08f':f>.25?'#e3b341':'#ea5a40';c.fillRect(p.x-24,p.y+9,48*f,3);}
     if(cp<=0||t<0)continue;const need=o.dead?12:6;c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-25,p.y-1,50,6);c.fillStyle=G.teams[t].color;c.fillRect(p.x-24,p.y,48*Math.min(1,cp/need),4);c.font='600 11px Saira Condensed, sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(o.dead?'REPAIRING':'CAPTURING',p.x,p.y-4);}

@@ -10,23 +10,25 @@
    to the built-in shared soundtrack (mus/st/) without raising AU.err. */
 const YT_PLAYLISTS={
   shia:{list:'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ',vid:'',url:'https://www.youtube.com/playlist?list=PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ',label:'Shia playlist'},
+  shia_sad:{list:'',vid:'YiK3BulNaWQ',vids:['YiK3BulNaWQ','g_sBIuxoSXw','bnuiKoJigFA','tOmGR3lA4Js','hF7Jdk_vq4Q','5199-J-NETs','yvKwHD8FBkk'],url:'https://www.youtube.com/watch?v=YiK3BulNaWQ',label:'Sad latmiya'},
   gen:{list:'RDGUDgc5_MJj0',vid:'GUDgc5_MJj0',url:'https://www.youtube.com/playlist?list=RDGUDgc5_MJj0&playnext=1',label:'Main soundtrack'}
 };
 const SHIA_YT_LIST=YT_PLAYLISTS.shia.list;
 const SHIA_YT_URL=YT_PLAYLISTS.shia.url;
 const SHIA_YT_FAC={IR:1,RS:1,DW:1,RV:1};
-const YT_HOT=0.32,YT_URGENT=0.55,YT_COOL=0.08,YT_DWELL={calm:8000,combat:45000};
+const YT_HOT=0.32,YT_URGENT=0.55,YT_COOL=0.08,YT_DWELL={calm:8000,combat:45000,losing:28000};
 if(typeof SET!=='undefined'&&SET){
   if(SET.ytMus==null)SET.ytMus=(SET.shiaYt===0?0:1);
   if(SET.ytDyn==null)SET.ytDyn=1;
   if(SET.ytShiaCalm==null)SET.ytShiaCalm='';
   if(SET.ytShiaCombat==null)SET.ytShiaCombat='';
+  if(SET.ytShiaSad==null)SET.ytShiaSad='';
   if(SET.ytGenCalm==null)SET.ytGenCalm='';
   if(SET.ytGenCombat==null)SET.ytGenCombat='';}
 const YT_MUS={api:'idle',player:null,ready:false,want:false,on:false,playing:false,userPaused:false,held:false,needTap:false,
   expanded:false,kind:'gen',loadedKind:null,loadedSig:'',calm:false,seedFallback:false,failKind:{},fac:null,tok:0,t0:0,lticks:0,readyAt:0,
   pt0:0,pticks:0,cueAt:0,errIdx:0,logVid:'',
-  phase:'menu',phaseAt:0,standby:false,xfade:false,fadingOut:false,manualCombat:false,fade:1,fadeT:null,energy:1,lastVol:-1,hticks:0,
+  phase:'menu',phaseAt:0,loseSince:0,loseHist:null,standby:false,xfade:false,fadingOut:false,manualCombat:false,fade:1,fadeT:null,energy:1,lastVol:-1,hticks:0,
   failAt:0,nudgeAt:0,skips:0,duck:1,duckT:null,swell:1,swellT:null,endT:null,lastG:null,vid:'',title:'',st:'idle',el:null,wrap:null,_hooked:false};
 
 function isShiaMusicFac(fac){return !!(fac&&SHIA_YT_FAC[fac]);}
@@ -75,6 +77,9 @@ function ytSlotConfig(slotKey){
   if(slotKey==='gen_calm'){
     const p=s&&ytParseUrl(s.ytGenCalm);
     return p?{list:p.list,vid:p.vid,url:p.url,label:'Main calm playlist',sig:p.list+'|'+p.vid}:null;}
+  if(slotKey==='shia_sad'){
+    const p=s&&ytParseUrl(s.ytShiaSad),d=YT_PLAYLISTS.shia_sad;
+    return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:'sad|'+p.list+'|'+p.vid}:{list:d.list,vid:d.vid,vids:d.vids,url:d.url,label:d.label,sig:'sad|'+d.vids.join(',')};}
   if(slotKey==='shia'){
     const p=s&&ytParseUrl(s.ytShiaCombat),d=YT_PLAYLISTS.shia;
     return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:p.list+'|'+p.vid}:{list:d.list,vid:d.vid,url:d.url,label:d.label,sig:d.list+'|'+d.vid};}
@@ -205,6 +210,7 @@ function ytEnsurePlayer(){
   const canPlay=typeof AU!=='undefined'&&AU.musicOn&&typeof SET!=='undefined'&&SET.mus>0&&!(typeof audioHeld==='function'&&audioHeld())&&!YT_MUS.userPaused;
   const pv={autoplay:canPlay?1:0,controls:1,loop:1,rel:0,modestbranding:1,playsinline:1,enablejsapi:1,origin:location.origin};
   if(P.list){pv.listType='playlist';pv.list=P.list;}
+  else if(P.vids&&P.vids.length>1){pv.playlist=P.vids.join(',');}
   else if(P.vid){pv.playlist=P.vid;}
   const opts={
     width:'240',height:'200',
@@ -270,8 +276,8 @@ function ytEnsurePlayer(){
             YT_MUS.endT=setTimeout(()=>{
               if(!YT_MUS.want||YT_MUS.standby||!YT_MUS.ready||YT_MUS.player!==ev.target)return;
               try{
-                if((YT_MUS.seedFallback||!PEnd.list)&&PEnd.vid){ev.target.seekTo(0,true);ev.target.playVideo();}
-                else{const st=ev.target.getPlayerState&&ev.target.getPlayerState();if(st===S.ENDED)ev.target.playVideoAt(0);}
+                if((YT_MUS.seedFallback||(!PEnd.list&&!(PEnd.vids&&PEnd.vids.length>1)))&&PEnd.vid){ev.target.seekTo(0,true);ev.target.playVideo();}
+                else{const st=ev.target.getPlayerState&&ev.target.getPlayerState();if(st===S.ENDED){if(PEnd.vids&&PEnd.vids.length>1&&typeof ev.target.nextVideo==='function')ev.target.nextVideo();else ev.target.playVideoAt(0);}}
               }catch(e){}
             },1200);}
           ytUI();
@@ -286,7 +292,8 @@ function ytEnsurePlayer(){
         try{const pl=ev.target.getPlaylist&&ev.target.getPlaylist();if(Array.isArray(pl))len=pl.length;}catch(e){}
         try{if(typeof ev.target.getPlaylistIndex==='function'){const ix=ev.target.getPlaylistIndex();if(typeof ix==='number')cur=ix;}}catch(e){}
         const skipErr=ev.data===5||ev.data===100||ev.data===101||ev.data===150;
-        const maxSkips=!EP.list?0:(len>1?Math.min(len,15):(!EP.vid?5:0));
+        const hasVids=!EP.list&&EP.vids&&EP.vids.length>1;
+        const maxSkips=(!EP.list&&!hasVids)?0:(len>1?Math.min(len,15):(hasVids?EP.vids.length:(!EP.vid?5:0)));
         if(skipErr&&maxSkips>0&&YT_MUS.skips<=maxSkips){
           const step=YT_MUS.skips<=4?1:(len>30?Math.max(7,Math.floor(len/12)):2);
           const nextIdx=len>1?(((cur>=0?cur:YT_MUS.errIdx)+step)%len):YT_MUS.skips;
@@ -297,7 +304,8 @@ function ytEnsurePlayer(){
             if(YT_MUS.want&&!YT_MUS.standby&&YT_MUS.tok===tok2&&YT_MUS.player===ev.target){
               try{
                 ev.target.unMute();ev.target.setVolume(ytTargetVol());
-                if((len>1||!EP.vid)&&typeof ev.target.playVideoAt==='function')ev.target.playVideoAt(nextIdx);
+                if((len>1||(!EP.vid&&!hasVids))&&typeof ev.target.playVideoAt==='function')ev.target.playVideoAt(nextIdx);
+                else if(hasVids&&typeof ev.target.loadVideoById==='function')ev.target.loadVideoById({videoId:EP.vids[YT_MUS.skips%EP.vids.length]});
                 else ev.target.nextVideo();
                 if(typeof ev.target.playVideo==='function')ev.target.playVideo();
               }catch(e){}}
@@ -307,7 +315,7 @@ function ytEnsurePlayer(){
           try{ev.target.loadVideoById({videoId:EP.vid});}catch(e){YT_MUS.failKind[ek]=performance.now();ytFallback('seed error');}
         }else{
           YT_MUS.failKind[ek]=performance.now();ytFallback('playlist error '+ev.data);}}}};
-  if(P.vid)opts.videoId=P.vid;
+  if(P.vid||(P.vids&&P.vids.length))opts.videoId=P.vid||P.vids[0];
   YT_MUS.loadedKind=k;YT_MUS.loadedSig=sig;YT_MUS.seedFallback=false;YT_MUS.pt0=performance.now();YT_MUS.pticks=0;YT_MUS.readyAt=0;YT_MUS.errIdx=0;
   try{
     YT_MUS.player=new window.YT.Player(frame,opts);
@@ -320,18 +328,78 @@ function ytEnsurePlayer(){
   }catch(e){
     YT_MUS.player=null;YT_MUS.api='fail';YT_MUS.failAt=performance.now();ytFallback('player init failed');}}
 
+function ytShiaLosing(){
+  if(typeof G==='undefined'||!G||G.over||G.sandbox||!Array.isArray(G.ents)||!G.ents.length||!G.teams||typeof ME==='undefined'||!G.teams[ME])return false;
+  const fac=G.teams[ME].fac||YT_MUS.fac;
+  if(!isShiaMusicFac(fac))return false;
+  if((G.t||0)<12)return false;
+  let H=YT_MUS.loseHist;
+  if(!H||H.g!==G){H={g:G,peakTotal:0,hadHq:false,lastT:0,prevHp:0,dropFlash:0};YT_MUS.loseHist=H;}
+  let myHp=0,foeHp=0,myB=0,myHq=0,hqLow=false;
+  const al=typeof ally==='function'?ally:(a,b)=>a===b;
+  for(let i=0;i<G.ents.length;i++){
+    const e=G.ents[i];
+    if(!e||e.dead||e.team<0)continue;
+    const hp=Math.max(0,e.hp||0);
+    if(al(e.team,ME)){
+      myHp+=hp;
+      if(e.isB&&!e.civ){myB++;if(e.kind==='hq'){myHq++;if(e.max&&hp<e.max*0.45)hqLow=true;}}
+    }else if(e.isB||e.s){
+      foeHp+=hp;}}
+  if(myHq>0)H.hadHq=true;
+  if(myHp>H.peakTotal)H.peakTotal=myHp;
+  const now=performance.now();
+  if(!H.lastT){H.lastT=now;H.prevHp=myHp;}
+  else if(now-H.lastT>=5000){
+    if(H.prevHp>0&&myHp<H.prevHp*0.68&&foeHp>myHp*1.1)H.dropFlash=now+YT_DWELL.losing;
+    H.prevHp=myHp;H.lastT=now;}
+  const underHeat=(typeof AU!=='undefined'&&AU&&(AU.heat||0)>=0.22);
+  if(H.hadHq&&myHq===0&&foeHp>0)return true;
+  if(H.dropFlash>now)return true;
+  if(H.peakTotal>400&&myHp<H.peakTotal*0.45&&foeHp>myHp*1.25)return true;
+  if(foeHp>Math.max(800,myHp*2.1))return true;
+  if((hqLow||myB<=1)&&myHp<foeHp*0.9&&underHeat)return true;
+  return false;}
+
+function ytEnterLosing(){
+  const fac=(YT_MUS.fac||(typeof G!=='undefined'&&G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US');
+  if(!isShiaMusicFac(fac)||!ytUse('shia_sad'))return false;
+  clearInterval(YT_MUS.fadeT);YT_MUS.fadeT=null;
+  const stWasOn=typeof ST!=='undefined'&&ST.mode==='battle';
+  const wasPlayingActive=!YT_MUS.standby&&YT_MUS.ready&&YT_MUS.player&&(YT_MUS.phase==='combat'||YT_MUS.phase==='calm');
+  YT_MUS.tok++;YT_MUS.want=true;YT_MUS.on=true;YT_MUS.calm=false;YT_MUS.fac=fac;
+  YT_MUS.phase='losing';YT_MUS.phaseAt=performance.now();
+  YT_MUS.standby=false;YT_MUS.fadingOut=false;YT_MUS.manualCombat=false;YT_MUS.userPaused=false;
+  YT_MUS.kind='shia_sad';YT_MUS.energy=ytDesiredEnergy();YT_MUS.needTap=false;YT_MUS.t0=performance.now();YT_MUS.lticks=0;YT_MUS.skips=0;
+  if(wasPlayingActive){
+    YT_MUS.st='loading';ytEnsureUI();ytUI();
+    YT_MUS.xfade=true;
+    ytRampFade(null,0.05,800,()=>{
+      if(!YT_MUS.want||YT_MUS.phase!=='losing')return;
+      YT_MUS.fade=0.05;
+      ytApplyTarget();});
+    return true;}
+  YT_MUS.xfade=stWasOn;YT_MUS.fade=stWasOn?0.05:1;
+  YT_MUS.st='loading';ytEnsureUI();ytUI();
+  if(!stWasOn&&typeof stHalt==='function')stHalt();
+  const P=ytSlotConfig('shia_sad')||YT_PLAYLISTS.shia_sad,sig=P.sig||(P.list+'|'+P.vid);
+  if(YT_MUS.player&&(YT_MUS.ready||YT_MUS.loadedKind!=='shia_sad'||YT_MUS.loadedSig!==sig))ytApplyTarget();
+  else if(window.YT&&window.YT.Player){YT_MUS.api='ready';ytEnsurePlayer();}
+  else ytLoadApi();
+  return true;}
+
 function ytEnterCombat(manual){
   const fac=(YT_MUS.fac||(typeof G!=='undefined'&&G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US');
   const ck=ytCombatKindFor(fac);
   if(!ytUse(ck))return false;
   clearInterval(YT_MUS.fadeT);YT_MUS.fadeT=null;
   const stWasOn=typeof ST!=='undefined'&&ST.mode==='battle';
-  const wasCustomCalm=YT_MUS.phase==='calm'&&!YT_MUS.standby&&YT_MUS.loadedKind&&/_calm$/.test(YT_MUS.loadedKind);
+  const wasOtherTrack=!YT_MUS.standby&&YT_MUS.ready&&YT_MUS.player&&((YT_MUS.phase==='calm'&&YT_MUS.loadedKind&&/_calm$/.test(YT_MUS.loadedKind))||YT_MUS.phase==='losing');
   YT_MUS.tok++;YT_MUS.want=true;YT_MUS.on=true;YT_MUS.calm=false;YT_MUS.fac=fac;
   YT_MUS.phase='combat';YT_MUS.phaseAt=performance.now();
   YT_MUS.standby=false;YT_MUS.fadingOut=false;YT_MUS.manualCombat=!!manual;YT_MUS.userPaused=false;
   YT_MUS.kind=ck;YT_MUS.energy=ytDesiredEnergy();YT_MUS.needTap=false;YT_MUS.t0=performance.now();YT_MUS.lticks=0;YT_MUS.skips=0;
-  if(wasCustomCalm&&YT_MUS.ready&&YT_MUS.player){
+  if(wasOtherTrack){
     YT_MUS.st='loading';ytEnsureUI();ytUI();
     YT_MUS.xfade=true;
     ytRampFade(null,0.05,600,()=>{
@@ -382,7 +450,7 @@ function ytStart(fac,calm){
     if(typeof stHalt==='function')stHalt();
     if(typeof myStop==='function')myStop();
     YT_MUS.tok++;YT_MUS.want=true;YT_MUS.on=true;YT_MUS.kind='gen';YT_MUS.fac=fac||null;YT_MUS.calm=true;
-    YT_MUS.phase='menu';YT_MUS.phaseAt=performance.now();
+    YT_MUS.phase='menu';YT_MUS.phaseAt=performance.now();YT_MUS.loseHist=null;
     YT_MUS.standby=false;YT_MUS.xfade=false;YT_MUS.fadingOut=false;YT_MUS.manualCombat=false;
     YT_MUS.fade=1;YT_MUS.energy=1;YT_MUS.lastVol=-1;
     YT_MUS.t0=performance.now();YT_MUS.lticks=0;YT_MUS.skips=0;YT_MUS.errIdx=0;
@@ -398,12 +466,13 @@ function ytStart(fac,calm){
   const dyn=ytDynOn(),ck=ytCombatKindFor(fac),sameG=!!(curG&&YT_MUS.lastG===curG);
   if(!sameG){
     clearInterval(YT_MUS.fadeT);YT_MUS.fadeT=null;
-    YT_MUS.manualCombat=false;YT_MUS.fadingOut=false;YT_MUS.xfade=false;YT_MUS.fade=1;}
+    YT_MUS.manualCombat=false;YT_MUS.fadingOut=false;YT_MUS.xfade=false;YT_MUS.fade=1;YT_MUS.loseHist=null;}
   const calmKey=ck+'_calm',customCalm=dyn?ytSlotConfig(calmKey):null;
+  const losingNow=isShiaMusicFac(fac)&&ytUse('shia_sad')&&ytShiaLosing();
   const hotNow=!dyn||(typeof AU!=='undefined'&&AU&&AU.heat>=YT_HOT)||YT_MUS.manualCombat||(sameG&&YT_MUS.phase==='combat'&&!(typeof AU!=='undefined'&&AU&&AU.heat<YT_COOL));
-  const k=(dyn&&!hotNow&&customCalm)?calmKey:ck;
+  const k=losingNow?'shia_sad':((dyn&&!hotNow&&customCalm)?calmKey:ck);
   const P=ytSlotConfig(k)||YT_PLAYLISTS.gen,sig=P.sig||(P.list+'|'+P.vid);
-  const wantStandby=!!(dyn&&!hotNow&&!customCalm);
+  const wantStandby=!!(!losingNow&&dyn&&!hotNow&&!customCalm);
 
   if(YT_MUS.want&&YT_MUS.kind===k&&!YT_MUS.calm&&YT_MUS.standby===wantStandby&&YT_MUS.lastG===curG&&
      (wantStandby||(YT_MUS.loadedKind===k&&YT_MUS.loadedSig===sig&&(YT_MUS.playing||YT_MUS.api==='loading'))))return true;
@@ -412,7 +481,7 @@ function ytStart(fac,calm){
   YT_MUS.tok++;YT_MUS.want=true;YT_MUS.on=true;YT_MUS.kind=k;YT_MUS.fac=fac||null;YT_MUS.calm=false;
   YT_MUS.lastG=curG;YT_MUS.t0=performance.now();YT_MUS.lticks=0;YT_MUS.skips=0;YT_MUS.errIdx=0;
   YT_MUS.userPaused=false;YT_MUS.held=false;YT_MUS.needTap=false;
-  YT_MUS.phase=hotNow?'combat':'calm';
+  YT_MUS.phase=losingNow?'losing':(hotNow?'combat':'calm');
   YT_MUS.phaseAt=performance.now();
 
   if(wantStandby){
@@ -449,14 +518,13 @@ function ytApplyTarget(){
     ytUI();
     if(window.YT&&window.YT.Player)ytEnsurePlayer();
     else if(typeof AU!=='undefined'&&AU.musicOn&&typeof SET!=='undefined'&&SET.mus>0)ytLoadApi();
-    return;
-  }
+    return;}
   try{YT_MUS.player.setLoop(true);}catch(e){}
   if(canPlay){
     YT_MUS.held=false;YT_MUS.needTap=false;YT_MUS.readyAt=performance.now();
     try{YT_MUS.player.unMute();const v=ytTargetVol();YT_MUS.player.setVolume(v);YT_MUS.lastVol=v;}catch(e){}
     let len=0;try{const pl=YT_MUS.player.getPlaylist&&YT_MUS.player.getPlaylist();if(Array.isArray(pl))len=pl.length;}catch(e){}
-    if(k==='shia'&&newBattle&&len>1){try{YT_MUS.player.nextVideo();}catch(e){}}
+    if((k==='shia'||k==='shia_sad')&&newBattle&&len>1){try{YT_MUS.player.nextVideo();}catch(e){}}
     else if(!YT_MUS.playing){try{YT_MUS.player.playVideo();}catch(e){}}
   }else{
     ytSyncAudio();}
@@ -576,15 +644,24 @@ function ytTick(){
     if(++YT_MUS.hticks%2===0)ytHeatTick();
     if(!YT_MUS.want)return;
     if(!YT_MUS.calm&&(typeof G==='undefined'||!G||G.over||(typeof onMenu==='function'&&onMenu()))){
-      if(YT_MUS.standby||YT_MUS.kind==='shia'||/_calm$/.test(YT_MUS.kind||'')||(typeof G!=='undefined'&&G&&G.over)){ytStop();return;}
+      if(YT_MUS.standby||YT_MUS.kind==='shia'||YT_MUS.kind==='shia_sad'||/_calm$/.test(YT_MUS.kind||'')||(typeof G!=='undefined'&&G&&G.over)){ytStop();return;}
       YT_MUS.calm=true;YT_MUS.phase='menu';YT_MUS.lastG=null;YT_MUS.energy=1;YT_MUS.fade=1;ytUI();}
     const now=performance.now();
-    if(!YT_MUS.calm&&ytDynOn()&&!(typeof audioHeld==='function'&&audioHeld())){
+    {const curFac=YT_MUS.fac||(typeof G!=='undefined'&&G&&G.teams&&G.teams[ME]&&G.teams[ME].fac);
+    if(!YT_MUS.calm&&(ytDynOn()||isShiaMusicFac(curFac))&&!(typeof audioHeld==='function'&&audioHeld())){
       const heat=typeof AU!=='undefined'&&AU?(AU.heat||0):0;
-      if(YT_MUS.phase==='calm'&&!YT_MUS.fadingOut&&heat>=YT_HOT&&(heat>=YT_URGENT||now-YT_MUS.phaseAt>=YT_DWELL.calm)){
-        if(ytEnterCombat(false))return;
-      }else if(YT_MUS.phase==='combat'&&!YT_MUS.manualCombat&&!YT_MUS.fadingOut&&heat<YT_COOL&&now-YT_MUS.phaseAt>=YT_DWELL.combat){
-        ytEnterCalm();return;}}
+      const losing=ytShiaLosing();
+      if(losing){
+        if(YT_MUS.phase!=='losing'&&!YT_MUS.fadingOut&&!(YT_MUS.manualCombat&&now-YT_MUS.phaseAt<8000)){
+          if(ytEnterLosing())return;}
+      }else if(YT_MUS.phase==='losing'&&!YT_MUS.fadingOut&&now-YT_MUS.phaseAt>=YT_DWELL.losing){
+        if(!ytDynOn()||heat>=YT_HOT){if(ytEnterCombat(false))return;}
+        else{ytEnterCalm();return;}
+      }else if(ytDynOn()){
+        if(YT_MUS.phase==='calm'&&!YT_MUS.fadingOut&&heat>=YT_HOT&&(heat>=YT_URGENT||now-YT_MUS.phaseAt>=YT_DWELL.calm)){
+          if(ytEnterCombat(false))return;
+        }else if(YT_MUS.phase==='combat'&&!YT_MUS.manualCombat&&!YT_MUS.fadingOut&&heat<YT_COOL&&now-YT_MUS.phaseAt>=YT_DWELL.combat){
+          ytEnterCalm();return;}}}}
     if(YT_MUS.standby){
       const pausedStb=typeof audioHeld==='function'&&audioHeld();
       if(pausedStb&&!YT_MUS.held){YT_MUS.held=true;ytUI();}
@@ -638,7 +715,7 @@ function ytEnsureUI(){
   if(typeof document==='undefined'||!document.body)return;
   if(!document.getElementById('ytMusCss')){
     const st=document.createElement('style');st.id='ytMusCss';
-    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:rgba(8,12,10,.82);border:1px solid rgba(242,203,92,.36);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#f4e9c2;text-shadow:0 1px 2px #000;max-width:min(280px,calc(100vw - 40px));box-shadow:0 2px 10px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 2px 14px rgba(235,96,42,.38)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}';
+    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:linear-gradient(180deg,rgba(19,25,29,.90),rgba(11,15,18,.92));backdrop-filter:blur(8px);border:1px solid rgba(195,212,224,.22);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#e6eef2;text-shadow:0 1px 2px #000;max-width:min(280px,calc(100vw - 40px));box-shadow:0 4px 16px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 4px 16px rgba(235,96,42,.38)}#ytMus.sad{border-color:rgba(176,120,232,.78);box-shadow:0 4px 16px rgba(130,70,210,.36)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytMus.sad #ytTit{color:#dfc8ff}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}';
     document.head.appendChild(st);}
   const el=document.createElement('div');el.id='ytMus';el.hidden=true;
   el.innerHTML='<button id="ytPrev" type="button" title="Previous track" aria-label="Previous track"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 3h2v10H3zm3.5 5L14 3v10z"/></svg></button>'+
@@ -661,6 +738,7 @@ function ytUI(){
   const show=!!YT_MUS.want;
   if(!YT_MUS.el){if(!show){ytSetUI();return;}ytEnsureUI();}
   const hot=!!(show&&YT_MUS.phase==='combat'&&!YT_MUS.calm&&YT_MUS.playing&&!YT_MUS.fadingOut);
+  const sad=!!(show&&YT_MUS.phase==='losing'&&!YT_MUS.calm&&YT_MUS.playing&&!YT_MUS.fadingOut);
   const calm=!!(show&&YT_MUS.standby);
   const hideWrap=!show||YT_MUS.standby;
   const openWrap=!!(!hideWrap&&YT_MUS.expanded);
@@ -670,11 +748,12 @@ function ytUI(){
   const txt=show?(YT_MUS.standby?('Calm · '+P.label+' ready')
     :YT_MUS.needTap?'Tap ▶ for music'
     :YT_MUS.title||(YT_MUS.api==='loading'||!YT_MUS.ready?'Loading '+P.label+'…':P.label)):'';
-  const sig=[show?1:0,hot?1:0,calm?1:0,hideWrap?1:0,openWrap?1:0,pbOn?1:0,vbOn?1:0,txt].join('|');
+  const sig=[show?1:0,hot?1:0,sad?1:0,calm?1:0,hideWrap?1:0,openWrap?1:0,pbOn?1:0,vbOn?1:0,txt].join('|');
   if(YT_MUS._uiSig!==sig){
     YT_MUS._uiSig=sig;
     if(YT_MUS.el.hidden!==!show)YT_MUS.el.hidden=!show;
     if(YT_MUS.el.classList.contains('hot')!==hot)YT_MUS.el.classList.toggle('hot',hot);
+    if(YT_MUS.el.classList.contains('sad')!==sad)YT_MUS.el.classList.toggle('sad',sad);
     if(YT_MUS.el.classList.contains('calm')!==calm)YT_MUS.el.classList.toggle('calm',calm);
     if(YT_MUS.wrap){
       if(YT_MUS.wrap.classList.contains('off')!==hideWrap)YT_MUS.wrap.classList.toggle('off',hideWrap);
@@ -698,11 +777,12 @@ function ytSetUI(){
   const P=ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen;
   const ogUrl=(ytSlotConfig('gen')||YT_PLAYLISTS.gen).url,osUrl=(ytSlotConfig('shia')||YT_PLAYLISTS.shia).url;
   const facs=YT_MUS._facs||(YT_MUS._facs=Object.keys(SHIA_YT_FAC).map(k=>(typeof FACTIONS!=='undefined'&&FACTIONS[k])?FACTIONS[k].name:k).join(', '));
+  const moodTag=YT_MUS.phase==='losing'?'Losing · Sad Latmiya':(YT_MUS.phase==='combat'&&!YT_MUS.calm?(YT_MUS.kind==='shia'?'Action Latmiya':'Combat'):'Playing');
   const stTxt=!en?'Off — built-in score plays everywhere'
     :YT_MUS.standby?('Calm (built-in score) · '+P.label+' ready for combat')
-    :YT_MUS.want?(YT_MUS.playing&&YT_MUS.title?(YT_MUS.phase==='combat'&&!YT_MUS.calm?'Combat':'Playing')+' ('+P.label+'): '+YT_MUS.title:P.label+' ('+YT_MUS.st+')')
+    :YT_MUS.want?(YT_MUS.playing&&YT_MUS.title?moodTag+' ('+P.label+'): '+YT_MUS.title:P.label+' ('+YT_MUS.st+')')
     :/^fallback/.test(YT_MUS.st||'')?(P.label+': '+YT_MUS.st+' · Built-in score playing')
-    :'Menus & other factions: Main soundtrack · '+facs+': Shia playlist';
+    :'Menus & other factions: Main soundtrack · '+facs+': Action / Sad Latmiya';
   const sig=[en,dn,nxDis?1:0,ogUrl,osUrl,stTxt,!!seg,!!dyn,!!nx,!!og,!!os,!!st].join('|');
   if(YT_MUS._setSig===sig)return;YT_MUS._setSig=sig;
   if(seg)for(const b of seg.querySelectorAll('button')){const on=+b.dataset.v===en;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
@@ -725,7 +805,8 @@ function ytSetUI(){
       '<details id="ytCustomBox"><summary>Custom Calm / Combat YouTube links</summary>'+
       '<div id="ytCustGrid">'+
       '<label>Shia Calm (optional — blank uses built-in calm)<input id="ytInShiaCalm" type="text" placeholder="Built-in calm score (default)"></label>'+
-      '<label>Shia Combat<input id="ytInShiaComb" type="text" placeholder="Default: PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ"></label>'+
+      '<label>Shia Combat / Action Latmiya<input id="ytInShiaComb" type="text" placeholder="Default: PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ"></label>'+
+      '<label>Shia Losing / Sad Latmiya<input id="ytInShiaSad" type="text" placeholder="Default: 7 Sad Latmiya playlist"></label>'+
       '<label>Main / Menu Calm (optional — blank uses built-in calm)<input id="ytInGenCalm" type="text" placeholder="Built-in calm score (default)"></label>'+
       '<label>Main / Menu Combat<input id="ytInGenComb" type="text" placeholder="Default: RDGUDgc5_MJj0"></label>'+
       '</div><div class="myrow"><button type="button" id="ytCustApply" class="btn2">Apply links</button>'+
@@ -735,7 +816,7 @@ function ytSetUI(){
     myN.insertAdjacentElement('afterend',w);
     const syncInputs=()=>{
       const s=typeof SET!=='undefined'&&SET?SET:{};
-      const map=[['ytInShiaCalm','ytShiaCalm'],['ytInShiaComb','ytShiaCombat'],['ytInGenCalm','ytGenCalm'],['ytInGenComb','ytGenCombat']];
+      const map=[['ytInShiaCalm','ytShiaCalm'],['ytInShiaComb','ytShiaCombat'],['ytInShiaSad','ytShiaSad'],['ytInGenCalm','ytGenCalm'],['ytInGenComb','ytGenCombat']];
       for(const [id,k] of map){const el=document.getElementById(id);if(el)el.value=s[k]||'';}};
     syncInputs();
     const restartCurrent=()=>{
@@ -763,7 +844,7 @@ function ytSetUI(){
         restartCurrent();ytSetUI();};}
     const ap=document.getElementById('ytCustApply'),rs=document.getElementById('ytCustReset'),msg=document.getElementById('ytCustMsg');
     if(ap)ap.onclick=()=>{
-      const fields=[['ytInShiaCalm','ytShiaCalm'],['ytInShiaComb','ytShiaCombat'],['ytInGenCalm','ytGenCalm'],['ytInGenComb','ytGenCombat']];
+      const fields=[['ytInShiaCalm','ytShiaCalm'],['ytInShiaComb','ytShiaCombat'],['ytInShiaSad','ytShiaSad'],['ytInGenCalm','ytGenCalm'],['ytInGenComb','ytGenCombat']];
       const next={};
       for(const [id,k] of fields){
         const raw=(document.getElementById(id)?.value||'').trim();
@@ -773,7 +854,7 @@ function ytSetUI(){
       if(msg)msg.textContent='Saved custom links.';
       restartCurrent();ytSetUI();};
     if(rs)rs.onclick=()=>{
-      SET.ytShiaCalm='';SET.ytShiaCombat='';SET.ytGenCalm='';SET.ytGenCombat='';
+      SET.ytShiaCalm='';SET.ytShiaCombat='';SET.ytShiaSad='';SET.ytGenCalm='';SET.ytGenCombat='';
       if(typeof saveSet==='function')saveSet();
       syncInputs();if(msg)msg.textContent='Restored default playlists.';
       restartCurrent();ytSetUI();};
