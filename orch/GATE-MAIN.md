@@ -27,3 +27,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-05 18:51Z 55d59d32 **RED** (28 gates) failing: audio,check,controls,decisions,ew,mpsync,smoke4,superfreeze,tutorial — feat(ui,menu): clean up in-game popups and streamline Battle setup int
 - 2026-12-05 23:15Z 10fed603 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest,smooth-mp,superfreeze,tutorial — perf(load,models): eliminate m_m35 noStarMap readback freeze, untrack 
 - 2026-12-06 00:58Z 4040ea23 **RED** (28 gates) failing: cfclient,check,controls,decisions,servertest,superfreeze,tutorial — Fix Batch 1 audit issues: checkpoint boccS, terrain grain PRNG, post-w
+- 2026-12-06 02:35Z a4a9d4f1 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest,superfreeze — feat: center HUD/menu icons, add building title plates, and mood-based
