@@ -1,0 +1,29 @@
+[1s] mp: opening 3 pages
+[6s] mp: pages open
+[7s] mp: lobby j8673p
+[8s] mp: clients joined
+[120s] mp: battle loaded on all pages
+[120s] mp: playing 40s
+[160s] mp: checking sync
+[164s] mp attempt 1: REGRESSED
+  (re-running once to rule out noise) order latency p95 ms rose to 306 (baseline 111, allowed up to 215.4; +176%)
+[164s] mp: opening 3 pages
+[168s] mp: pages open
+[169s] mp: lobby do74k8
+[171s] mp: clients joined
+[273s] mp: battle loaded on all pages
+[273s] mp: playing 40s
+[313s] mp: checking sync
+[317s] mp attempt 2: ok
+
+                       mp        
+snap interval p95      144       
+snap jitter sd         45.4      
+order latency p95      109       
+client frame p95       10.5      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 5.3 min
+
+SMOOTH PASS
