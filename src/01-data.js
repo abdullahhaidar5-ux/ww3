@@ -74,7 +74,8 @@ const BASE={
   // Transports: carry troops (and, by sea, vehicles). Board by clicking the transport with units selected;
   // select the transport and press Unload. Destroyed transports take their passengers with them.
   lander:{name:'Landing Craft',cls:'boat',hp:620,spd:74,rng:0,dmg:0,rof:1,cost:600,time:8,from:'shipyard',armor:'heavy',r:16,dom:'naval',noAttack:1,cap:8,carryVeh:1},
-  airlift:{name:'Transport Helicopter',cls:'heli',hp:480,spd:118,rng:0,dmg:0,rof:1,cost:800,time:9,from:'airfield',armor:'air',r:15,dom:'air',alt:'low',noAttack:1,cap:6,door:{rng:170,dmg:9,rof:.6,wpn:'gun',aa:1}},
+  airlift:{name:'Transport Helicopter',cls:'heli',hp:480,spd:122,rng:0,dmg:0,rof:1,cost:750,time:9,from:'airfield',armor:'air',r:15,dom:'air',alt:'low',noAttack:1,cap:4,door:{rng:170,dmg:9,rof:.6,wpn:'gun',aa:1}},
+  heavylift:{name:'Heavy Transport Helicopter',cls:'heli',hp:760,spd:92,rng:0,dmg:0,rof:1,cost:1300,time:13,from:'airfield',armor:'air',r:19,dom:'air',alt:'low',noAttack:1,cap:6,carryVeh:1,heavylift:1,door:{rng:175,dmg:10,rof:.55,wpn:'gun',aa:1}},
   boat:{cls:'boat',sonar:170,hp:460,spd:92,rng:220,dmg:14,rof:.35,wpn:'gun',aa:2,cost:700,time:9,from:'shipyard',armor:'heavy',r:14,dom:'naval'},
   // Submarine: stealthy (hidden until it fires or an enemy ship / boat / coastal battery's sonar is close); torpedoes hit ships only.
   sub:{name:'Submarine',cls:'sub',hp:560,spd:54,rng:340,dmg:200,rof:5,wpn:'torp',splash:30,minr:50,cost:1500,time:16,from:'shipyard',armor:'heavy',r:18,dom:'naval',stealth:true,sub:1,sonar:230,navalOnly:1},
@@ -106,6 +107,7 @@ const STRUCT={
   garrison:{name:'Garrisoned Building',hp:800,size:36,cost:0,time:1},
   econ:{name:'Revenue Center',hp:1100,size:58,cost:2000,time:25,req:'factory',inc:3.5,limit:4,desc:'Earns a slow, steady income: $210 a minute for the first, less for each extra one (max 4). Pays for itself in about 10 minutes.'},
   fort:{name:'Mountain Fortress',hp:5000,size:50,cost:2600,time:30,req:'factory',limit:1,rng:240,dmg:20,rof:.4,wpn:'gun',aa:1,desc:'One per player. A rock-cut bunker that works like a tunnel (units go in and come out of any tunnel) but holds 12 more units. Nothing can damage it except a Bunker Buster.'},
+  bunker:{name:'Bunker',hp:1100,size:46,cost:400,time:8,req:'barracks',cap:5,desc:'Reinforced concrete bunker built by Construction Vehicles. Holds up to 5 infantry who fire out with +20% range and heavy protection. Troops inside are lost if the bunker is destroyed.'},
 };
 /* ---- SPIES & DECOYS (Abdullah 2026-11-05 18:55; orch/reports/politics-intel.md) ---- */
 // Spy: disguised (hidden to the enemy like a stealth unit) until it acts or enemy infantry spots it. Same price for every nation.
@@ -133,7 +135,7 @@ const ECON={US:'Arms Export Office',TR:'Grand Bazaar',IL:'Tech Startup Hub',EU:'
   SA:'Oil Ministry Office',AE:'Free Trade Zone',PK:'Textile Mill',IN:'IT Services Park',CN:'Export Factory',KP:'Overseas Labor Bureau',KR:'Electronics Plant',EG:'Suez Canal Toll House',
   CU:'Cigar Factory',RS:'Khums Treasury',DW:'Coffee Roastery'};
 const ECON_RATE=[1,.75,.55,.4];
-const BUILD_ORDER=['gen','barracks','depot','econ','factory','airfield','shipyard','coast','turret','sam','tunnel','fort','radio','uplink','hq'];
+const BUILD_ORDER=['gen','barracks','depot','econ','factory','airfield','shipyard','bunker','turret','sam','coast','tunnel','fort','radio','uplink','hq'];
 
 /* BATTLE POWER (Abdullah 2026-11-13 20:11): ONE table. Battle has no map power plants - you build Generators. Same numbers for every nation; only the name differs.
    make = power a building gives (a captured map power plant adds POWER.plant through tbPlants), use = power it needs. ONLY electronic buildings use power (Abdullah 2026-11-13 20:13
@@ -146,7 +148,7 @@ const VS={
   gun:{light:1,heavy:.3,bld:.2,air:.5}, at:{light:.45,heavy:1.6,bld:1.1,air:1}, cannon:{light:.7,heavy:1.2,bld:1,air:0},
   shell:{light:1,heavy:.9,bld:1.3,air:0}, torp:{light:.3,heavy:1.4,bld:.8,air:0}, boom:{light:1,heavy:1,bld:1.5,air:.3}, tower:{light:1,heavy:1,bld:.3,air:0},
   flak:{light:.6,heavy:.2,bld:.1,air:1.6}, missile:{light:.5,heavy:1,bld:.6,air:1.5}, snipe:{light:3,heavy:.08,bld:.05,air:0},
-  bb:{light:1,heavy:1,bld:1.6,air:0}, bomb:{light:1,heavy:1.3,bld:1.4,air:0}, super:{light:1,heavy:1,bld:1,air:.5}, demo:{light:0,heavy:0,bld:1,air:0},
+  bb:{light:1,heavy:1,bld:1.6,air:0}, bomb:{light:1,heavy:1.3,bld:1.4,air:0}, super:{light:1.35,heavy:1.25,bld:1.15,air:.6}, demo:{light:0,heavy:0,bld:1,air:0},
 };
 const MIL_UNITS=(n)=>({inf:{name:n.inf},at:{name:'Anti-Tank Team'},aa:{name:'ZU-23 Technical',hp:240,cost:450,spd:108},tank:{name:n.tank||'Armed Technical',hp:n.tankHp||300,spd:n.tankSpd||112,dmg:18,rof:.35,wpn:'gun',aa:1,cost:500,time:6},
   arty:{name:n.arty||'Rocket Truck',rocket:n.arty?false:true,hp:220,cost:800},boat:{name:n.boat,hp:320,spd:120,cost:450}});
@@ -174,61 +176,61 @@ function F_(code,name,color,lang,music,doctrine,mods,special,units,sup,fup,o={})
 const FACTIONS={
   US:F_('US','United States','#4a80e8','en-US','west','Air power & precision: weapons deal 8% more damage; F-35s and Apaches hit 25% harder and are tougher.',{dmg:1.08},'hero',
     {inf:{name:'Marine Squad'},at:{name:'Javelin Team'},hero:{name:'Delta Operator',demo:true},aa:{name:'M-SHORAD Stryker'},tank:{name:'M1 Abrams'},arty:{name:'M109 Paladin'},heli:{name:'AH-64 Apache'},jet:{name:'F-35A Lightning'},boat:{name:'Mark VI Patrol Boat'},ship:{name:'Arleigh Burke Destroyer'}},
-    {name:'Tomahawk Salvo',charge:150,n:6,dmg:405,r:85,spread:150},'training'),
+    {name:'Tomahawk Salvo',charge:150,n:6,dmg:580,r:100,spread:150},'training'),
   TR:F_('TR','Turkey','#d23a52','tr-TR','mideast','Drone superpower: Bayraktar/Kargu drones cost 10% less, build faster, are tougher and hit harder.',{cost:1},'hero',
     {inf:{name:'Mehmetçik Squad'},at:{name:'OMTAS Team'},hero:{name:'Maroon Beret Commando',demo:true},drone:{name:'Kargu Loitering Drone'},aa:{name:'Korkut SPAAG'},tank:{name:'Altay Tank'},arty:{name:'T-155 Fırtına'},heli:{name:'T129 ATAK'},jet:{name:'KAAN Fighter'},boat:{name:'Kılıç Patrol Boat'},ship:{name:'Istif Frigate'}},
-    {name:'Tayfun Missile Strike',charge:160,n:2,dmg:600,r:125,spread:90},'datalink',{extra:['drone']}),
+    {name:'Tayfun Missile Strike',charge:160,n:2,dmg:900,r:145,spread:90},'datalink',{extra:['drone']}),
   IL:F_('IL','Israel','#7fd3f0','he-IL','mideast','Iron Dome & missile defense: units are 10% tougher, hit 5% harder and cost 4% less, enemy strikes and missiles do 50% damage to you, SAM sites reach 30% farther and hit harder, Merkava tanks are extra tough, Spike missiles hit hard.',{supResist:.5,cost:.96,hp:1.1,dmg:1.05},'hero',
     {inf:{name:'Infantry Squad'},at:{name:'Spike Team',dmg:60},hero:{name:'Sayeret Commando',demo:true},aa:{name:'Machbet SPAAG'},tank:{name:'Merkava Mk4',hp:820},arty:{name:'M109 Doher'},heli:{name:'AH-64 Saraf'},jet:{name:'F-35I Adir'},boat:{name:'Shaldag Patrol Boat'},ship:{name:'Sa’ar 6 Corvette'}},
-    {name:'Air Strike',charge:140,n:5,dmg:755,r:70,spread:130},'trophy'),
+    {name:'Air Strike',charge:140,n:5,dmg:1080,r:85,spread:130},'trophy'),
   EU:F_('EU','European Union','#f0c032','fr-FR','west','Engineering & precision artillery: units self-repair, structures have 30% more hit points, all units cost 3% less, CAESAR guns hit 15% harder.',{regen:3,bldHp:1.3,cost:.97},'hero',
     {inf:{name:'Rifle Section'},at:{name:'MILAN Team'},hero:{name:'KSK Sniper',rng:340,dmg:160,rof:2.2},aa:{name:'Gepard SPAAG'},tank:{name:'Leopard 2A8'},arty:{name:'CAESAR Howitzer',rng:450},heli:{name:'Tiger Attack Helo'},jet:{name:'Eurofighter Typhoon'},boat:{name:'Combattante Patrol Boat'},ship:{name:'FREMM Frigate'}},
-    {name:'Storm Shadow Salvo',charge:150,n:4,dmg:685,r:80,spread:110},'network'),
+    {name:'Storm Shadow Salvo',charge:150,n:4,dmg:980,r:95,spread:110},'network'),
   UA:F_('UA','Ukraine','#ffd447','uk-UA','slavic','Drone war & resilience: FPV drones are cheap and build fast, Sea Baby drone boats hit 40% harder, units repair themselves out of combat, forces cost 4% less.',{regen:3,cost:.96},'hacker',
     {inf:{name:'Infantry Squad'},at:{name:'Stugna-P Team'},hacker:{name:'IT Army Cyber Team'},drone:{name:'FPV Strike Drone',cost:250},aa:{name:'Gepard SPAAG'},tank:{name:'T-84 Oplot'},arty:{name:'Bohdana Howitzer'},heli:{name:'Mi-24 Hind'},jet:{name:'F-16 Fighting Falcon'},boat:{name:'Sea Baby Drone Boat'},ship:{name:'Hetman Sahaidachny Frigate'}},
-    {name:'Neptune Missile Salvo',charge:150,n:3,dmg:650,r:95,spread:110},'salvage',{extra:['drone']}),
+    {name:'Neptune Missile Salvo',charge:150,n:3,dmg:940,r:110,spread:110},'salvage',{extra:['drone']}),
   RU:F_('RU','Russia','#c9d1da','ru-RU','slavic','Heavy armor & massed artillery: vehicles have 45% more hit points, artillery is tougher and hits 15% harder. TOS-1A burns everything nearby.',{vehHp:1.45},'hacker',
     {inf:{name:'Motor Rifle Squad'},at:{name:'Kornet Team'},hacker:{name:'GRU Cyber Unit'},aa:{name:'Pantsir-S1'},tank:{name:'T-90M'},arty:{name:'TOS-1A',rng:280,minr:50,splash:95,dmg:66,rof:3.5,rocket:true},heli:{name:'Ka-52 Alligator'},jet:{name:'Su-34 Fullback'},boat:{name:'Raptor Patrol Boat'},ship:{name:'Admiral Gorshkov Frigate'}},
-    {name:'Iskander Strike',charge:160,n:2,dmg:555,r:130,spread:90},'reactive'),
+    {name:'Iskander Strike',charge:160,n:2,dmg:830,r:150,spread:90},'reactive'),
   IR:F_('IR','Iran','#3fae5c','fa-IR','mideast','Missiles & cheap drones: Shahed drones cost 25% less and build almost twice as fast, Fateh missile launchers fire 12% farther and hit 15% harder, the Kheibar barrage charges faster.',{infCost:1},'hacker',
     {inf:{name:'Basij Militia',hp:110},at:{name:'Anti-Tank Cell'},hacker:{name:'IRGC Cyber Team'},drone:{name:'Shahed-136'},aa:{name:'Mesbah AA Gun'},tank:{name:'Karrar Tank',hp:580},arty:{name:'Fateh-110 Launcher',rng:470,splash:65,rocket:true},heli:{name:'AH-1J Cobra'},jet:{name:'F-14 Tomcat'},boat:{name:'Seraj Fast Attack Craft',spd:110},ship:{name:'Moudge Frigate'}},
-    {name:'Kheibar Missile Strike',charge:130,n:12,dmg:335,r:75,spread:200},'thermo',{extra:['drone']}),
+    {name:'Kheibar Missile Strike',charge:130,n:12,dmg:480,r:90,spread:200},'thermo',{extra:['drone']}),
   SA:F_('SA','Saudi Arabia','#1f9a54','ar-SA','mideast','Petro wealth & air force: oil pays 40% more, supply trucks carry 10% more, F-15SA jets cost 25% less and are tougher, air defense reaches 20% farther, all units cost 17% less.',{oil:1.4,harv:1.1,cost:.83},'hero',
     {inf:{name:'Royal Land Forces Squad'},at:{name:'Anti-Tank Missile Team'},hero:{name:'Special Forces Sniper',rng:330,dmg:150,rof:2.2},aa:{name:'Shahine Anti-Air Vehicle'},tank:{name:'M1A2S Abrams'},arty:{name:'CAESAR Howitzer'},heli:{name:'AH-64 Apache'},jet:{name:'F-15SA Eagle'},boat:{name:'Fast Patrol Boat'},ship:{name:'Al Riyadh Frigate'}},
-    {name:'Royal Air Strike',charge:150,n:5,dmg:625,r:75,spread:130},'awacs'),
+    {name:'Royal Air Strike',charge:150,n:5,dmg:900,r:90,spread:130},'awacs'),
   AE:F_('AE','United Arab Emirates','#b49a5e','ar-AE','mideast','High-tech wealth: weapons deal 25% more damage, units cost 5% less, oil pays 25% more, supply trucks carry 10% more, Pantsir air defense and Apaches hit 15% harder.',{dmg:1.25,cost:.95,oil:1.25,harv:1.1},'hero',
     {inf:{name:'Infantry Squad'},at:{name:'Javelin Team'},hero:{name:'Presidential Guard Commando',demo:true},aa:{name:'Pantsir-S1E'},tank:{name:'Leclerc Tank'},arty:{name:'G6 Rhino Howitzer'},heli:{name:'AH-64 Apache'},jet:{name:'Rafale'},boat:{name:'Ghannatha Patrol Boat'},ship:{name:'Baynunah Corvette'}},
-    {name:'Precision Air Strike',charge:145,n:4,dmg:755,r:75,spread:110},'contracts'),
+    {name:'Precision Air Strike',charge:145,n:4,dmg:1080,r:90,spread:110},'contracts'),
   PK:F_('PK','Pakistan','#2f8f3a','ur-PK','southasia','Hardened forces & tank hunters: infantry cost 28% less, vehicles have 30% more hit points, anti-tank teams hit 20% harder.',{infCost:.72,vehHp:1.3},'hero',
     {inf:{name:'Infantry Squad'},at:{name:'Baktar-Shikan Team'},hero:{name:'SSG Commando',demo:true},aa:{name:'Type 87 AA Gun'},tank:{name:'Al-Khalid Tank'},arty:{name:'SH-15 Howitzer'},heli:{name:'AH-1Z Viper'},jet:{name:'JF-17 Thunder'},boat:{name:'Jalalat Missile Boat'},ship:{name:'Tughril Frigate'}},
-    {name:'Shaheen Missile Strike',charge:165,n:1,dmg:710,r:165,spread:0},'tankhunt'),
+    {name:'Shaheen Missile Strike',charge:165,n:1,dmg:1100,r:195,spread:0},'tankhunt'),
   IN:F_('IN','India','#ff9933','hi-IN','southasia','Massive army & BrahMos navy: everything costs 11% less, units are 5% tougher, warships have 25% more hit points.',{cost:.89,hp:1.05},'hero',
     {inf:{name:'Infantry Squad'},at:{name:'Nag Missile Team'},hero:{name:'MARCOS Commando',demo:true},aa:{name:'Tunguska SPAAG'},tank:{name:'Arjun Tank'},arty:{name:'Pinaka Rockets',rocket:true,splash:70,dmg:60,rof:3.2},heli:{name:'HAL Prachand'},jet:{name:'Tejas Fighter'},boat:{name:'Veer Missile Boat'},ship:{name:'Kolkata Destroyer'}},
-    {name:'BrahMos Salvo',charge:155,n:3,dmg:670,r:95,spread:100},'coldstart'),
+    {name:'BrahMos Salvo',charge:155,n:3,dmg:960,r:110,spread:100},'coldstart'),
   CN:F_('CN','China','#e3493a','zh-CN','eastasia','Mass mobilization & blue-water navy: infantry cost 42% less and train 40% faster, everything else costs 5% less, warships are 30% tougher and hit 15% harder, rocket artillery hits 10% harder.',{infCost:.58,infTime:.6,cost:.95},'hacker',
     {inf:{name:'PLA Rifle Squad'},at:{name:'HJ-12 Team'},hacker:{name:'PLA Cyber Team'},aa:{name:'PGZ-09 SPAAG'},tank:{name:'Type 99A',hp:660},arty:{name:'PHL-03 Rockets',splash:72,dmg:58,rof:3.2,rocket:true},heli:{name:'Z-10 Attack Helo'},jet:{name:'J-20 Fighter'},boat:{name:'Type 022 Missile Boat'},ship:{name:'Type 055 Destroyer'}},
-    {name:'DF-21 Strike',charge:170,n:1,dmg:780,r:160,spread:0},'nationalism'),
+    {name:'DF-21 Strike',charge:170,n:1,dmg:1180,r:190,spread:0},'nationalism'),
   KP:F_('KP','North Korea','#c8418f','ko-KR','eastasia','Numbers & artillery: everything costs 20% less but units have 10% fewer hit points; Koksan guns cost 20% less and fire 10% farther.',{cost:.8,hp:.9},'hacker',
     {inf:{name:'KPA Conscripts'},at:{name:'Bulsae Team'},hacker:{name:'Bureau 121 Hackers'},aa:{name:'M1992 SPAAG'},tank:{name:'Chonma-216'},arty:{name:'Koksan Gun',rng:520,rof:5,dmg:88},heli:{name:'Mi-24 Hind'},jet:{name:'MiG-29 Fulcrum'},boat:{name:'Nampo Patrol Boat'},ship:{name:'Najin Frigate'}},
-    {name:'Hwasong Strike',charge:220,n:1,dmg:535,r:220,spread:0},'conscript'),
+    {name:'Hwasong Strike',charge:220,n:1,dmg:820,r:255,spread:0},'conscript'),
   KR:F_('KR','South Korea','#7a68e0','ko-KR','eastasia','High technology: sensors see 15% farther, weapons deal 5% more damage, units self-repair, K9 guns reload 20% faster, Defense Guns reach 15% farther.',{dmg:1.05,regen:3,sight:1.15},'hero',
     {inf:{name:'ROK Infantry Squad'},at:{name:'Hyungung Team'},hero:{name:'707th Commando',demo:true},aa:{name:'K30 Biho SPAAG'},tank:{name:'K2 Black Panther'},arty:{name:'K9 Thunder'},heli:{name:'AH-64 Apache'},jet:{name:'KF-21 Boramae'},boat:{name:'Gumdoksuri Patrol Boat'},ship:{name:'Sejong the Great Destroyer'}},
-    {name:'Hyunmoo Strike',charge:160,n:2,dmg:600,r:125,spread:80},'k2fcs'),
+    {name:'Hyunmoo Strike',charge:160,n:2,dmg:900,r:145,spread:80},'k2fcs'),
   EG:F_('EG','Egypt','#c9a227','ar-EG','mideast','Large army & armored corps: infantry cost 30% less and train faster, Abrams tanks cost 22% less.',{infCost:.7,infTime:.8},'hero',
     {inf:{name:'Infantry Squad'},at:{name:'Kornet Team'},hero:{name:'Unit 777 Commando',demo:true},aa:{name:'ZSU-23-4 Shilka'},tank:{name:'M1A1 Abrams'},arty:{name:'K9 Thunder'},heli:{name:'Ka-52 Alligator'},jet:{name:'Rafale'},boat:{name:'Ramadan Missile Boat'},ship:{name:'Tahya Misr Frigate'}},
-    {name:'Air Strike',charge:150,n:5,dmg:720,r:70,spread:130},'crews'),
+    {name:'Air Strike',charge:150,n:5,dmg:1030,r:85,spread:130},'crews'),
   CU:F_('CU','Cuba','#2b59c3','es-CU','latin','Revolutionary fervor: everything costs 20% less but units have 10% fewer hit points; Grad rockets cost 20% less.',{cost:.8,hp:.9},'hacker',
     {inf:{name:'Revolutionary Infantry'},at:{name:'Anti-Tank Team'},hacker:{name:'Cyber Brigade'},aa:{name:'ZSU-23-4 Shilka'},tank:{name:'T-62 Tank'},arty:{name:'BM-21 Grad',rocket:true,splash:70,dmg:55,rof:3},heli:{name:'Mi-24 Hind'},jet:{name:'MiG-29 Fulcrum'},boat:{name:'Osa Missile Boat'},ship:{name:'Koni Frigate'}},
-    {name:'Missile Bombardment',charge:160,n:6,dmg:490,r:80,spread:160},'guerrilla'),
+    {name:'Missile Bombardment',charge:160,n:6,dmg:700,r:95,spread:160},'guerrilla'),
   RS:F_('RS','Hezbollah','#d9a800','ar-LB','mideast','Hezbollah mountain resistance: stone villages of Bint Jbeil and the Bekaa, rocket barrages, cheap strong drones, ATGM ambush teams, tunnels and mountain forts. Longer-ranged rockets that fire faster, far stronger Defense Guns and tunnels, infantry whose dugouts take 30% less damage. No air force or navy.',{cost:1,dugIn:.7},'hacker',
     Object.assign(MIL_UNITS({inf:'Mountain Guard',boat:'Fast Attack Skiff'}),{inf:{name:'Mountain Guard',hp:150},at:{name:'Mountain Anti-Tank Team',hp:140,rng:205},hacker:{name:'Signal Jammers'},
       drone:{name:'Shahed-136',cost:225,hp:100,spd:135,dmg:260,splash:72},arty:{name:'Medium Rocket Launcher',rocket:true,hp:260,rng:470,minr:90,dmg:68,splash:66,rof:3.2,cost:750,time:10}}),
-    {name:'Mountain Rocket Storm',charge:150,n:14,dmg:300,r:65,spread:230},'bunkers',{extra:['drone'],noAir:true,noShip:true,militia:true}),
+    {name:'Mountain Rocket Storm',charge:150,n:14,dmg:435,r:78,spread:230},'bunkers',{extra:['drone'],noAir:true,noShip:true,militia:true}),
   DW:F_('DW','Ansarallah','#c8a46e','ar-YE','mideast','Ansarallah highland raiders: tower-house towns of Sana\'a and the Sarawat, coffee terraces and Red Sea coast. Tough, fast armed technicals and long-range rocket trucks that outrange enemy artillery. Units move 13% faster and cost 8% less. No air force.',{spd:1.13,cost:.92},'hero',
     Object.assign(MIL_UNITS({inf:'Wolf Raiders',boat:'Raider Speedboat'}),{hero:{name:'Ghost Raider',demo:true},
       tank:{name:'Raider Technical',hp:370,spd:116,dmg:26,rof:.28,wpn:'gun',aa:1,cost:500,time:5},aa:{name:'ZU-23 Technical',hp:320,cost:400,spd:112},
       arty:{name:'Long-Range Rocket Truck',rocket:true,hp:280,rng:620,minr:120,dmg:74,splash:72,rof:4.2,cost:900,time:11}}),
-    {name:'Long-Range Rocket Salvo',charge:140,n:14,dmg:305,r:62,spread:230},'camo',{noAir:true,noShip:true,militia:true}),
+    {name:'Long-Range Rocket Salvo',charge:140,n:14,dmg:440,r:75,spread:230},'camo',{noAir:true,noShip:true,militia:true}),
 };
 // Each nation's special unit is its own: what it is and what it does (see SPECIAL_TIP).
 const SPEC={US:['hero',{name:'Delta Operator',mark:1}],TR:['mortar',{name:'Kale Mortar Team',droneSpot:1}],IL:['idome',{}],EU:['atgm',{}],UA:['recon',{name:'Aerorozvidka Drone Team'}],RU:['ew',{name:'Krasukha EW Truck'}],
@@ -262,7 +264,7 @@ const SPECIAL_TIP={atgm:()=>'Long-range wire-guided anti-tank missiles: outrange
 const NEWNAT={
  IQ:{base:'EG',name:'Iraq',color:'#3f7d4c',lang:'ar-IQ',doctrine:'Iraqi Army, two rivers & federal police: infantry cost 20% less and train faster, M1 Abrams tanks cost 15% less, and units fight 10% harder defending their own cities and the rivers.',mods:{infCost:.8,infTime:.85},
   units:{inf:'Iraqi Army Squad',at:'Kornet Team',hero:'Golden Division Commando',aa:'Pantsir-S1',tank:'M1A1M Abrams',arty:'M109 Howitzer',heli:'Mi-28NE Havoc',jet:'F-16IQ Falcon',boat:'Shatt al-Arab River Boat',ship:'Ibn Khaldoun Patrol Ship'},
-  sup:{name:'Marsh Smoke',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Marsh Smoke',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Iraqi Army Drone Team'}],hero:['Golden Division Assault Team','demo'],
   doct:{name:'Defense of the Two Rivers',homeland:1,shock:1},
   pow:{name:'Reconstruction Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -270,7 +272,7 @@ const NEWNAT={
   upg:['Golden Division Course','Federal Police Kit','Abrams Crew Training','Two Rivers Artillery','F-16 Integration','Havoc Maintenance','Basra Oil Revenue','Defense of the Cradle','River Patrol Refit']},
  SY:{base:'EG',name:'Syria',color:'#a8352f',lang:'ar-SY',doctrine:'Syrian Arab Army, hardened defense: units are 8% tougher in vehicles, tanks and rocket artillery cost 12% less, and troops ambush hard from cover on their own ground (Levantine mountains, coast and plains).',mods:{vehHp:1.08,cost:.96},
   units:{inf:'Syrian Army Squad',at:'Konkurs Team',hero:'Republican Guard Commando',aa:'ZSU-23-4 Shilka',tank:'T-72 Tank',arty:'2S1 Gvozdika',heli:'Mi-24 Hind',jet:'MiG-29 Fulcrum',boat:'Latakia Fast Attack Craft',ship:'Petya Corvette'},
-  sup:{name:'Missile Battery Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Missile Battery Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['saka',{name:'Republican Guard Assault Squad'}],hero:['Special Forces Regiment','demo'],
   doct:{name:'Hardened Defense',homeland:1,ambush:1},
   pow:{name:'Air Defense Umbrella',type:'shield',cd:200,r:280,desc:'Your forces in the area take 60% less damage for 20s'},
@@ -280,54 +282,54 @@ const NEWNAT={
 Object.assign(NEWNAT,{
  GB:{base:'EG',name:'United Kingdom',color:'#c8102e',lang:'en-GB',doctrine:'British Armed Forces, combined arms: infantry train 15% faster and cost 10% less, Challenger tanks cost 10% less, and units fight 10% harder on home ground.',mods:{infCost:.9,infTime:.85},
   units:{inf:'Rifle Section',at:'Javelin Team',hero:'SAS Troopers',aa:'Sky Sabre Launcher',tank:'Challenger 3',arty:'AS-90 Braveheart',heli:'AH-64E Apache',jet:'Eurofighter Typhoon',boat:'Archer-class Patrol Boat',ship:'Type 45 Destroyer'},
-  sup:{name:'Typhoon Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Typhoon Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Royal Marines Recon Troop'}],hero:['Special Air Service','demo'],
   doct:{name:'Combined Arms',homeland:1},
   pow:{name:'Royal Engineers Resupply',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Defense Exports'},recon:{name:'Intelligence Sweep',rm:.95},para:{name:'Parachute Regiment Drop'},barrage:{name:'Gunner Barrage',nm:1.1,cdm:1.05},repair:{name:'REME Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Commando Course','MTP Combat Kit','Challenger Crew Training','Braveheart Fire Control','Typhoon Upgrade','Apache Maintenance','City of London Revenue','Special Relationship','Fleet Refit'],
-  uplink:'Storm Shadow Launch Center',econ:'City of London Trading Floor',sub:'Astute-class Submarine',md:'Sky Sabre Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft Utility','Chinook HC6']},
+  uplink:'Storm Shadow Launch Center',econ:'City of London Trading Floor',sub:'Astute-class Submarine',md:'Sky Sabre Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft Utility','Puma HC2 Transport','Chinook HC6']},
  AU:{base:'EG',name:'Australia',color:'#00843d',lang:'en-AU',doctrine:'Australian Defence Force, bush and coast: infantry cost 10% less, sea and air assets cost 3% less, and units fight 10% harder on their home ground.',mods:{infCost:.9,cost:.97},
   units:{inf:'Digger Section',at:'Javelin Team',hero:'SASR Operators',aa:'NASAMS Launcher',tank:'M1A2 Abrams SEPv3',arty:'M777 Howitzer',heli:'AH-64E Apache',jet:'F-35A Lightning II',boat:'Armidale Patrol Boat',ship:'Hobart-class Destroyer'},
-  sup:{name:'Lightning Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Lightning Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Commando Recon Patrol'}],hero:['4th Commando Regiment','demo'],
   doct:{name:'Defense of Australia',homeland:1},
   pow:{name:'Outback Logistics Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Mining Boom'},recon:{name:'Coastwatch Sweep',rm:.95},para:{name:'Airborne Commandos'},barrage:{name:'Gunner Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Commando Course','AMCU Combat Kit','Abrams Crew Training','M777 Fire Control','F-35 Integration','Tiger Maintenance','Mining Revenue','Defense of the Continent','Collins Refit'],
-  uplink:'Strike Missile Command',econ:'Iron Ore Export Terminal',sub:'Collins-class Submarine',md:'NASAMS Battery',coast:'NSM Coastal Battery',trn:['Landing Craft Heavy','CH-47F Chinook']},
+  uplink:'Strike Missile Command',econ:'Iron Ore Export Terminal',sub:'Collins-class Submarine',md:'NASAMS Battery',coast:'NSM Coastal Battery',trn:['Landing Craft Heavy','UH-60M Black Hawk','CH-47F Chinook']},
  CA:{base:'EG',name:'Canada',color:'#d52b1e',lang:'en-CA',doctrine:'Canadian Armed Forces, northern defense: infantry cost 6% less, cold and forest ground is no hindrance, and units fight 10% harder defending home soil.',mods:{infCost:.94},
   units:{inf:'Infantry Section',at:'Carl Gustaf Team',hero:'JTF2 Operators',aa:'Skyguard Launcher',tank:'Leopard 2A6M',arty:'M777 Howitzer',heli:'CH-146 Griffon',jet:'CF-18 Hornet',boat:'Kingston Patrol Boat',ship:'Halifax-class Frigate'},
-  sup:{name:'Hornet Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Hornet Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Canadian Rangers Patrol'}],hero:['Joint Task Force 2','demo'],
   doct:{name:'Defense of the North',homeland:1},
   pow:{name:'Arctic Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Resource Exports'},recon:{name:'Northern Watch',rm:.95},para:{name:'Airborne Regiment Drop'},barrage:{name:'Gunner Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Commando Course','CADPAT Combat Kit','Leopard Crew Training','M777 Fire Control','CF-18 Upgrade','Griffon Maintenance','Resource Revenue','Defense of the North','Victoria Refit'],
-  uplink:'Strike Missile Command',econ:'Oil Sands Export Terminal',sub:'Victoria-class Submarine',md:'NASAMS Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft Utility','CH-147F Chinook']},
+  uplink:'Strike Missile Command',econ:'Oil Sands Export Terminal',sub:'Victoria-class Submarine',md:'NASAMS Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft Utility','CH-146 Griffon','CH-147F Chinook']},
  // nations-frde (Abdullah 2026-11-05 19:49): France and Germany, national armed forces only; both built from the EU row (equal power per tier).
  FR:{base:'EU',name:'France',color:'#2a4fb0',lang:'fr-FR',uplink:'Force Océanique Command (SCALP)',econ:'Marché de Rungis Hub',
   doctrine:'Artillerie & génie: units self-repair, structures have 30% more hit points, all units cost 3% less, CAESAR guns hit 15% harder.',mods:{regen:3,bldHp:1.3,cost:.97},
   units:{inf:'Section d\'Infanterie FELIN',at:'Équipe MMP',hero:'Tireur d\'élite FR-F2',aa:'Crotale NG',tank:'Leclerc XLR',arty:'CAESAR Howitzer',heli:'Tigre HAD',jet:'Rafale F4',boat:'Combattante Patrol Boat',ship:'FREMM Frégate'},
-  sup:{name:'SCALP Salvo',charge:150,n:4,dmg:685,r:80,spread:110},
+  sup:{name:'SCALP Salvo',charge:150,n:4,dmg:980,r:95,spread:110},
   special:['atgm',{name:'Équipe MMP Longue Portée'}],hero:['Commandos Marine / 13e RDP','strike'],
   doct:{name:'Armée de Terre',homeland:1},
   pow:{name:'Convoi de Ravitaillement',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Fonds de la Défense',m:.9},recon:{name:'Avion AWACS E-3F',rm:1.1,cdm:1.1},para:{name:'Brigade Parachutiste'},barrage:{name:'Feux de Barrage CAESAR'},repair:{name:'Service de Soutien',fx:'rearm',pm:1.1,rm:1.1,cdm:1.1}},
   upg:['Formation Commando','Équipement FELIN','Équipages Leclerc','Artillerie CAESAR','Intégration Rafale','Maintenance Tigre','Recettes Exportation','Doctrine Interarmes','Refonte Patrouille Navale'],
-  sub:'Barracuda-class Submarine',md:'SAMP/T Battery',coast:'Exocet MM40 Battery',trn:['LCM Landing Craft','NH90 Caïman']},
+  sub:'Barracuda-class Submarine',md:'SAMP/T Battery',coast:'Exocet MM40 Battery',trn:['LCM Landing Craft','NH90 Caïman','CH-53K Heavy Lift']},
  DE:{base:'EU',name:'Germany',color:'#3a3a3a',lang:'de-DE',uplink:'Raketenkommando Nord (Taurus)',econ:'Handelskammer Frankfurt',
   doctrine:'Panzertruppe & Heer: units self-repair, structures have 30% more hit points, all units cost 3% less, PzH 2000 guns hit 15% harder.',mods:{regen:3,bldHp:1.3,cost:.97},
   units:{inf:'Panzergrenadier-Gruppe',at:'MILAN Team',hero:'KSK Scharfschütze',aa:'Skyranger 30',tank:'Leopard 2A7',arty:'PzH 2000 Howitzer',heli:'Tiger UHT',jet:'Eurofighter Typhoon',boat:'Schnellboot Gepard',ship:'F125 Fregatte'},
-  sup:{name:'Taurus Salvo',charge:150,n:4,dmg:685,r:80,spread:110},
+  sup:{name:'Taurus Salvo',charge:150,n:4,dmg:980,r:95,spread:110},
   special:['atgm',{name:'Jägerzug Panzerabwehr'}],hero:['Kommando Spezialkräfte','strike'],
   doct:{name:'Panzertruppe',homeland:1},
   pow:{name:'Nachschubkonvoi',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Verteidigungsfonds',m:.9},recon:{name:'AWACS Aufklärung',rm:1.1,cdm:1.1},para:{name:'Fallschirmjäger'},barrage:{name:'Artilleriefeuer PzH'},repair:{name:'Logistiktruppe',fx:'rearm',pm:1.1,rm:1.1,cdm:1.1}},
   upg:['Spezialkräfte Ausbildung','Infanterie der Zukunft','Panzerbesatzungen','PzH Feuerleitung','Eurofighter Integration','Tiger Wartung','Exportüberschuss','Führen mit Aufträgen','Marine Modernisierung'],
-  sub:'Type 212CD Submarine',md:'IRIS-T SLM Battery',coast:'Naval Strike Missile Battery',trn:['LCM Landing Craft','NH90 Transport']}});
+  sub:'Type 212CD Submarine',md:'IRIS-T SLM Battery',coast:'Naval Strike Missile Battery',trn:['LCM Landing Craft','NH90 Transport','CH-47F Chinook']}});
 // ---- nations-a2 (Abdullah 2026-11-06): Brazil, Venezuela, Mexico, Argentina, Colombia, Chile, Sweden. National armed forces only; Egypt base (equal power per tier), small cost/hp flavours of equal value.
-const NA2=(code,name,color,lang,doc,mods,u,sup,sp,hero,doct,pow,gp,upg,x)=>({base:'EG',name,color,lang,doctrine:doc,mods,units:u,sup:Object.assign({charge:150,n:5,dmg:720,r:70,spread:130},{name:sup}),special:sp,hero,doct:{name:doct,homeland:1},pow:Object.assign({type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},{name:pow}),gp:{bounty:{name:gp[0]},recon:{name:gp[1],rm:.95},para:{name:gp[2]},barrage:{name:gp[3],nm:1.1,cdm:1.05},repair:{name:gp[4],pm:1.2,rm:.9,cdm:1.05}},upg,uplink:x[0],econ:x[1],sub:x[2],md:x[3],coast:x[4],trn:x[5]});
+const NA2=(code,name,color,lang,doc,mods,u,sup,sp,hero,doct,pow,gp,upg,x)=>({base:'EG',name,color,lang,doctrine:doc,mods,units:u,sup:Object.assign({charge:150,n:5,dmg:1030,r:85,spread:130},{name:sup}),special:sp,hero,doct:{name:doct,homeland:1},pow:Object.assign({type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},{name:pow}),gp:{bounty:{name:gp[0]},recon:{name:gp[1],rm:.95},para:{name:gp[2]},barrage:{name:gp[3],nm:1.1,cdm:1.05},repair:{name:gp[4],pm:1.2,rm:.9,cdm:1.05}},upg,uplink:x[0],econ:x[1],sub:x[2],md:x[3],coast:x[4],trn:x[5]});
 Object.assign(NEWNAT,{
  BR:NA2('BR','Brazil','#009c3b','pt-BR','Brazilian Armed Forces, jungle and coast: infantry cost 8% less, and units fight 10% harder on home ground.',{infCost:.92},
   {inf:'Pelotão de Fuzileiros',at:'Equipe Spike',hero:'Comandos Anfíbios',aa:'Gepard Brasileiro',tank:'Leopard 1A5BR',arty:'ASTROS II Launcher',heli:'AH-2 Sabre',jet:'Gripen E',boat:'Ronda Patrol Boat',ship:'Tamandaré-class Frigate'},
@@ -369,7 +371,7 @@ Object.assign(NEWNAT,{
 Object.assign(NEWNAT,{
  PL:{base:'EG',name:'Poland',color:'#dc143c',lang:'pl-PL',doctrine:'Polish Armed Forces, eastern shield: everything costs 3% less, infantry train 10% faster, and troops fight hard on their own ground.',mods:{infTime:.9,cost:.97},
   units:{inf:'Zmechanizowany Squad',at:'Spike Team',hero:'GROM Operators',aa:'Pilica+ Launcher',tank:'K2PL Black Panther',arty:'Krab Howitzer',heli:'AH-64E Apache',jet:'F-35A Husarz',boat:'Kormoran Patrol Boat',ship:'Miecznik Frigate'},
-  sup:{name:'Homar-K Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Homar-K Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Rosomak Recon Patrol'}],hero:['GROM Special Forces','demo'],
   doct:{name:'Eastern Shield',homeland:1},
   pow:{name:'Rail Logistics Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -378,7 +380,7 @@ Object.assign(NEWNAT,{
   uplink:'Homar-K Rocket Command',econ:'Gdansk Port Authority',sub:'Orka-class Submarine',md:'Wisla Battery',coast:'NSM Coastal Battery',trn:['Landing Craft','Black Hawk Transport']},
  AZ:{base:'EG',name:'Azerbaijan',color:'#00b5e2',lang:'az-AZ',doctrine:'Azerbaijani Armed Forces, drones and rockets: infantry cost 6% less, all weapons hit 2% harder, and troops fight hard defending home ground.',mods:{infCost:.94,dmg:1.02},
   units:{inf:'Motorized Rifle Squad',at:'Spike-LR Team',hero:'Special Forces Commandos',aa:'Barak-8 Launcher',tank:'T-90S Tank',arty:'Polonez Rocket Launcher',heli:'Mi-35M Hind',jet:'Su-25 Frogfoot',boat:'Caspian Patrol Boat',ship:'Caspian Corvette'},
-  sup:{name:'Polonez Rocket Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Polonez Rocket Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Drone Reconnaissance Team'}],hero:['Special Forces Regiment','demo'],
   doct:{name:'Drone and Rocket Doctrine',homeland:1},
   pow:{name:'Caspian Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -387,7 +389,7 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Forces Command',econ:'Baku Oil Terminal',sub:'Caspian Midget Submarine',md:'Barak-8 Battery',coast:'Caspian Coastal Battery',trn:['Caspian Landing Craft','Mi-17 Transport']},
  JO:{base:'EG',name:'Jordan',color:'#007a3d',lang:'ar-JO',doctrine:'Jordan Armed Forces, desert guard: infantry cost 10% less and train 10% faster, and troops fight hard defending their own desert and borders.',mods:{infCost:.9,infTime:.9},
   units:{inf:'Arab Army Squad',at:'Anti-Tank Missile Team',hero:'Special Forces Commandos',aa:'Hawk Launcher',tank:'Al-Hussein Tank',arty:'M109 Howitzer',heli:'AH-1F Cobra',jet:'F-16AM Falcon',boat:'Aqaba Patrol Boat',ship:'Aqaba Patrol Ship'},
-  sup:{name:'Border Guard Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Border Guard Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Desert Patrol Troop'}],hero:['Royal Special Forces','demo'],
   doct:{name:'Desert Guard',homeland:1},
   pow:{name:'Desert Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -396,7 +398,7 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Command (Aqaba)',econ:'Aqaba Port Authority',sub:'Coastal Midget Submarine',md:'Hawk Battery',coast:'Coastal Battery',trn:['Landing Craft','UH-60 Black Hawk']},
  KD:{base:'EG',name:'Kurdistan Region',color:'#e0a000',lang:'ku-KU',doctrine:'Regional Peshmerga forces, mountain fighters: infantry cost 15% less and train 10% faster, and troops ambush hard from cover in their own mountains and towns.',mods:{infCost:.85,infTime:.9,vehHp:.92},
   units:{inf:'Peshmerga Squad',at:'Milan Team',hero:'Special Peshmerga Commandos',aa:'Technical AA Gun',tank:'T-72 Tank',arty:'Mortar Battery',heli:'Mi-17 Gunship',jet:'Light Strike Aircraft',boat:'River Patrol Boat',ship:'Lake Patrol Ship'},
-  sup:{name:'Mountain Mortar Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Mountain Mortar Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Mountain Scout Troop'}],hero:['Zerevani Special Forces','demo'],
   doct:{name:'Mountain Defense',homeland:1,ambush:1},
   pow:{name:'Mountain Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -405,56 +407,56 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Command (Erbil)',econ:'Erbil Trade Board',sub:'Lake Midget Submarine',md:'Mountain AA Battery',coast:'River Gun Battery',trn:['River Landing Craft','Mi-17 Transport']},
  IT:{base:'EG',name:'Italy',color:'#009246',lang:'it-IT',doctrine:'Italian Armed Forces, Alpini and combined arms: infantry cost 8% less, everything costs 2% less, and troops fight hard defending home soil.',mods:{infCost:.92,cost:.98},
   units:{inf:'Fanteria Squad',at:'Spike Team',hero:'Alpini Rangers',aa:'SAMP/T Launcher',tank:'Ariete C2 Tank',arty:'PzH 2000 Howitzer',heli:'A129 Mangusta',jet:'Eurofighter Typhoon',boat:'Cassiopea Patrol Boat',ship:'FREMM Frigate'},
-  sup:{name:'Eurofighter Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Eurofighter Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Cavalleria Recon Troop'}],hero:['Folgore Paratroopers','demo'],
   doct:{name:'Alpini Combined Arms',homeland:1},
   pow:{name:'Logistic Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Defense Exports'},recon:{name:'Aerial Reconnaissance',rm:.95},para:{name:'Folgore Parachute Drop'},barrage:{name:'Artillery Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Ranger Course','Combat Kit','Ariete Crew Training','Howitzer Fire Control','Typhoon Upgrade','Mangusta Maintenance','Mediterranean Trade Revenue','Alpine Doctrine','Fleet Refit'],
-  uplink:'Strike Command (Taranto)',econ:'Genoa Port Authority',sub:'Todaro-class Submarine',md:'SAMP/T Battery',coast:'Teseo Coastal Battery',trn:['Landing Craft','NH90 Transport']},
+  uplink:'Strike Command (Taranto)',econ:'Genoa Port Authority',sub:'Todaro-class Submarine',md:'SAMP/T Battery',coast:'Teseo Coastal Battery',trn:['Landing Craft','NH90 Transport','CH-47F Chinook']},
  GR:{base:'EG',name:'Greece',color:'#0d5eaf',lang:'el-GR',doctrine:'Hellenic Armed Forces, island and border defense: vehicles are 4% tougher, everything costs 3% less, and troops fight hard on home ground.',mods:{cost:.97,vehHp:1.04},
   units:{inf:'Evzone Squad',at:'Milan Team',hero:'Raider Commandos',aa:'Osa-AKM Launcher',tank:'Leopard 2A6HEL',arty:'M109A5 Howitzer',heli:'AH-64A Apache',jet:'F-16 Block 52',boat:'Island Patrol Boat',ship:'Hydra Frigate'},
-  sup:{name:'Aegean Fire Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Aegean Fire Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Island Recon Patrol'}],hero:['Special Raiders','demo'],
   doct:{name:'Aegean Defense',homeland:1},
   pow:{name:'Island Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Shipping Revenue'},recon:{name:'Aegean Watch',rm:.95},para:{name:'Airborne Brigade Drop'},barrage:{name:'Howitzer Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Raider Course','Combat Kit','Leopard Crew Training','Howitzer Fire Control','F-16 Upgrade','Apache Maintenance','Shipping Revenue','Defense of the Islands','Fleet Refit'],
-  uplink:'Missile Command (Crete)',econ:'Piraeus Port Authority',sub:'Type 214 Submarine',md:'Patriot Battery',coast:'Exocet Coastal Battery',trn:['Landing Craft','CH-47 Chinook']},
+  uplink:'Missile Command (Crete)',econ:'Piraeus Port Authority',sub:'Type 214 Submarine',md:'Patriot Battery',coast:'Exocet Coastal Battery',trn:['Landing Craft','NH90 Transport','CH-47D Chinook']},
  ES:{base:'EG',name:'Spain',color:'#c60b1e',lang:'es-ES',doctrine:'Spanish Armed Forces, Legion and expeditionary: infantry train 12% faster and cost 6% less, everything costs 2% less, and troops fight hard defending home soil.',mods:{infCost:.94,infTime:.88,cost:.98},
   units:{inf:'Legion Squad',at:'Spike Team',hero:'Legion Commandos',aa:'NASAMS Launcher',tank:'Leopard 2E Tank',arty:'SIAC Howitzer',heli:'Tigre HAD',jet:'Eurofighter Typhoon',boat:'Chilreu Patrol Boat',ship:'F-100 Frigate'},
-  sup:{name:'Eurofighter Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Eurofighter Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Caballeria Recon Troop'}],hero:['Special Operations Command','demo'],
   doct:{name:'Legion Expeditionary Doctrine',homeland:1},
   pow:{name:'Logistic Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Defense Exports'},recon:{name:'Aerial Reconnaissance',rm:.95},para:{name:'Parachute Brigade Drop'},barrage:{name:'Artillery Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Legion Course','Combat Kit','Leopard Crew Training','Howitzer Fire Control','Typhoon Upgrade','Tigre Maintenance','Iberian Trade Revenue','Expeditionary Doctrine','Fleet Refit'],
-  uplink:'Strike Command (Rota)',econ:'Valencia Port Authority',sub:'S-80 Plus Submarine',md:'NASAMS Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft','NH90 Transport']}});
+  uplink:'Strike Command (Rota)',econ:'Valencia Port Authority',sub:'S-80 Plus Submarine',md:'NASAMS Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft','NH90 Transport','CH-47F Chinook']}});
 // ---- nations-b3 (Abdullah 2026-11-05 19:45): JP Japan, national self-defence forces only (neutral wording); Egypt base, equal power per tier; Professional morale (set).
 Object.assign(NEWNAT,{
  JP:{base:'EG',name:'Japan',color:'#bc002d',lang:'ja-JP',doctrine:'Japan Self-Defense Forces, layered defense: air and missile defense cost 10% less, vehicles are 5% tougher, and units fight 10% harder defending home islands.',mods:{vehHp:1.05},
   units:{inf:'JGSDF Rifle Squad',at:'Type 01 LMAT Team',hero:'Amphibious Rapid Deployment Brigade',aa:'Type 03 Chu-SAM',tank:'Type 10 Tank',arty:'Type 99 Self-Propelled Howitzer',heli:'AH-64D Apache',jet:'F-35A Lightning II',boat:'Hayabusa Missile Boat',ship:'Maya-class Destroyer'},
-  sup:{name:'Type 12 Missile Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Type 12 Missile Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Reconnaissance Platoon'}],hero:['Special Forces Group','demo'],
   doct:{name:'Layered Defense',homeland:1},
   pow:{name:'Disaster Relief Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Industrial Exports'},recon:{name:'Island Early Warning',rm:.95},para:{name:'Airborne Brigade Drop'},barrage:{name:'Howitzer Barrage',nm:1.1,cdm:1.05},repair:{name:'Maintenance Depot Repair',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Rapid Deployment Course','Modern Rifle Kit','Type 10 Crew Training','Howitzer Fire Control','F-35 Integration','Apache Maintenance','Industrial Revenue','Layered Defense Doctrine','Coastal Patrol Refit'],
-  uplink:'Joint Missile Command',econ:'Keihin Industrial Zone',sub:'Soryu-class Submarine',md:'Patriot PAC-3 Battery',coast:'Type 12 Coastal Battery',trn:['Landing Craft Air Cushion','CH-47J Chinook']}});
+  uplink:'Joint Missile Command',econ:'Keihin Industrial Zone',sub:'Soryu-class Submarine',md:'Patriot PAC-3 Battery',coast:'Type 12 Coastal Battery',trn:['Landing Craft Air Cushion','UH-60JA Black Hawk','CH-47J Chinook']}});
 // ---- nations-b1 (Abdullah 2026-11-05 19:49/19:56/20:37): TW, PH, VN, ID, TH, KZ, AF, OM. Same NEWNAT mechanism, Egypt base (equal power per tier); morale style Home defenders (table above).
 Object.assign(NEWNAT,{
  TW:{base:'EG',name:'Taiwan',color:'#1c3f94',lang:'zh-TW',doctrine:'Republic of China Armed Forces, porcupine defense: coastal batteries and missile defense cost 10% less, infantry cost 6% less, and units fight 10% harder defending home soil.',mods:{infCost:.94},
   units:{inf:'ROC Army Infantry Squad',at:'Javelin Team',hero:'Amphibious Reconnaissance Commandos',aa:'Sky Bow Launcher',tank:'M1A2T Abrams',arty:'M109A6 Paladin',heli:'AH-64E Guardian',jet:'F-16V Viper',boat:'Kuang Hua Missile Boat',ship:'Kang Ding Frigate'},
-  sup:{name:'Hsiung Feng Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Hsiung Feng Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Reconnaissance Platoon'}],hero:['Special Warfare Command','demo'],
   doct:{name:'Porcupine Defense',homeland:1},
   pow:{name:'Reserve Mobilization Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Semiconductor Exports'},recon:{name:'Strait Watch',rm:.95},para:{name:'Airborne Special Forces Drop'},barrage:{name:'Thunderbolt Rocket Barrage',nm:1.1,cdm:1.05},repair:{name:'Armored Depot Repair',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Special Warfare Course','Reserve Kit','Abrams Crew Training','Paladin Fire Control','F-16V Upgrade','Guardian Maintenance','Technology Exports','Porcupine Doctrine','Strait Patrol Refit'],
-  uplink:'Hsiung Feng Missile Command',econ:'Hsinchu Science Park',sub:'Hai Kun-class Submarine',md:'Patriot PAC-3 Battery',coast:'Hsiung Feng II Coastal Battery',trn:['Landing Craft Utility','CH-47SD Chinook']},
+  uplink:'Hsiung Feng Missile Command',econ:'Hsinchu Science Park',sub:'Hai Kun-class Submarine',md:'Patriot PAC-3 Battery',coast:'Hsiung Feng II Coastal Battery',trn:['Landing Craft Utility','UH-60M Black Hawk','CH-47SD Chinook']},
  PH:{base:'EG',name:'Philippines',color:'#0038a8',lang:'fil-PH',doctrine:'Armed Forces of the Philippines, archipelago defense: marines and infantry cost 8% less, sea assets cost 5% less, and units fight 10% harder on their home islands.',mods:{infCost:.92},
   units:{inf:'Philippine Army Squad',at:'Spike Team',hero:'Scout Rangers',aa:'Spyder Launcher',tank:'Sabrah Light Tank',arty:'Soltam Howitzer',heli:'AW159 Wildcat',jet:'FA-50PH Fighting Eagle',boat:'Acero-class Patrol Gunboat',ship:'Jose Rizal Frigate'},
-  sup:{name:'BrahMos Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'BrahMos Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Philippine Marine Recon Team'}],hero:['Force Recon Battalion','demo'],
   doct:{name:'Archipelagic Defense',homeland:1},
   pow:{name:'Island Relief Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -463,7 +465,7 @@ Object.assign(NEWNAT,{
   uplink:'BrahMos Missile Command',econ:'Subic Bay Freeport',sub:'Midget Coastal Submarine',md:'Spyder Battery',coast:'BrahMos Coastal Battery',trn:['Landing Craft Utility','Black Hawk Transport']},
  VN:{base:'EG',name:'Vietnam',color:'#da251d',lang:'vi-VN',doctrine:'People\'s Army of Vietnam, people\'s defense: infantry cost 12% less and train faster, anti-air guns cost 8% less, and troops ambush hard from cover on their own ground.',mods:{infCost:.88,infTime:.9},
   units:{inf:'People\'s Army Squad',at:'Kornet Team',hero:'Sapper Commandos',aa:'Gepard AA Gun',tank:'T-90S Tank',arty:'2S3 Akatsiya',heli:'Mi-24 Hind',jet:'Su-30MK2',boat:'Molniya Missile Boat',ship:'Gepard-class Frigate'},
-  sup:{name:'Bastion Coastal Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Bastion Coastal Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Reconnaissance Company'}],hero:['Special Forces Battalion','demo'],
   doct:{name:'People\'s War',homeland:1,ambush:1},
   pow:{name:'Trail Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -472,7 +474,7 @@ Object.assign(NEWNAT,{
   uplink:'Coastal Missile Command',econ:'Hai Phong Port Authority',sub:'Kilo-class Submarine',md:'S-300PMU Battery',coast:'Bastion-P Coastal Battery',trn:['Landing Craft Utility','Mi-8 Transport']},
  ID:{base:'EG',name:'Indonesia',color:'#c8102e',lang:'id-ID',doctrine:'Indonesian National Armed Forces, archipelago defense: marines and infantry cost 8% less, sea assets cost 4% less, and units fight 10% harder on their home islands.',mods:{infCost:.92,cost:.98},
   units:{inf:'TNI Infantry Squad',at:'Javelin Team',hero:'Kopassus Troopers',aa:'NASAMS Launcher',tank:'Leopard 2RI',arty:'CAESAR Howitzer',heli:'AH-64E Apache',jet:'Su-30MK2',boat:'Clurit Patrol Boat',ship:'Martadinata Frigate'},
-  sup:{name:'Rocket Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Rocket Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Marine Corps Recon Team'}],hero:['Kopassus Group','demo'],
   doct:{name:'Total People\'s Defense',homeland:1},
   pow:{name:'Archipelago Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -481,7 +483,7 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Command (Nusantara)',econ:'Tanjung Priok Terminal',sub:'Type 209 Submarine',md:'NASAMS Battery',coast:'C-705 Coastal Battery',trn:['Landing Craft Utility','Super Puma Transport']},
  TH:{base:'EG',name:'Thailand',color:'#2d2a4a',lang:'th-TH',doctrine:'Royal Thai Armed Forces, jungle and coast: infantry cost 8% less, units ignore forest slowdown, and troops fight 10% harder defending home soil.',mods:{infCost:.92},
   units:{inf:'Royal Thai Army Squad',at:'Spike Team',hero:'Special Warfare Rangers',aa:'Starstreak Launcher',tank:'VT-4 Tank',arty:'M109 Howitzer',heli:'AH-1F Cobra',jet:'JAS 39 Gripen',boat:'Hua Hin Patrol Boat',ship:'Naresuan Frigate'},
-  sup:{name:'Gripen Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Gripen Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Long Range Reconnaissance Patrol'}],hero:['Naval Special Warfare','demo'],
   doct:{name:'Jungle Defense',homeland:1},
   pow:{name:'Royal Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -490,7 +492,7 @@ Object.assign(NEWNAT,{
   uplink:'Strike Missile Command',econ:'Laem Chabang Port',sub:'Coastal Submarine',md:'VL MICA Battery',coast:'Harpoon Coastal Battery',trn:['Landing Craft Utility','Black Hawk Transport']},
  KZ:{base:'EG',name:'Kazakhstan',color:'#00afca',lang:'kk-KZ',doctrine:'Armed Forces of Kazakhstan, steppe mechanized: vehicles are 6% tougher, tanks cost 8% less, and troops fight 10% harder on their home steppe.',mods:{vehHp:1.06,cost:.98},
   units:{inf:'Motor Rifle Squad',at:'Kornet Team',hero:'Airmobile Assault Commandos',aa:'Pantsir-S1',tank:'T-90S Tank',arty:'2S19 Msta-S',heli:'Mi-35M Hind',jet:'Su-30SM',boat:'Caspian Patrol Boat',ship:'Kazakhstan-class Patrol Ship'},
-  sup:{name:'Smerch Rocket Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Smerch Rocket Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Reconnaissance Battalion'}],hero:['Airmobile Forces Sunkar Group','demo'],
   doct:{name:'Steppe Mechanized',homeland:1},
   pow:{name:'Steppe Logistics Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -500,7 +502,7 @@ Object.assign(NEWNAT,{
  // Stylised national army only (Abdullah): no real factions, governments or leaders; neutral emblem, plain colours.
  AF:{base:'EG',name:'Afghanistan',color:'#5a6b45',lang:'fa-AF',doctrine:'Afghan National Army (stylized), mountain fighters: infantry cost 10% less, mortars and rockets cost 8% less, and troops ambush hard from cover on their own mountains.',mods:{infCost:.9},
   units:{inf:'National Army Squad',at:'Recoilless Rifle Team',hero:'Mountain Commandos',aa:'ZU-23 Truck',tank:'T-62 Tank',arty:'D-30 Howitzer',heli:'Mi-17 Gunship',jet:'Su-25 Frogfoot',boat:'River Patrol Boat',ship:'River Gunboat'},
-  sup:{name:'Mortar Barrage',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Mortar Barrage',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Mountain Scout Patrol'}],hero:['Mountain Commando Company','demo'],
   doct:{name:'Mountain Defense',homeland:1,ambush:1},
   pow:{name:'Mountain Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -509,7 +511,7 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Command (Hindu Kush)',econ:'Kabul Bazaar Authority',sub:'Coastal Submarine',md:'S-125 Battery',coast:'River Coastal Battery',trn:['River Landing Craft','Mi-17 Transport']},
  OM:{base:'EG',name:'Oman',color:'#a30d2d',lang:'ar-OM',doctrine:'Sultan\'s Armed Forces, desert and coast: coastal batteries cost 10% less, vehicles are 5% tougher, and units fight 10% harder defending their own coast and desert.',mods:{vehHp:1.05},
   units:{inf:'Royal Army of Oman Squad',at:'Javelin Team',hero:'Special Forces Troopers',aa:'Mistral Launcher',tank:'Challenger 2 Tank',arty:'G6 Howitzer',heli:'NH90 Gunship',jet:'Eurofighter Typhoon',boat:'Al-Seeb Patrol Boat',ship:'Khareef-class Corvette'},
-  sup:{name:'Typhoon Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Typhoon Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Desert Reconnaissance Troop'}],hero:['Sultan\'s Special Force','demo'],
   doct:{name:'Coast & Desert Defense',homeland:1},
   pow:{name:'Desert Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -519,7 +521,7 @@ Object.assign(NEWNAT,{
 // ---- nations-b2 (Abdullah 2026-11-05 19:56/20:37): DZ, MA, NG, ZA, ET, LY, SD from the Egypt base (equal power per tier). LY/SD = stylised national armies only.
 Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ',doctrine:'People\'s National Army, desert depth: tanks and air-defence cost 6% less, vehicles are 5% tougher, and units fight 10% harder on their home desert and Atlas ground.',mods:{vehHp:1.05,cost:.97},
   units:{inf:'ANP Infantry Section',at:'Kornet Team',hero:'Special Forces Commando',aa:'Pantsir-S1',tank:'T-90SA',arty:'2S19 Msta-S',heli:'Mi-28NE Havoc',jet:'Su-30MKA',boat:'Coastal Patrol Boat',ship:'MEKO A-200AN Frigate'},
-  sup:{name:'Msta Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Msta Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'ANP Desert Recon Troop'}],hero:['Special Forces Regiment','demo'],
   doct:{name:'Desert Depth',homeland:1},
   pow:{name:'Sahara Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -528,16 +530,16 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
   uplink:'Missile Command (Tamanrasset)',econ:'Hassi Messaoud Export Terminal',sub:'Kilo-class Submarine',md:'S-300PMU2 Battery',coast:'Bastion Coastal Battery',trn:['Landing Ship','Mi-171 Transport']},
  MA:{base:'EG',name:'Morocco',color:'#b3262e',lang:'ar-MA',doctrine:'Royal Armed Forces, desert berm: structures have 20% more hit points, tanks cost 5% less, and units fight 10% harder on their home ground.',mods:{bldHp:1.2,cost:.97},
   units:{inf:'FAR Infantry Section',at:'Anti-Tank Missile Team',hero:'Royal Guard Commando',aa:'Skyguard Launcher',tank:'M1A2 Abrams SEPv3',arty:'CAESAR Howitzer',heli:'AH-64E Apache',jet:'F-16C Block 52',boat:'Coastal Patrol Boat',ship:'FREMM Mohammed VI'},
-  sup:{name:'Falcon Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Falcon Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'FAR Atlas Recon Patrol'}],hero:['Royal Guard Special Forces','demo'],
   doct:{name:'Desert Berm',homeland:1},
   pow:{name:'Phosphate Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
   gp:{bounty:{name:'Phosphate Exports'},recon:{name:'Atlas Watch',rm:.95},para:{name:'Parachute Brigade'},barrage:{name:'CAESAR Barrage',nm:1.1,cdm:1.05},repair:{name:'Field Workshops',pm:1.2,rm:.9,cdm:1.05}},
   upg:['Commando Course','FAR Combat Kit','Abrams Crew Training','CAESAR Fire Control','F-16 Integration','Apache Maintenance','Phosphate Revenue','Defense of the Berm','Fleet Refit'],
-  uplink:'Missile Command (Ben Guerir)',econ:'Casablanca Port Hub',md:'Skyguard Battery',coast:'Exocet Coastal Battery',trn:['Landing Craft','CH-47 Chinook']},
+  uplink:'Missile Command (Ben Guerir)',econ:'Casablanca Port Hub',md:'Skyguard Battery',coast:'Exocet Coastal Battery',trn:['Landing Craft','UH-60 Black Hawk','CH-47 Chinook']},
  NG:{base:'EG',name:'Nigeria',color:'#008751',lang:'en-NG',doctrine:'Nigerian Armed Forces, strong infantry: infantry cost 12% less and train faster, and units fight 10% harder on home ground.',mods:{infCost:.88,infTime:.9},
   units:{inf:'Nigerian Army Section',at:'Carl Gustaf Team',hero:'Special Forces Operators',aa:'ZU-23 Technical',tank:'Vickers Mk 3 / T-72',arty:'Palmaria Howitzer',heli:'Mi-35 Hind',jet:'JF-17 Thunder',boat:'Seaward Patrol Boat',ship:'Centenary-class Patrol Vessel'},
-  sup:{name:'Alpha Jet Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Alpha Jet Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Rangers Recon Patrol'}],hero:['Special Forces Battalion','demo'],
   doct:{name:'Defense of the Federation',homeland:1},
   pow:{name:'Lagos Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -546,7 +548,7 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
   uplink:'Rocket Command (Abuja)',econ:'Lagos Port Terminal',md:'Shorad Battery',coast:'Coastal Defense Battery',trn:['Landing Craft','Mi-171 Transport']},
  ZA:{base:'EG',name:'South Africa',color:'#007749',lang:'en-ZA',doctrine:'South African National Defence Force, bush war: vehicles are 8% tougher, artillery hits 10% harder, and units fight 10% harder on home veld and bush.',mods:{vehHp:1.08},
   units:{inf:'SANDF Rifle Section',at:'Ingwe Missile Team',hero:'Recce Commandos',aa:'Umkhonto Launcher',tank:'Olifant Mk2',arty:'G6 Rhino Howitzer',heli:'Rooivalk',jet:'JAS-39 Gripen',boat:'Namacurra Patrol Boat',ship:'Valour-class Frigate'},
-  sup:{name:'Gripen Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Gripen Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Reconnaissance Commandos'}],hero:['1 Reconnaissance Regiment','demo'],
   doct:{name:'Bush War Doctrine',homeland:1},
   pow:{name:'Logistic Support Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -555,7 +557,7 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
   uplink:'Missile Command (Overberg)',econ:'Johannesburg Trading Floor',sub:'Heroine-class Submarine',md:'Umkhonto Battery',coast:'Coastal Defense Battery',trn:['Landing Craft','Oryx Transport']},
  ET:{base:'EG',name:'Ethiopia',color:'#078930',lang:'am-ET',doctrine:'Ethiopian National Defence Force, highland defense: infantry cost 10% less, tanks are 5% tougher, and units fight 10% harder in their home highlands.',mods:{infCost:.9,vehHp:1.05},
   units:{inf:'ENDF Infantry Section',at:'Konkurs Team',hero:'Special Forces Commando',aa:'ZSU-23-4 Shilka',tank:'T-72 Tank',arty:'D-30 Howitzer',heli:'Mi-35 Hind',jet:'Su-27 Flanker',boat:'Lake Patrol Boat',ship:'River Patrol Vessel'},
-  sup:{name:'Su-27 Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Su-27 Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Highland Scout Troop'}],hero:['Special Forces Command','demo'],
   doct:{name:'Highland Defense',homeland:1},
   pow:{name:'Highland Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -564,7 +566,7 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
   uplink:'Rocket Command (Bishoftu)',econ:'Addis Ababa Trade Hub',md:'Pechora Battery',coast:'Coastal Defense Battery',trn:['Landing Craft','Mi-8 Transport']},
  LY:{base:'EG',name:'Libya',color:'#4a4f55',lang:'ar-LY',doctrine:'National army (stylized), coastal desert: units cost 3% less, vehicles are 5% tougher, and troops fight 10% harder on their home desert coast.',mods:{vehHp:1.05,cost:.97},
   units:{inf:'National Army Section',at:'Konkurs Team',hero:'Army Special Forces',aa:'ZSU-23-4 Shilka',tank:'T-72 Tank',arty:'2S1 Gvozdika',heli:'Mi-35 Hind',jet:'MiG-23 Flogger',boat:'Coastal Patrol Boat',ship:'Coastal Corvette'},
-  sup:{name:'Air Force Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Air Force Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Desert Recon Troop'}],hero:['Special Forces Battalion','demo'],
   doct:{name:'Coastal Desert Defense',homeland:1},
   pow:{name:'Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -573,7 +575,7 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
   uplink:'Rocket Command (Sirte Desert)',econ:'Tripoli Port Terminal',md:'Pechora Battery',coast:'Coastal Defense Battery',trn:['Landing Craft','Mi-8 Transport']},
  SD:{base:'EG',name:'Sudan',color:'#4b5246',lang:'ar-SD',doctrine:'National army (stylized), Nile and savanna: units cost 3% less, vehicles are 5% tougher, and troops fight 10% harder on home savanna and the Nile.',mods:{vehHp:1.05,cost:.97},
   units:{inf:'National Army Section',at:'Konkurs Team',hero:'Army Special Forces',aa:'ZSU-23-4 Shilka',tank:'T-72 Tank',arty:'D-30 Howitzer',heli:'Mi-24 Hind',jet:'MiG-29 Fulcrum',boat:'Nile River Boat',ship:'River Patrol Vessel'},
-  sup:{name:'Air Force Strike',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Air Force Strike',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Savanna Recon Troop'}],hero:['Special Forces Battalion','demo'],
   doct:{name:'Nile and Savanna Defense',homeland:1},
   pow:{name:'Supply Convoy',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -585,7 +587,7 @@ Object.assign(NEWNAT,{ DZ:{base:'EG',name:'Algeria',color:'#1b7a3d',lang:'ar-DZ'
 Object.assign(NEWNAT,{
  RV:{base:'EG',name:"Kata'ib Hezbollah",color:'#1f7a3a',lang:'ar-IQ',doctrine:"Kata'ib Hezbollah, Iraqi brigades of the south and defenders of the shrines: infantry cost 18% less and train faster, units ambush hard from cover and fight 15% harder near their own buildings, and they never rout. Mixed militia and state-issued gear.",mods:{infCost:.82,infTime:.85},
   units:{inf:'Volunteer Brigade Squad',at:'Kornet Team',hero:'Shrine Guard Commandos',aa:'ZU-23 Technical',tank:'T-72 Tank',arty:'Grad Rocket Launcher',heli:'Mi-35 Hind',jet:'Su-25 Frogfoot',boat:'Marsh Boat',ship:'Shatt Patrol Boat'},
-  sup:{name:'Grad Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Grad Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Marsh Scout Team'}],hero:['Shrine Guard Assault Team','demo'],
   doct:{name:'Defense of the Shrines',homeland:1,ambush:1},
   pow:{name:'Call of the Volunteers',type:'supply',cd:220,r:220,desc:'+$1200 and repair 40% to your forces in the area'},
@@ -596,7 +598,7 @@ Object.assign(NEWNAT,{
 Object.assign(NEWNAT,{
  OB:{base:'EG',name:'Hamas',color:'#007a3d',lang:'ar-PS',doctrine:'Hamas, a light urban resistance force of a dense coastal city: rifle squads, RPG and ATGM teams, snipers and mortars, armed technicals, home-made rocket trucks and quadcopter drone teams. No tanks, jets, helicopters or warships. Cheap infantry (cost 15% less) fight from hidden firing posts and rubble ambush positions, hitting 20% harder from cover and 15% harder near their own buildings. Zealous: they never rout, but they pay in heavy losses and thin armor.',mods:{infCost:.85,infTime:.9,vehHp:.92},
   units:{inf:'Brigade Fighter Squad',at:'RPG Ambush Team',hero:'Rubble Marksman Team',aa:'ZU-23 Technical',tank:'Armed Technical',arty:'Home-Made Rocket Battery',heli:'Quadcopter Drone Team',jet:'Long-Range Rocket Salvo',boat:'Coastal Fishing Skiff',ship:'Coastal Skiff'},
-  sup:{name:'Rocket Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Rocket Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['recon',{name:'Rooftop Observers'}],hero:['Rubble Marksman Team','demo'],
   doct:{name:'Urban Labyrinth',ambush:1,homeland:1},
   pow:{name:'Rubble Cover',type:'shield',cd:200,r:280,desc:'Your forces in the area take 60% less damage for 20s'},
@@ -605,7 +607,7 @@ Object.assign(NEWNAT,{
   uplink:'Rocket Workshop (Coastal Strip)',econ:'Aid & Remittance Board',md:'Rocket Battery',coast:'Coastal Lookout Post',trn:['Fishing Boat','Pickup Convoy']},
  BI:{base:'EG',name:'Desert Islamic Faction',color:'#3b3b3f',lang:'ar-SY',doctrine:'Desert Islamic Faction, a raiding movement of the Syria-Iraq desert: captured technicals and light infantry (cost 12% less), raiders sprint 25% faster after firing and hit 20% harder from cover. Zealous: they never rout, but they pay in heavy losses and thin armor. Nobody makes treaties with them.',mods:{infCost:.88,vehHp:.95},
   units:{inf:'Desert Raider Squad',at:'ATGM Raiding Team',hero:'Desert Sniper Team',aa:'ZU-23 Technical',tank:'Captured T-55 Group',arty:'Truck-Mounted Mortar',heli:'Small Strike Drone',jet:'Captured Rocket Salvo',boat:'River Skiff',ship:'River Patrol Launch'},
-  sup:{name:'Mortar Salvo',charge:150,n:5,dmg:720,r:70,spread:130},
+  sup:{name:'Mortar Salvo',charge:150,n:5,dmg:1030,r:85,spread:130},
   special:['saka',{name:'Technical Raiders'}],hero:['Desert Sniper Team','demo'],
   doct:{name:'Desert Raids',hitrun:1,ambush:1},
   pow:{name:'Dust Screen',type:'smoke',cd:180,r:260,desc:'Smoke screen to move and withdraw under'},
@@ -667,7 +669,7 @@ function powBan(k){return !!POWERS[k]&&POW_KEEP.indexOf(k)<0;}
 function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&!FORT_NAT[fac]);}
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
-function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:['boat','fast','sub','ship','minel','sweep','lander']};}
+function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:['boat','fast','sub','ship','minel','sweep','lander']};}
 function allUnits(fac){const r=roster(fac);return CATS.flatMap(c=>r[c]);}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}
@@ -890,10 +892,9 @@ const XL={US:{jet:{dmg:1.25,hp:1.15},heli:{dmg:1.25,hp:1.1}},TR:{drone:{cost:.9,
   SA:{jet:{cost:.75,hp:1.2,dmg:1.1},aa:{rng:1.2}},AE:{aa:{dmg:1.15},heli:{dmg:1.15}},PK:{at:{dmg:1.2}},IN:{ship:{hp:1.25},boat:{hp:1.15}},
   CN:{ship:{hp:1.3,dmg:1.15},boat:{hp:1.15},arty:{dmg:1.1}},KP:{arty:{cost:.8,rng:1.1}},KR:{arty:{rof:.8}},EG:{tank:{cost:.78}},CU:{arty:{cost:.8}},
   RS:{drone:{cost:.75,time:.6,dmg:1.15,hp:1.2},arty:{rng:1.12,dmg:1.12,rof:.9},at:{hp:1.15}}};
-const TRN={US:['LCAC Hovercraft','CH-47 Chinook'],TR:['Landing Craft Tank','T-70 Black Hawk'],IL:['Landing Craft','CH-53 Yasur'],EU:['LCM Landing Craft','NH90 Transport'],UA:['Landing Craft','Mi-8 Hip'],RU:['Zubr Hovercraft','Mi-8 Hip'],
-  IR:['Tondar Hovercraft','Bell 214 Transport'],SA:['Landing Craft Utility','UH-60 Black Hawk'],AE:['Landing Craft','CH-47 Chinook'],PK:['Landing Craft Utility','Mi-17 Hip'],IN:['Landing Craft Utility','Mi-17 Hip'],CN:['Type 726 Hovercraft','Z-8 Transport'],
-  KP:['Kongbang Hovercraft','Mi-8 Hip'],KR:['Solgae Hovercraft','KUH-1 Surion'],EG:['Landing Craft','CH-47 Chinook'],CU:['Landing Craft','Mi-8 Hip'],RS:['Fishing Dhow Ferry','Mi-8 Hip'],DW:['Fishing Dhow Ferry','Mi-8 Hip']};
-for(const k in TRN){const F=FACTIONS[k];if(!F)continue;F.units=F.units||{};F.units.lander=Object.assign({},F.units.lander||{},{name:TRN[k][0]});F.units.airlift=Object.assign({},F.units.airlift||{},{name:TRN[k][1]});}
+const TRN={US:['LCAC Hovercraft','UH-60 Black Hawk','CH-47F Chinook'],TR:['Landing Craft Tank','T-70 Black Hawk','CH-47F Chinook'],IL:['Landing Craft','UH-60 Yanshuf',"CH-53K Yas'ur"],EU:['LCM Landing Craft','NH90 Transport','CH-47 Chinook'],UA:['Landing Craft','Mi-8MTV Transport','Mi-26 Heavy Lift'],RU:['Zubr Hovercraft','Mi-8AMTSh Hip','Mi-26 Halo'],
+  IR:['Tondar Hovercraft','Mi-171Sh Transport','CH-47C Chinook'],SA:['Landing Craft Utility','UH-60L Black Hawk','CH-47F Chinook'],AE:['Landing Craft','UH-60M Black Hawk','CH-47F Chinook'],PK:['Landing Craft Utility','Mi-171 Transport','Z-18 Heavy Transport'],IN:['Landing Craft Utility','Mi-17V-5 Transport','CH-47F Chinook'],CN:['Type 726 Hovercraft','Z-20 Tactical Heli','Z-8L Heavy Heli'],
+  KP:['Kongbang Hovercraft','Mi-8 Transport','Mi-26 Heavy Lift'],KR:['Solgae Hovercraft','KUH-1 Surion','CH-47D Chinook'],EG:['Landing Craft','Mi-17 Transport','CH-47D Chinook'],CU:['Landing Craft','Mi-17 Hip','Mi-26 Heavy Lift'],RS:['Fishing Dhow Ferry','Mi-8 Hip','Mi-26 Heavy Lift'],DW:['Fishing Dhow Ferry','Mi-8 Hip','Mi-26 Heavy Lift']};
 const XLB={RS:{turret:{hp:1.4,dmg:1.25,rng:1.12},tunnel:{hp:1.35,dmg:1.3},sam:{hp:1.3}},IL:{sam:{rng:1.3,dmg:1.3}},KR:{turret:{rng:1.15}},SA:{sam:{rng:1.2}}};
 const sc={};
 // National names for the submarine and the coastal anti-ship battery (stats are shared; Iran's are cheaper and quicker, see MODS).
@@ -909,6 +910,7 @@ for(const k in NEWNAT){const N=NEWNAT[k],b=N.base;
   ECON[k]=N.econ||(k==='IQ'?'Basra Oil Terminal':'Phosphate & Cotton Board');
   if(N.sub)SUBN[k]=N.sub;if(N.md)MDN[k]=N.md;if(N.coast)COASTN[k]=N.coast;if(N.trn)TRN[k]=N.trn;
   UPGL[k]=[];N.upg.forEach((nm,i)=>{const o=Object.assign({},UPG[b.toLowerCase()+(i+1)]),id=k.toLowerCase()+(i+1);o.name=nm;o.fac=k;UPG[id]=o;UPGL[k].push(id);});}
+for(const k in TRN){const F=FACTIONS[k];if(!F)continue;F.units=F.units||{};F.units.lander=Object.assign({},F.units.lander||{},{name:TRN[k][0]});if(!F.noAir){F.units.airlift=Object.assign({},F.units.airlift||{},{name:TRN[k][1]});const hl=TRN[k][2]||(/mi-8|mi-17|oryx/i.test(String(TRN[k][1]||''))?'Mi-26 Heavy Lift':'CH-47 Chinook');F.units.heavylift=Object.assign({},F.units.heavylift||{},{name:hl});}}
 /* distinct national powers (Abdullah 2026-11-14 22:14 "give them their own"): RV, GB, FR and DE all shared the same supply-drop power; each gets its
    own now (fictional names, existing power types). OB keeps Rubble Cover. */
 Object.assign(NATPOW,{
@@ -928,7 +930,7 @@ function swBattle(){return typeof G!=='undefined'&&!!G&&!!G.battle;}
 function shiaFortX(fac,kind){return SHIA5[fac]&&(kind==='turret'||kind==='tunnel'||kind==='coast'||kind==='fort')&&typeof G==='object'&&G&&G.battle?.6:1;}
 function bstats(fac,kind){const sx=shiaFortX(fac,kind),k=fac+'#'+kind+(kind==='uplink'&&swBattle()?'|B':'')+(sx<1?'|S':'');if(sc[k])return sc[k];const m=FACTIONS[fac].mods||{};const s=Object.assign({},STRUCT[kind]);s.kind=kind;if(kind==='tunnel'&&FACTIONS[fac].post){s.name='Hidden Firing Post';s.hp=600;s.size=34;s.cost=350;s.time=5;s.rng=260;s.dmg=22;s.desc='Small firing post, hidden until it fires. No tunnel network.';}if(kind==='coast'&&COASTN[fac])s.name=COASTN[fac];if(kind==='sam'&&MDN[fac])s.name=MDN[fac];{const X=(XLB[fac]||{})[kind];if(X){for(const q in X)if(s[q]!=null)s[q]*=X[q];s.xl=1;}}
   if(kind==='econ'&&ECON[fac])s.name=ECON[fac];if(kind==='gen'&&GENN[fac])s.name=GENN[fac];if(kind==='uplink'&&UPLINK[fac])s.name=UPLINK[fac][0];s.hp=Math.round(s.hp*(m.bldHp||1));if(kind==='uplink'&&swBattle())s.cost=SW_COST,s.req=SW_REQ,s.time=40,s.limit=1;s.cost=kind==='econ'||(kind==='uplink'&&swBattle())?s.cost:Math.round(s.cost*(m.cost||1)*sx/25)*25;if(s.dmg)s.dmg*=(m.dmg||1);s.aa=s.aa||0;s.armor='bld';return sc[k]=s;}
-const BH={gen:22,garrison:18,econ:30,depot:19,tunnel:12,fort:16,radio:30,hq:39,barracks:26,factory:34,airfield:19,shipyard:20,coast:12,turret:12,sam:12,uplink:30};
+const BH={gen:22,garrison:18,econ:30,depot:19,tunnel:12,fort:16,bunker:14,radio:30,hq:39,barracks:26,factory:34,airfield:19,shipyard:20,coast:12,turret:12,sam:12,uplink:30};
 function lerpA(a,b,t){const d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*Math.min(1,t);}
 const KINDS=[...Object.keys(BASE),...Object.keys(STRUCT)];
 function shade(hex,f){const n=parseInt(hex.slice(1),16);const r=(n>>16)*f,g=(n>>8&255)*f,b=(n&255)*f;return `rgb(${Math.min(255,r)|0},${Math.min(255,g)|0},${Math.min(255,b)|0})`}

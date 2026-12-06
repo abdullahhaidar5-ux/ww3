@@ -57,8 +57,36 @@ function tactRebuild(){const m=tactMesh();let n=0;const L=G.dug||[];
 function tactTrack(e){const hd=e.hd??e.ang??0,ca=Math.cos(hd),sa=Math.sin(hd),R=mulberry(e.id*31+7),bx=e.x-ca*(e.r+9),by=e.y-sa*(e.r+9),pts=[];
   for(let i=0;i<10;i++){const u=-i*3.7,v=(R()-.5)*1.6+i*i*.09*(e.id%2?1:-1);pts.push([bx+ca*u-sa*v,by+sa*u+ca*v,-hd+(R()-.5)*.5]);}
   TACT.trk.push({e,pts});TACT.tkv=(TACT.tkv|0)+1;}
+const _mnN=new THREE.Vector3(),_mq=new THREE.Quaternion(),_mq2=new THREE.Quaternion(),_mp=new THREE.Vector3(),_ms=new THREE.Vector3(1,1,1);
+const MINEFX={mesh:null,geo:null,mat:null,sig:'',g:null};
+function mineGeo(){if(MINEFX.geo)return MINEFX.geo;const B=Bld();
+  // Disturbed-soil embedding mound + olive metallic TM-62M/M15 anti-tank mine casing + recessed pressure plate & fuze cap
+  B.cyl(3.2,3.9,.45,10,0,.18,0,'#5a4a35');
+  for(let i=0;i<6;i++){const a=i*1.047+.3;B.box(.9,.32,.7,Math.cos(a)*3.1,.28,Math.sin(a)*3.1,i%2?'#4e402d':'#62523b',0,a,0);}
+  B.cyl(2.15,2.35,.9,14,0,.6,0,'#464d36');
+  B.cyl(1.85,2.15,.24,14,0,1.15,0,'#383f2b');
+  B.cyl(1.48,1.52,.08,12,0,1.28,0,'#2c3122');
+  B.cyl(1.32,1.4,.2,12,0,1.35,0,'#565d43');
+  B.cyl(.44,.48,.12,10,0,1.46,0,'#21241c');
+  B.cyl(.26,.28,.1,8,0,1.5,0,'#726946');
+  B.box(.5,.32,.68,2.1,.68,0,'#2b2f21');B.box(.5,.32,.68,-2.1,.68,0,'#2b2f21');
+  return MINEFX.geo=B.geo();}
+function mineMesh(){if(MINEFX.mesh&&MINEFX.g===G)return MINEFX.mesh;
+  if(MINEFX.mesh){SCN.remove(MINEFX.mesh);MINEFX.mesh.dispose();}
+  if(!MINEFX.mat)MINEFX.mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.75,metalness:.22});
+  const m=new THREE.InstancedMesh(mineGeo(),MINEFX.mat,256);m.count=0;m.frustumCulled=false;m.castShadow=false;m.receiveShadow=true;m.userData.noDepth=true;m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  SCN.add(m);MINEFX.mesh=m;MINEFX.g=G;MINEFX.sig='';return m;}
+function mineRebuild(sig){const mesh=mineMesh();let n=0;const L=G.mines||[];
+  for(let i=0;i<L.length&&n<256;i++){const m=L[i];if(m.nav)continue;if(!ally(m.team,ME)&&!(m.dt&&m.dt[ME]>G.t))continue;
+    const eps=4,hx=groundH(m.x+eps,m.y)-groundH(m.x-eps,m.y),hz=groundH(m.x,m.y+eps)-groundH(m.x,m.y-eps);
+    _mnN.set(-hx,2*eps,-hz).normalize();_mq.setFromUnitVectors(_tY,_mnN);
+    _mq2.setFromAxisAngle(_tY,((m.x*73+m.y*139)%628)/100);_mq.multiply(_mq2);
+    _mp.set(m.x,groundH(m.x,m.y)-.08,m.y);_tm.compose(_mp,_mq,_ms);mesh.setMatrixAt(n++,_tm);}
+  mesh.count=n;mesh.visible=n>0;mesh.instanceMatrix.needsUpdate=true;MINEFX.sig=sig;}
 function tactFxTick(dt){if(!G||!SCN||!G.terrain)return;
   if((G.dugN|0)>0||TACT.mesh||TACT.trk.length){if(TACT.g!==G)TACT.mesh=null;if(TACT.v!==G.dugV||TACT.g!==G||TACT.tv!==(TACT.tkv|0)){try{tactRebuild();}catch(err){}}}
+  {const L=G.mines||[];let visN=0;for(let i=0;i<L.length;i++){const m=L[i];if(!m.nav&&(ally(m.team,ME)||(m.dt&&m.dt[ME]>G.t)))visN++;}
+    if(visN>0||MINEFX.mesh){if(MINEFX.g!==G)MINEFX.mesh=null;const sig=(G.mineV|0)+'|'+visN+'|'+(L.length);if(MINEFX.sig!==sig||MINEFX.g!==G){try{mineRebuild(sig);}catch(err){}}}}
   for(let i=TACT.trk.length-1;i>=0;i--){const t=TACT.trk[i],e=t.e;if(e.dead||e.gone||!(e.crit&1)||G.byId.get(e.id)!==e){TACT.trk.splice(i,1);TACT.tkv=(TACT.tkv|0)+1;e.trkM=0;}}
   for(const e of G.ents){if(e.isB||e.dead||!e.s||e.s.dom!=='ground')continue;const c=e.crit|0,low=e.hp<e.max*.35&&e.s.armor==='heavy';
     if(c&1&&!e.trkM&&TACT.trk.length<24){e.trkM=1;try{tactTrack(e);}catch(err){}}

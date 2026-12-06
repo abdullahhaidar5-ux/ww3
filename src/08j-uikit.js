@@ -105,6 +105,7 @@ function iconClass(k,s){s=s||{};const nm=String(s.name||''),cl=s.cls||'';k=Strin
   if(k==='ew')return'ew';
   if(k==='krb')return'mlrs';if(k==='tb2')return'male';if(k==='fpvt')return'quad';
   if(k==='cbr')return'radarv';
+  if(k==='heavylift')return'heavylift';
   if(k==='airlift'||(/heli|transport|chinook|mi-8|nh90|bell 214|z-8/i.test(nm)&&s.noAttack))return'lift';
   if(k==='heli'||/heli|chop/.test(k))return'heli';
   if(/jet|plane|bomb/.test(k))return'jet';
@@ -155,7 +156,7 @@ function drawUnit(c,k,W,H,col,st,fac,bg){const K=iconClass(k,st);if(K!=='ayatoll
   case'truck':rect(-24,-8,30,18);rect(8,-2,16,12);rect(11,0,8,5,DM);wheels([-16,0,16],13,5);break;
   case'dozer':rect(-22,-2,30,12);rect(-8,-12,14,10);track(-24,8,40,9);poly([[24,-8],[30,-8],[30,16],[22,16]]);line(8,6,24,6,4);break;
   case'heli':c.fillStyle=L;c.beginPath();c.ellipse(-2,3,15,8,0,0,7);c.fill();rect(10,1,24,3);poly([[30,-8],[36,-8],[34,2],[30,2]]);rect(-28,-14,56,3);rect(-3,-12,3,6);line(-12,16,8,16,2);line(-8,10,-8,16,2);line(4,10,4,16,2);rect(-6,6,16,3);for(const x of [-8,6])rect(x,8,5,5,DM);line(-14,8,-26,12,2);break;
-  case'lift':if(/chinook|ch-47/i.test(String(st&&st.name||''))){rect(-28,-2,56,12);poly([[28,-2],[34,4],[28,10]]);rect(-34,-12,32,3);rect(8,-12,32,3);rect(-14,-9,3,7);rect(22,-9,3,7);line(-26,14,26,14,2);rect(-22,2,10,6,DM);}
+  case'lift':case'heavylift':if(/chinook|ch-47/i.test(String(st&&st.name||''))){rect(-28,-2,56,12);poly([[28,-2],[34,4],[28,10]]);rect(-34,-12,32,3);rect(8,-12,32,3);rect(-14,-9,3,7);rect(22,-9,3,7);line(-26,14,26,14,2);rect(-22,2,10,6,DM);}
     else{c.fillStyle=L;c.beginPath();c.moveTo(-18,-4);c.lineTo(14,-4);c.lineTo(24,6);c.lineTo(14,12);c.lineTo(-18,12);c.closePath();c.fill();rect(-34,-2,18,4);poly([[-36,-10],[-30,-10],[-28,0],[-34,0]]);rect(-30,-16,60,3);rect(-1,-14,3,10);rect(-6,0,12,9,DM);rect(14,0,8,5,DM);line(-18,16,16,16,2);line(-10,12,-10,16,2);line(8,12,8,16,2);}break;
   case'jet':c.beginPath();c.moveTo(30,0);c.lineTo(-22,-4);c.lineTo(-22,4);c.closePath();c.fill();c.beginPath();c.moveTo(4,0);c.lineTo(-10,-22);c.lineTo(-16,-22);c.lineTo(-8,0);c.lineTo(-16,22);c.lineTo(-10,22);c.closePath();c.fill();rect(-26,-9,6,18);break;
   case'delta':c.beginPath();c.moveTo(30,0);c.lineTo(-20,-24);c.lineTo(-14,0);c.lineTo(-20,24);c.closePath();c.fill();rect(-24,-26,5,8);rect(-24,18,5,8);break;
@@ -256,7 +257,7 @@ function bldClass(k,st){k=String(k||'');const nm=String((st&&st.name)||'');
   if(/factory/.test(k))return'factory';if(/airfield/.test(k))return'airfield';if(/shipyard/.test(k))return'shipyard';if(/depot/.test(k))return'depot';if(k==='gen')return'gen';
   if(/uplink/.test(k))return'uplink';if(/coast/.test(k))return'coast';if(/sam/.test(k))return'sam';if(/turret|gun|battery/.test(k))return'turret';
   if(/econ|oil/.test(k))return/oil|gas|pipeline|petrol|crude|derrick|refiner/i.test(nm)||k==='oil'?'oil':'bank';
-  if(/tunnel/.test(k))return'tunnel';if(/fort/.test(k))return'fort';if(/radio/.test(k))return'radio';if(/hq/.test(k))return'hq';if(/barracks/.test(k))return'barracks';return'house';}
+  if(/tunnel/.test(k))return'tunnel';if(/fort/.test(k))return'fort';if(/bunker/.test(k))return'bunker';if(/radio/.test(k))return'radio';if(/hq/.test(k))return'hq';if(/barracks/.test(k))return'barracks';return'house';}
 function curFac(){try{return typeof T!=='undefined'&&T?T.fac:null;}catch(e){return null;}}
 function drawBld(c,k,W,H,st,fac,bg,col){const K=bldClass(k,st);if(typeof CAMEO==='object'){CAMEO.bld(c,K,W,H,{col:col||(typeof T!=='undefined'&&T&&T.color)||'#7a8a6a',fac:fac||curFac(),bg});return;}c.save();c.translate(W/2,H/2);const s=Math.min(W/100,H/76);c.scale(s,s);c.fillStyle='#e9e4d4';c.strokeStyle='#e9e4d4';c.lineWidth=3;c.lineCap='round';
   const D='#101a24';
@@ -273,6 +274,7 @@ function drawBld(c,k,W,H,st,fac,bg,col){const K=bldClass(k,st);if(typeof CAMEO==
   case'coast':c.fillRect(-28,6,50,8);c.save();c.translate(-4,2);c.rotate(-.35);c.fillRect(-14,-9,40,9);c.fillStyle=D;for(const x of [18,10,2])c.fillRect(x,-6,5,3);c.restore();c.lineWidth=2.5;c.beginPath();c.moveTo(-34,22);c.quadraticCurveTo(-26,16,-18,22);c.quadraticCurveTo(-10,28,-2,22);c.quadraticCurveTo(6,16,14,22);c.quadraticCurveTo(22,28,30,22);c.stroke();break;
   case'turret':c.fillRect(-20,4,40,12);c.beginPath();c.arc(0,4,11,Math.PI,0);c.fill();c.lineWidth=5;c.beginPath();c.moveTo(4,-2);c.lineTo(28,-16);c.stroke();break;
   case'tunnel':c.beginPath();c.moveTo(-26,16);c.lineTo(-26,0);c.arc(0,0,26,Math.PI,0);c.lineTo(26,16);c.closePath();c.fill();c.fillStyle=D;c.beginPath();c.moveTo(-12,16);c.lineTo(-12,2);c.arc(0,2,12,Math.PI,0);c.lineTo(12,16);c.fill();break;
+  case'bunker':c.beginPath();c.moveTo(-30,16);c.lineTo(-22,-8);c.lineTo(22,-8);c.lineTo(30,16);c.closePath();c.fill();c.fillStyle=D;c.fillRect(-18,0,36,5);break;
   case'fort':c.beginPath();c.moveTo(-28,16);c.lineTo(-22,-6);c.lineTo(22,-6);c.lineTo(28,16);c.closePath();c.fill();c.fillStyle=D;c.fillRect(-14,0,28,4);break;
   case'radio':c.beginPath();c.moveTo(-12,16);c.lineTo(0,-24);c.lineTo(12,16);c.stroke();c.beginPath();c.arc(0,-24,6,0,7);c.stroke();c.beginPath();c.arc(0,-24,13,-.9,.9);c.stroke();break;
   case'hq':c.fillRect(-28,-2,56,18);c.fillRect(-12,-14,24,12);c.fillRect(10,-30,2,18);c.fillRect(12,-30,12,7);break;

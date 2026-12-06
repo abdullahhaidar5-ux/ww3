@@ -24,7 +24,6 @@ const KEYTAB=[
   {id:'guard',ctx:'battle',grp:'Orders',name:'Guard (then right-click)',def:'g'},
   {id:'stop',ctx:'battle',grp:'Orders',name:'Halt',def:'x'},
   {id:'ret',ctx:'battle',grp:'Orders',name:'Retreat (selected units fall back to base)',def:'r'},
-  {id:'dig',ctx:'battle',grp:'Orders',name:'Dig in (Construction Vehicles: fortification line)',def:'i'},
   {id:'sell',ctx:'battle',grp:'Orders',name:'Sell the selected building (press twice to confirm; half its price back)',def:'v'},
   {id:'rep',ctx:'battle',grp:'Orders',name:'Repair the selected building (toggle; costs money while it heals)',def:'o'},
   {id:'abil',ctx:'battle',grp:'Orders',name:'Unit or leader ability, sonar ping, Recon power (with Shift: leader\'s ultimate)',def:'e'},

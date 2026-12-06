@@ -45,7 +45,7 @@ function radioCall(key){if(!G||!G.teams[ME])return false;const fac=G.teams[ME].f
   if(now-(RADS.last[key]||-99)<gap)return true;if(key!=='hab'&&key!=='hero'&&now-RADS.any<5)return true;   // never spammy
   RADS.last[key]=now;if(key!=='hab'&&key!=='hero')RADS.any=now;
   RADS.nat=(typeof SET==='undefined'||SET.subs!==false)&&RADT[fac]&&RADT[fac][key]?RADT[fac][key]:'';
-  if(!AU.voiceOn)return true;vohLoad(fac);return vohPlay(fac,key,key==='hab'||key==='msl');}
+  if(!AU.voiceOn)return true;if(VOH[fac]){vohLoad(fac);if(VOHB[fac]==='fail')return true;vohPlay(fac,key,key==='hab'||key==='msl');return true;}return false;}
 /* hero squad lines: when a hero squad is among the selected units, select / move / attack use its own 3 lines */
 function heroSpeak(fac,kind){if(!G||!G.sel||!VOH[fac])return false;const h=G.sel.find(u=>!u.isB&&u.kind==='champ'&&u.team===ME&&!u.dead);if(!h)return false;
   const key=['hsel','hmove','hatk'][kind];return !!key&&vohPlay(fac,key,false);}

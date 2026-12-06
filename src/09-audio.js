@@ -402,17 +402,17 @@ function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==
   const play=()=>{const b=VOB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;return voPlayBuf(b,o,d,Math.max(0,Math.min(.82,SET.vo/100*.68)),VO_PITCH,{radio:true});};
   return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,waitReady:susp,play});}
 function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
-  {const fac=G.teams[ME].fac,susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
-    if(VO_MAP[fac]&&(VOB[fac]==='loading'||susp)){if(VOP[fac]&&!AU._voWait){AU._voWait=1;VOP[fac].then(b=>{AU._voWait=0;if(b&&G&&AU.voiceOn&&G.teams[ME]&&G.teams[ME].fac===fac)voPlay(fac,kind);}).catch(()=>{AU._voWait=0;});}return;}}
+  const fac=G.teams[ME].fac,susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());
+  if(VO_MAP[fac]){if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
+    if((VOB[fac]==='loading'||susp)&&VOP[fac]&&!AU._voWait){AU._voWait=1;VOP[fac].then(b=>{AU._voWait=0;if(b&&G&&AU.voiceOn&&G.teams[ME]&&G.teams[ME].fac===fac)voPlay(fac,kind);}).catch(()=>{AU._voWait=0;});}
+    return;}
   if(!window.speechSynthesis)return;
-  const L=G.teams[ME].F.lang,base=L.split('-')[0];const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices();let voice=pickVoice(vs,L),lines=(voice&&PHR_FAC[G.teams[ME].fac])||PHR[base]||PHR.en,lang=L;
-  if(!voice&&PHR_ALT[base]){const A=PHR_ALT[base];for(const b of A.v){const v=pickVoice(vs,b==='es'?'es-CU':b);if(v){voice=v;lang=v.lang;if(A.lines&&!(A.keep&&A.keep.includes(b)))lines=A.lines;break;}}}
-  if(!voice){// nothing in the nation's language: English line with the best English voice, else any non-female voice, else the device default (pitched down)
-    const en=vs.filter(x=>/^en/i.test((x.lang||'').replace('_','-')));voice=pickVoice(vs,'en-US')||en.find(x=>voiceMale(x)>=0)||vs.find(x=>voiceMale(x)>=0)||en[0]||null;lines=PHR.en;lang=voice&&voice.lang?voice.lang:'en-US';}
-  const beep=()=>{if(AU.ctx&&AU.sfxOn)voRadioClick(AU.ctx.currentTime,false);};
-  let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[G.teams[ME].fac];if(lines===PHR.en)set=[['Taking fire!','We are under fire!'],['Man down!','We lost one!'],['Construction complete.','Structure is operational.']][kind-5];else if(X&&!(PHR_ALT[base]&&lines===PHR_ALT[base].lines))set=X[kind-5];else{beep();return;}}{const fac=G.teams[ME].fac,C=lines===PHR.en?(fac==='US'?FCRY.US:FCRY_EN[fac]):(PHR_ALT[base]&&lines===PHR_ALT[base].lines)?FCRY_ALT[fac]:FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
+  const L=G.teams[ME].F.lang,base=L.split('-')[0],lines=PHR_FAC[fac]||PHR[base];if(!lines)return;
+  const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices(),voice=pickVoice(vs,L);if(!voice)return;
+  let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[fac];if(!X||!X[kind-5])return;set=X[kind-5];}else{const C=FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
+  if(!set||!set.length)return;
   const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100*.65)),prio=kind===4?3:kind>=3?2:1;
-  voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,lang,voice,rate,pitch,vol)});}
+  voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,voice.lang||L,voice,rate,pitch,vol)});}
 
 /* ---------- anthems ---------- */
 // the national anthem excerpts (one small file per nation, fetched only for that nation)
@@ -503,9 +503,9 @@ function testSound(){audioUnlock();const c=AU.ctx;if(!c){sndShow();return;}
   try{const t=c.currentTime+.06;// radio beep straight to the speakers (plays even with Sound switched off, so the test is honest)
     osc(AU.master,t,'sine',1000,0,.11,.22);osc(AU.master,t+.15,'sine',1400,0,.11,.22);nz(AU.master,t+.29,.16,'bandpass',2200,0,.1,2);}catch(e){audioErr('test beep',e);}
   const f=(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||(typeof setup!=='undefined'&&setup&&setup.p&&VO_MAP[setup.p]?setup.p:'US');
-  const say=buf=>{try{const M=VO_MAP[f];if(!buf||!M||!AU.ctx)return sayDevice();const k=AU.ctx,[o,d]=M.l[0][0],s=k.createBufferSource(),g=k.createGain(),t0=Math.max(k.currentTime+.05,(AU.testT||0));
+  const say=buf=>{try{const M=VO_MAP[f];if(!buf||!M||!AU.ctx)return;const k=AU.ctx,[o,d]=M.l[0][0],s=k.createBufferSource(),g=k.createGain(),t0=Math.max(k.currentTime+.05,(AU.testT||0));
       g.gain.value=1;s.buffer=buf;s.connect(g);g.connect(AU.vox||k.destination);s.start(t0,o,d);}catch(e){audioErr('test voice',e);}setTimeout(sndShow,200);};
-  const sayDevice=()=>{try{if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance('Radio check. Sound is working.');u.lang='en-US';speechSynthesis.speak(u);}catch(e){}};
+  const sayDevice=()=>{try{if(!window.speechSynthesis||VO_MAP[f])return;const u=new SpeechSynthesisUtterance('Radio check. Sound is working.');u.lang='en-US';speechSynthesis.speak(u);}catch(e){}};
   AU.testT=c.currentTime+.55;const vb=VOB[f];if(vb&&typeof vb!=='string')say(vb);else{const pr=voLoad(f);if(pr)pr.then(say);else sayDevice();}
   sndShow();setTimeout(sndShow,800);setTimeout(sndShow,2500);}
 (function sndCheckUI(){try{const vo=$('sVo');if(!vo||$('sndChk'))return;const w=document.createElement('div');w.id='sndChk';

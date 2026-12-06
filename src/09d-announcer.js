@@ -21,22 +21,22 @@ const ANN_RE=[[/^Our base is under attack/,'baseAtk'],[/^Our troops are under fi
  [/^Building ready\.$/,'complete'],[/ ready\.$/,'unit'],[/READY to fire/,'strikeReady'],[/^Warning: enemy .* inbound/,'enemyStrike'],[/^Low power/,'lowPower'],[/^Power is back/,'powerBack'],
  [/CUT OFF from your supply|supply road is cut|is cratered|^Enemy fighters blew up/,'lineCut'],[/^Road captured\./,'roadTaken'],[/^Reinforcements have arrived\./,'reinf']];
 const ANNS={last:{},busy:0,said:false};
-function annLang(){const b=((G&&G.teams[ME]&&G.teams[ME].F&&G.teams[ME].F.lang)||'en').split('-')[0];return ANN_TXT[b]?b:'en';}
+function annLang(){const b=((G&&G.teams[ME]&&G.teams[ME].F&&G.teams[ME].F.lang)||'').split('-')[0];return ANN_TXT[b]?b:null;}
 // the one gate: returns true (and records it) when `key` may speak at time t (ms)
 function annGate(key,t,test,st){st=st||ANNS;const k=ANN_MIN[key]||ANN_MIN._,gap=k*1000*(test?ANN_TEST_K:1);if(t<st.busy)return false;if(t-(st.last[key]??-1e9)<gap)return false;st.last[key]=t;return true;}
 /* decode the announcer sheet at battle start (first call only fetches and returns false: nothing plays) so no decodeAudioData runs at the first announcement */
-function annWarm(){try{const L=annLang(),o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
+function annWarm(){try{const L=annLang();if(!L)return;const o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
 const ANNT={};
-function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.battle===false&&!G.sandbox&&!G.camp)return false;const test=!!G.sandbox,L=annLang(),txt=ANN_TXT[L][key];if(!txt)return false;if(test&&key==='baseAtk')return false;
+function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.battle===false&&!G.sandbox&&!G.camp)return false;const test=!!G.sandbox,L=annLang();if(!L)return false;const txt=ANN_TXT[L]&&ANN_TXT[L][key];if(!txt)return false;if(test&&key==='baseAtk')return false;
   const t=performance.now();if(!annGate(key,t,test))return false;ANNS.busy=t+900+txt.length*70;
   const prio=(key==='baseAtk'||key==='strikeReady'||key==='enemyStrike')?3:2;
   const play=()=>{if(!G||!AU.voiceOn||!(SET.ann>0))return false;
     if(annClip(L,key))return true;
-    const B=annClip.B&&annClip.B[L];if(ANN_OFF[L]&&B!=='fail')return false;
-    if(typeof voSpeakTTS==='function'){const lc=(G.teams[ME].F.lang||'en-US');const vs=AU.voices.length?AU.voices:(window.speechSynthesis?speechSynthesis.getVoices():[]);
-      const vo=(typeof pickVoice==='function'&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
-      const lang=L==='en'?'en-US':(vo?lc:{fa:'fa-IR',ar:'ar-SA',ru:'ru-RU',zh:'zh-CN',he:'he-IL'}[L]);
-      return voSpeakTTS(txt,lang,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100*.65)));}
+    if(ANN_OFF[L])return false;
+    if(typeof voSpeakTTS==='function'){const lc=(G.teams[ME].F.lang||'');const vs=AU.voices.length?AU.voices:(window.speechSynthesis?speechSynthesis.getVoices():[]);
+      const vo=(typeof pickVoice==='function'&&lc&&L===lc.split('-')[0])?pickVoice(vs,lc):null;
+      if(!vo)return false;
+      return voSpeakTTS(txt,vo.lang||lc,vo,.96,.8,Math.max(0,Math.min(1,SET.ann/100*.65)));}
     return false;};
   if(AU.ctx&&ANN_OFF[L]&&(!annClip.B||!annClip.B[L]||annClip.B[L]==='fail'))annClip(L,key,true);
   const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!(typeof audioHeld==='function'&&audioHeld()));

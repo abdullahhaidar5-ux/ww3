@@ -3,8 +3,8 @@
 // DOCT, XL, TRN, SUBN, MDN, COASTN, UPLINK, ECON, HEROES, SPEC, COURAGE, BAL, GDOC_*). Loaded right after 01-data.js.
 (function(){
 FACTIONS.JP=F_('JP','Japan','#e8e8f0','ja-JP','eastasia','Maritime defense & precision: sensors see 12% farther, units self-repair, weapons deal 4% more damage, warships and submarines are 20% tougher and hit 10% harder, Type 10 tanks have better fire control.',{dmg:1.04,regen:3,sight:1.12},'hero',
-  {inf:{name:'JGSDF Rifle Squad'},at:{name:'Type 01 LMAT Team'},hero:{name:'Special Forces Group Commando',demo:true},aa:{name:'Type 87 SPAAG'},tank:{name:'Type 10 Tank'},arty:{name:'Type 99 Howitzer'},heli:{name:'AH-64DJP Apache'},jet:{name:'F-2 Viper Zero'},boat:{name:'Hayabusa Missile Boat'},ship:{name:'Maya-class Aegis Destroyer'}},
-  {name:'Type 12 Missile Salvo',charge:160,n:2,dmg:600,r:125,spread:80},'k2fcs');
+  {inf:{name:'JGSDF Rifle Squad'},at:{name:'Type 01 LMAT Team'},hero:{name:'Special Forces Group Commando',demo:true},aa:{name:'Type 87 SPAAG'},tank:{name:'Type 10 Tank'},arty:{name:'Type 99 Howitzer'},heli:{name:'AH-64DJP Apache'},jet:{name:'F-2 Viper Zero'},boat:{name:'Hayabusa Missile Boat'},ship:{name:'Maya-class Aegis Destroyer'},airlift:{name:'UH-60JA Black Hawk'},heavylift:{name:'CH-47J Chinook'}},
+  {name:'Type 12 Missile Salvo',charge:160,n:2,dmg:900,r:145,spread:80},'k2fcs');
 
 UPLINK.JP=['Standoff Missile Command','vls'];
 ECON.JP='Electronics & Robotics Plant';
@@ -17,7 +17,7 @@ NATPOW.JP={name:'Type 12 Salvo',type:'precise',cd:180,r:80,desc:'Eight accurate 
 GPOW.JP=JSON.parse(JSON.stringify(GPOW.KR));
 DOCT.JP={name:'Active Defense',homeland:1};
 XL.JP={ship:{hp:1.2,dmg:1.1},sub:{hp:1.2,dmg:1.1},arty:{rof:.9}};
-TRN.JP=['Landing Craft Air Cushion','CH-47J Chinook'];
+TRN.JP=['Landing Craft Air Cushion','UH-60JA Black Hawk','CH-47J Chinook'];
 SUBN.JP='Soryu-class Submarine';
 MDN.JP='Type 03 Chu-SAM Battery';
 COASTN.JP='Type 12 Coastal Missile Battery';

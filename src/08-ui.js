@@ -211,7 +211,7 @@ function buildPanels(){fitCols._k='';fitBtnNames._v=(fitBtnNames._v||0)+1;const 
     b.innerHTML=`<span class="n"></span><span class="c"></span>${desc?'<span class="d"></span>':''}<span class="q"></span><span class="p"></span>`;b.querySelector('.n').textContent=name;b.querySelector('.c').textContent=cost;if(desc)b.querySelector('.d').textContent=desc;b.dataset.nm=name;if(desc)b.dataset.desc=desc;
     b.onclick=on;if(onR)b.oncontextmenu=e=>{e.preventDefault();onR();};if(tab==='build'||tab==='units'){const cv=document.createElement('canvas');cv.className='uic';cv.width=144;cv.height=112;try{const k=id.slice(2),x=cv.getContext('2d');if(tab==='build')UK.drawBld(x,k,144,112,bstats(T.fac,k),T.fac,true,T.color);else UK.drawUnit(x,k,144,112,T.color||'#7a8a6a',stats(T.fac,k),T.fac,true);}catch(e){}b.prepend(cv);b.classList.add('hasic');try{const k=id.slice(2);if(tab==='units'||STRUCT[k].dmg>0){const mu=UK.match(T.fac,k,foeFac(),{mini:1});if(mu){b.append(mu);b.classList.add('hasmu');}}}catch(e){}if(tab==='units'){const k=id.slice(2),qx=document.createElement('span');qx.className='qx';qx.title='Left-click: cancel one (full refund) · Shift+click: cancel 5';qx.textContent='✕';qx.onclick=e=>{e.stopPropagation();e.preventDefault();pqCancelKind(k,e.shiftKey?5:1);};b.append(qx);}}el.append(b);return b;};   /* one language 3: every button says what it beats */   /* ingameui slice 2: silhouette icon cards */
   const sub=(tab,txt)=>{const d=document.createElement('div');d.className='sub';d.dataset.tab=tab;d.textContent=txt;el.append(d);};
-  const BG=[['Base',['hq','gen','barracks','factory','airfield','shipyard','depot']],['Support',['econ','radio','uplink']],['Defense',['turret','sam','coast','fort','tunnel']]],bo=[];for(const [n,L] of BG){const ks=L.filter(k=>BUILD_ORDER.includes(k));if(ks.length)bo.push([n,ks]);}const rest=BUILD_ORDER.filter(k=>!bo.some(g=>g[1].includes(k)));if(rest.length)bo.push(['Other',rest]);   /* ingameui: BUILD grouped like UNITS */
+  const BG=[['Base',['hq','gen','barracks','factory','airfield','shipyard','depot']],['Support',['econ','radio','uplink']],['Defense',['bunker','turret','sam','coast','fort','tunnel']]],bo=[];for(const [n,L] of BG){const ks=L.filter(k=>BUILD_ORDER.includes(k));if(ks.length)bo.push([n,ks]);}const rest=BUILD_ORDER.filter(k=>!bo.some(g=>g[1].includes(k)));if(rest.length)bo.push(['Other',rest]);   /* ingameui: BUILD grouped like UNITS */
   for(const [gn,ks] of bo){sub('build',gn);for(const k of ks){const s=bstats(T.fac,k);{const bb=mk('build','b_'+k,s.name,'$'+s.cost,null,()=>{if(T.credits<s.cost||!reqMet(ME,k))return;G.aim=null;G.place=G.place===k?null:k;});const pn=pwNeed(k);if(pn){bb.dataset.pw=String(pn);const sp=document.createElement('span');sp.className='pw';sp.textContent='\u26A1'+Math.abs(pn);sp.style.cssText='position:absolute;top:2px;right:3px;font-size:11px;font-weight:700;color:'+(pn<0?'#7ee08a':'#ffd24a')+';text-shadow:0 0 3px #000';bb.append(sp);}}}}
   const R=roster(T.fac);for(const c of CATS){sub('units',STRUCT[c].name);for(const k of R[c]){   /* Ayatollah/Dear Leader live on the grand map (Abdullah 23:14 "why is the ayatollah unit still in battle") */
     const s=stats(T.fac,k);mk('units','u_'+k,s.fake?'Decoy '+s.name:s.name,'$'+s.cost,null,ev=>pqAdd(k,ev&&ev.shiftKey?5:1),()=>pqCancelKind(k));}}
@@ -439,13 +439,14 @@ function updateUI(){if(!G)return;if(CTIP.b){const cr0=CTIP.b.getBoundingClientRe
   const ps=s.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.s&&u.s.dom==='naval'&&u.s.sonar);
   const g0=e0&&e0.isB&&e0.kind==='garrison'&&e0.team===ME?civAtXYAny(e0.x,e0.y):null;
   const garSig=e0&&e0.isB&&e0.kind==='garrison'&&e0.team===ME?((MODE==='client'?(e0.occN|0):(g0?g0.occ.length:0))+'|'+(g0&&g0.dug?1:0)):'';
+  const bunSig=e0&&e0.isB&&e0.kind==='bunker'&&e0.team===ME&&e0.built>=1?(MODE==='client'?(e0.occN|0):(e0.gar?e0.gar.length:0)):'';
   const tunSig=e0&&e0.isB&&isTun(e0)&&e0.team===ME&&e0.built>=1?(e0.kind==='fort'?(MODE==='client'?(T.fortN|0):fortN(ME)):(MODE==='client'?(T.tunN|0):T.tun.length))+'|'+JSON.stringify(e0.kind==='fort'?(MODE==='client'?(T.fortK||{}):fortKinds(ME)):(MODE==='client'?(T.tunK||{}):tunKinds(T))):'';
   const depSig=e0&&e0.isB&&(e0.kind==='depot'||e0.kind==='shipyard')&&!(e0.built<1)?(e0.kind==='shipyard'?lgBlkd(e0):lgDepCut(e0)):'';
-  const iKey=[s.map(e=>e.id).join(','),T.fac,TOUCHUI?1:0,leftOrders()?1:0,MODE,G.amove?1:0,G.defm?1:0,G.wallM||'',G.wallP?1:0,G.wallDn?1:0,G.lgM||'',G.rubN?1:0,
+  const iKey=[s.map(e=>e.id).join(','),T.fac,TOUCHUI?1:0,leftOrders()?1:0,MODE,G.amove?1:0,G.defm?1:0,G.lgM||'',G.rubN?1:0,
     ci?ci.k+':'+(ci.tid||''):'',s.some(u=>u.defend)?1:0,s.some(u=>u.retreat)?1:0,ownAirLow,mor?1:0,ah?1:0,
-    e0?[e0.team,e0.rank|0,e0.aband?1:0,e0.crit|0,e0.isB&&e0.built>=1?1:0,e0.stall?1:0,(e0.dis>G.t||e0.disv)?1:0,e0.kind==='jet'?(e0.landed?1:0):'',e0.s&&e0.s.cap&&e0.team===ME?(MODE==='client'?'':cargoLoad(e0)):'',
+    e0?[e0.team,e0.rank|0,e0.aband?1:0,e0.crit|0,e0.isB&&e0.built>=1?1:0,e0.stall?1:0,(e0.dis>G.t||e0.disv)?1:0,e0.kind==='jet'?(e0.landed?1:0):'',e0.s&&e0.s.cap&&e0.team===ME?(MODE==='client'?(e0.cargoN|0)+'|'+(e0.cargo?1:0):cargoLoad(e0)+'|'+((e0.cargo&&e0.cargo.length)||0)):'',
       e0.s&&e0.s.jam&&e0.team===ME?Math.max(0,Math.ceil((MODE==='client'?(((ewMine()&&ewMine().cd||[]).find(r=>r[0]===e0.id)||[0,0])[1]-(G.t-((ewMine()&&ewMine().rt)||G.t))):(e0.spfT||0)-G.t))):'',
-      garSig,tunSig,depSig].join(':'):'',
+      garSig,bunSig,tunSig,depSig].join(':'):'',
     spU?Math.max(0,Math.ceil((spU.spCd||0)-G.t)):'',hu?Math.max(0,Math.ceil((hu.habT||0)-G.t)):'',
     lu?JSON.stringify(T.ld||{c1:0,c2:0})+(G.t>((T.ld&&T.ld.c1)||0)?1:0)+'|'+Math.max(0,Math.ceil(((T.ld&&T.ld.c1)||0)-G.t))+'|'+Math.max(0,Math.ceil(((T.ld&&T.ld.c2)||0)-G.t)):'',
     ps.length?ps.map(u=>Math.max(0,Math.ceil((u.pingT||0)-G.t))).join(','):''].join('#');
@@ -458,7 +459,7 @@ function updateUI(){if(!G)return;if(CTIP.b){const cr0=CTIP.b.getBoundingClientRe
     return;}
   el.dataset.iKey=iKey;el.innerHTML='';const b=document.createElement('b'),sp=document.createElement('span'),tip=document.createElement('span');tip.className='tip';
   if(s.length===1){const e=s[0];b.textContent=e.s.name+(e.s.fake&&e.team===ME?' (decoy)':'')+(e.rank?` · ${VET[e.rank]}`:'');sp.textContent=spTxt;
-    tip.textContent=e.kind==='spy'?'Plain clothes, no weapon. Hidden from the enemy until it acts or is spotted (the eye above it means: hidden). Pick a job in the card above, then click a target.':e.s.fake&&e.team===ME?'A fake: looks, moves and shows up like the real thing, but has no gun and dies in one hit. Enemies right next to it see through it.':e.kind==='hacker'?'Right-click an enemy building to disable it. Idle hackers earn cash.':e.s.demo?'Stealthed. Right-click an enemy building to plant explosives.':e.kind==='hero'?'Stealthed until it fires. Snipes infantry from long range.':e.kind==='jet'?'Click a target to strike. Jets return to the airfield to rearm.':e.kind==='harv'?'Right-click a supply field to send it there.':e.kind==='dozer'?'Builds everything: pick a building under Build, then click the map. Right-click an unfinished building to help. Repairs buildings it stands next to.':e.isB&&isTun(e)&&e.team===ME?`Units inside: ${MODE==='client'?(T.tunN|0):T.tun.length} of 12. Select units and right-click a tunnel to send them in; they heal inside and can come out of any tunnel. With the tunnel selected, ${TOUCHUI?'tap':'right-click'} the ground to bring them out there.`:e.isB&&e.kind==='garrison'&&e.team===ME?`Troops inside fire from the ${e.s&&e.s.dugout?'dugout':'windows'}. ${TOUCHUI?'Tap':'Right-click'} the ground to bring them out and send them there; ${TOUCHUI?'tap':'right-click'} an enemy to focus fire.`:!e.isB&&e.s&&e.s.cap&&e.team===ME?(TOUCHUI?'Select infantry and tap this to board. With it selected, tap it again to unload here.':'Select infantry and right-click this to board. With it selected, right-click it to unload here, or Alt+right-click a spot to drive there and unload.'):e.isB&&e.nd&&e.built<1?(e.stall?'Waiting for a Construction Vehicle to arrive and build it.':'A Construction Vehicle is building this.'):e.isB&&e.team===ME&&CATS.includes(e.kind)?'Click the ground to set the rally point.':'';}
+    tip.textContent=e.kind==='spy'?'Plain clothes, no weapon. Hidden from the enemy until it acts or is spotted (the eye above it means: hidden). Pick a job in the card above, then click a target.':e.s.fake&&e.team===ME?'A fake: looks, moves and shows up like the real thing, but has no gun and dies in one hit. Enemies right next to it see through it.':e.kind==='hacker'?'Right-click an enemy building to disable it. Idle hackers earn cash.':e.s.demo?'Stealthed. Right-click an enemy building to plant explosives.':e.kind==='hero'?'Stealthed until it fires. Snipes infantry from long range.':e.kind==='jet'?'Click a target to strike. Jets return to the airfield to rearm.':e.kind==='harv'?'Right-click a supply field to send it there.':e.kind==='dozer'?'Builds everything: pick a building under Build, then click the map. Right-click an unfinished building to help. Repairs buildings it stands next to.':e.isB&&e.kind==='bunker'&&e.team===ME?`Reinforced concrete bunker (${BUNKER_CAP} infantry slots). Select infantry and ${TOUCHUI?'tap':'right-click'} this to garrison. ${TOUCHUI?'Tap':'Right-click'} the ground to evacuate there, or ${TOUCHUI?'tap':'right-click'} an enemy to focus fire.`:e.isB&&isTun(e)&&e.team===ME?`Units inside: ${MODE==='client'?(T.tunN|0):T.tun.length} of 12. Select units and right-click a tunnel to send them in; they heal inside and can come out of any tunnel. With the tunnel selected, ${TOUCHUI?'tap':'right-click'} the ground to bring them out there.`:e.isB&&e.kind==='garrison'&&e.team===ME?`Troops inside fire from the ${e.s&&e.s.dugout?'dugout':'windows'}. ${TOUCHUI?'Tap':'Right-click'} the ground to bring them out and send them there; ${TOUCHUI?'tap':'right-click'} an enemy to focus fire.`:!e.isB&&e.s&&e.s.cap&&e.team===ME?(e.s.heavylift?(TOUCHUI?'Select infantry or vehicles and tap this to board (tanks/artillery 6 slots, light vehicles 3, infantry 1). With it selected, tap it again to unload on dry land.':'Select infantry or vehicles and right-click this to board (tanks/artillery 6 slots, light vehicles 3, infantry 1). With it selected, right-click it to unload on dry land, or Alt+right-click dry land to fly there and unload.'):(TOUCHUI?'Select infantry and tap this to board. With it selected, tap it again to unload here.':'Select infantry and right-click this to board. With it selected, right-click it to unload here, or Alt+right-click a spot to drive there and unload.')):e.isB&&e.nd&&e.built<1?(e.stall?'Waiting for a Construction Vehicle to arrive and build it.':'A Construction Vehicle is building this.'):e.isB&&e.team===ME&&CATS.includes(e.kind)?'Click the ground to set the rally point.':'';}
   else if(s.length){b.textContent=`${s.length} selected`;sp.textContent=spTxt;}
   else{sp.textContent=spTxt;}
   if(s.length===1&&!s[0].isB&&s[0].aband)tip.textContent=ally(s[0].team,ME)?'Abandoned - the crew bailed out. Select infantry and right-click it to re-crew it before the enemy captures it.':'Abandoned enemy vehicle - select infantry and right-click it to capture it.';
@@ -481,12 +482,22 @@ function updateUI(){if(!G)return;if(CTIP.b){const cr0=CTIP.b.getBoundingClientRe
   if(bldOnly){r.className='cmdrow';r.append(bcn);}else r.append(ba,bd,bs,br);/* Type, Resupply and stance buttons removed (Abdullah 2026-11-14 19:18); T and Z hotkeys stay */if(!can&&!bldOnly){const why='Select combat units to use orders';for(const x of r.children){if(x===bcn)continue;x.disabled=true;x.title=why;}}else{ba.title+=' (hotkey F)';bs.title='Halt: stop moving and hold position (hotkey X)';}if(can)el.append(r);else el.append(r);try{tactRow(el,s);if(typeof lgRow==='function')lgRow(el,s);}catch(_){}ordDock(el);}
   {const ap=$('app'),o=!!el.querySelector('.cmdrow:not(.off)');if(ap.classList.contains('orders')!==o)ap.classList.toggle('orders',o);}
   {const trs=s.filter(u=>!u.isB&&u.s&&u.s.cap&&u.team===ME&&!u.dead);if(trs.length>1&&trs.length===s.filter(u=>!u.isB).length){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Unload all '+trs.length+' transports';ub.title=(TOUCHUI?'Or tap one of them again':'Or right-click one of them')+' to unload them all';ub.onpointerdown=ev=>{ev.preventDefault();for(const tr of trs)doAct({t:'unl',tid:tr.id});};el.append(ub);}}
-  if(s.length===1&&!s[0].isB&&s[0].s.cap&&s[0].team===ME){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';const n=MODE==='client'?'':` (${cargoLoad(s[0])}/${s[0].s.cap})`;ub.textContent='Unload troops here'+n;const tid=s[0].id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'unl',tid});};el.append(ub);}
+  if(s.length===1&&!s[0].isB&&s[0].s.cap&&s[0].team===ME){const tr=s[0],n=MODE==='client'?(tr.cargoN!=null?tr.cargoN:(tr.cargo?tr.s.cap:0)):cargoLoad(tr);
+    const d=document.createElement('div');d.className='tunlist';
+    if(MODE==='client'){d.innerHTML=`<b>Cargo: ${n} / ${tr.s.cap}</b><br>`+(n?'Units aboard.':'Empty.');}
+    else{const cnt={};for(const u of (tr.cargo||[]))cnt[u.s.name]=(cnt[u.s.name]||0)+1;
+      d.innerHTML=`<b>Cargo: ${n} / ${tr.s.cap}</b>`+(n?'<br>'+Object.entries(cnt).map(([nm,v])=>`${v} × ${nm}`).join('<br>'):'<br>Empty.');}
+    el.append(d);
+    const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.disabled=!n;ub.textContent='Unload cargo here'+` (${n}/${tr.s.cap})`;const tid=tr.id;ub.onpointerdown=ev=>{ev.preventDefault();if(!ub.disabled)doAct({t:'unl',tid});};el.append(ub);}
   if(s.length===1&&!s[0].isB&&s[0].s&&s[0].s.jam&&s[0].team===ME)el.append(spoofBtn(s[0]));
   if(s.some(u=>!u.isB&&u.kind==='spy'&&u.team===ME&&!u.dead))el.prepend(spyCard(s));
   {if(hu)el.prepend(habBtn(hu));if(lu)for(const b of ldrBtns(lu).reverse())el.prepend(b);}
   {if(ps.length)el.prepend(pingBtn(ps));}
   if(s.length===1&&s[0].isB&&s[0].kind==='garrison'&&s[0].team===ME){const c=civAtXYAny(s[0].x,s[0].y),n=MODE==='client'?(s[0].occN|0):(c?c.occ.length:0),cap=MODE==='client'?(s[0].capN|0):(c?c.cap:0);const d=document.createElement('div');d.className='tunlist';const dgo=c&&c.dug;d.innerHTML='<b>Troops inside: '+n+' / '+cap+'</b><br>'+(dgo?'Dugout: strong cover against rifles and shrapnel, firing out at 20% longer range. Shells, rockets, tank guns and flame bring it down. Right-click the ground to bring them out, or right-click the dugout with more infantry to add them.':'Safe inside, firing out at 20% longer range. Shells, rockets and tank guns can bring the building down.');el.append(d);const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Bring troops out';const tid=s[0].id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'ungar',tid});};el.append(ub);}
+  if(s.length===1&&s[0].isB&&s[0].kind==='bunker'&&s[0].team===ME&&s[0].built>=1){const b0=s[0],n=MODE==='client'?(b0.occN|0):(b0.gar?b0.gar.length:0),cap=MODE==='client'?(b0.capN||BUNKER_CAP):BUNKER_CAP;const d=document.createElement('div');d.className='tunlist';
+    if(MODE==='client'){d.innerHTML=`<b>Inside the bunker: ${n} / ${cap}</b><br>`+(n?'Infantry firing from armored firing slits (+20% range).':'Empty. Select infantry and right-click the bunker to garrison.');}
+    else{const cnt={};for(const u of (b0.gar||[]))cnt[u.s.name]=(cnt[u.s.name]||0)+1;d.innerHTML=`<b>Inside the bunker: ${n} / ${cap}</b>`+(n?'<br>'+Object.entries(cnt).map(([nm,v])=>`${v} × ${nm}`).join('<br>'):'<br>Empty. Select infantry and '+(TOUCHUI?'tap':leftOrders()?'click':'right-click')+' the bunker to garrison.');}
+    el.append(d);if(n){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Evacuate bunker';const tid=b0.id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'unl',tid});};el.append(ub);}}
   if(s.length===1&&s[0].isB&&isTun(s[0])&&s[0].team===ME&&s[0].built>=1){const FT=s[0].kind==='fort',n=FT?(MODE==='client'?(T.fortN|0):fortN(ME)):(MODE==='client'?(T.tunN|0):T.tun.length),K=FT?(MODE==='client'?(T.fortK||{}):fortKinds(ME)):(MODE==='client'?(T.tunK||{}):tunKinds(T));const d=document.createElement('div');d.className='tunlist';d.innerHTML='<b>'+(FT?'Inside the Mountain Fortress: '+n+' / '+FORT_CAP:'In the tunnel network: '+n+' / '+tunCap(ME))+'</b>'+(n?'<br>'+Object.entries(K).sort((a,b)=>b[1]-a[1]).map(([k,v])=>v+' × '+((()=>{try{return stats(T.fac,k).name}catch(_){return k}})())).join('<br>'):'<br>Empty. '+(TOUCHUI?'Tap':leftOrders()?'Click':'Right-click')+(FT?' the fortress':' a tunnel')+' with units selected to send them in.'+(FT?' Units inside heal and only leave through the fortress.':''));el.append(d);}
   if(s.length===1&&s[0].isB&&isTun(s[0])&&s[0].team===ME&&s[0].built>=1&&(s[0].kind==='fort'?(MODE==='client'?T.fortN:fortN(ME)):(MODE==='client'?T.tunN:T.tun.length))){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Bring units out here';const tid=s[0].id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'unl',tid});};el.append(ub);}
   if(s.length===1&&tunLinkExit(ME,s[0])&&(MODE==='client'?T.tunN:T.tun.length)){const ub=document.createElement('button');ub.className='btn wide';ub.style.marginTop='6px';ub.textContent='Bring my tunnel units out here (linked tunnels)';const tid=s[0].id;ub.onpointerdown=ev=>{ev.preventDefault();doAct({t:'unl',tid,pool:1});};el.append(ub);}   /* Resistance bloc */
@@ -570,6 +581,7 @@ function issueCmd(w,t,rally){
     // units that can't go in (too big, aircraft, the transport itself) just move up next to it
     const nextTo=(rest,x,y)=>{if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x,y,mode:'move'});};
     if(t&&t.team===ME&&!t.isB&&t.s.cap&&units.some(u=>u!==t&&canBoard(t,u))){const inn=units.filter(u=>u!==t&&canBoard(t,u));doAct({t:'board',ids:inn.map(u=>u.id),tid:t.id});nextTo(units.filter(u=>u!==t&&!inn.includes(u)&&u.s.dom!=='naval'),t.x,t.y);speak(1);markT(t.x,t.y,30);return true;}
+    if(t&&ally(t.team,ME)&&t.isB&&t.kind==='bunker'&&t.built>=1&&units.some(u=>canGarrison(u))){const inn=units.filter(u=>canGarrison(u));doAct({t:'bun',ids:inn.map(u=>u.id),tid:t.id});nextTo(units.filter(u=>!inn.includes(u)&&u.s.dom!=='naval'),t.x,t.y);speak(1);markT(t.x,t.y,30);return true;}
     if(t&&(t.team===ME||tunLinkEnter(ME,t))&&t.isB&&(isTun(t)||isPost(t))&&t.built>=1&&units.some(u=>!isPost(t)||isInf(u.s))&&units.some(u=>u.s.dom==='ground'&&u.kind!=='harv')){const inn=units.filter(u=>u.s.dom==='ground'&&u.kind!=='harv');doAct({t:'tun',ids:inn.map(u=>u.id),tid:t.id});nextTo(units.filter(u=>!inn.includes(u)&&u.s.dom!=='naval'),t.x,t.y);speak(1);markT(t.x,t.y,30);return true;}
     if(t&&t.team===ME&&t.isB&&t.built<1&&units.some(u=>u.kind==='dozer')){doAct({t:'bldGo',ids:units.filter(u=>u.kind==='dozer').map(u=>u.id),tid:t.id,q:MODK.shift?1:0});speak(1);markT(t.x,t.y,30);return true;}
     if(t&&!ally(t.team,ME)&&t.aband&&units.some(u=>isInf(u.s)&&!u.s.noAttack)){const inf=units.filter(u=>isInf(u.s)&&!u.s.noAttack);doAct({t:'go',ids:inf.map(u=>u.id),x:t.x,y:t.y,mode:'move'});const rest=units.filter(u=>!inf.includes(u));if(rest.length)doAct({t:'go',ids:rest.map(u=>u.id),x:t.x,y:t.y,mode:'amove'});speak(1);markT(t.x,t.y,30);pushLog('Infantry moving to capture the abandoned vehicle.');return true;}
@@ -621,22 +633,23 @@ function selfSel(){return G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);}
 function prodSel(){return G.sel.some(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)&&b.built>=1);}
 function selectClick(t,shift){if(t&&t.team===ME){if(shift&&!t.isB){const i=G.sel.indexOf(t);i>=0?G.sel.splice(i,1):G.sel.push(t);}else G.sel=[t];}else if(t&&!shift)G.sel=[t];else if(!shift)G.sel=[];}
 // a click on one of your own units/buildings that the selection can use (board, enter, garrison, build, re-crew) instead of selecting it
-function helpOn(t,sel){return !!t&&t.team===ME&&((t.isB&&((t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack)));}
+function helpOn(t,sel){return !!t&&ally(t.team,ME)&&((t.isB&&((t.team===ME&&t.built<1&&sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||(t.kind==='bunker'&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&canGarrison(u)))||(t.team===ME&&(isTun(t)||isPost(t))&&t.built>=1&&sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(t.team===ME&&!t.isB&&t.s&&t.s.cap&&sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.team===ME&&t.kind==='garrison'&&sel.some(u=>u.team===ME&&canGarrison(u)))||(t.team===ME&&!t.isB&&t.aband&&sel.some(u=>!u.isB&&u.team===ME&&isInf(u.s)&&!u.s.noAttack)));}
 // Getting out needs no button (Abdullah 2026-10-28): with a loaded transport selected, right-click (tap) the transport
-// itself to unload there, Alt+right-click a spot to drive there and unload; with a garrisoned building or a tunnel
-// selected, right-click (tap) the ground and everyone comes out and runs there (an enemy: the garrison fires at it).
+// itself to unload there, Alt+right-click a spot to drive there and unload; with a garrisoned building, bunker, or tunnel
+// selected, right-click (tap) the ground and everyone comes out and runs there (an enemy: the garrison/bunker fires at it).
 function ldTr(u){return !!u&&!u.isB&&u.team===ME&&!u.dead&&!!u.s&&!!u.s.cap&&(MODE==='client'?!!u.cargo:(u.cargo||[]).length>0);}
 function garSel(){return G.sel.filter(b=>b.isB&&b.kind==='garrison'&&b.team===ME&&!b.dead);}
+function bunSel(){return G.sel.filter(b=>b.isB&&b.kind==='bunker'&&b.team===ME&&!b.dead&&b.built>=1&&(MODE==='client'?(b.occN|0):(b.gar&&b.gar.length)));}
 function tunSel(){const T=G.teams[ME],n=MODE==='client'?(T.tunN|0):(T.tun||[]).length,nf=MODE==='client'?(T.fortN|0):fortN(ME);const ps=G.sel.filter(b=>b.isB&&isPost(b)&&b.team===ME&&!b.dead&&b.built>=1&&(MODE==='client'||(b.gar&&b.gar.length)));return ((n||nf)?G.sel.filter(b=>b.isB&&isTun(b)&&b.team===ME&&!b.dead&&b.built>=1&&(b.kind==='fort'?nf:n)):[]).concat(ps);}
 function exitIntent(t,alt){if(!G||G.over||G.place||G.aim||G.amove||G.defm)return null;const units=selfSel();
   if(t&&!alt&&G.sel.includes(t)&&ldTr(t)&&!units.some(u=>u!==t&&canBoard(t,u)))return{k:'unload',trs:units.filter(ldTr)};
   if(alt&&!t){const trs=units.filter(ldTr);if(trs.length)return{k:'unloadAt',trs,rest:units.filter(u=>!trs.includes(u))};}
-  if(!units.length){const gs=garSel(),ts=tunSel();if(t&&!ally(t.team,ME)&&gs.length)return{k:'fire',gs};if(!t&&(gs.length||ts.length))return{k:'exit',gs,ts};}
+  if(!units.length){const gs=garSel(),bs=bunSel(),ts=tunSel();if(t&&!ally(t.team,ME)&&(gs.length||bs.length))return{k:'fire',gs:gs.concat(bs)};if(!t&&(gs.length||bs.length||ts.length))return{k:'exit',gs,bs,ts};}
   return null;}
 function doExit(x,w,t){if(x.k==='unload'){for(const tr of x.trs)doAct({t:'unl',tid:tr.id});speak(1);markT(t.x,t.y,30);pushLog(x.trs.length>1?'Transports unloading.':'Unloading here.');return true;}
   if(x.k==='unloadAt'){for(const tr of x.trs)doAct({t:'unl',tid:tr.id,at:1,x:w.x,y:w.y});if(x.rest.length)doAct({t:'go',ids:x.rest.map(u=>u.id),x:w.x,y:w.y,mode:'move'});speak(1);mark({x:w.x,y:w.y,r:22,t:0,d:.6,c:0x6fb2ff});pushLog('Driving there to unload.');return true;}
   if(x.k==='fire'){doAct({t:'atk',ids:x.gs.map(g=>g.id),tid:t.id});sfxUI(660);markT(t.x,t.y,24,t,'atk');return true;}
-  for(const g of x.gs)doAct({t:'ungar',tid:g.id,at:1,x:w.x,y:w.y});if(x.ts.length)doAct({t:'unl',tid:x.ts[0].id,at:1,x:w.x,y:w.y});
+  for(const g of x.gs)doAct({t:'ungar',tid:g.id,at:1,x:w.x,y:w.y});for(const b of (x.bs||[]))doAct({t:'unl',tid:b.id,at:1,x:w.x,y:w.y});if(x.ts.length)doAct({t:'unl',tid:x.ts[0].id,at:1,x:w.x,y:w.y});
   sfxUI(660);mark({x:w.x,y:w.y,r:16,t:0,d:.4,c:0x74d08f});return true;}
 function exitClick(){if(!G||G.over)return false;const w=screenToWorld(mouse.x,mouse.y);if(!w)return false;const t=pickAt(mouse.x,mouse.y,false),x=exitIntent(t,MODK.alt);if(!x)return false;doExit(x,w,t);updateUI();return true;}
 function oilAt(w,neutralToo){return G.oil.findIndex(o=>!o.dead&&!ally(o.owner,ME)&&(neutralToo||o.owner>=0)&&Math.hypot(o.x-w.x,o.y-w.y)<38);}
@@ -684,7 +697,7 @@ function curCss(k){if(!k||!CURD[k])return '';if(!CURS[k]){const [hx,hy,fb,draw]=
 // what a click on the battlefield would do right now (left click in the Generals scheme, right click in the alternate one)
 function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),ro=rightOrders();
   if(RDRAG&&RDRAG.moved)return !RDRAG.gen||RDRAG.line?'line':RDRAG.mode==='scroll'?'scroll':'';
-  if(G.place)return 'place';if(G.aim)return 'aim';if(G.amove)return 'amove';if(G.defm)return 'guard';
+  if(G.place)return 'place';if(G.aim||G.lgM)return 'aim';if(G.amove)return 'amove';if(G.defm)return 'guard';
   const units=selfSel(),t=pickAt(mouse.x,mouse.y,false);HOVE=t;
   {const x=(ro||!units.length)?exitIntent(t,MODK.alt):null;if(x)return x.k==='fire'?'attack':'exit';}
   if(!units.length){if(t)return t.team===ME?'sel':'';return '';}   /* no flag-shaped mouse with a production building selected (Abdullah 2026-11-21 'The flag also stays'): the pointer stays normal; a click on the ground still sets the rally point and the rally flag on the ground shows it */
@@ -693,7 +706,7 @@ function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),
   const w=screenToWorld(mouse.x,mouse.y);
   if(lo&&MODK.ctrl)return w&&forceTarget(t,w)?'force':'nogo';
   if(lo&&MODK.alt)return w&&!noGo(units,w)?'way':'nogo';
-  if(t&&t.team===ME)return helpOn(t,units)?(t.aband?'capture':'enter'):(ro&&w&&houseThru(t,units)&&groundIntent(units,w)==='enter')?'enter':'sel';
+  if(t&&ally(t.team,ME)){if(helpOn(t,units))return t.aband?'capture':'enter';if(t.team===ME)return(ro&&w&&houseThru(t,units)&&groundIntent(units,w)==='enter')?'enter':'sel';}
   if(t&&!ally(t.team,ME))return t.aband&&units.some(u=>isInf(u.s))?'capture':'attack';
   if(t&&t.aband&&!t.isB&&units.some(u=>isInf(u.s)))return 'capture';
   if(!w)return '';
@@ -705,7 +718,7 @@ function groundIntent(units,w){const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead
 const CURST={k:null,t:0,x:-1,y:-1,m:''};
 function cursorTick(force){const now=performance.now();if(!force&&now-CURST.t<50)return;
   if(!G||G.over||!mouse.in||LASTPT==='touch'||SET.mCur===0){if(CURST.k!==''){CURST.k='';cv.style.cursor='';cv.dataset.cur='';}return;}
-  const m=(G.place||'')+(G.aim||'')+(+!!G.amove)+(+!!G.defm)+(+MODK.ctrl)+(+MODK.alt)+G.sel.length+(RDRAG?(RDRAG.moved?2:1):0);
+  const m=(G.place||'')+(G.aim||'')+(G.lgM||'')+(+!!G.amove)+(+!!G.defm)+(+MODK.ctrl)+(+MODK.alt)+G.sel.length+(RDRAG?(RDRAG.moved?2:1):0);
   if(!force&&mouse.x===CURST.x&&mouse.y===CURST.y&&m===CURST.m&&now-CURST.t<250)return;
   CURST.t=now;CURST.x=mouse.x;CURST.y=mouse.y;CURST.m=m;try{ctrTick();}catch(_){}let k='';try{k=cursorIntent();}catch(_){k='';}
   if(k!==CURST.k){CURST.k=k;cv.style.cursor=curCss(k);cv.dataset.cur=k;}}
@@ -745,7 +758,7 @@ function rightRelease(d){if(!G)return;
     if(t&&t.team===ME&&!t.isB&&SET.dbl>0&&lastR.id===t.id&&now-lastR.t<SET.dbl&&!d.ctrl&&!d.alt){G.sel=G.ents.filter(u=>u.team===ME&&u.kind===t.kind&&!u.dead&&(()=>{const p=toScreen(u.x,unitH(u),u.y);return p.x>0&&p.y>0&&p.x<VW&&p.y<VH;})());lastR={t:0,id:0};updateUI();return;}
     lastR={t:now,id:t?t.id:0};
     const mine=G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead),bsel=!mine&&G.sel.some(b=>b.isB&&b.team===ME);
-    const dzHelp=t&&t.team===ME&&t.isB&&((t.built<1&&G.sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground')))||(t&&t.team===ME&&!t.isB&&t.s&&t.s.cap&&G.sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t&&t.kind==='garrison'&&t.team===ME&&G.sel.some(u=>u.team===ME&&canGarrison(u)));
+    const dzHelp=t&&ally(t.team,ME)&&((t.team===ME&&t.isB&&((t.built<1&&G.sel.some(u=>u.kind==='dozer'&&u.team===ME&&!u.dead))||((isTun(t)||isPost(t))&&t.built>=1&&G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.s.dom==='ground'))))||(t.isB&&t.kind==='bunker'&&t.built>=1&&G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&canGarrison(u)))||(t.team===ME&&!t.isB&&t.s&&t.s.cap&&G.sel.some(u=>u!==t&&!u.isB&&canBoard(t,u)))||(t.team===ME&&t.kind==='garrison'&&G.sel.some(u=>u.team===ME&&canGarrison(u))));
     if(d.pt==='mouse'&&(leftOrders()?genClick(d,t):selClick(d,t)))return;
     if(d.pt!=='mouse'&&(mine||bsel)&&!d.shift&&(!(t&&t.team===ME)||dzHelp)){const w=screenToWorld(mouse.x,mouse.y);if(w&&issueCmdD(w,t,bsel)){updateUI();return;}}
     selectClick(t,d.shift);}
@@ -796,7 +809,7 @@ window.addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||
   if(k==='p'&&!G.over){e.preventDefault();togglePause();return;}
   if(k==='Escape'&&MLOCK.on){MLOCK.escK=performance.now();mlockCancelModes();mlockOff();return;}
   if(k==='Escape'&&menuOpen()){menuOpen(false);return;}
-  if(k==='Escape'){if(G.wallM){G.wallM=null;G.wallP=null;updateUI();return;}if(G.defm){G.defm=false;return;}if(G.paused){togglePause(false);return;}if(!G.place&&!G.aim&&!G.amove&&!G.sel.length&&!G.over){togglePause(true);return;}if(!G.place&&!G.aim&&!G.amove)G.sel=[];G.place=null;G.aim=null;G.amove=false;}
+  if(k==='Escape'){if(G.lgM){G.lgM=null;updateUI();return;}if(G.defm){G.defm=false;return;}if(G.paused){togglePause(false);return;}if(!G.place&&!G.aim&&!G.amove&&!G.sel.length&&!G.over){togglePause(true);return;}if(!G.place&&!G.aim&&!G.amove)G.sel=[];G.place=null;G.aim=null;G.amove=false;}
   /* Ctrl+A = select your whole army (was Q until 2026-11-07; Q now rotates the camera - Abdullah 19:54/19:55) */
   if(k==='a'&&(e.ctrlKey||e.metaKey)&&!e.altKey){e.preventDefault();keys.a=false;selectArmy();}
   if(k==='q'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.repeat&&!CROT.hold&&!G.over){CROT.hold=true;CROT.t0=e.timeStamp||performance.now();CROT.mv=0;CROT.sh=e.shiftKey;}
@@ -804,8 +817,6 @@ window.addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||
   if(k==='t'&&!e.ctrlKey&&!e.metaKey&&!e.altKey){selectTypes();}
   if(k==='f'&&G.sel.some(u=>!u.isB)){G.amove=true;G.defm=false;}if(k==='g'&&G.sel.some(u=>!u.isB&&u.team===ME)){G.defm=true;G.amove=false;}
   if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!G.over)for(const pk in POW_KEY)if(POW_KEY[pk]===k){powGo(pk);break;}
-  
-  if(k==='i'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!G.over)tactKey();
   if(k==='v'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)sellSel();
   if(k==='o'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)repairSel();
   if((k==='Backspace'||k==='Delete')&&doCancel(e.shiftKey))e.preventDefault();
@@ -1015,7 +1026,7 @@ window.addEventListener('pointercancel',e=>tcEnd(e,true),true);
 /* ---- command strip (touch only, while units are selected) and build / fire confirm ---- */
 const TC_BTN=[['am','⚔','Attack','Attack-move: tap a spot, they fight everything on the way'],['gd','🛡','Guard','Guard: tap the spot to hold'],['st','■','Stop','Stop'],
   ['ln','╱','Line','Line: drag on the map to draw the battle line'],['ty','◎','Type','Select all your units of the selected types on the whole map (T)'],['all','★','Army','Select your whole army (Ctrl+A)'],
-  ['rt','↩','Retreat','Retreat to the nearest base building'],['dg','⛏','Dig in','Dig in: soldiers dig foxholes where they stand; a Construction Vehicle builds a fortification line (trench with sandbag parapet) where you draw it'],['ds','✕','Clear','Deselect']];
+  ['rt','↩','Retreat','Retreat to the nearest base building'],['ds','✕','Clear','Deselect']];
 const TC_CN=['cn','✕','Cancel','Cancel: stop placing, remove the last queued item, or cancel the unfinished building'];
 function tcCmd(k){if(!G||G.over)return;const own=tcOwn(),ids=own.map(u=>u.id);
   if(k==='am'){G.amove=!G.amove;G.defm=false;TC.lineArm=false;}
@@ -1026,7 +1037,6 @@ function tcCmd(k){if(!G||G.over)return;const own=tcOwn(),ids=own.map(u=>u.id);
   else if(k==='ty'){selectTypes();tcSelSound();}
   else if(k==='all'){selectArmy();}
   else if(k==='rt'){if(ids.length){doAct({t:'ret',ids});speak(2);}}
-  else if(k==='dg'){if(own.some(digCan))tactDig();else tactWall('trench');}
   else if(k==='ds'){G.sel=[];G.amove=false;G.defm=false;TC.lineArm=false;}
   else if(k==='ok'){if(TC.pick&&(G.place||G.aim)){const p=toScreen(TC.pick.x,0,TC.pick.y);placeOrAim(TC.pick,false);if(!G.place&&!G.aim){tcMark(p.x,p.y,'am');TC.pick=null;}}}
   else if(k==='cn'){doCancel(false);}
@@ -1038,13 +1048,13 @@ function tcStrip(force){const now=performance.now();if(!force&&now-TC.stripT<120
   const on=TOUCHUI&&TC.touch&&G&&!G.over&&!window.LOADING&&$('menu').hidden;const own=on?tcOwn():[];
   const cnl=on&&!G.place&&!G.aim&&!!cancelInfo();const mode=!on?'':(G.place||G.aim)?'conf':own.length?'cmd':cnl?'cn':'';
   const ok=mode==='conf'&&!!TC.pick&&(G.aim||!!validSpot(ME,G.place,TC.pick.x,TC.pick.y));
-  const key=mode+'|'+(mode==='cmd'?[cnl,G.amove,G.defm,TC.lineArm,own.some(u=>u.retreat),stanceLabel(),0,own.some(u=>u.kind==='dozer'),own.some(digCan),G.wallM].join():mode==='conf'?(G.place?'b':'f')+ok:'');
+  const key=mode+'|'+(mode==='cmd'?[cnl,G.amove,G.defm,TC.lineArm,own.some(u=>u.retreat),stanceLabel(),0,own.some(u=>u.kind==='dozer')].join():mode==='conf'?(G.place?'b':'f')+ok:'');
   document.body.classList.toggle('tstripOn',mode==='cmd'||mode==='cn');document.body.classList.toggle('tconfOn',mode==='conf');
   if(key===TC.stripK)return;TC.stripK=key;s.hidden=!mode;s.className=mode==='cn'?'conf':mode;s.innerHTML='';if(!mode)return;
-  const mk=(k,ic,tx,ti,cl)=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.title=ti;b.setAttribute('aria-label',ti);if(cl)b.className=cl;const i=document.createElement('i');if(b.dataset.o&&ICON_SVG[b.dataset.o])i.innerHTML=ICON_SVG[b.dataset.o];else i.textContent=ic;const t=document.createElement('span');t.textContent=tx;b.append(i,t);{const hid={am:'amove',gd:'guard',st:'stop',ty:'seltype',rt:'ret',sn:'stance',dg:'dig'}[k],hk=hid?kbKey(hid):k==='all'?'Ctrl+A':'';if(hk){const h=document.createElement('em');h.className='hk';h.textContent=String(hk).toUpperCase().replace('CTRL+A','Ctrl+A');b.append(h);}}s.append(b);return b;};
+  const mk=(k,ic,tx,ti,cl)=>{const b=document.createElement('button');b.type='button';b.dataset.k=k;b.title=ti;b.setAttribute('aria-label',ti);if(cl)b.className=cl;const i=document.createElement('i');if(b.dataset.o&&ICON_SVG[b.dataset.o])i.innerHTML=ICON_SVG[b.dataset.o];else i.textContent=ic;const t=document.createElement('span');t.textContent=tx;b.append(i,t);{const hid={am:'amove',gd:'guard',st:'stop',ty:'seltype',rt:'ret',sn:'stance'}[k],hk=hid?kbKey(hid):k==='all'?'Ctrl+A':'';if(hk){const h=document.createElement('em');h.className='hk';h.textContent=String(hk).toUpperCase().replace('CTRL+A','Ctrl+A');b.append(h);}}s.append(b);return b;};
   if(mode==='cn'){mk(...TC_CN,'cx');return;}
   if(mode==='conf'){const b=mk('ok','✓',G.place?'Build here':'Fire here',G.place?'Build it at the marked spot':'Fire at the marked spot','go');b.disabled=!ok;mk('no','✕','Cancel','Cancel','cx');return;}
-  for(const [k,ic,tx,ti] of TC_BTN){if(k==='dg'&&(cnl||(!own.some(digCan)&&!own.some(u=>u.kind==='dozer'))))continue;/* the strip is exactly one phone wide: no Dig button while Cancel is showing */const b=k==='sn'?mk(k,'◈',(stanceLabel().replace(/^\S+ /,'').replace('Guerrilla','Guerr.'))||'Stance',ti):mk(k,ic,tx,ti);if((k==='am'&&G.amove)||(k==='gd'&&G.defm)||(k==='ln'&&TC.lineArm)||(k==='rt'&&own.some(u=>u.retreat))||(k==='dg'&&G.wallM))b.classList.add('on');}if(cnl)mk(...TC_CN,'cx');}
+  for(const [k,ic,tx,ti] of TC_BTN){const b=k==='sn'?mk(k,'◈',(stanceLabel().replace(/^\S+ /,'').replace('Guerrilla','Guerr.'))||'Stance',ti):mk(k,ic,tx,ti);if((k==='am'&&G.amove)||(k==='gd'&&G.defm)||(k==='ln'&&TC.lineArm)||(k==='rt'&&own.some(u=>u.retreat)))b.classList.add('on');}if(cnl)mk(...TC_CN,'cx');}
 /* ---- first-time guide: three steps, shown once, remembered; ☰ > Touch controls shows it again. A card near the top,
    not a full-screen cover: the battle keeps running (multiplayer can't pause) and stays playable around it ---- */
 const TC_GUIDE=[['☝','Move the map','Drag one finger to scroll the battlefield; flick to glide. Pinch with two fingers to zoom.'],

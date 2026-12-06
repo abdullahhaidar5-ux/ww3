@@ -569,6 +569,13 @@ function meGeo(B,kp,tc,fac){const C=ME_C;let K;
       K.twall(-8.5,17,-8.5,24,8);K.twall(8.5,17,8.5,24,8);
       for(let i=0;i<14;i++){const a=i/14*6.283;if(Math.abs(a-1.5708)<.5)continue;for(let r=0;r<2;r++)B.box(5.4,1.3,2.4,Math.cos(a)*21.5,.7+r*1.25,Math.sin(a)*21.5,K.j(C.bag,.1),0,-a+Math.PI/2+r*.15,0);}
       K.net(0,16,8,2.2,10.2);break;}
+    case 'bunker:main':{K=meKit(B,317);B.box(46,2.2,46,0,1.1,0,C.grd);
+      // Middle-Eastern reinforced pillbox: sloped sandstone-concrete casemate, dark recessed firing slits, sandbag skirt, rear blast door, observation cupola
+      B.box(38,10,38,0,6.8,0,K.j(C.conc,.04));B.box(41,2.2,41,0,12.5,0,K.j(C.sand2,.04));B.box(32,2.2,32,0,14.6,0,K.j(C.conc,.04));
+      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,C.dk);B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,K.j(C.sand2,.04));}
+      B.box(10,7.5,1.2,0,5.2,-19.2,C.dk);B.box(12,1,1.8,0,9.4,-19.2,tc);
+      K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);K.bags(-22,-22,-22,22,2,2.2);K.bags(22,-22,22,22,2,2.2);
+      B.cyl(6,7.5,3,10,0,17,0,K.j(C.conc,.04));B.cyl(6.4,6.4,1,10,0,18.6,0,tc);B.box(7,.8,7,0,19.2,0,C.dk);break;}
     case 'airfield:main':{K=meKit(B,404);B.box(96,2,96,0,1,0,'#a39a84');B.box(90,.4,22,0,2.2,30,'#5a5750');for(let x=-38;x<=38;x+=12)B.box(6,.3,1.4,x,2.5,30,'#e6e2d2');
       for(const [x,z] of [[-26,-22],[26,-22],[-26,22],[26,22]])B.box(26,.3,20,x,2.3,z-10,'#8e8672');
       // hardened aircraft shelter: concrete arch, sand berms, dark mouth
@@ -633,6 +640,30 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
       B.box(14,.8,1,2,-6,-5,dk);B.box(14,.8,1,2,-6,5,dk);B.box(1,5,1,6,-4,-5,dk);B.box(1,5,1,-2,-4,-5,dk);B.box(1,5,1,6,-4,5,dk);B.box(1,5,1,-2,-4,5,dk);
       B.box(4,1,20,0,-1,0,mt);B.cyl(1.4,1.4,7,6,1,-2.5,-9,dk,0,0,Math.PI/2);B.cyl(1.4,1.4,7,6,1,-2.5,9,dk,0,0,Math.PI/2);B.box(18,.7,2.2,-6,5.3,0,tc);B.cyl(1.2,1.2,5,6,1,6,0,dk);break;
     case 'heli:rotor':B.box(48,.5,2.4,0,0,0,'#1d1e1a');B.box(2.4,.5,48,0,0,0,'#1d1e1a');B.cyl(2,2,1.5,8,0,0,0,mt);break;
+    case 'heavylift:body':{const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(fac);
+      if(!mi26){
+        // Tandem-rotor CH-47 Chinook
+        B.box(38,9.2,10,0,2,0,hc);B.box(9,7.2,9,22,1,0,hc);B.sph(4.6,25,2,0,'#4f6f80',1.25,.75,.9);
+        for(const sg of [-1,1]){B.box(29,3.8,3,-1,-1.2,sg*6.4,hc);B.box(24,.6,3.1,-1,.9,sg*6.4,tc);}
+        B.box(10,5.5,7.6,-22,.6,0,hc,0,0,-.18);B.box(4,4.2,6.4,-25.5,.4,0,dk);
+        B.box(7,5,5.5,16,7.8,0,hc);B.box(8.5,9.5,5.5,-20,9.5,0,hc);
+        for(const sg of [-1,1])B.cyl(1.6,1.8,8.5,8,-15,8.5,sg*4.2,mt,0,0,Math.PI/2);
+        for(const [gx,gz] of [[15,-5.8],[15,5.8],[-16,-6.5],[-16,6.5]]){B.cyl(.45,.45,4.2,6,gx,-3.5,gz,dk);B.cyl(1.4,1.4,1.2,8,gx,-5.6,gz,'#1d1e1b',Math.PI/2);}
+      }else{
+        // Giant single-rotor Mi-26 Halo / CH-53K / Z-8L
+        B.box(34,12.2,12.8,2,3,0,hc);B.cyl(5.4,5.4,26,10,2,8.8,0,hc,0,0,Math.PI/2);
+        for(const sg of [-1,1]){B.cyl(2.1,2.2,13,8,5,11.2,sg*3.6,mt,0,0,Math.PI/2);B.box(22,.8,1.2,2,5.6,sg*6.5,tc);B.box(12,3.6,3.5,0,-2,sg*7.6,hc);B.cyl(.5,.5,4.5,6,0,-4.2,sg*8.4,dk);B.cyl(1.6,1.6,1.5,8,0,-6.4,sg*8.4,'#1d1e1b',Math.PI/2);}
+        B.box(9.5,8.2,10,22,1.6,0,hc);B.sph(4.8,25,2.6,0,'#4f6f80',1.25,.75,.95);
+        B.cyl(.45,.45,4,6,19,-4,0,dk);B.cyl(1.3,1.3,1.4,8,19,-6,0,'#1d1e1b',Math.PI/2);
+        B.box(9,6.8,9.6,-17,1.2,0,hc,0,0,-.25);
+        B.cyl(2.0,3.6,26,8,-23,7.6,0,hc,0,0,Math.PI/2-.08);B.box(6.5,10.5,1.4,-34.5,12.2,0,hc,0,0,-.28);B.box(3.5,1.0,12,-31,8.8,0,hc);
+      }break;}
+    case 'heavylift:rotor':{const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(fac);
+      const nb=mi26?8:3,R=mi26?29:23;B.cyl(mi26?2.6:1.8,mi26?2.8:2.0,2.4,10,0,0,0,mt);
+      for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;B.box(R,.45,1.6,Math.cos(a)*(R/2),.6,-Math.sin(a)*(R/2),'#1d1e1a',0,a,0);}break;}
+    case 'heavylift:tailR':B.cyl(1.0,1.0,1.4,8,0,0,0,mt,Math.PI/2);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;B.box(5.6,1.0,.35,Math.cos(a)*2.8,Math.sin(a)*2.8,0,'#1d1e1a',0,0,a);}break;
+    case 'heavylift:cargo':for(const [x,z] of [[-5,-3.2],[5,-3.2],[-5,3.2],[5,3.2]])B.cyl(.22,.22,7.5,5,x,-4.5,z,'#2a2c27');
+      B.box(14,5.5,8.5,0,-10.2,0,'#7c704c');B.box(14.4,.8,8.9,0,-7.6,0,'#3a3d34');B.box(14.4,.8,8.9,0,-12.8,0,'#3a3d34');B.box(12,.7,8.7,0,-10.2,0,tc);break;
     case 'jet:body':B.cyl(2.2,3.4,30,10,0,0,0,'#8e9399',0,0,Math.PI/2);B.cone(2.2,9,10,19.5,0,0,'#8e9399',0,0,-Math.PI/2);B.sph(2.4,8,2.2,0,'#3b4f5c',1.8,.7,.8);
       B.cone(16,22,3,-3,0,0,'#7f858c',0,0,-Math.PI/2);B.box(6,6,.8,-13,4,-4,'#7f858c',.3);B.box(6,6,.8,-13,4,4,'#7f858c',-.3);B.box(9,.4,3,-12,.5,-6,tc);B.box(9,.4,3,-12,.5,6,tc);B.box(16,.5,1.2,0,3.2,0,tc);break;
     case 'jet:glow':B.cyl(2.6,2.6,1,10,-15.5,0,0,'#ffb35a',0,0,Math.PI/2);break;
@@ -692,6 +723,11 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
     case 'fort:gun':
     case 'tunnel:gun':B.cyl(2.6,3,3,10,0,8,0,'#3b3d36');B.box(3.6,2.4,4.4,.8,9.7,0,'#44473d');B.box(.5,3.4,5.8,3,10,0,'#4d5044');B.cyl(.5,.58,12,8,8.6,9.9,0,'#2a2c27',0,0,Math.PI/2);B.cyl(.78,.78,1.8,8,14.6,9.9,0,'#1f201c',0,0,Math.PI/2);B.box(2.4,1.4,1,0,9.4,2.9,'#5a5d4c');break;
     case 'turret:main':B.tor(15,4.2,0,3.5,0,'#968660');B.cyl(10,12,7,12,0,3.5,0,'#6d6c62');break;
+    case 'bunker:main':{B.box(46,2.2,46,0,1.1,0,cl);B.box(38,10,38,0,6.8,0,cn);B.box(41,2.2,41,0,12.5,0,'#76786f');B.box(32,2.2,32,0,14.6,0,cn);
+      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,'#141512');B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,'#76786f');}
+      B.box(10,7.5,1.2,0,5.2,-19.2,'#1d1e1a');B.box(12,1,1.8,0,9.4,-19.2,tc);
+      for(let i=-16;i<=16;i+=8){B.box(6.5,2.6,3.2,i,2.2,22,'#8d8468');if(Math.abs(i)>7)B.box(6.5,2.6,3.2,i,2.2,-22,'#8d8468');B.box(3.2,2.6,6.5,22,2.2,i,'#8d8468');B.box(3.2,2.6,6.5,-22,2.2,i,'#8d8468');}
+      B.cyl(6,7.5,3,10,0,17,0,cn);B.cyl(6.4,6.4,1,10,0,18.6,0,tc);B.box(7,.8,7,0,19.2,0,'#1d1e1a');break;}
     case 'turret:gun':B.cyl(8,9,6,12,0,3,0,tc);B.box(8,5,10,2,4,0,hc);B.cyl(1.1,1.1,20,6,13,4,-2.5,dk,0,0,Math.PI/2);B.cyl(1.1,1.1,20,6,13,4,2.5,dk,0,0,Math.PI/2);break;
     case 'sam:main':B.cyl(14,16,4,12,0,2,0,'#6d6c62');B.box(26,1,26,0,4.5,0,'#55574e');break;
     case 'sam:gun':B.cyl(3,3,6,8,0,3,0,dk);B.box(12,9,12,0,9,0,hc,0,0,.6);for(const [y,z] of [[-2.5,-2.8],[-2.5,2.8],[2.5,-2.8],[2.5,2.8]])B.cyl(1.6,1.6,1,8,5.4,9+y,z,'#e2ddca',0,0,Math.PI/2+.6);B.box(12.2,1,1,0,13.5,0,tc,0,0,.6);break;
@@ -753,6 +789,10 @@ function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e
     else if(c==='harv'||c==='ammot'){add('hull');add('cargo');}
     else if(c==='dozer'){const h=new THREE.Mesh(geoFor('harv',f,T,'hull'),MAT.std);h.castShadow=true;o.add(h);P.hull=h;const B=Bld();B.box(2.4,6.5,20,15,3.2,0,'#d9a21f');B.box(20,2,2,-2,20,0,'#d9a21f');const cm=new THREE.Mesh(B.geo(),MAT.std);o.add(cm);}
     else if(c==='drone')add('body');
+    else if(k==='heavylift'){add('body');const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(f);const r1=add('rotor');r1.castShadow=false;
+      if(!mi26){r1.position.set(16,11.4,0);const r2=mesh(geoFor(k,f,T,'rotor'));r2.position.set(-20,15.2,0);r2.castShadow=false;o.add(r2);P.rotor2=r2;}
+      else{r1.position.set(2,15.2,0);const tr=add('tailR');tr.position.set(-35,16.5,1.5);tr.castShadow=false;}
+      const cg=add('cargo');cg.position.set(0,-1,0);cg.visible=!!(Array.isArray(e.cargo)?e.cargo.length>0:e.cargo);}
     else if(c==='heli'){add('body');const r=add('rotor');r.position.set(1,8.6,0);r.castShadow=false;}
     else if(c==='jet'){add('body');const g=new THREE.Mesh(geoFor(k,f,T,'glow'),MAT.glow);o.add(g);P.glow=g;}
     else if(c==='sub'){add('hull');}

@@ -16,7 +16,7 @@ const ENC_NOTE={
   arty:'Self-propelled guns and rocket launchers shell targets many kilometers away, then move before counter-battery fire arrives. Superb against massed troops and buildings, nearly helpless once the enemy reaches them.',
   aa:'Mobile air-defence vehicles carry radar-guided guns or short-range missiles to protect columns and bases from helicopters, jets and drones.',
   harv:'Supply trucks haul harvested resources back to your Command Center or Supply Depot to fund your army and base.',
-  dozer:'Combat engineers build bases, fortifications and defenses, and clear obstacles under fire. Right-click fallen-building rubble with one to clear the way for your vehicles.',
+  dozer:'Combat engineers build bases, bunkers and defenses, lay anti-tank mines, and clear obstacles under fire. Right-click fallen-building rubble with one to clear the way for your vehicles.',
   heli:'Attack helicopters hunt armor from behind hills and tree lines with guided missiles and cannon. Fast and flexible, they are vulnerable to air defense and massed small-arms fire.',
   jet:'Strike fighters and fighter-bombers drop precision-guided bombs and fire missiles at targets far behind the line, then leave before air defenses can react.',
   drone:'Armed strike drones and loitering munitions turned small, cheap aircraft into precision weapons: they find a target, circle, and dive onto it.',
@@ -24,14 +24,16 @@ const ENC_NOTE={
   sub:'Submarines hunt ships quietly and strike with torpedoes or missiles from beneath the surface. Their greatest weapon is not being found.',
   ship:'Destroyers and frigates are the workhorses of the surface fleet: radar, missiles and guns protect task forces and shell coastlines.',
   lander:'Landing craft carry vehicles and troops from ship to beach, the slow, exposed link in any amphibious assault.',
-  airlift:'Transport aircraft and heavy helicopters move troops and equipment quickly across terrain blocked by rivers, mountains or enemy fire.'};
+  airlift:'Transport helicopters move infantry squads quickly across terrain blocked by rivers, mountains or enemy fire.',
+  heavylift:'Heavy-lift transport helicopters haul main battle tanks, artillery, Construction Vehicles, light vehicles and infantry squads across rivers, cliffs and enemy lines.'};
 const ENC_BNOTE={
   hq:'The command headquarters is the heart of an army\'s base: planning, communications and the engineers who build everything else. Lose it and the rest of the base is soon lost.',
   barracks:'Barracks house, train and equip infantry. Real armies train recruits in camps like this, then rotate squads to the front.',
   factory:'The War Factory stands for the vehicle depots and armor plants that build, repair and refit tanks, trucks and artillery.',
   airfield:'Airfields give aircraft and drones a runway, hangars, fuel and maintenance crews. A jet is only useful as long as its base survives.',
   shipyard:'The shipyard builds, repairs and launches naval vessels. It must sit on the coast, which makes it an obvious target.',
-  turret:'Fixed gun positions cover approaches and chokepoints. Real defense lines combine such guns with mines, wire and observers.',
+  turret:'Fixed gun positions cover approaches and chokepoints. Real defense lines combine such guns with mines, bunkers and observers.',
+  bunker:'Reinforced concrete pillboxes built by combat engineers to hold key approaches. Garrisoned infantry fire through armored firing slits with extra range and protection.',
   sam:'Surface-to-air missile sites guard cities and bases from jets and helicopters, often with a radar nearby to cue the launchers.',
   coast:'Coastal missile batteries deny the sea near a shoreline to enemy ships, hiding mobile launchers among the hills and ports.',
   tunnel:'Tunnel networks let a defender hide, move and repair inside underground shelters out of reach of enemy air power, a method used by many armies in mountains and hills.',
@@ -39,7 +41,7 @@ const ENC_BNOTE={
   depot:'A forward supply depot lets Supply Trucks unload harvested resources close to remote supply fields without driving all the way back to the main base.',
   fort:'A mountain fortress is a hardened position dug into rock, built to survive bombardment and to hold a pass for a long time.',
   econ:'Civil and commercial offices that keep an economy running during a war.'};
-const ENC_BCOUNTER={hq:'Lose it and you cannot build any more: guard it with air defense and a strong garrison',barracks:'Takes damage from artillery and air strikes; protect it with Defense Guns',factory:'Weak to air strikes and artillery',airfield:'Weak to missiles and bombers; defend with SAM sites',shipyard:'Weak to naval gunfire and missiles',tunnel:'Garrison fights from cover · Vulnerable to heavy artillery and bunker-busting strikes',uplink:'Launches the nation\'s strike salvo · Vulnerable to anything that reaches it, so guard it',depot:'Lets trucks unload far from the HQ · Unarmed, easy to snipe',fort:'Shrugs off almost everything that attacks head-on · Vulnerable to long-range missiles and sustained bombardment'};
+const ENC_BCOUNTER={hq:'Lose it and you cannot build any more: guard it with air defense and a strong garrison',barracks:'Takes damage from artillery and air strikes; protect it with Defense Guns',factory:'Weak to air strikes and artillery',airfield:'Weak to missiles and bombers; defend with SAM sites',shipyard:'Weak to naval gunfire and missiles',bunker:'Protects up to 5 infantry squads who fire out at +20% range · Vulnerable to tanks, artillery and bunker-busters (troops inside are lost if destroyed)',tunnel:'Garrison fights from cover · Vulnerable to heavy artillery and bunker-busting strikes',uplink:'Launches the nation\'s strike salvo · Vulnerable to anything that reaches it, so guard it',depot:'Lets trucks unload far from the HQ · Unarmed, easy to snipe',fort:'Shrugs off almost everything that attacks head-on · Vulnerable to long-range missiles and sustained bombardment'};
 const ENC_ARM={light:'Light (soldiers)',medium:'Medium',heavy:'Heavy (vehicle)',bld:'Structure',air:'Aircraft',ship:'Ship'};
 function encType(s,b){if(b)return 'bld';const c=s.cls;if(['inf','at','hacker','hero','champ','cleric'].includes(c))return 'inf';if(['heli','jet','drone','airlift'].includes(c)||s.dom==='air')return 'air';if(['boat','sub','ship','lander'].includes(c)||(s.dom&&s.dom!=='ground'))return 'sea';return 'veh';}
 function encEntries(){if(ENC.all)return ENC.all;const out=[];

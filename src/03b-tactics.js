@@ -38,27 +38,16 @@ function dugVeh(u){const L=G.dug;let s=1;if(!L)return;const crush=u.s.cls==='tan
 // city-building garrison system (G.civ entry with dug:1; enterGarrison / leaveGarrison / updGarrison / damage / eject are the shared code).
 // Its look + sync is a G.dug entry of kind 'hole' (d.ci = the G.civ index). Troops stay inside until the player takes them out.
 const DUGOUT={cap:12,hp:420,t:4.5,fade:100,max:80};
-function digCanInf(u){return u&&!u.isB&&!u.dead&&u.s&&isInf(u.s)&&!u.s.noAttack&&u.kind!=='hacker'&&canGarrison(u)&&!u.inTun&&!u.aband&&!u.inGar;}
-// tanks, IFVs, APCs, ground AA and artillery vehicles dig a hull-down position (berm in front, scraped ramp behind): much less front / side damage, cannot move until ordered out
-/* Abdullah 2026-11-14 14:55 "Make it so that vehicles can't dig in": only infantry dig in (dugouts); old hull-down positions in saves just fade */
-function vposCan(u){return false&&!!u&&!u.isB&&!u.dead&&!!u.s&&u.s.dom==='ground'&&isVeh(u.s)&&u.kind!=='dozer'&&u.kind!=='harv'&&!u.s.noAttack&&u.s.dmg>0&&!u.aband&&!u.inTun&&!u.dgv&&!((u.crit|0)&1);}
-function digCan(u){return digCanInf(u)||vposCan(u);}
+/* Dig In & Fortification Lines replaced by C&C Zero Hour buildable Bunkers; save/checkpoint helpers (dugEnsure, dugRelink) remain for compatibility. */
+function digCanInf(){return false;}
+function vposCan(){return false;}
+function digCan(){return false;}
 function dugSiteOk(x,y){if(x<40||y<40||x>MAPW-40||y>MAPH-40||!passXY('ground',x,y))return false;const k=Math.floor(y/CELL)*GW+Math.floor(x/CELL);return G.grid[k]===0&&!(G.civAt&&G.civAt.get(k));}
 function dugSite(cx,cy){if(dugSiteOk(cx,cy))return[cx,cy];for(const r of [22,44,66])for(let i=0;i<8;i++){const a=i*.785+r*.01,x=cx+Math.cos(a)*r,y=cy+Math.sin(a)*r;if(dugSiteOk(x,y))return[x,y];}return null;}
 function dugoutSlot(){for(const c of G.civ)if(c.dug&&c.dead)return c;const c={i:G.civ.length,k:0,x:0,y:0,b:[],h:3,ruin:true,dug:1,dead:true,occ:[],g:null,max:1,hp:1,cap:DUGOUT.cap};G.civ.push(c);return c;}
 function dugoutLive(team){let n=0;for(const c of G.civ)if(c.dug&&!c.dead&&c.dteam===team)n++;return n;}
-function dugoutMake(team,x,y){dugInit();const c=dugoutSlot();x=Math.round(x);y=Math.round(y);
-  Object.assign(c,{k:Math.floor(y/CELL)*GW+Math.floor(x/CELL),x,y,b:[],h:3,ruin:true,dug:1,dteam:team,dead:false,occ:[],g:null,cap:DUGOUT.cap,max:DUGOUT.hp,hp:DUGOUT.hp,stg:0,dg:G.t+DUGOUT.t,fd:G.t+DUGOUT.t+DUGOUT.fade});
-  G.civAt.set(c.k,c);const d=dugAdd(team,'hole',x,y,(c.i*2.399)%6.28);if(!d){c.dead=true;G.civAt.delete(c.k);return null;}d.ci=c.i;FXE('txt',[x,y,'DIGGING IN',team,-2]);return c;}
-// the squad takes the shortest path in: an own dugout with room close by is reused, otherwise a new one is dug where they stand
-function digIn(team,us){for(const u of us)if(vposCan(u))vposStart(u);const L=us.filter(digCanInf).sort((p,q)=>p.id-q.id);if(!L.length)return 0;let live=dugoutLive(team),sent=0,bad=0;
-  while(L.length){const a=L.shift(),grp=[a];for(let i=0;i<L.length&&grp.length<DUGOUT.cap;){const u=L[i];if(Math.hypot(u.x-a.x,u.y-a.y)<90){grp.push(u);L.splice(i,1);}else i++;}
-    let cx=0,cy=0;for(const u of grp){cx+=u.x;cy+=u.y;}cx/=grp.length;cy/=grp.length;
-    let c=null;for(const q of G.civ)if(q.dug&&!q.dead&&ally(q.dteam,team)&&q.occ.length+grp.length<=q.cap&&Math.hypot(q.x-cx,q.y-cy)<50&&(!c||Math.hypot(q.x-cx,q.y-cy)<Math.hypot(c.x-cx,c.y-cy)))c=q;
-    if(!c&&live<DUGOUT.max){const st=dugSite(cx,cy);if(st){c=dugoutMake(team,st[0],st[1]);if(c)live++;}}
-    if(!c){bad+=grp.length;continue;}
-    for(const u of grp){u.order={type:'garrison',ci:c.i,x:c.x,y:c.y};u.target=null;u.guard=null;u.path=null;sent++;}}
-  if(bad&&!sent)log(team,'No room to dig in here - move clear of buildings and water.','w');return sent;}
+function dugoutMake(){return null;}
+function digIn(){return 0;}
 // ---- hull-down vehicle positions (Abdullah 2026-11-13 20:43 "ground vehicles can dig in"): G.dug entry 'vpos' (d.u = the vehicle, d.a = hull heading) + u.dgv ----
 function vposStart(u){if(!vposCan(u)||u.dgDig)return;u.order=null;u.target=null;u.path=null;u.dgDig=G.t+DUG.vpos.t;FXE('txt',[u.x|0,u.y|0,'DIGGING IN',u.team,-2]);}
 function vposTick(u){if(!u.dgDig)return false;if(u.order||G.t-(u.mv||-9)<.35||u.aband||u.dead){u.dgDig=0;return false;}
@@ -81,33 +70,15 @@ function dugTick(){if(!G.civ||G.t<(G.dgT||0))return;G.dgT=G.t+1;if(G.dug)for(let
     if(d.u&&(!u||u.dead||Math.hypot(u.x-d.x,u.y-d.y)>12)){if(u&&!u.dead)u.dgv=0;d.u=0;d.fd=G.t+DUGOUT.fade;dugBump();}else if(!d.u&&G.t>(d.fd||0)){G.dug.splice(i,1);dugBump();}}
   for(const c of G.civ){if(!c.dug||c.dead)continue;if(c.occ.length||c.g){c.fd=G.t+DUGOUT.fade;continue;}if(G.t>c.fd)dugoutFree(c);}}
 // AI infantry that have stood still a while dig in as one squad (at most 6 dugouts per AI team); they come out again when a wave is ready (aiDugRelease)
-function aiDig(u,dt){if(u.order||u.target||u.rout>G.t||G.t-(u.mv||-9)<.5){u.idl=0;return;}u.idl=(u.idl||0)+dt;if(u.idl<7||!digCan(u))return;u.idl=-4-(u.id%8);
-  if(!isInf(u.s)){let n=0;for(const d of G.dug||[])if(d.k==='vpos'&&d.team===u.team)n++;if(n<8)vposStart(u);return;}
-  if(dugoutLive(u.team)>=6)return;const g=[u];for(const o of nearby(u.x,u.y,80,DUG_NB)){if(o!==u&&!o.dead&&o.team===u.team&&digCanInf(o)&&!o.order&&!o.target&&g.length<DUGOUT.cap)g.push(o);}digIn(u.team,g);}
+function aiDig(){}
 const DUG_NB=[];
 function aiDugRelease(T,army){let occ=0;const L=[];for(const c of G.civ)if(c.dug&&!c.dead&&c.dteam===T.id&&c.g){L.push(c);occ+=c.occ.length;}for(const u of army)if(u.dgv)occ++;if(!occ)return;
   const idleN=army.filter(u=>!u.order&&!u.target&&!u.amb).length;if(idleN+occ<(T.ai.wave||8))return;
   for(const c of L){const out=leaveGarrison(c);if(out)for(const u of out)u.idl=-40;}for(const u of army)if(u.dgv){vposLeave(u);u.idl=-40;}}
-// ---- sandbag lines / trench segments laid by a Construction Vehicle along a dragged line ----
-function wallPlan(k,pts){const sp=k==='trench'?30:25;let L=0;const cum=[0];for(let i=2;i<pts.length;i+=2){L+=Math.hypot(pts[i]-pts[i-2],pts[i+1]-pts[i-1]);cum.push(L);}
-  const n=Math.max(1,Math.min(28,Math.round(L/sp)+1)),out=[];let j=0;
-  for(let i=0;i<n;i++){const d=n===1?0:L*i/(n-1);while(j<cum.length-2&&cum[j+1]<d)j++;
-    const x0=pts[j*2],y0=pts[j*2+1],x1=pts[j*2+2],y1=pts[j*2+3],sl=cum[j+1]-cum[j],f=sl>0?Math.min(1,Math.max(0,(d-cum[j])/sl)):0,a=Math.hypot(x1-x0,y1-y0)<2?0:Math.atan2(y1-y0,x1-x0);
-    out.push({x:x0+(x1-x0)*f,y:y0+(y1-y0)*f,a});}return out;}
-function dozeWall(u,dt){const o=u.order;if(!o||o.type!=='wall')return false;if(!u.wl||!u.wl.length){u.wl=null;u.order=null;return false;}
-  const s=u.wl[0],T=G.teams[u.team],C=DUG[s.k];if(!passXY('ground',s.x,s.y)){u.wl.shift();return true;}
-  const d=Math.hypot(s.x-u.x,s.y-u.y);if(d>34){u.wb=0;navTo(u,s.x,s.y,dt);return true;}
-  if(T.credits<C.cost){u.wn=(u.wn||0)+dt;if(u.wn>6){u.wl=null;u.order=null;if(u.team===ME)log(u.team,'Not enough supplies to finish the line.','w');}return true;}u.wn=0;
-  u.building=true;u.ang=s.a+1.57;u.lastFire=G.t;u.wb=(u.wb||0)+dt;
-  if(u.wb>=C.t){u.wb=0;T.credits-=C.cost;u.wl.shift();dugAdd(u.team,s.k,s.x,s.y,s.a);if(!u.wl.length){u.wl=null;u.order=null;}}return true;}
-// a traced line: every selected Construction Vehicle (only they build lines; everyone else just digs in) takes its share of the pieces; a trench that starts or ends
-// near the end of one of ours snaps onto it, so trench lines join into one network
-function trenchSnap(team,x,y){let b=null,bd=46*46;for(const d of G.dug||[]){if(d.k!=='trench'||!ally(d.team,team))continue;const ca=d.ca??(d.ca=Math.cos(d.a)),sa=d.sa??(d.sa=Math.sin(d.a));
-  for(const s of [-1,1]){const px=d.x+ca*DUG.trench.r*s,py=d.y+sa*DUG.trench.r*s,q=(px-x)**2+(py-y)**2;if(q<bd){bd=q;b=[px,py];}}}return b||[x,y];}
-function wallOrder(team,us,k,pts){us=us.filter(u=>u&&!u.dead&&u.kind==='dozer');if(!us.length||!pts||pts.length<4)return;pts=pts.slice();
-  if(k==='trench'){const a=trenchSnap(team,pts[0],pts[1]),e=pts.length-2,b=trenchSnap(team,pts[e],pts[e+1]);pts[0]=a[0];pts[1]=a[1];pts[e]=b[0];pts[e+1]=b[1];}
-  us.sort((p,q)=>Math.hypot(p.x-pts[0],p.y-pts[1])-Math.hypot(q.x-pts[0],q.y-pts[1]));const pl=wallPlan(k,pts),n=us.length;
-  us.forEach((u,i)=>{const mine=pl.filter((_,j)=>j%n===i);if(!mine.length)return;u.wl=mine.map(p=>({x:p.x,y:p.y,a:p.a,k}));u.wb=0;u.wn=0;u.order={type:'wall'};u.target=null;u.path=null;});}
+function wallPlan(){return [];}
+function dozeWall(){return false;}
+function trenchSnap(team,x,y){return [x,y];}
+function wallOrder(){}
 // ---- vehicle criticals ----
 const CRIT_TXT={1:'TRACKS OUT',2:'TURRET JAMMED',4:'ENGINE FIRE'};
 function critSpd(u){if(u.dgv)return 0;const c=u.crit|0;return !c?1:((c&1)?0:1)*((c&4)?.6:1);}
@@ -141,8 +112,4 @@ function dugRelink(){if(!G.civ||!G.civAt)return;const live=new Set();
   for(const d of G.dug||[])if(d.k==='hole'&&d.ci>=0){dugEnsure(d.ci+1);const c=G.civ[d.ci];if(!c||!c.dug)continue;live.add(c);if(MODE==='client'){c.dead=false;c.x=d.x;c.y=d.y;c.k=Math.floor(d.y/CELL)*GW+Math.floor(d.x/CELL);c.dteam=d.team;c.cap=DUGOUT.cap;}G.civAt.set(c.k,c);}
   for(const c of G.civ)if(c.dug&&!live.has(c)){if(MODE==='client')c.dead=true;if(c.dead&&G.civAt.get(c.k)===c)G.civAt.delete(c.k);}}
 // AI: after the first four minutes an idle Construction Vehicle throws up a sandbag line (or trench) across the approach in front of a base building
-function aiWalls(T,mine){if(T.ai.d<1||T.ai.t%9!==4||T.credits<450||G.t<240)return;let n=0;for(const d of G.dug||[])if(d.team===T.id&&(d.k==='sand'||d.k==='trench'))n++;if(n>=14)return;
-  const dzs=mine.filter(e=>!e.isB&&e.kind==='dozer'&&!e.order&&!e.dead).slice(0,2);if(!dzs.length)return;const dz=dzs[0];let foe=null,bd=1e12;for(const e of G.ents)if(e.isB&&!e.dead&&e.kind==='hq'&&!ally(e.team,T.id)){const d=(e.x-dz.x)**2+(e.y-dz.y)**2;if(d<bd){bd=d;foe=e;}}if(!foe)return;
-  const bs=mine.filter(e=>e.isB&&e.built>=1&&(e.kind==='factory'||e.kind==='barracks'||e.kind==='hq'));if(!bs.length)return;const b=bs[(T.ai.t/9|0)%bs.length];
-  const a=Math.atan2(foe.y-b.y,foe.x-b.x),r=b.size/2+80,cx=b.x+Math.cos(a)*r,cy=b.y+Math.sin(a)*r,px=-Math.sin(a)*75,py=Math.cos(a)*75,k='trench';   /* Abdullah 2026-11-07 21:21 "Make it all dig in": one dug-in line, no separate sandbag line */
-  act(T.id,{t:'wall',ids:dzs.map(e=>e.id),k,pts:[cx-px,cy-py,cx+px,cy+py]});}
+function aiWalls(){}

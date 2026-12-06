@@ -207,19 +207,14 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
   ck(/FH_TEXT/.test(fh) && ['Battle', 'Mission', 'Test range'].every(m => fh.includes("'" + m + "':")) && !fh.includes("'Conquest':"), 'polishE: a mode lost its first-steps hint card');
   ck(/const TUTB=\[/.test(so) && /function startBattleTutorial/.test(so) && /startBattleTutorial\(\)/.test(so.slice(so.indexOf('function socialMenu'))), 'polishE: the Battle tutorial is gone from the menu');
   ck(!/const TUTC=|function startTutorial\(|tutTown\(/.test(so) && /let TUT=TUTB;/.test(so) && /\{k:'sup',/.test(so) && /LGU\.on/.test(so), 'one game: the ONE tutorial is the Battle tutorial and it teaches the supply lines (step sup: press L)'); }
-// ---- fortline (Abdullah 2026-11-11 19:02 "only the construction vehicle can build a fortification line, other units just dig in"): the old infantry-builds-lines way must not come back
-{ const t = SRC['03b-tactics.js'] || '', u = SRC['08c-tactui.js'] || '';
-  ck(/function wallOrder\([^)]*\)\{us=us\.filter\(u=>u&&!u\.dead&&u\.kind==='dozer'\)/.test(t), 'fortline: wallOrder must accept Construction Vehicles only');
-  ck(/function tactBuilders\(\)\{return tactOwn\(\)\.filter\(u=>u\.kind==='dozer'\);\}/.test(u), 'fortline: tactBuilders must be Construction Vehicles only');
-  ck(!/\.65\)/.test(t.slice(t.indexOf('function dozeWall'), t.indexOf('function trenchSnap'))), 'fortline: the slower infantry build factor is back in dozeWall');
-  ck(/pts:\[/.test(t) && /t:'wall',ids:dzs/.test(t) && !/digCan\(e\)&&G\.t-\(e\.mv\|\|-9\)>3/.test(t), 'fortline: the AI builds lines with Construction Vehicles only'); }
-// ---- dugout (Abdullah 2026-11-13 20:00 "Make it digging in like garrisoning units in that you have to remove them from the dugout"): Dig in is a garrison, not a stance on the units
-{ const t = SRC['03b-tactics.js'] || '', sim = SRC['03-sim.js'] || '', ui = SRC['08c-tactui.js'] || '';
-  ck(!/function startDig\(|function digTick\(/.test(t) && !/\bu\.dig\b|\.dig=null|m\.dig\b/.test(t + sim + (SRC['03f-battlefield.js'] || '')), 'dugout: the old Dig-in stance (u.dig / startDig / digTick) is back');
-  ck(/case 'dig':digIn\(team,own\(a\.ids\)\)/.test(sim) && /function dugoutMake\(/.test(t) && /type:'garrison',ci:c\.i/.test(t), 'dugout: Dig in must send the squad into a dugout through the garrison order');
-  ck(/c\.dug&&c\.dg>G\.t/.test(t) && /enterGarrison\(u,c\)/.test(sim) && !/function enterDugout|function leaveDugout/.test(t + sim), 'dugout: one garrison system - the dugout must reuse enterGarrison / leaveGarrison');
-  { const d1 = SRC['01-data.js'] || ''; ck(!/\.digT\b|fx==='dig'|fx:'dig'|troops arrive dug in/.test(t + sim + d1) && !/mods\.dugIn&&isInf/.test(sim), 'dugout (Abdullah 2026-11-13 21:38 "Replace with dugouts only"): the automatic dig-in (30% less damage holding position / paratroops arriving dug in) is back - dugouts are the only way to dig in');
-    ck(!/dig in \(30%|troops dig in and fight|name:'Dug In'/.test(d1), 'dugout: a stale "dig in" text / name is back in src/01-data.js'); }
+// ---- bunkers (replaces fortline & dig-in): Zero Hour buildable Bunkers in STRUCT/BUILD_ORDER, fortification lines & dig-in removed
+{ const t = SRC['03b-tactics.js'] || '', u = SRC['08c-tactui.js'] || '', sim = SRC['03-sim.js'] || '', d1 = SRC['01-data.js'] || '';
+  ck(/bunker:\{name:'Bunker'/.test(d1) && /'bunker'/.test((d1.match(/BUILD_ORDER=\[[^\]]+\]/) || [''])[0]), 'bunkers: Bunker missing from STRUCT or BUILD_ORDER');
+  ck(/const BUNKER_CAP=5/.test(sim) && /function enterBunker\(/.test(sim) && /function unloadBunker\(/.test(sim), 'bunkers: enterBunker / unloadBunker / BUNKER_CAP=5 missing in 03-sim.js');
+  ck(!/tactWall|tactDig|wallPointer/.test(u) && !/function startDig\(|function digTick\(/.test(t) && !/\bu\.dig\b|\.dig=null|m\.dig\b/.test(t + sim + (SRC['03f-battlefield.js'] || '')), 'bunkers: old fortification line or dig-in UI/code is back');
+  ck(/function digCan\(\)\{return false;\}/.test(t) && /function digIn\(\)\{return 0;\}/.test(t) && /case 'dig':break;/.test(sim) && /case 'wall':break;/.test(sim), 'bunkers: digIn / digCan / wall must stay disabled');
+  ck(!/\.digT\b|fx==='dig'|fx:'dig'|troops arrive dug in/.test(t + sim + d1) && !/mods\.dugIn&&isInf/.test(sim), 'bunkers: automatic dig-in must not return');
+  ck(!/dig in \(30%|troops dig in and fight|name:'Dug In'/.test(d1), 'bunkers: stale "dig in" text / name in src/01-data.js');
   ck(/dugEnsure\(ck\.civ/.test(SRC['07b-ckpt.js'] || ''), 'dugout: checkpoints / saves must keep dugout slots (dugEnsure in ckRestore)');
   // redfixE (2026-11-17, gate/save "replay differs after +2 min"): a loaded save / migrated host must play on exactly like the original - the checkpoint keeps
   // the supply network as last worked out (refreshed once a second), the ruins list (map-building refs), the per-second faction tick and off-map units' kept caches
@@ -228,7 +223,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
     ck(/k\[0\]==='_'&&!CK_UKEEP\.has\(k\)\)\)\)\{/.test(c7), 'save/migration: units inside buildings/tunnels keep the CK_UKEEP fields too');
     ck(/Math\.random=FX_RND;try\{fxPlay\(type,args\);\}finally\{Math\.random=r;\}/.test(SRC['03-sim.js'] || ''), 'save/migration: effects/sounds played from the simulation (FXE) must not take the battle\'s random numbers');
     ck(/function boccSig\(/.test(SRC['02-map.js'] || '') && /'boccS'\]/.test(c7) && /ckFfcLoad\(ck\.ffc\)/.test(c7), 'save/migration: building footprints (boccS) and route fields (ffc) must be in the checkpoint'); }
-  ck(!/foxhole|dig a foxhole/i.test(ui.replace(/\/\*[\s\S]*?\*\//, '')), 'dugout: the Dig in button text still talks about foxholes'); }
+  ck(!/foxhole|dig a foxhole/i.test(u.replace(/\/\*[\s\S]*?\*\//, '')), 'bunkers: stale foxhole text in 08c-tactui.js'); }
 // ---- Words (queue item, 2026-11-10): no old faction name, no real group's name and no stale building name in any text a
 // player can read. Comments are skipped (history lives there); string literals and templates are checked.
 { const strip = t => t.replace(/'(?:\\.|[^'\\\n])*'|"(?:\\.|[^"\\\n])*"|`(?:\\.|[^`\\])*`|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g, m => m[0] === '/' ? m.replace(/[^\n]/g, ' ') : m);
