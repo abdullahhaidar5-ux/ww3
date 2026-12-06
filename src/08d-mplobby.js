@@ -20,7 +20,7 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl .mnet{margin-left:auto;font-size:15px;opacity:.7}
 #mpl .mleft{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding-right:4px}
 /* laptops (1536x~690 after browser bars): rows shrink and the player list scrolls inside its column - nothing spills over the map or the chat */
-@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px}#mpl td{padding:4px 7px;font-size:16px}#mpl select{font-size:15px;min-height:30px}#mpl td select{max-width:170px}#mpl .mfr.sp td select{max-width:156px}#mpl .mrd{font-size:13px}#mpl .msw{width:40px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mmap{font-size:20px}#mpl .mmapn{font-size:15px}#mpl .mpv canvas{max-height:26vh}#mpl .mlog{height:clamp(44px,8vh,80px);font-size:14px}#mpl .mmid{font-size:14px}}
+@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px}#mpl td{padding:4px 7px;font-size:16px}#mpl select{font-size:15px;min-height:30px}#mpl td select{max-width:170px}#mpl .mfr.sp td select{max-width:156px}#mpl .mrd{font-size:13px}#mpl .msw{width:40px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mmap{font-size:20px}#mpl .mmapn{font-size:15px}#mpl .mpv canvas{max-height:28vh}#mpl .mlog{height:clamp(44px,8vh,80px);font-size:14px}#mpl .mmid{font-size:14px}}
 @media (max-width:1350px){#mpl .mfr{grid-template-columns:minmax(0,2.3fr) minmax(250px,1fr)}#mpl td select{max-width:135px}#mpl td{padding:4px 5px}#mpl .msw{width:26px}#mpl .mnm{gap:6px}}
 #mpl table{width:100%;border-collapse:separate;border-spacing:0 5px}
 #mpl th{text-align:left;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#b9c7b6;padding:2px 10px;font-weight:600}
@@ -45,7 +45,7 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl .mchip{font:600 13px inherit;letter-spacing:.06em;text-transform:uppercase;padding:5px 10px;border-radius:4px;border:1px solid #55685a;background:#101511;color:#d6e0d2;cursor:pointer;white-space:nowrap}
 #mpl .mchip:hover{border-color:#7fb88a;color:#fff;box-shadow:0 0 8px #7fb88a55}
 #mpl .mright{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
-#mpl .mpv{border:1px solid #5b6a5c;border-radius:4px;background:#0b0f0c;padding:8px;box-shadow:inset 0 0 14px #000}
+#mpl .mpv{border:1px solid #5b6a5c;border-radius:4px;background:#0b0f0c;padding:4px;box-shadow:inset 0 0 14px #000}
 #mpl .mpv canvas{display:block;width:auto;max-width:100%;max-height:31vh;margin:0 auto;height:auto;border-radius:2px;image-rendering:auto;cursor:pointer}
 #mpl .mmaprow{display:flex;gap:8px;align-items:stretch}#mpl .mmaprow .mpldd{flex:1;min-width:0;margin:0}
 #mpl .mmap{font-size:25px;font-weight:700;letter-spacing:.06em}#mpl .mmapn{font-size:17px;opacity:.75}
@@ -126,7 +126,7 @@ function mplShow(D){
   L.append(ob);fr.append(L);
   // ---- right: map
   const R=E('div','mright'),pv=E('div','mpv');let cv=D.spots;
-  if(!cv){if(MPL.pv&&MPL.pv.k===D.mk)cv=MPL.pv.c;else{cv=document.createElement('canvas');cv.width=384;cv.height=264;MPL.pv={k:D.mk,c:cv};setTimeout(()=>{try{mapPreview(D.mk,cv);}catch(e){}},30);}}   /* keep the drawn map preview between redraws (no flicker) */
+  if(!cv){if(MPL.pv&&MPL.pv.k===D.mk)cv=MPL.pv.c;else{cv=document.createElement('canvas');cv.width=384;cv.height=264;MPL.pv={k:D.mk,c:cv};if(typeof PREV!=='undefined'&&PREV[D.mk]&&PREV[D.mk].img.width===384&&PREV[D.mk].img.height===264)cv.getContext('2d').putImageData(PREV[D.mk].img,0,0);else try{mapPreview(D.mk,cv);}catch(e){}}}   /* keep the drawn map preview between redraws (no flicker) */
   pv.append(cv);R.append(pv);const m=MAPS[D.mk]||{};R.append(E('div','mmap',m.name||D.mk),E('div','mmapn',(m.bm&&typeof bmInfo==='function'?(()=>{const I=bmInfo(D.mk);return I.players+' players · '+I.size+' · '+I.theme;})():(m.min||2)+'–'+(m.max||D.mx)+' players')));
   /* map dropdown (Abdullah 2026-11-14 18:39 "select maps from a drop down in lobby"): every map that fits the room, in the one Battle list; the host picks, others see the name */
   if(D.onMap){const ms=document.getElementById('mapSel'),s=document.createElement('select');s.id='mplMapDd';s.className='mpldd';s.setAttribute('aria-label','Battlefield');
@@ -187,7 +187,7 @@ function skLobbyShow(){
       setup.stK=null;push();}}});
     const sides=facs.map((_,i)=>({lab:i?'AI '+i:'You',col:TEAM_COL[(tmAll[i]|0)%8]})),stv=skSt(nn);
     const cv=document.createElement('canvas');cv.id='skSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');
-    if(!PREV[mk])try{mapPreview(mk,cv);}catch(_){}
+    if(!PREV[mk]||PREV[mk].img.width!==cv.width||PREV[mk].img.height!==cv.height)try{mapPreview(mk,cv);}catch(_){}
     spotsDraw(cv,mk,sides,stv);
     cv.onclick=e=>{if(!PREV[mk])return;const k=spotsHit(cv,e,mk,nn);if(k<0)return;try{sfxUI(700);}catch(_){}const st=spotsCycle(skSt(nn),k);setup.slot=st[0];setup.st=st.slice();setup.stK=spotsKey(mk,st.length);push();};
     const ni=document.createElement('div');ni.className='mnatinfo';

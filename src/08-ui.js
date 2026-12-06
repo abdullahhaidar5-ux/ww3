@@ -1423,7 +1423,11 @@ const PREV={};
 function spotsKey(mk,n){return mk+':'+startSpots(mk,n).map(p=>p.join(',')).join(';');}
 // sides: [{lab, col}] in battle order; st: a spot per side (-1 = Random). Picked spots: solid ring and a label in the
 // side's team colour; spots Random will fill: dashed ring, grey label; unused spots: dim.
-function spotsDraw(cv,mk,sides,st){const c=cv.getContext('2d'),W=cv.width,H=cv.height,P=PREV[mk];if(P&&P.img.width===W&&P.img.height===H)c.putImageData(P.img,0,0);else{c.fillStyle='#1d2420';c.fillRect(0,0,W,H);}
+function spotsDraw(cv,mk,sides,st){const c=cv.getContext('2d'),W=cv.width,H=cv.height;let P=PREV[mk];
+  if((!P||P.img.width!==W||P.img.height!==H)&&MAPS[mk]&&!cv._spGen){cv._spGen=1;try{mapPreview(mk,cv,true);}catch(_){}finally{cv._spGen=0;}P=PREV[mk];}
+  if(P&&P.img.width===W&&P.img.height===H)c.putImageData(P.img,0,0);
+  else if(P){const oc=document.createElement('canvas');oc.width=P.img.width;oc.height=P.img.height;oc.getContext('2d').putImageData(P.img,0,0);c.drawImage(oc,0,0,W,H);}
+  else{c.fillStyle='#1d2420';c.fillRect(0,0,W,H);}
   const n=sides.length,used=slotOrder(MAPS[mk]||MAPS.strait,n,st).slice(0,n);/* a lobby of one: slotOrder always places two */c.textAlign='center';c.textBaseline='middle';
   startSpots(mk,n).forEach(([fx,fy],i)=>{const X=fx*W,Y=fy*H,u=used.indexOf(i),pk=u>=0&&st[u]===i,r=pk?12:10;
     c.globalAlpha=u<0?.55:1;c.fillStyle='rgba(8,10,9,.82)';c.beginPath();c.arc(X,Y,r,0,7);c.fill();c.lineWidth=pk?3:2;c.strokeStyle=u<0?'rgba(220,220,220,.5)':sides[u].col;
@@ -1458,7 +1462,7 @@ function skSet(st){setup.slot=st[0];setup.st=st.slice();setup.stK=spotsKey(setup
 function prevMarks(){try{condUI();}catch(e){}const cv=$('mapCv'),k=setup.map;if(!cv||!PREV[k])return;const sides=skSides(),st=skSt(sides.length);spotsDraw(cv,k,sides,st);const note=$('slotNote');if(note)note.textContent=spotsNote(st,sides);}
 /* the Conquest setup box's map preview (a full map generation, ~0.6 s) is drawn a few seconds after page load, never during a battle (orch/loadF) */
 function mapPrevWhenSeen(cv,fn){cv._pv=fn;if(cv._pt)return;const t=()=>{cv._pt=0;if(typeof G!=='undefined'&&G&&!G.over){cv._pt=setTimeout(t,2000);return;}const f=cv._pv;cv._pv=null;if(f)f();};cv._pt=setTimeout(t,Math.max(20,4500-performance.now()));}
-function mapPreview(k,cv){const c=cv.getContext('2d'),W=cv.width,H=cv.height;const old=srand;const M=(()=>{const keepB=BASES,keepS=BASE_SLOTS;setBases(MAPS[k].max,k);NO_TOWNS=!!MAPS[k].bm;const m=mkMap(4242,k);NO_TOWNS=false;const sl=BASES.slice();BASES=keepB;BASE_SLOTS=keepS;return{m,sl};})();srand=old;
+function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.height;const old=srand;const M=(()=>{const keepB=BASES,keepS=BASE_SLOTS;setBases(MAPS[k].max,k);NO_TOWNS=!!MAPS[k].bm;const m=mkMap(4242,k);NO_TOWNS=false;const sl=BASES.slice();BASES=keepB;BASE_SLOTS=keepS;return{m,sl};})();srand=old;
   const id=c.createImageData(W,H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const wx=(i+.5)/W*MAPW,wy=(j+.5)/H*MAPH,e=M.m.edge(wx,wy),mt=M.m.mtn(wx,wy),q=(j*W+i)*4,sn=M.m.theme==='snow',gr=!sn&&M.m.theme==='green'&&!!MAPS[k].bm;const v=e>0?(sn?[150,180,196]:[44,92,102]):mt>0?(mt>(sn?20:75)?[236,240,246]:sn?[150,156,166]:[112,102,90]):e>-30?(sn?[220,226,234]:gr?[150,160,104]:[201,174,124]):(sn?[206,214,224]:gr?[112,140,84]:[168,130,90]);id.data.set([...v,255],q);}c.putImageData(id,0,0);
   c.fillStyle='#8a7b63';for(const b of M.m.bridges){c.save();c.translate(b.x/MAPW*W,b.y/MAPH*H);c.rotate(Math.atan2(b.n[1]*H/MAPH,b.n[0]*W/MAPW));c.fillRect(-b.h/MAPW*W,-1,b.h*2/MAPW*W,2);c.restore();}
   if(MAPS[k].bm){/* a Battle map's picture also shows what the map is about: supply sources (green), oil derricks (black), start spots (red) */
@@ -1466,7 +1470,7 @@ function mapPreview(k,cv){const c=cv.getContext('2d'),W=cv.width,H=cv.height;con
     for(const f of M.m.fields){c.fillStyle='#2fae4a';c.fillRect(X(f.x)-u,Y(f.y)-u,u*2,u*2);c.strokeStyle='#fff';c.lineWidth=Math.max(.6,u/3);c.strokeRect(X(f.x)-u,Y(f.y)-u,u*2,u*2);}
     for(const o of M.m.oil){c.beginPath();c.moveTo(X(o.x),Y(o.y)-u*1.5);c.lineTo(X(o.x)-u*1.3,Y(o.y)+u);c.lineTo(X(o.x)+u*1.3,Y(o.y)+u);c.closePath();c.fillStyle='#151515';c.fill();c.strokeStyle='#ffd23c';c.lineWidth=Math.max(.6,u/3);c.stroke();}
     for(const [x,y] of M.sl){c.beginPath();c.arc(X(x),Y(y),u*1.7,0,6.283);c.fillStyle='#c62828';c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(.8,u/2.5);c.stroke();}}
-  PREV[k]={img:c.getImageData(0,0,W,H),sl:M.sl};prevMarks();
+  if(!PREV[k]||W>=PREV[k].img.width)PREV[k]={img:c.getImageData(0,0,W,H),sl:M.sl};if(!noMarks)prevMarks();
   let wa=0,mo=0;for(let q=0;q<id.data.length;q+=4){const r=id.data[q],g=id.data[q+1],b=id.data[q+2];if(b>r+20&&g<200||r===150&&g===180)wa++;else if(r===112&&g===102||r===236&&g===240||r===150&&g===156)mo++;}const n=W*H;
   return{water:wa/n,mtn:mo/n,bridges:M.m.bridges.length};}
 function syncAiN(){const mx=(MAPS[setup.map]||MAPS.strait).max-1;if($('aiN'))$('aiN').querySelectorAll('button').forEach(b=>{b.disabled=+b.dataset.n>mx;});if(setup.n>mx){setup.n=mx;if($('aiN'))$('aiN').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n===setup.n));if($('start'))$('start').textContent=setup.n>1?`Deploy vs ${setup.n} AI`:'Deploy vs AI';}}
