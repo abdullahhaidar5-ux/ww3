@@ -1,4 +1,4 @@
-# Sends the game site to Abdullah's Cloudflare Pages project "ww3" (https://ww3.pages.dev) on
+# Sends the game site to Abdullah's Cloudflare Pages project "ww3rts" (https://ww3rts.pages.dev) on
 # every push to main, and keeps the legacy Workers ("worldwar3" and "ww3" on abdullah-haidar5.workers.dev)
 # redirecting cleanly to the new URL (including unregistering any cached service worker). Uses the repository
 # secret CLOUDFLARE_API_TOKEN. Status "deploy/site" on the commit.
@@ -19,12 +19,12 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Deploy ww3 Pages site (and redirect legacy Worker URLs)
+      - name: Deploy ww3rts Pages site (and redirect legacy Worker URLs)
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: 125601b8775d8b94cf1167c2c6ddaef5
-          PAGES_PROJECT: ww3
-          SITE_HOST: ww3.pages.dev
+          PAGES_PROJECT: ww3rts
+          SITE_HOST: ww3rts.pages.dev
         run: |
           set +e
           mkdir -p /tmp/site && git archive HEAD | tar -x -C /tmp/site

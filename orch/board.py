@@ -177,7 +177,7 @@ for v, k in [('1', 'standing agent: ORCH'), ('7', 'squads it dispatches'), (str(
              (str(n_done), 'shipped by ORCH'), (str(len(questions) + len(asks) + len(rm_you)), 'need your answer')]:
     w(f'<div class="stat"><b>{v}</b><span>{k}</span></div>')
 w('</div>')
-w('<div class="links"><a class="btn" href="https://ww3.pages.dev/" target="_blank" rel="noopener">Play</a>'
+w('<div class="links"><a class="btn" href="https://ww3rts.pages.dev/" target="_blank" rel="noopener">Play</a>'
   '<a class="btn ghost" href="https://claude.ai/artifact/Qt3bimPhr31eZEUpqndGUi" target="_blank" rel="noopener">claude.ai version</a>'
   '<a class="btn ghost" href="https://claude.ai/artifact/NqbVv2hseRUctmafy3AFC2" target="_blank" rel="noopener">Clips</a>'
   '<a class="btn ghost" href="https://github.com/abdullahhaidar5-ux/ww3/blob/main/orch/BACKLOG.md" target="_blank" rel="noopener">Backlog on GitHub</a></div>')

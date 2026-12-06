@@ -37,7 +37,7 @@ import { pwOf, pwHash, pwGate, offersProto, PwGuard } from './password.js';
 import { createBattleSim } from '../gen/battle-sim.js';   // the game's battle code, bundled by build-sim.mjs
 
 const VERSION = 2;
-const HOME = 'https://ww3.pages.dev';   // GitHub Pages is switched off (Abdullah 2026-12-04): the game lives only on Cloudflare
+const HOME = 'https://ww3rts.pages.dev';   // GitHub Pages is switched off (Abdullah 2026-12-04): the game lives only on Cloudflare
 // Sites that may use the servers. Extra exact origins: ALLOWED_ORIGINS var (comma-separated).
 const ORIGINS = [HOME, 'https://worldwar3.abdullah-haidar5.workers.dev', 'https://ww3.abdullah-haidar5.workers.dev'];
 const ORIGIN_RES = [

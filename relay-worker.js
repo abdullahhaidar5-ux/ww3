@@ -12,7 +12,7 @@
 //   4. Put the worker's address (https://ww3-relay.<your-subdomain>.workers.dev) in RELAY_CF_URL in index.html.
 //
 // Only the game's own pages may ask for logins, so other websites can't spend your free relay allowance.
-const ALLOWED = ['https://ww3.pages.dev', 'https://worldwar3.abdullah-haidar5.workers.dev', 'https://ww3.abdullah-haidar5.workers.dev', 'http://localhost', 'http://127.0.0.1'];
+const ALLOWED = ['https://ww3rts.pages.dev', 'https://worldwar3.abdullah-haidar5.workers.dev', 'https://ww3.abdullah-haidar5.workers.dev', 'http://localhost', 'http://127.0.0.1'];
 export default {
   async fetch(req, env) {
     const origin = req.headers.get('Origin') || '';

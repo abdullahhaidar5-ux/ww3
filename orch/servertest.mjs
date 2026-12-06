@@ -54,8 +54,8 @@ try {
   check(r.ok && j.configured === false && Array.isArray(j.iceServers) && !j.iceServers.length, 'GET /turn says "not configured" when no TURN key is set');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://evil.example' } });
   check(r.status === 403, '/turn refuses other websites');
-  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://ww3.pages.dev' } });
-  check(r.ok && r.headers.get('access-control-allow-origin') === 'https://ww3.pages.dev', '/turn allows the ww3 Pages site');
+  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://ww3rts.pages.dev' } });
+  check(r.ok && r.headers.get('access-control-allow-origin') === 'https://ww3rts.pages.dev', '/turn allows the ww3rts Pages site');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
   check(r.ok, '/turn allows the legacy worldwar3 Worker site');
 
