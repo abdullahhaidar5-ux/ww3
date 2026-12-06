@@ -1,0 +1,12 @@
+# WW3 Active Handoff
+- **HEAD:** `2c4e397` (`main` & `servers-live` synced with `origin`, clean working tree, `orch/build.py --check`, `server/build-sim.mjs`, and `orch/servertest.mjs` green)
+- **LIVE URL:** `https://ww3rts.pages.dev` (sole live game site URL; legacy `worldwar3` / `ww3` site Workers deleted on deploy and removed from server/relay CORS + docs; multiplayer backend remains `ww3-servers.abdullah-haidar5.workers.dev`)
+- **SHIPPED ON `origin/main` & `servers-live`:**
+  - `4040ea2` (Wave A): Flags restored + Batch 1 fixes
+  - `a4a9d4f` (Wave B): Centered HUD/menu icons, bottom bar & `.orddock` fixes, building title plates, mood-reactive Shia latmiya
+  - `6188cf2` (Wave C): Ground vehicles faster than infantry, fixed tunnel entry, upgraded pathfinding
+  - `7b4b435` (Wave D): Frame cap, Test Range asset warm-up, `0.2s` MP snapshot heartbeat
+  - `0af73cb` + `fa20c5e`: Upstream ammo supply/road capture overhaul + `ww3rts.pages.dev` switch
+  - `2c4e397`: Strict single-URL `https://ww3rts.pages.dev` cleanup & legacy site Worker deletion
+- **NEXT:** Idle awaiting next user request.
+- **LOCKED:** Edit `src/` only -> `python3 orch/build.py && python3 orch/build.py --check` (+ `node server/build-sim.mjs` for sim/net); keep `.agents/` & `server/node_modules/` untracked.
