@@ -20,8 +20,8 @@ function hudOn(k){return OVL[k]!==false;}
 function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
   const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
   const b=hudBuild();b.hidden=false;const T=G.teams[ME];
-  const sb=!!G.sandbox;const sig=[sb?1:0,Math.floor(T.credits),HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
-  b.querySelector('#hudM').textContent='$'+Math.floor(T.credits).toLocaleString('en-US');b.querySelector('#hudM').title='Money: supply trucks, oil derricks and the buildings you capture pay it.';
+  const sb=!!G.sandbox,inc=!sb&&typeof teamPassiveInc==='function'?teamPassiveInc(ME):0;const sig=[sb?1:0,Math.floor(T.credits),inc,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
+  const hm=b.querySelector('#hudM');hm.textContent='$'+Math.floor(T.credits).toLocaleString('en-US')+(inc>0?' (+$'+inc+'/s)':'');hm.title='Money'+(inc>0?' (+$'+inc+'/s passive income)':'')+': supply trucks, oil derricks, quarries, mines and revenue centers pay it.';
   const s=b.querySelector('#hudS');if(s)s.hidden=true;
   const a=b.querySelector('#hudAl');{const tx='\u26A0 '+(HUDS.unread||HUDS.al.length);if(a.dataset.tx!==tx){a.dataset.tx=tx;a.textContent=tx;try{if(typeof icoPut==='function')icoPut(a,'alert');}catch(_){}}}a.classList.toggle('hot',!!HUDS.unread);   /* toggle, never overwrite: the icon pass adds .hasico (it sizes the alert icon) */
   for(const x of b.querySelectorAll('#hudOv button')){x.classList.toggle('on',!!hudOn(x.dataset.o));}

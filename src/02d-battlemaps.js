@@ -25,7 +25,7 @@
    hold:1  keeps a map out of every list (checker still runs it) until node orch/battlemapfair.mjs --battles passes for it.
    Check a map: node orch/battlemapfair.mjs --maps <id>   (a map that fails must not be listed here). */
 const BM={},BM_KEYS=[],BM_HELD=[];  // BM_HELD = maps held back from the list until their AI-vs-AI win rates pass (hold:1 in the data)
-const BM_LISTS=['sl','fl','oil','tb','ct','hm','rg','pk','rv','lk','br','rd','wd'];
+const BM_LISTS=['sl','fl','oil','tb','ct','hm','rg','pk','rv','lk','br','rd','wd','is'];
 function bmExpand(S){
   const W=3200,H=2200,fx=S.sym==='x'||S.sym==='q',fy=S.sym==='y'||S.sym==='q',rot=S.sym==='r';
   // the copies of one point, in the order: itself, its opposite, then the other two quarters
@@ -37,6 +37,7 @@ function bmExpand(S){
       if(k==='rg'||k==='rv'){const r=[e[0]];for(let i=1;i+1<e.length;i+=2)r.push(...P(e[i],e[i+1],t));add(r);}
       else if(k==='rd'){const r=[];for(let i=0;i+1<e.length;i+=2)r.push(...P(e[i],e[i+1],t));add(r);}
       else if(k==='br'){const [x,y]=P(e[0],e[1],t);let d=e[2]|0;if(t[0])d=180-d;if(t[1])d=-d;d=((d%180)+180)%180;add([x,y,d]);}
+      else if(k==='is'){const [x,y]=P(e[0],e[1],t);let rt=e[4]||0;if(t[0]^t[1])rt=-rt;add(e.length>4?[x,y,e[2],e[3]??1,rt]:[x,y,...e.slice(2)]);}
       else{const [x,y]=P(e[0],e[1],t);add([x,y,...e.slice(2)]);}}
     for(const e of (S.c&&S.c[k])||[])add(e.slice());
     out[k]=L;}
@@ -48,7 +49,8 @@ function bmRegister(id,S){
   if(!c)return null;
   const D=cmBuild(c,key);delete D.custom;delete D.cmKey;
   // Battle extras the editor format does not carry: supply amounts, the list texts, and "no automatic base field"
-  D.bm=1;D.manual=true;D.hstyle=S.cs||'mideast';D.min=2;D.max=c.sl.length;D.tag=S.tg||c.th;D.desc=S.ds||'';D.fieldAt=E.fl.map(q=>q.slice(0,3));D.oilAt=E.oil.map(q=>q.slice(0,3));D.techAt=E.tb.map(q=>q.slice(0,3));
+  D.bm=1;D.manual=true;D.amphib=S.amphib?1:0;D.hstyle=S.cs||'mideast';D.min=2;D.max=c.sl.length;D.tag=S.tg||c.th;D.desc=S.ds||'';D.fieldAt=E.fl.map(q=>q.slice(0,3));D.oilAt=E.oil.map(q=>q.slice(0,3));D.techAt=E.tb.map(q=>q.slice(0,3));
+  if(S.sea||E.is.length){const w0=D.water;D.water=(M,R)=>{if(S.sea)M.lakes.push({x:1600,y:1100,r:6000,rx:1,wob:()=>0});for(const [x,y,r,rx,rot] of E.is)M.islands.push({x,y,r,rx:rx||1,rot:rot||0,wob:a=>.05*Math.cos(a*2)+.03*Math.cos(a*4)});w0(M,R);};}
   MAPS[key]=D;BM[key]={id,S,E,c};const L=S.hold?BM_HELD:BM_KEYS;if(!L.includes(key))L.push(key);return key;}
 // what the map list shows for a Battle map (name, players, size, theme, one line)
 function bmInfo(key){const B=BM[key],D=MAPS[key];if(!B||!D)return null;
@@ -131,6 +133,59 @@ const BMAPS={
     wd:[[1240,960,80],[2000,560,70],[620,1500,80]],
     rd:[[350,1100,1100,1100,1420,1000],[1040,300,1330,760,1600,810]],
     c:{lk:[[1600,1100,160]]}},
+  // ---- 5 pure island-hopping amphibious maps (zero bridges) ----
+  coralstep:{nm:'Coral Stepping Stones',z:0,th:'desert',tg:'island hopping · amphibious assault',cs:'gulfcity',sym:'r',sea:1,amphib:1,
+    ds:'Twin desert home islands face off across coral stepping stones. No bridges — build landing craft and seize the outer reefs.',
+    sl:[[520,1100]],
+    is:[[560,1100,430,1.05,0.1],[1360,440,220,1.1,-0.2]],
+    fl:[[680,910,120],[640,1300,90],[1360,440,110]],
+    oil:[[360,880],[1450,380]],
+    tb:[[1300,510,'mine']],
+    pk:[[440,1320,48]],
+    wd:[[720,1120,65]],
+    rd:[[520,1100,680,910],[520,1100,640,1300]],
+    c:{is:[[1600,1100,250,1.1,0]],oil:[[1600,1100]],tb:[[1600,970,'hosp']]}},
+  redreef:{nm:'Red Sea Atolls',z:1,th:'desert',tg:'island hopping · amphibious assault',cs:'mideast',sym:'r',sea:1,amphib:1,
+    ds:'Scattered desert atolls across the Red Sea. Contest the twin outer reef bases and oil platforms by sea and air.',
+    sl:[[490,560]],
+    is:[[520,580,420,1.05,0.2],[1540,410,240,1.1,-0.15],[920,1480,240,1.0,0.25]],
+    fl:[[670,430,120],[400,760,90],[1540,410,100]],
+    oil:[[340,440],[920,1480]],
+    tb:[[1650,450,'quarry'],[990,1410,'plant']],
+    pk:[[330,660,45]],
+    wd:[[680,690,60]],
+    rd:[[490,560,670,430],[490,560,400,760]],
+    c:{is:[[1600,1100,205,1.1,0]],oil:[[1600,1100]],tb:[[1600,990,'hosp']]}},
+  emeraldchain:{nm:'Emerald Island Chain',z:1,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
+    ds:'Four lush jungle islands ring a fortified central volcano isle. No bridges cross the emerald channels — strike by landing craft.',
+    sl:[[520,480]],
+    is:[[560,500,370,1.15,0],[1600,380,220,1.25,0]],
+    fl:[[700,370,120],[430,670,90],[1600,380,100]],
+    oil:[[340,370],[1600,490]],
+    tb:[[1600,270,'mine']],
+    wd:[[720,600,65]],
+    rd:[[520,480,700,370],[520,480,430,670]],
+    c:{is:[[1600,1100,300,1.15,0]],oil:[[1600,1100]],tb:[[1480,1100,'hosp'],[1720,1100,'quarry']],pk:[[1600,1210,45]],wd:[[1600,1000,70]]}},
+  frostfjords:{nm:'Arctic Archipelago',z:1,th:'snow',tg:'island hopping · amphibious assault',cs:'russia',sym:'q',sea:1,amphib:1,
+    ds:'Frozen Arctic islands separated by deep icy channels. No bridges survive the pack ice — launch amphibious raids across the fjords.',
+    sl:[[540,490]],
+    is:[[580,520,340,1.2,0.35],[1600,420,220,1.25,0],[1180,1100,175,1.0,0]],
+    fl:[[720,450,120],[450,660,90],[1120,1100,90]],
+    oil:[[390,380],[1600,340]],
+    tb:[[1600,500,'quarry'],[1240,1100,'plant']],
+    pk:[[370,630,36]],
+    wd:[[670,590,55]],
+    rd:[[540,490,720,450],[540,490,450,660]]},
+  pacificring:{nm:'Pacific Ring of Fire',z:2,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
+    ds:'Six tropical islands form a ring around a volcanic lagoon. Cross the open Pacific with landing craft and naval escorts.',
+    sl:[[430,1100],[1040,410]],
+    is:[[450,1100,310,1.0,0],[1040,410,315,1.15,0]],
+    fl:[[565,975,120],[1170,280,120],[905,535,90]],
+    oil:[[290,1100],[1040,230]],
+    tb:[[1040,580,'quarry']],
+    wd:[[440,950,50],[1160,480,55]],
+    rd:[[430,1100,565,975],[430,1100,565,1225],[1040,410,1170,280],[1040,410,905,535]],
+    c:{is:[[1600,1100,290,1.25,0]],fl:[[1460,1100,110],[1740,1100,110]],oil:[[1600,940],[1600,1260]],tb:[[1460,980,'mine'],[1740,1220,'hosp']],pk:[[1600,1100,50]]}},
 };
 for(const id in BMAPS)bmRegister(id,BMAPS[id]);
 
@@ -142,6 +197,7 @@ for(const id in BMAPS)bmRegister(id,BMAPS[id]);
    Every other map is out of the Battle lists. Their data stays (old saves, the editor and missions still load them). */
 const BATTLE_MAPS=[
   ['bm_splitridge',2,2],['bm_ferryquarter',2,2],['bm_breakwater',2,4],['bm_fourmills',2,4],['bm_sixroads',2,6],
+  ['bm_coralstep',2,2],['bm_redreef',2,2],['bm_emeraldchain',2,4],['bm_frostfjords',2,4],['bm_pacificring',2,6],
   ['lebanon',2,4],['gulf',2,4],['euphrates',2,2],['tihama',2,2],['zagros',2,2],
   ['caribbean',2,2],['hormuzgate',2,2],['taiwan',2,2],['arctic',2,2],['khyber',2,2],
   ['hajar',2,2],['marshes',2,2],['blacksea',2,2],['yemen',4,4],['hawizeh',4,4],

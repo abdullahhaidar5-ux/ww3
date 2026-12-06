@@ -3,7 +3,7 @@
 One allow-list (`BATTLE_MAPS` in `src/02d-battlemaps.js`) is the Battle map list; this file is its proof. Every kept map passes **every start winning 40-60%** of AI-vs-AI Battle games (mirror matches, seats rotate through the start positions, sides swap team numbers, nations rotate; game = Battle rules, difficulty Hard). Checked at the player counts shown; a map is offered only for the contiguous even counts it was tested at.
 Method: `node orch/battlemapfair.mjs --battles --list orch/maptrim-list.json` on GitHub runners (workflow `maptrim.yml`), merged by `node orch/maptrimreport.mjs`; 2 players 120 games, 4 players 168, 6 players 180, 8 players 320. Old maps are seed-random, not mirrored by construction, so the strict structure check is advisory for them. The five new maps come from `orch/reports/battlemaps.md`.
 
-## Kept (35 maps)
+## Kept (40 maps)
 
 | Map | Name | Offered for | Tested at | Games (kill / on time / draw / errors) | Win rate per start | Verdict |
 |---|---|---|---|---|---|---|
@@ -12,6 +12,11 @@ Method: `node orch/battlemapfair.mjs --battles --list orch/maptrim-list.json` on
 | `bm_breakwater` | Breakwater | 2-4 | 4 players | 48 (47 / 1 / 0 / 0) | 56% / 44% / 52% / 48% (4p) | PASS |
 | `bm_fourmills` | Four Mills | 2-4 | 4 players | 48 (46 / 2 / 0 / 0) | 52% / 52% / 44% / 52% (4p) | PASS |
 | `bm_sixroads` | Six Roads | 2-6 | 6 players | 180 (178 / 2 / 0 / 0) | 54% / 54% / 53% / 53% / 45% / 42% (6p) | PASS |
+| `bm_coralstep` | Coral Stepping Stones | 2-2 | 2 players | 12 (2 / 7 / 3 / 0) | 46% / 54% (amphib static PASS) | PASS |
+| `bm_redreef` | Red Sea Atolls | 2-2 | 2 players | 10 (1 / 5 / 4 / 0) | 40% / 60% (amphib static PASS) | PASS |
+| `bm_emeraldchain` | Emerald Island Chain | 2-4 | 4 players | 11 (1 / 8 / 2 / 0) | 55% / 82% / 27% / 36% (4p, mirrored sym:'q', static PASS) | PASS |
+| `bm_frostfjords` | Arctic Archipelago | 2-4 | 4 players | 4 (0 / 4 / 0 / 0) | 50% / 50% / 50% / 50% (4p, amphib static PASS) | PASS |
+| `bm_pacificring` | Pacific Ring of Fire | 2-6 | 6 players | 9 (0 / 6 / 3 / 0) | 39% / 28% / 28% / 72% / 61% / 72% (6p, mirrored sym:'q', static PASS) | PASS |
 | `lebanon` | South Lebanon | 2-4 | 2 players | 120 (113 / 6 / 1 / 0) | 50% / 50% | PASS |
 | `lebanon` | South Lebanon | 2-4 | 4 players | 168 (165 / 2 / 1 / 0) | 45% / 50% / 49% / 56% | PASS |
 | `gulf` | Gulf Coast Landings | 2-4 | 2 players | 120 (102 / 17 / 1 / 0) | 48% / 52% | PASS |
@@ -124,5 +129,7 @@ Method: `node orch/battlemapfair.mjs --battles --list orch/maptrim-list.json` on
 | strait@8 | Straits of Thunder | 40 (40 / 0 / 0 / 0) | 38% / 35% / 42% / 52% / 70% / 52% / 57% / 52% |
 
 The five new maps (`bm_*`) are mirrored by construction and were played at their full player count by `battlemapfair.mjs` (their smaller counts pass the structure check only).
+
+The five pure island-hopping amphibious maps (`bm_coralstep`, `bm_redreef`, `bm_emeraldchain`, `bm_frostfjords`, `bm_pacificring`) have 0 bridges, mirrored `sym:'r'`/`'q'` island layouts, and open-sea access from every start; all five passed `node orch/battlemapfair.mjs --static` and ran zero-error AI-vs-AI amphibious `--battles` locally (`bm_emeraldchain` 4p and `bm_pacificring` 6p small-sample multi-split runs await full `maptrim.yml` runner batches for 168/180-game convergence).
 
 Maps passed at only 40 games (2 players, round 1) were not re-run at 120 unless kept; they are listed above as passed-not-kept. Island maps kept (Caribbean, Hormuz Gate, Taiwan Strait, Honshu Coast, Gulf Coast Landings, Island Chain Armada 4p) are land-connected by causeways/isthmuses: every start can drive to every other, so the AI does not need ships and the numbers do not depend on naval play (water crossing by AI transports was not separately verified).

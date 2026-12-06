@@ -56,7 +56,17 @@ export const STATIC_FN = `globalThis.__bmStatic=(k,n,seed,dump)=>{setWorld(world
       for(let dy=-RB;dy<=RB;dy++)for(let dx=-RB;dx<=RB;dx++){const X=Math.round(fx)+dx,Y=Math.round(fy)+dy;if(X>=0&&Y>=0&&X<GW&&Y<GH&&dx*dx+dy*dy<=RB*RB)g2[Y*GW+X]=3;}}}
     const D2=gridDist(g2,BASES[i][0],BASES[i][1]);let m=1e9;{const X0=Math.floor(BASES[j][0]/CELL),Y0=Math.floor(BASES[j][1]/CELL);for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){const X=X0+dx,Y=Y0+dy;if(X>=0&&Y>=0&&X<GW&&Y<GH)m=Math.min(m,D2[Y*GW+X]);}}
     routes.push([i,j,m<1e8?2:1,Math.round(m<1e8?m:0)]);}
-  const r={k,n,seed,W:MAPW,H:MAPH,F:M.fields.length,O:M.oil.length,T:(M.tech||[]).length,wantT:B?B.E.tb.length:-1,wantF:B?B.E.fl.length:-1,wantO:B?B.E.oil.length:-1,same,reach:Math.round(reach),b,eD,routes,water:M.hasWater?1:0};
+  const _og0=G;if(!G)G={};const _og=G.grid,_ogv=G.gridV;let nv,gr;try{G.grid=M.grid;G.gridV=(_ogv|0)+1;nv=regions('naval');gr=regions('ground');}finally{G.grid=_og;G.gridV=_ogv;G=_og0;}
+  const nvSz=[];for(let i=0;i<nv.length;i++)if(nv[i])nvSz[nv[i]]=(nvSz[nv[i]]||0)+1;
+  let mainSea=0,mainSz=0;for(let q=1;q<nvSz.length;q++)if((nvSz[q]||0)>mainSz){mainSz=nvSz[q];mainSea=q;}
+  const baseRegs=BASES.map(([x,y])=>{const X=Math.floor(x/CELL),Y=Math.floor(y/CELL);let g=gr[Y*GW+X];if(!g)for(let rad=1;rad<8&&!g;rad++)for(let dy=-rad;dy<=rad&&!g;dy++)for(let dx=-rad;dx<=rad&&!g;dx++){const xx=X+dx,yy=Y+dy;if(xx>=0&&yy>=0&&xx<GW&&yy<GH&&gr[yy*GW+xx])g=gr[yy*GW+xx];}return g;});
+  const baseSea=new Uint8Array(NB);
+  if(mainSea&&mainSz>=600){const rToB=new Map();baseRegs.forEach((g,bi)=>{if(g){if(!rToB.has(g))rToB.set(g,[]);rToB.get(g).push(bi);}});
+    for(let cy=0;cy<GH;cy++)for(let cx=0;cx<GW;cx++){const k=cy*GW+cx,g=gr[k];if(!g||!rToB.has(g))continue;
+      if((cx>0&&nv[k-1]===mainSea&&M.grid[k-1]===1)||(cx<GW-1&&nv[k+1]===mainSea&&M.grid[k+1]===1)||(cy>0&&nv[k-GW]===mainSea&&M.grid[k-GW]===1)||(cy<GH-1&&nv[k+GW]===mainSea&&M.grid[k+GW]===1))
+        for(const bi of rToB.get(g))baseSea[bi]=1;}}
+  const seaOk=!!mainSea&&mainSz>=600&&baseRegs.every((_,i)=>baseSea[i]===1);
+  const r={k,n,seed,W:MAPW,H:MAPH,F:M.fields.length,O:M.oil.length,T:(M.tech||[]).length,wantT:B?B.E.tb.length:-1,wantF:B?B.E.fl.length:-1,wantO:B?B.E.oil.length:-1,same,reach:Math.round(reach),b,eD,routes,water:M.hasWater?1:0,amphib:M.amphib?1:0,bridges:M.bridges.length,seaOk};
   if(dump){r.GW=GW;r.GH=GH;r.grid=Array.from(M.grid).join('');r.fields=M.fields.map(f=>[f.x|0,f.y|0,f.amt]);r.oil=M.oil.map(o=>[o.x|0,o.y|0]);r.cities=M.cities.map(c=>[c.x|0,c.y|0,c.r|0]);r.hamlets=M.hamlets.map(h=>[h.x|0,h.y|0]);r.theme=M.theme;r.name=M.name;r.roads=(M.roads||[]).map(p=>p.map(([x,y])=>[x*WK|0,y*WK|0]));r.cb=(M.cityBlds||[]).length;}
   return r;}`;
 
@@ -67,6 +77,14 @@ export function judge(r) {
   if (r.wantO >= 0 && r.O !== r.wantO) bad.push(`only ${r.O} of ${r.wantO} oil derricks are on the ground`);
   if (r.T !== r.wantT) bad.push(`only ${r.T} of ${r.wantT} capturable buildings (quarry / mine / power plant / field hospital) are on the ground`);
   if (!r.same) bad.push('the ground changes with the seed');
+  if (r.amphib) {
+    if (r.bridges !== 0) bad.push(`amphib map must have 0 bridges (has ${r.bridges})`);
+    if (!r.b.every(b => !b.ok)) bad.push('starts are connected by land on an amphib map');
+    if (!r.seaOk) bad.push('not all starts border the main open sea');
+    if (r.b.some(b => !(b.sup < 1e8))) bad.push('a start has no supply source on its island');
+    else if (sp(r.b.map(b => b.sup)) > .12) bad.push(`nearest supply source is not equally far (${r.b.map(b => b.sup).join(' / ')})`);
+    return bad;
+  }
   if (r.b.some(b => !b.ok)) bad.push('a start cannot drive to every other start');
   else {
     if (sp(r.b.map(b => b.sup)) > .12) bad.push(`nearest supply source is not equally far (${r.b.map(b => b.sup).join(' / ')})`);
