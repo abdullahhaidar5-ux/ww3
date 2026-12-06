@@ -206,7 +206,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
     // off-screen units and buildings are neither drawn nor have their 3D parts (49 bones per soldier) recomputed; the
     // margin keeps shadows cast from just outside the view
     const eh=e.isB?groundH(e.x,e.y)+12:(e.s&&e.s.dom==='air'?unitH(e):groundH(e.x,e.y)+8);
-    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,e.isB?.65:(cam.dist<280?.75:.4));
+    const on=v&&(d2C<FD2||_selSet.has(e))&&onScr(e.x,eh,e.y,VW<VH?1.15:(e.isB?.65:(cam.dist<280?.75:.4)));
     let o=OBJ.get(e.id);if(o&&o.userData.tm!==undefined&&o.userData.tm!==e.team){SCN.remove(o);OBJ.delete(e.id);o=null;}
     if(!on){if(o){o.visible=false;o.matrixWorldAutoUpdate=false;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;o.userData._off=1;o.userData.sx=undefined;}if(!e.isB){e.lx=e.x;e.ly=e.y;}continue;}
     if(!o&&PARK.size){const pk=PARK.get(e.id);if(pk){PARK.delete(e.id);if(pk.o.userData.tm===e.team){o=pk.o;o.visible=true;OBJ.set(e.id,o);}else SCN.remove(pk.o);}}
@@ -217,12 +217,14 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
       else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(o);_mkD2.push(d2C);}}
     syncEnt(e,o,dt,d2C,on);}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
   const qn=_mkE.length;
-  if(qn){const lim=qn<=MK_BUDGET?qn:MK_BUDGET;
-    for(let step=0;step<lim;step++){let bi=step;
+  if(qn){const lim=qn<=MK_BUDGET?qn:MK_BUDGET,mkT0=performance.now();let mkBld=0;
+    for(let step=0;step<lim;step++){if(step>0&&performance.now()-mkT0>14)break;
+      let bi=step;
       if(qn>MK_BUDGET){let bd=_mkD[step];for(let j=step+1;j<qn;j++)if(_mkD[j]<bd){bd=_mkD[j];bi=j;}
         if(bi!==step){const te=_mkE[step],td=_mkD[step],tu=_mkU[step],t2=_mkD2[step];_mkE[step]=_mkE[bi];_mkD[step]=_mkD[bi];_mkU[step]=_mkU[bi];_mkD2[step]=_mkD2[bi];_mkE[bi]=te;_mkD[bi]=td;_mkU[bi]=tu;_mkD2[bi]=t2;}}
       const e=_mkE[step],prev=_mkU[step],d2C=_mkD2[step];
-      try{let o;if(!prev){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}
+      if(e.isB&&!prev&&mkBld>=1)continue;
+      try{let o;if(!prev){o=makeObj(e);o.userData.tm=e.team;if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);if(e.isB)mkBld++;syncEnt(e,o,dt,d2C,true);}
         else{prev.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(prev);o=m2;o.userData.tm=e.team;OBJ.set(e.id,o);syncEnt(e,o,dt,d2C,true);}else if(m2)SCN.remove(m2);}}
       catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}}
   if(!window.LOADING&&OBJ.size>0)G._syncInit=true;

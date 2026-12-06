@@ -105,7 +105,7 @@ function deltaStr(a){const r=a._r;return r[6]||(r[6]='['+a[0]+','+a[3]+','+a[4]+
 function peerSeed(s){let h=0;const str=String(s);for(let i=0;i<str.length;i++)h=(h*31+str.charCodeAt(i))|0;return Math.abs(h)%12;}
 const _snapSeen=new Set();
 function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems,ownList){const all=k<0,b=all?0:1<<k,key=all?skey:(skey!=null?skey:k);
-  NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);
+  NET.sc=NET.sc||{};NET.kf=NET.kf||{};NET.kt=NET.kt||{};NET.pt=NET.pt||{};const sseq=NET.sseq||(NET.sseq={});const sq=(sseq[key]=(sseq[key]|0)+1);
   const full=!(NET.kf[key]>G.t);if(full)NET.kf[key]=G.t+16+(k>=0?((typeof key==='string'?peerSeed(key):(k%8)*1.5)):0);
   const old=NET.sc[key];let c=old;
   if(!c||!c.f)c=NET.sc[key]={f:new Map(),k:new Map(),rkf:null};
@@ -139,9 +139,12 @@ function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems,ownList){const all=k<0,b
   // a remembered building that died out of this player's sight stays on their map until they see the spot ('gone' queue)
   if(!all&&dr.length&&NET.gq&&NET.gq[k]&&NET.gq[k].length){const q=new Set(NET.gq[k].map(g=>g[0]));for(let i=dr.length-1;i>=0;i--)if(q.has(dr[i]))dr.splice(i,1);}
   const dy=dr.length?snapDrops(dr):null;
-  if(rawOk){const baseStr='"t":'+(+G.t.toFixed(2))+',"iv":'+(+NET.snapT.toFixed(2))+',"sq":'+sq+(full?',"f":1':'');
+  const ivOut=+(NET.snapIv||NET.snapT).toFixed(2);
+  const pulse=!(ch.length||de.length||dy||(!keep.length&&sendKeep))&&!(NET.pt[key]>G.t);
+  if(ch.length||de.length||dy||sendKeep||pulse)NET.pt[key]=G.t+.2;
+  if(rawOk){const baseStr='"t":'+(+G.t.toFixed(2))+',"iv":'+ivOut+',"sq":'+sq+(full?',"f":1':'');
     let firstDr=dy?'"dr":['+dy.dr.join(',')+']':null;
-    if(ch.length||de.length||firstDr||(!keep.length&&sendKeep)){
+    if(ch.length||de.length||firstDr||(!keep.length&&sendKeep)||pulse){
       if(!ch.length&&!de.length){NET.game.emitRaw(to,'snap','{'+baseStr+(firstDr?','+firstDr:'')+',"e":[]}');}
       else{const emitC=(eArr,dArr)=>{const parts=[baseStr];if(firstDr){parts.push(firstDr);firstDr=null;}parts.push('"e":['+eArr.join(',')+']');if(dArr.length)parts.push('"de":['+dArr.join(',')+']');NET.game.emitRaw(to,'snap','{'+parts.join(',')+'}');};
         let cE=[],cD=[],len=firstDr?firstDr.length:0;
@@ -149,8 +152,8 @@ function sendSnapP(k,to,items,skey,vp,sg,sgW,sgH,bItems,ownList){const all=k<0,b
         for(const s of de){const sl=s.length+1;if(len+sl>3400&&(cE.length||cD.length)){emitC(cE,cD);cE=[];cD=[];len=0;}cD.push(s);len+=sl;}
         if(cE.length||cD.length||firstDr)emitC(cE,cD);}}
     for(let i=0;i<keep.length;i+=1400)NET.game.emitRaw(to,'snap','{'+baseStr+',"e":[],"k":['+keep.slice(i,i+1400).join(',')+'],"kb":1}');}
-  else{const base={t:+G.t.toFixed(2),iv:+NET.snapT.toFixed(2),sq};if(to)base.to=to;if(full)base.f=1;
-    if(ch.length||de.length||!keep.length&&sendKeep||dy){
+  else{const base={t:+G.t.toFixed(2),iv:ivOut,sq};if(to)base.to=to;if(full)base.f=1;
+    if(ch.length||de.length||!keep.length&&sendKeep||dy||pulse){
       if(!ch.length&&!de.length)NET.game.emit('snap',Object.assign({},base,dy||{},{e:[]})).catch(()=>{});
       else{let first=dy,cE=[],cD=[],len=first?JSON.stringify(first).length:0;
         const fl=()=>{if(cE.length||cD.length||first){const msg=Object.assign({},base,first||{},{e:cE},cD.length?{de:cD}:{});NET.game.emit('snap',msg).catch(()=>{});first=null;cE=[];cD=[];len=0;}};
@@ -215,7 +218,7 @@ function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTic
     for(const e of G.ents){if(e.dead)continue;let vm=0,mm=0;for(const k of live){const v=e.team===k||(e.vs&&e.vs[k]);if(e.isB){if(v)vm|=1<<k;else if((e.sn|0)&(1<<k))mm|=1<<k;}else if(v)vm|=1<<k;}
       if(!vm&&!mm&&!SP)continue;if(SK&&(vm||mm))skNote(SK,e,vm,mm,live);const a=encEnt(e,false);a.push(vm,mm);items.push(a);
       if(e.isB)bItems.push(a);else{const t=a[2];(ownItems[t]||(ownItems[t]=[])).push(a);const cx=Math.max(0,Math.min(sgW-1,a[3]>>9)),cy=Math.max(0,Math.min(sgH-1,a[4]>>9));sg[cy*sgW+cx].push(a);}}
-    NET.snapT=hostP2P()?.1:Math.max(.2,Math.min(.6,Math.ceil(items.length/150)*.1));
+    const iv=hostP2P()?.1:Math.max(.2,Math.min(.6,Math.ceil(items.length/150)*.1));NET.snapIv=iv;NET.snapT=Math.max(.02,Math.min(iv,NET.snapT+iv));
     if(hostP2P()){verItems(items);const VPs=NET.vp||{},buf=NET.game.buffered;
       for(const k of live){const to=NET.peers[k];if(to&&(!buf||buf(to)<=12000)){sendSnapP(k,to,items,k,VPs[to],sg,sgW,sgH,bItems,ownItems[k]);(NET.snapTo=NET.snapTo||[])[k]=G.t;}
         const co=coOn&&NET.coPeers.get(k);if(co&&co.size)for(const cp of co){if(buf&&buf(cp)>12000)continue;sendSnapP(k,cp,items,'c:'+cp,VPs[cp],sg,sgW,sgH,bItems,ownItems[k]);}}

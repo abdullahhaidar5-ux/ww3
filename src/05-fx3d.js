@@ -693,6 +693,12 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
         {const nbs=new Set();grp.traverse(c=>{c.frustumCulled=false;if(c.isSkinnedMesh&&c.skeleton)nbs.add(c.skeleton.bones.length);});if(typeof bonePoolWarm==='function')for(const nb of nbs)bonePoolWarm(nb,PH?12:48);}   /* heroes and other own rigs: their bone textures ready too */
         await qstep('range '+q.fac+' '+pair.join('+'),grp,0,0);}
       if(!dead()&&!isLate())await flush();}
+    if(!dead()&&!isLate()){try{if(typeof idFlagTex==='function')for(const q of G.teams)if(q&&q.fac&&FACTIONS[q.fac])idFlagTex(q);if(typeof bkTex==='function')for(const bk of ['conc','brick','steel','sand','roof'])bkTex(bk);}catch(e){}}
+    if(G.sandbox&&typeof STRUCT!=='undefined'&&!dead()&&!isLate()){const q=G.teams[ME];if(q&&q.fac&&FACTIONS[q.fac]){const bks=Object.keys(STRUCT).filter(k=>{try{return !!bstats(q.fac,k);}catch(e){return false;}});
+      for(let i=0;i<bks.length&&!dead()&&!isLate();i+=3){const grp=mk(),pair=bks.slice(i,i+3);
+        for(let bi=0;bi<pair.length;bi++){if(bi>0&&performance.now()-qtl>600){await frame();qtl=performance.now();qpl=npr();}const bk=pair[bi];let bs=null;try{bs=bstats(q.fac,bk);}catch(e){}if(!bs)continue;try{const o=makeObj({id:900500+i+bi,kind:bk,team:q.id,isB:true,size:bs.size,s:bs,x:bx,y:by,hp:1,max:1,built:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);if(typeof aoUntrack==='function')aoUntrack(o);o.position.set(0,0,0);grp.add(o);}}catch(e){}}
+        grp.traverse(c=>{c.frustumCulled=false;});await qstep('rangeB '+q.fac+' '+pair.join('+'),grp,0,0);}
+      if(!dead()&&!isLate())await flush();}}
     if(!dead()){const grp=mk();try{for(let i=0;i<3;i++){const m=mesh(rubGeo(i));m.frustumCulled=false;m.scale.setScalar(.2);grp.add(m);}}catch(e){console.warn('strike warm-up',e);}await qstep('rubble',grp,0,1);}
     if(!dead()){const grp=mk();try{const F=flagGeo();for(const [g,mt] of [[F.pole,F.mPole],[F.tip,F.mTip],[F.cloth,F.mCloth]]){const m=new THREE.Mesh(g,mt);m.castShadow=true;m.frustumCulled=false;m.scale.setScalar(.3);grp.add(m);}}catch(e){console.warn('strike warm-up',e);}await qstep('banner',grp,0,1);}
     // shockwave rings and the wash: their own drawing state (transparent, in view), compiled in place for a moment
