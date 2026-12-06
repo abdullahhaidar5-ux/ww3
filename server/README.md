@@ -9,7 +9,7 @@ Abdullah's own multiplayer servers on Cloudflare (free plan). Battles still run 
 - **`/health`:** "is it up", plus today's free-tier use.
 
 Address once deployed: **https://ww3-servers.abdullah-haidar5.workers.dev** (check: open `/health` on it).
-This is a separate Worker from **`worldwar3`** (the game website, https://worldwar3.abdullah-haidar5.workers.dev). Never rename it.
+This is a separate Worker from the **`ww3`** Cloudflare Pages site (`https://ww3.pages.dev`). Never rename it.
 
 ## One-time setup (Cloudflare dashboard, about 5 minutes on a phone)
 

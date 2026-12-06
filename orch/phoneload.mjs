@@ -4,7 +4,7 @@
 // promise rejections, so a hang on a phone shows which step it is.
 //
 //   node orch/phoneload.mjs                         # 3 maps incl. a 4-player one, local build
-//   node orch/phoneload.mjs --url https://worldwar3.abdullah-haidar5.workers.dev/   # the live game instead
+//   node orch/phoneload.mjs --url https://ww3.pages.dev/   # the live game instead
 //   node orch/phoneload.mjs --chromium              # force Chromium mobile emulation
 //   node orch/phoneload.mjs --maps strait,desert --lose   # also: force a WebGL context loss mid-loading (recovery check)
 import http from 'node:http';

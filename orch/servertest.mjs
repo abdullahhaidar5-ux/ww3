@@ -54,10 +54,10 @@ try {
   check(r.ok && j.configured === false && Array.isArray(j.iceServers) && !j.iceServers.length, 'GET /turn says "not configured" when no TURN key is set');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://evil.example' } });
   check(r.status === 403, '/turn refuses other websites');
+  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://ww3.pages.dev' } });
+  check(r.ok && r.headers.get('access-control-allow-origin') === 'https://ww3.pages.dev', '/turn allows the ww3 Pages site');
   r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
-  check(r.ok && r.headers.get('access-control-allow-origin') === 'https://worldwar3.abdullah-haidar5.workers.dev', '/turn allows the worldwar3 Worker site');
-  r = await fetch(HTTP + '/turn', { headers: { Origin: 'https://worldwar3.abdullah-haidar5.workers.dev' } });
-  check(r.ok, '/turn allows GitHub Pages');
+  check(r.ok, '/turn allows the legacy worldwar3 Worker site');
 
   // origin allow-list on sockets
   { const w = sock('/lobby', 'https://evil.example'); check(!(await w.opened), 'sockets from other websites are refused'); }

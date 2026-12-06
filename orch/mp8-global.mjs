@@ -53,7 +53,7 @@ function createClientInstance(slotIndex, region) {
   const $ = id => document.getElementById(id);
   const localStorage = { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k) };
   const sessionStorage = { getItem: k => (store.has('s:' + k) ? store.get('s:' + k) : null), setItem: (k, v) => store.set('s:' + k, String(v)), removeItem: k => store.delete('s:' + k) };
-  const location = { protocol: 'https:', hostname: 'worldwar3.abdullah-haidar5.workers.dev', href: 'https://worldwar3.abdullah-haidar5.workers.dev/', hash: '' };
+  const location = { protocol: 'https:', hostname: 'ww3.pages.dev', href: 'https://ww3.pages.dev/', hash: '' };
   const matchMedia = () => ({ matches: false, addEventListener: noop });
   const navigator = { userAgent: 'ww3-test', hardwareConcurrency: 4 };
   const FXH = new Proxy({}, { get: () => noop });

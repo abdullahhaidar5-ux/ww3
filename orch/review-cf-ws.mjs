@@ -9,7 +9,7 @@ const argS = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 
 const ROOT = path.resolve(argS('root', path.join(path.dirname(fileURLToPath(import.meta.url)), '..')));
 const ONLY = argS('only', null);
 const { startServer } = await import(path.join(ROOT, 'orch', 'serverdev.mjs'));
-const ORIGIN = 'https://worldwar3.abdullah-haidar5.workers.dev';
+const ORIGIN = 'https://ww3.pages.dev';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const fails = [];
 const check = (ok, what) => { console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${what}`); if (!ok) fails.push(what); };
