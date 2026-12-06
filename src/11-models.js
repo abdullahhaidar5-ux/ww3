@@ -85,7 +85,7 @@ const UNTEX={m_t62:.62,m_leo2:.6,m_t55:.95};
 // fatigues) shared by the 18 nations; national colour is a tint over the camo. 'soldier' is the old stand-in.
 // laneE: foot soldiers read too small at gameplay height (Abdullah 2026-11-06 photo) - draw them ~18% bigger (visual only)
 for(const k in MCFG){const c=MCFG[k];if(c&&c.m==='soldier'&&c.size&&!c._big){c.size*=1.15;c._big=1;}}   /* Abdullah 20:02 "why are some infantry bigger than vehicles": back near real scale (a soldier ~1.8 m next to a 2.4 m-tall tank); readability comes from team outlines/markers, not size */
-const SOLV={US:'sol_w',EU:'sol_w',FR:'sol_w',DE:'sol_w',IL:'sol_w',UA:'sol_w',KR:'sol_w',TR:'sol_w',SA:'sol_w',AE:'sol_w',EG:'sol_w',IQ:'sol_w',GB:'sol_w',AU:'sol_w',CA:'sol_w',SY:'sol_e',RU:'sol_e',CN:'sol_e',KP:'sol_e',CU:'sol_e',IN:'sol_e',PK:'sol_e',IR:'sol_m',RS:'sol_m',DW:'sol_m'};
+const SOLV={US:'sol_w',EU:'sol_w',FR:'sol_w',DE:'sol_w',IL:'sol_w',UA:'sol_w',KR:'sol_w',TR:'sol_w',SA:'sol_w',AE:'sol_w',EG:'sol_w',IQ:'sol_w',GB:'sol_w',AU:'sol_w',CA:'sol_w',SY:'sol_e',RU:'sol_e',CN:'sol_e',KP:'sol_e',CU:'sol_e',IN:'sol_e',PK:'sol_e',IR:'sol_m',RS:'sol_m',DW:'sol_m',RV:'sol_m',OB:'sol_m'};
 // Middle Eastern architecture (mud-brick barracks, sandstone HQ, walled workshop-factory) for the Arab and Shia nations
 const MEFAC=new Set(['IR','RS','DW','SA','AE','EG','IQ','SY']),BME={hq:{m:'b_hq_me',size:74},barracks:{m:'b_barr_me',size:60},factory:{m:'b_fact_me',size:72}};
 function isSol(k){return k==='soldier'||(typeof k==='string'&&k.startsWith('sol_'));}
@@ -253,7 +253,7 @@ function weather(m,amt,camo){if(!m||m.userData.wx)return;m.userData.wx=1;amt=amt
       {float hq=vWP.y-vOY;vec3 b0=diffuseColor.rgb;float l0=dot(b0,vec3(.3,.59,.11));
        if(wKind>1.5){/*aircraft: panel lines, sun-faded top, exhaust soot streaks*/vec3 pp=vOP*.9;float pl=1.-smoothstep(0.,.05,abs(fract(pp.x*.55)-.5)*2.-.9)*0.;float gx=min(abs(fract(pp.x*.42)-.5),abs(fract(pp.z*.37)-.5));diffuseColor.rgb*=1.-.16*(1.-smoothstep(.0,.012,gx))*step(.04,l0);float so=wn(vec3(pp.x*.5,pp.y*2.,pp.z*14.));diffuseColor.rgb*=1.-.22*smoothstep(.55,.85,so);diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*1.12+vec3(.03),smoothstep(.5,1.,vWN.y)*.25);}
        else if(wKind>.5){/*ships: rust runs, salt stain, waterline grime*/float rs=wn(vec3(vOP.x*3.,vOP.y*.35,vOP.z*3.));float rr=smoothstep(.62,.8,rs)*(1.-smoothstep(0.,6.,hq));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.17,.09)*(.7+.5*gn),rr*.6);float sl=1.-smoothstep(0.,2.4,hq);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.07,.08,.07),sl*.55);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.78,.74),smoothstep(.6,.85,wn(vWP*vec3(.9,.2,.9)))*(1.-sl)*.12);}
-        else{/*ground: sun-faded top, rust streaks, mud on lower hull, snow settling on up-facing*/diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l0)*1.08+vec3(.03,.025,.015),smoothstep(.55,1.,vWN.y)*.18*wAmt);float rs=wn(vec3(vOP.x*4.,vOP.y*.5,vOP.z*4.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.16,.09)*(.7+.5*gn),smoothstep(.72,.9,rs)*.28*wAmt*step(.04,l0));float dl=(1.-smoothstep(.0,1.25,hq))*(.55+.45*wn(vec3(vOP.x*5.,vOP.y*1.5,vOP.z*5.)));diffuseColor.rgb=mix(diffuseColor.rgb,wEnv.rgb*(.8+.35*gn)*.9,dl*(.45+.3*wAmt)*step(.04,l0));float sp=smoothstep(.66,.88,wn(vec3(vOP.x*9.,vOP.y*3.,vOP.z*9.)));diffuseColor.rgb*=1.-.22*sp*(1.-smoothstep(0.,1.8,hq));float ed=smoothstep(.8,.96,1.-abs(vWN.y))*smoothstep(.6,.8,wn(vOP*13.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.45,.42)*(.8+.4*gn),ed*.35*step(.04,l0));if(wEnv.w>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.88,.92),smoothstep(.62,.95,vWN.y)*.42*wAmt);}}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(dot(vViewPosition,vViewPosition)<422500.){vec3 bp=vWP*2.3;float b0=wn(bp);vec3 bg=vec3(wn(bp+vec3(.35,0.,0.))-b0,wn(bp+vec3(0.,.35,0.))-b0,wn(bp+vec3(0.,0.,.35))-b0);float bs=(wAmt>.9&&wAmt<1.2)?.55:.18;normal=normalize(normal+(viewMatrix*vec4(bg,0.)).xyz*bs);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(.5-gn)*.25*wAmt,.3,1.);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 vv=normalize(vViewPosition);float rim=pow(1.-clamp(dot(normalize(normal),vv),0.,1.),3.);gl_FragColor.rgb+=vec3(.55,.62,.75)*rim*.22*wAmt*(1.-.6*wRefl);if(wRefl>0.){vec3 Vw=normalize(cameraPosition-vWP),Nw=normalize(vWN+vec3(0.,1e-4,0.));float ndv=clamp(dot(Nw,Vw),0.,1.);vec3 Rw=reflect(-Vw,Nw);vec3 env=Rw.y>0.?mix(vec3(.6,.64,.68),vec3(.33,.48,.74),smoothstep(0.,.6,Rw.y)):vec3(.23,.2,.16);float fr=.04+.96*pow(1.-ndv,5.);float sp=pow(max(dot(Rw,vec3(-.66,.57,-.46)),0.),70.);float lu=dot(gl_FragColor.rgb,vec3(.33));gl_FragColor.rgb=mix(gl_FragColor.rgb,env*(.5+.5*lu),clamp(fr*.5*wRefl,0.,.6))+vec3(1.,.93,.8)*sp*.5*wRefl;}if(wCamo>0.){float up=clamp(vWN.y/max(length(vWN),1e-4),0.,1.);gl_FragColor.rgb+=vec3(.42,.5,.62)*rim*.18+vec3(.06,.07,.08)*up*up;}}');
+        else{/*ground: sun-faded top, rust streaks, mud on lower hull, snow settling on up-facing*/diffuseColor.rgb=mix(diffuseColor.rgb,vec3(l0)*1.08+vec3(.03,.025,.015),smoothstep(.55,1.,vWN.y)*.18*wAmt);float rs=wn(vec3(vOP.x*4.,vOP.y*.5,vOP.z*4.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.16,.09)*(.7+.5*gn),smoothstep(.72,.9,rs)*.28*wAmt*step(.04,l0));float dl=(1.-smoothstep(.0,1.25,hq))*(.55+.45*wn(vec3(vOP.x*5.,vOP.y*1.5,vOP.z*5.)));diffuseColor.rgb=mix(diffuseColor.rgb,wEnv.rgb*(.8+.35*gn)*.9,dl*(.45+.3*wAmt)*min(1.,wAmt/.55)*step(.04,l0));float sp=smoothstep(.66,.88,wn(vec3(vOP.x*9.,vOP.y*3.,vOP.z*9.)));diffuseColor.rgb*=1.-.22*sp*(1.-smoothstep(0.,1.8,hq));float ed=smoothstep(.8,.96,1.-abs(vWN.y))*smoothstep(.6,.8,wn(vOP*13.));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.46,.45,.42)*(.8+.4*gn),ed*.35*step(.04,l0));if(wEnv.w>.5)diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.86,.88,.92),smoothstep(.62,.95,vWN.y)*.42*wAmt);}}`).replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(dot(vViewPosition,vViewPosition)<422500.){vec3 bp=vWP*2.3;float b0=wn(bp);vec3 bg=vec3(wn(bp+vec3(.35,0.,0.))-b0,wn(bp+vec3(0.,.35,0.))-b0,wn(bp+vec3(0.,0.,.35))-b0);float bs=(wAmt>.9&&wAmt<1.2)?.55:.18;normal=normalize(normal+(viewMatrix*vec4(bg,0.)).xyz*bs);}').replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+(.5-gn)*.25*wAmt,.3,1.);').replace('#include <dithering_fragment>','#include <dithering_fragment>\n{vec3 vv=normalize(vViewPosition);float rim=pow(1.-clamp(dot(normalize(normal),vv),0.,1.),3.);gl_FragColor.rgb+=vec3(.55,.62,.75)*rim*.22*wAmt*(1.-.6*wRefl);if(wRefl>0.){vec3 Vw=normalize(cameraPosition-vWP),Nw=normalize(vWN+vec3(0.,1e-4,0.));float ndv=clamp(dot(Nw,Vw),0.,1.);vec3 Rw=reflect(-Vw,Nw);vec3 env=Rw.y>0.?mix(vec3(.6,.64,.68),vec3(.33,.48,.74),smoothstep(0.,.6,Rw.y)):vec3(.23,.2,.16);float fr=.04+.96*pow(1.-ndv,5.);float sp=pow(max(dot(Rw,vec3(-.66,.57,-.46)),0.),70.);float lu=dot(gl_FragColor.rgb,vec3(.33));gl_FragColor.rgb=mix(gl_FragColor.rgb,env*(.5+.5*lu),clamp(fr*.5*wRefl,0.,.6))+vec3(1.,.93,.8)*sp*.5*wRefl;}if(wCamo>0.){float up=clamp(vWN.y/max(length(vWN),1e-4),0.,1.);gl_FragColor.rgb+=vec3(.42,.5,.62)*rim*.18+vec3(.06,.07,.08)*up*up;}}');
     // DE-BLOCK 4b: vehicle hulls get a fine hammered-steel / dent bump (screen-derivative normal perturbation of a noise height) so they stop reading as smooth plastic
     sh.fragmentShader=sh.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
       if(wCamo>0.&&wKind<1.5){float bh=wn(vOP*2.3)*.55+wn(vOP*7.1)*.3+wn(vOP*19.)*.15;vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition);float bdx=dFdx(bh),bdy=dFdy(bh);vec3 r1=cross(by,normal),r2=cross(normal,bx);float dt=dot(bx,r1);if(abs(dt)>1e-12){vec3 gr=sign(dt)*(bdx*r1+bdy*r2);normal=normalize(abs(dt)*normal-.15*gr);}}`);if(typeof lookShader==='function')lookShader(m,sh);};
@@ -725,7 +725,7 @@ function tintedProto(key,team,kk){wxEnv();camoFreq(key);const LK=team&&team.fac?
   const tc=team?new THREE.Color(team.color).convertSRGBToLinear():null;const map=new Map();const root=P.scene;
   const k=kk||(isSol(key)?.0:key==='inf'||key==='hero'?.1:.16);
   const clone=(THREE.SkeletonUtils&&root.getObjectByProperty('type','SkinnedMesh'))?THREE.SkeletonUtils.clone(root):root.clone(true);
-  clone.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];const nm=ms.map(m=>{if(!map.has(m)){const c=plainStd(m.clone());if(key==='m_m35'&&!(team&&team.fac==='US')&&c.map)c.map=noStarMap(c.map,m.name||'');if(key==='heli'&&/Gray_Aircraft/.test(m.name||'')){c.visible=false;}const isB=/^b_/.test(key);if(isB&&c.color){const hs={};c.color.getHSL(hs);c.color.setHSL(hs.h,hs.s*.55,hs.l*.95);}c.userData.wk=(key==='boat'||key==='ship'||/^m_(fr[egw]|spb|sub[emw])$/.test(key))?1:(/^(jet|heli|drone)$|^m_(su35|f15|f16|f18|j10|mig29|rafale|typhoon|ah1|apache|ka52|mi24|mi28|mi8|uh60)$/.test(key)?2:0);const AS=airScheme(key,team);weather(c,['tree1','tree2','tree3','tree4'].includes(key)?.5:(key==='boat'||key==='ship')?.15:isB?1.35:1,AS&&AS.p!==3?airCamoFreq(key):CAMOK[key]?CAMOK[key]:0);const VK=['tank','tankE','tankW','truck','technical','toontank','m_t90','m_hilux','m_ozelot','m_abrams','m_merkava','m_kf51','m_msta','m_g6','m_ural','m_m35','m_humvee','m_oplot','m_t72','m_t62','m_t55','m_leo2'];if(isB)c.userData.refl=.35;{const LV={m_su35:.7,m_j10:.75,m_f18:.45,m_typhoon:.15,m_f15:.2,m_f16:.15,m_rafale:.15,m_mig29:.2};const lv=LV[key];if(lv&&c.color){const l=c.color.r*.3+c.color.g*.59+c.color.b*.11;c.color.lerp(new THREE.Color(.18,.2,.22).multiplyScalar(.7+l*1.6),lv);}}if(VK.includes(key)||/^m_|^(jet|heli|drone|boat|ship)$/.test(key))c.userData.refl=/^m_(f|su|ra|ty|j1|mig)|^jet$/.test(key)?1:.75;if(LK&&c.color){const lum=c.color.r*.3+c.color.g*.59+c.color.b*.11;if(lum>.012){if(key==='soldier')c.color.lerp(new THREE.Color(LK.uni).convertSRGBToLinear(),.6);else if(isSol(key)){c.color.lerp(new THREE.Color((solX(team.fac)||LK).u||LK.uni).lerp(new THREE.Color('#ffffff'),.4).convertSRGBToLinear(),.5);c.color.multiplyScalar(1.8);}else if(VK.includes(key)){const tgt=new THREE.Color(LK.veh).convertSRGBToLinear().multiplyScalar(Math.min(1.6,.55+lum*2.2));c.color.lerp(tgt,.85);if(c.map&&TEXB[key])c.color.multiplyScalar(TEXB[key]);else if(!c.map&&UNTEX[key])c.color.multiplyScalar(UNTEX[key]);}}if(VK.includes(key)){const X=CAMOX[team.fac]||{};c.userData.camoA=new THREE.Color(LK.ca).convertSRGBToLinear();c.userData.camoB=new THREE.Color(LK.cb).convertSRGBToLinear();c.userData.camoP=X.p!=null?X.p:(LK.pat||0);c.userData.camoS=X.s||1;c.userData.camoC=new THREE.Color(X.c||LK.ca).convertSRGBToLinear();}}if(AS&&c.color&&!/glass|canopy|cockpit|window|light|lamp/i.test(m.name||'')){const lum=c.color.r*.3+c.color.g*.59+c.color.b*.11;if(lum>.04){const bc=new THREE.Color(AS.b).convertSRGBToLinear(),bl=bc.r*.3+bc.g*.59+bc.b*.11;
+  clone.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];const nm=ms.map(m=>{if(!map.has(m)){const c=plainStd(m.clone());if(key==='m_m35'&&!(team&&team.fac==='US')&&c.map)c.map=noStarMap(c.map,m.name||'');if(key==='heli'&&/Gray_Aircraft/.test(m.name||'')){c.visible=false;}const isB=/^b_/.test(key);if(isB&&c.color){const hs={};c.color.getHSL(hs);c.color.setHSL(hs.h,hs.s*.55,hs.l*.95);}c.userData.wk=(key==='boat'||key==='ship'||/^m_(fr[egw]|spb|sub[emw])$/.test(key))?1:(/^(jet|heli|drone)$|^m_(su35|f15|f16|f18|j10|mig29|rafale|typhoon|ah1|apache|ka52|mi24|mi28|mi8|uh60)$/.test(key)?2:0);const AS=airScheme(key,team);weather(c,['tree1','tree2','tree3','tree4'].includes(key)?.5:(key==='boat'||key==='ship')?.15:isB?1.35:isSol(key)?.22:1,AS&&AS.p!==3?airCamoFreq(key):CAMOK[key]?CAMOK[key]:0);const VK=['tank','tankE','tankW','truck','technical','toontank','m_t90','m_hilux','m_ozelot','m_abrams','m_merkava','m_kf51','m_msta','m_g6','m_ural','m_m35','m_humvee','m_oplot','m_t72','m_t62','m_t55','m_leo2'];if(isB)c.userData.refl=.35;{const LV={m_su35:.7,m_j10:.75,m_f18:.45,m_typhoon:.15,m_f15:.2,m_f16:.15,m_rafale:.15,m_mig29:.2};const lv=LV[key];if(lv&&c.color){const l=c.color.r*.3+c.color.g*.59+c.color.b*.11;c.color.lerp(new THREE.Color(.18,.2,.22).multiplyScalar(.7+l*1.6),lv);}}if(VK.includes(key)||/^m_|^(jet|heli|drone|boat|ship)$/.test(key))c.userData.refl=/^m_(f|su|ra|ty|j1|mig)|^jet$/.test(key)?1:.75;if(LK&&c.color){const lum=c.color.r*.3+c.color.g*.59+c.color.b*.11;if(lum>.012){if(key==='soldier')c.color.lerp(new THREE.Color(LK.uni).convertSRGBToLinear(),.6);else if(isSol(key)){c.color.lerp(new THREE.Color((solX(team.fac)||LK).u||LK.uni).lerp(new THREE.Color('#e6e2d8'),.18).convertSRGBToLinear(),.46);c.color.multiplyScalar(1.38);}else if(VK.includes(key)){const tgt=new THREE.Color(LK.veh).convertSRGBToLinear().multiplyScalar(Math.min(1.6,.55+lum*2.2));c.color.lerp(tgt,.85);if(c.map&&TEXB[key])c.color.multiplyScalar(TEXB[key]);else if(!c.map&&UNTEX[key])c.color.multiplyScalar(UNTEX[key]);}}if(VK.includes(key)){const X=CAMOX[team.fac]||{};c.userData.camoA=new THREE.Color(LK.ca).convertSRGBToLinear();c.userData.camoB=new THREE.Color(LK.cb).convertSRGBToLinear();c.userData.camoP=X.p!=null?X.p:(LK.pat||0);c.userData.camoS=X.s||1;c.userData.camoC=new THREE.Color(X.c||LK.ca).convertSRGBToLinear();}}if(AS&&c.color&&!/glass|canopy|cockpit|window|light|lamp/i.test(m.name||'')){const lum=c.color.r*.3+c.color.g*.59+c.color.b*.11;if(lum>.04){const bc=new THREE.Color(AS.b).convertSRGBToLinear(),bl=bc.r*.3+bc.g*.59+bc.b*.11;
         if(c.map)c.color.lerp(bc.multiplyScalar(Math.min(4,(.35+lum*.65)/bl)),.7);else c.color.lerp(bc.multiplyScalar(Math.min(1.6,.6+lum*1.4)),.82);
         if(AS.p!==3){c.userData.camoA=new THREE.Color(AS.a).convertSRGBToLinear();c.userData.camoB=new THREE.Color(AS.m).convertSRGBToLinear();c.userData.camoC=new THREE.Color(AS.c).convertSRGBToLinear();c.userData.camoP=AS.p;c.userData.camoS=AS.s||1;}}}
       if(tc&&c.color&&!['tree1','tree2','tree3','tree4'].includes(key))c.color.lerp(tc,LK&&(isSol(key)||VK.includes(key)||AS)?Math.min(k,AS?.03:.06):k);if(isB&&c.color){c.color.multiply(new THREE.Color(1.08,1.0,.84));const rg=team&&team.fac&&FACTIONS[team.fac]?FACTIONS[team.fac].music:null,BW={west:'#9aa3a8',mideast:'#d2b48a',slavic:'#8f9686',southasia:'#c9a27a',eastasia:'#a8a196',latin:'#d9c9a8'}[rg];if(BW){const lum=c.color.r*.3+c.color.g*.59+c.color.b*.11;if(lum>.05&&lum<.85)c.color.lerp(new THREE.Color(BW).convertSRGBToLinear().multiplyScalar(.6+lum*.9),.32);}}{if(c.isMeshStandardMaterial&&['tank','tankE','tankW','truck','technical','toontank','heli','jet','ship','boat','drone','sam'].includes(key)){c.metalness=Math.min(Math.max(c.metalness||0,.12),.3);c.roughness=Math.min(Math.max(c.roughness??.7,.5),.7);c.userData.sheen=1;}}
@@ -796,7 +796,7 @@ const GEARM={};function gearMat(c){return GEARM[c]||(GEARM[c]=(()=>{const m=new 
 // pass, times 3 soldiers per squad. It is merged into one vertex-coloured mesh per bone (head, chest, hips), and the
 // merged shapes are shared by every soldier of the same nation and type.
 const GEARG={};let GEARVM=null;
-function gearVCMat(){return GEARVM||(GEARVM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.8,metalness:.05});if(typeof weather==='function')weather(m,.8,0);if(typeof lookTag==='function')lookTag(m,'canvas');return m;})());}
+function gearVCMat(){return GEARVM||(GEARVM=(()=>{const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.08});if(typeof weather==='function')weather(m,.22,0);if(typeof lookTag==='function')lookTag(m,'canvas');return m;})());}
 function mergeGear(B,key){for(const bn of ['head','chest','hips']){const bone=B[bn];if(!bone)continue;const gear=bone.children.filter(c=>c.userData.gear);if(!gear.length)continue;
     let geo=GEARG[key+'|'+bn];
     if(!geo){bone.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(bone.matrixWorld).invert(),parts=[];for(const g of gear)g.traverse(q=>{if(q.isMesh&&q.geometry&&q.geometry.attributes.normal){const M=new THREE.Matrix4().multiplyMatrices(inv,q.matrixWorld);const fg=floatGeo(q.geometry,q.geometry.attributes.color?['position','normal','color']:['position','normal']);fg.applyMatrix4(M);parts.push([fg,q.material.color||new THREE.Color(1,1,1)]);}});
@@ -854,38 +854,186 @@ function solCurl(B,side,a){if(!B['hand'+side])return;const pre=(side==='R'?'Righ
 // Chunky enough to read at battle zoom: receiver, stock, pistol grip, magazine, handguard, barrel, sight. RGRIP / RFORE are
 // where the right palm (on the pistol grip) and the left palm (under the handguard) go.
 const RGRIP=[-.2,-.44,1.0],RFORE=[0,-.4,2.75];
-function solRifle(k){const g=new THREE.Group(),bl=gearMat('#1c1d1c'),wd=gearMat('#3a3228'),mg=gearMat('#2a2b26');
-  const bx=(w,h,l,x,y,z,m,rx)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w*k,h*k,l*k),m);q.position.set(x*k,y*k,z*k);if(rx)q.rotation.x=rx;g.add(q);return q;};
-  bx(.42,.56,2.4,0,0,.9,bl);bx(.32,.66,1.5,0,-.12,-1.05,wd,-.12);bx(.26,.74,.36,0,-.58,.95,bl,.22);bx(.3,.9,.42,0,-.6,1.75,mg,-.2);bx(.4,.42,1.5,0,-.02,2.7,wd);
-  const br=new THREE.Mesh(new THREE.CylinderGeometry(.1*k,.1*k,1.8*k,6),bl);br.rotation.x=Math.PI/2;br.position.set(0,.04*k,4.3*k);g.add(br);bx(.14,.24,.18,0,.38,3.3,bl);bx(.16,.2,.5,0,.36,.6,bl);return g;}
-// Per-soldier look variety (seeded by unit id + slot, so a soldier always looks the same): 4 variants per nation, each a few
-// cheap low-poly pieces (head cover, goggles, headset, scarf / balaclava, vest, pouches, backpack) that are merged into the
-// head / chest gear meshes below - no extra draw calls. Shia nations get their own looks first.
-const KITV={IR:[['scrimOl','pouch'],['beret','scarf','pouch'],['goggles','headset','pack'],['balaclava','vest','pouch']],
- RS:[['scarf','pouch'],['bandana','vest'],['headset','pack','pouch'],['balaclava','pouch']],
- DW:[['pouch'],['pack'],['vest','scarfRed'],['pouch','pack']],
- W:[['scrimSand','goggles'],['headset','pouch'],['pack','pouch'],['vest','scarfRed']],
- E:[['pouch'],['pack'],['scrimOl','pouch'],['vest','headset']]};
-const KITF={IR:'IR',RS:'RS',DW:'DW',RU:'E',CN:'E',KP:'E',CU:'E',IN:'E',PK:'E'};
+function solRifleStyle(rf,k,fac){const east=/^(IR|RS|DW|RV|OB|RU|CN|KP|IN|PK|CU|SY)$/.test(fac||'');
+  const furn=east?(fac==='CN'||fac==='RU'?'#5c3b23':'#644026'):(fac==='US'||fac==='SA'||fac==='IL'?'#746850':'#262928');
+  const mag=east&&/^(RU|KP|IR)$/.test(fac||'')?'#763d23':'#2a2d30';
+  rf.traverse(o=>{if(!o.isMesh||!o.userData.role)return;const r=o.userData.role;
+    if(r==='furn')o.material=gearMat(furn);else if(r==='mag')o.material=gearMat(mag);else if(r==='optic')o.visible=!east||fac==='RU'||fac==='CN';});
+  if(east){const cur=new THREE.Mesh(new THREE.BoxGeometry(.28*k,.44*k,.36*k),gearMat(mag));cur.position.set(0,-.96*k,1.94*k);cur.rotation.x=-.42;rf.add(cur);}
+  return rf;}
+function solRifle(k){const g=new THREE.Group(),gm=gearMat('#232629'),dk=gearMat('#161719'),wd=gearMat('#543b28'),mg=gearMat('#2b2d30'),op=gearMat('#1c1e20'),gl=gearMat('#1f3b46');
+  const bx=(w,h,l,x,y,z,m,rx,rl)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w*k,h*k,l*k),m);q.position.set(x*k,y*k,z*k);if(rx)q.rotation.x=rx;if(rl)q.userData.role=rl;g.add(q);return q;};
+  const cy=(r0,r1,l,x,y,z,m,rx)=>{const q=new THREE.Mesh(new THREE.CylinderGeometry(r0*k,r1*k,l*k,7),m);q.position.set(x*k,y*k,z*k);q.rotation.x=rx!=null?rx:Math.PI/2;g.add(q);return q;};
+  bx(.38,.48,2.35,0,.02,.92,gm);bx(.28,.14,1.95,0,.28,.88,dk);bx(.08,.10,.32,-.22,.08,1.3,dk); /* receiver, dust cover, charging handle */
+  bx(.30,.58,1.45,0,-.12,-1.02,wd,-.10,'furn');bx(.32,.66,.16,0,-.20,-1.74,dk,-.10); /* stock & rubber buttpad */
+  bx(.25,.74,.34,0,-.56,.96,dk,.22); /* pistol grip at RGRIP */
+  bx(.28,.72,.40,0,-.54,1.76,mg,-.18,'mag'); /* magazine */
+  bx(.38,.42,1.52,0,-.02,2.72,wd,0,'furn');cy(.075,.075,1.15,0,.22,3.1,gm); /* handguard at RFORE & gas tube */
+  cy(.09,.09,1.85,0,.05,4.35,gm);cy(.12,.11,.32,0,.05,5.28,dk); /* barrel & flash hider */
+  bx(.13,.24,.20,0,.30,4.55,dk);bx(.16,.18,.18,0,.30,3.55,dk); /* front sight post & gas block */
+  const ob=bx(.22,.24,.64,0,.38,.78,op,0,'optic');ob.userData.role='optic';bx(.16,.16,.06,0,.38,1.12,gl,0,'optic'); /* compact rail optic */
+  return g;}
+// Per-soldier look variety (seeded by unit id + slot): measured per-model offsets so headgear/kit hug skull, neck, and chest cleanly.
+const KITV={
+ IR:[['scrimOl','pouch','pack'],['beret','scarf','pouch'],['goggles','headset','pack','radio'],['balaclava','vest','pouch']],
+ RS:[['scarf','pouch','pack'],['bandana','vest','pouch'],['headset','pack','pouch','radio'],['balaclava','vest','pouch']],
+ DW:[['pouch','vest'],['pack','pouch'],['vest','scarfRed','radio'],['pouch','pack']],
+ RV:[['helmet','pouch','vest'],['beret','pouch','pack'],['goggles','scarf','pack','radio'],['balaclava','vest','pouch']],
+ OB:[['bandana','pouch','pack'],['scarf','vest','pouch'],['bandana','headset','pack','radio'],['balaclava','vest','pouch']],
+ US:[['scrimSand','pouch','pack'],['headset','pouch'],['goggles','vest','pack','radio'],['scarf','pouch','vest']],
+ IL:[['scrimOl','pouch','pack'],['bandana','vest','pouch'],['goggles','headset','pack','radio'],['scarf','pouch']],
+ UA:[['scrimOl','pouch','pack'],['headset','vest'],['goggles','pack','pouch','radio'],['scarf','pouch','vest']],
+ SA:[['scrimSand','vest','pouch'],['scarfRed','pouch','pack'],['goggles','headset','radio'],['pack','pouch']],
+ TR:[['scrimOl','pouch','pack'],['goggles','headset','vest'],['scarfRed','pouch','pack','radio'],['vest','pouch']],
+ RU:[['scrimOl','pouch','pack'],['headset','vest'],['goggles','pack','radio'],['scarf','pouch','vest']],
+ CN:[['helmet','pouch','pack'],['vest','pouch'],['goggles','headset','radio'],['pack','pouch']],
+ KP:[['helmet','pouch'],['pack','pouch'],['scarfRed','headset','radio'],['vest','pouch']],
+ IN:[['scrimOl','pouch','pack'],['helmet','vest'],['headset','pack','radio'],['scarf','pouch']],
+ PK:[['helmet','pouch','pack'],['scrimSand','vest'],['headset','pack','radio'],['scarf','pouch']],
+ W:[['scrimOl','pouch','pack'],['headset','pouch'],['goggles','pack','radio'],['vest','scarf','pouch']],
+ E:[['helmet','pouch'],['pack','pouch'],['scrimOl','pouch','radio'],['vest','headset']]};
+const KITF={IR:'IR',RS:'RS',DW:'DW',RV:'RV',OB:'OB',US:'US',IL:'IL',UA:'UA',SA:'SA',TR:'TR',RU:'RU',CN:'CN',KP:'KP',IN:'IN',PK:'PK',CU:'E',SY:'E'};
 function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
-function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq){const L=kitPieces(fac,vr),has=n=>L.indexOf(n)>=0;
+function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key){const L=kitPieces(fac,vr),has=n=>L.indexOf(n)>=0;
+  const isM=key==='sol_m',isW=key==='sol_w',isE=key==='sol_e';
+  const P={
+    cz:isM?.20:(isW?.45:.44),rx:isM?.74:(isW?.92:.88),rz:isM?.94:(isW?1.08:1.06),
+    browZ:isM?1.16:(isW?1.62:1.58),crownY:isM?.835:(isW?.845:.821),
+    earX:isM?.86:(isW?1.06:1.00),earZ:isM?.18:(isW?.32:.34),
+    neckCz:isM?.10:(isW?.48:.38),neckRx:isM?.62:(isW?.72:.68),neckRz:isM?.56:(isW?.70:.68),
+    cRx:isM?1.60:(isW?1.72:1.67),cMinZ:isM?-1.14:(isW?-1.15:-1.10),cMaxZ:isM?1.52:(isW?2.04:1.90),
+    cCz:isM?.19:(isW?.45:.40),colY:isM?1.64:1.60,colCz:isM?-.16:(isW?.10:.12)
+  };
   const mk=(geo,col,x,y,z,sx,sy,sz,g)=>{const o=new THREE.Mesh(geo,gearMat(col));o.position.set(x*k,y*k,z*k);if(sx!==undefined)o.scale.set(sx,sy,sz);g.add(o);return o;};
-  const H=new THREE.Group(),Cg=new THREE.Group(),shia=fac==='IR'||fac==='RS'||fac==='DW';
-  const dark=shia?'#2c2e22':'#3b3d33',olive=shia?'#4f5336':'#566040',sand='#a4916a',cloth=fac==='RS'?'#3a3f2c':'#50533a';
-  // head (origin = middle of the skull)
-  if(has('scrimOl')||has('scrimSand')){mk(new THREE.SphereGeometry(1.1*k,9,5,0,Math.PI*2,0,Math.PI*.52),has('scrimSand')?sand:olive,0,.12,0,1,.9,1.08,H);}
-  if(has('beret')){mk(new THREE.SphereGeometry(1.08*k,9,5,0,Math.PI*2,0,Math.PI*.5),fac==='IR'?'#5a6040':'#2d3224',.15,.22,0,1.05,.36,1.12,H);}
-  if(has('bandana')){mk(new THREE.SphereGeometry(1.0*k,9,5,0,Math.PI*2,0,Math.PI*.5),'#1d1e1a',0,.1,0,1,.8,1.05,H);mk(new THREE.BoxGeometry(.5*k,1.1*k,.5*k),'#1d1e1a',-.2,-.45,-.95,1,1,1,H);}
-  if(has('goggles')){const st=new THREE.TorusGeometry(1.02*k,.07*k,5,12);const t=mk(st,'#1a1a18',0,.05,0,1,1,1.0,H);t.rotation.x=Math.PI/2;mk(new THREE.BoxGeometry(.8*k,.5*k,.2*k),'#26303a',-.42,.2,.98,1,1,1,H);mk(new THREE.BoxGeometry(.8*k,.5*k,.2*k),'#26303a',.42,.2,.98,1,1,1,H);}
-  if(has('headset')){for(const sx of[-1,1]){mk(new THREE.CylinderGeometry(.42*k,.42*k,.28*k,8),'#1d1e1c',sx*1.05,-.15,.05,1,1,1,H).rotation.z=Math.PI/2;}}
-  if(has('balaclava')){mk(new THREE.BoxGeometry(1.7*k,.85*k,.25*k),dark,0,-.55,.92,1,1,1,H);mk(new THREE.CylinderGeometry(.98*k,1.0*k,.7*k,9),dark,0,-.6,0,1,1,1,H);}
-  if(has('scarf')||has('scarfRed')){const t=mk(new THREE.TorusGeometry(.95*k,.26*k,5,10),has('scarfRed')?'#8a3a2c':(fac==='IR'?'#c8c2b0':'#bdb59a'),0,-1.25,.05,1,1,1,H);t.rotation.x=Math.PI/2;}
+  const mixC=(a,b,t)=>{const c=lin(a).lerp(lin(b),Math.max(0,Math.min(1,t)));return '#'+c.clone().convertLinearToSRGB().getHexString();};
+  const mkSurf=(nu,nv,fn,flip,g)=>{const Ps=[],Cs=[],Ix=[],c=new THREE.Color();
+    for(let j=0;j<=nv;j++){const v=j/nv;for(let i=0;i<=nu;i++){const q=fn(i/nu,v);Ps.push(q[0]*k,q[1]*k,q[2]*k);c.copy(lin(q[3]));Cs.push(c.r,c.g,c.b);}}
+    for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d0=a+(nu+1),d=d0+1;if(flip)Ix.push(a,d0,b,b,d0,d);else Ix.push(a,b,d0,b,d,d0);}
+    const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(Ps,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(Cs,3));geo.setIndex(Ix);geo.computeVertexNormals();
+    const o=new THREE.Mesh(geo,gearMat('#ffffff'));g.add(o);return o;};
+  const H=new THREE.Group(),Cg=new THREE.Group(),shia=/^(IR|RS|DW|RV|OB)$/.test(fac);
+  const dark=shia?'#282a20':'#35382f',olive=shia?'#4c5135':'#555e3f',sand='#b09b72',crimson='#7d2b25';
+  // Headgear (HC origin = hp + (0, 1.35*k, 0))
+  if(isM&&(has('helmet')||has('scrimOl')||has('scrimSand'))){
+    const hc=has('scrimSand')?sand:(fac==='RV'?'#424834':olive),scrim=has('scrimOl')||has('scrimSand');
+    mkSurf(24,9,(u,v)=>{const th=u*Math.PI*2,ph=v*Math.PI*.5,rp=Math.cos(ph);
+      const earCut=Math.max(0,Math.sin(th)**2-.22)*.22,nape=Math.max(0,-Math.cos(th))*.42;
+      const yb=.06-earCut-nape,y=yb+Math.sin(ph)*(.88+nape*.25);
+      const fl=scrim?1+.028*Math.sin(th*7+v*3)*Math.sin(v*Math.PI):1;
+      const col=scrim?mixC(hc,has('scrimSand')?'#8a7852':'#343925',.45+.45*Math.sin(th*5+v*4)):mixC(hc,'#292d22',.35*(1-v));
+      return[Math.sin(th)*rp*.88*fl,y,.20+Math.cos(th)*rp*1.04*fl,col];},false,H);
+    for(const sx of[-1,1])mk(new THREE.BoxGeometry(.08*k,.14*k,.44*k),'#1f211e',sx*.86,.14,.24,1,1,1,H);
+    mk(new THREE.BoxGeometry(.22*k,.22*k,.08*k),'#1c1e1c',0,.32,1.22,1,1,1,H);
+  }else if(!isM&&(has('scrimOl')||has('scrimSand'))){
+    const hc=has('scrimSand')?sand:olive;
+    mkSurf(22,7,(u,v)=>{const th=u*Math.PI*2,ph=v*Math.PI*.5,rp=Math.cos(ph);
+      const fl=1+.028*Math.sin(th*7+v*2.5)*Math.sin(v*Math.PI),y=.22+Math.sin(ph)*.68;
+      return[Math.sin(th)*rp*(P.rx+.06)*fl,y,P.cz+Math.cos(th)*rp*(P.rz+.06)*fl,mixC(hc,has('scrimSand')?'#8a7852':'#333824',.45+.45*Math.sin(th*5+v*4))];},false,H);
+    for(const sx of[-1,1])mk(new THREE.BoxGeometry(.08*k,.14*k,.42*k),'#222422',sx*P.rx,.14,P.cz,1,1,1,H);
+  }else if(isM&&has('beret')){
+    const bc=fac==='IR'?'#4a5335':fac==='RV'?'#2d3224':'#383e2b';
+    mkSurf(24,3,(u,v)=>{const th=u*Math.PI*2,y=.14+v*.13;
+      return[Math.sin(th)*.79,y,.21+Math.cos(th)*.94,mixC('#141614','#222420',v)];},false,H);
+    mkSurf(24,8,(u,v)=>{const th=u*Math.PI*2,ph=v*Math.PI*.5,rp=Math.cos(ph);
+      const slant=-.08*Math.sin(th)*Math.sin(v*Math.PI);
+      const rx=.82+.06*Math.sin(v*Math.PI),rz=.96+.04*Math.sin(v*Math.PI);
+      return[.05*Math.sin(v*Math.PI)+Math.sin(th)*rp*rx,.26+Math.sin(ph)*.62+slant,.21+Math.cos(th)*rp*rz,mixC(bc,'#636d4a',.25+.55*v)];},false,H);
+    mk(new THREE.BoxGeometry(.15*k,.20*k,.06*k),'#d4b24e',-.36,.38,1.08,1,1,1,H).rotation.y=-.34;
+  }
+  if(has('bandana')){
+    const bdc=fac==='OB'?'#1f5e34':(shia?'#22251d':'#2a2d24'),bdh=fac==='OB'?'#2c7b46':'#3a3e32';
+    if(isM&&!has('helmet')&&!has('scrimOl')&&!has('scrimSand')){
+      mkSurf(20,6,(u,v)=>{const th=u*Math.PI*2,ph=v*Math.PI*.5,rp=Math.cos(ph);
+        return[Math.sin(th)*rp*.81,.24+Math.sin(ph)*.62,.20+Math.cos(th)*rp*.84,mixC('#1e211b','#2b2f26',.3+.4*v)];},false,H);}
+    mkSurf(22,3,(u,v)=>{const th=u*Math.PI*2,y=.10+v*.20;
+      return[Math.sin(th)*(isM?.82:P.rx+.04),y,P.cz+Math.cos(th)*(isM?.87:P.rz+.04),mixC(bdc,bdh,Math.sin(v*Math.PI)*.6)];},false,H);
+    mk(new THREE.BoxGeometry(.22*k,.18*k,.14*k),bdc,0,.18,P.cz-(isM?.87:P.rz)-.05,1,1,1,H);
+    for(const sx of[-1,1])mk(new THREE.BoxGeometry(.10*k,.44*k,.08*k),bdc,sx*.10,-.04,P.cz-(isM?.87:P.rz)-.07,1,1,1,H).rotation.z=sx*.22;
+  }
+  if(has('goggles')){
+    if(isM){
+      const gy=.38,hasH=has('helmet')||has('scrimOl')||has('scrimSand');
+      const grx=hasH?.90:.82,grz=hasH?1.08:1.03;
+      mkSurf(20,2,(u,v)=>{const th=.65+u*(Math.PI*2-1.30),y=gy-.05+v*.11;
+        return[Math.sin(th)*grx,y,.20+Math.cos(th)*grz,mixC('#181a18','#262825',v)];},false,H);
+      mkSurf(16,4,(u,v)=>{const th=-.58+u*1.16,y=gy-.12+v*.24,rim=v<.14||v>.86||u<.08||u>.92;
+        return[Math.sin(th)*(grx+.03),y,.22+Math.cos(th)*(grz+.06),rim?'#1c1e1c':mixC('#222e36','#384a56',.5+.5*Math.sin(u*Math.PI))];},false,H);
+    }else{
+      mk(new THREE.BoxGeometry(.24*k,.20*k,.12*k),'#1d1f21',0,.48,P.browZ-.04,1,1,1,H);
+      for(const sx of[-1,1]){mk(new THREE.CylinderGeometry(.09*k,.10*k,.30*k,7),'#282b2e',sx*.14,.62,P.browZ-.05,1,1,1,H).rotation.x=1.2;
+        mk(new THREE.CylinderGeometry(.07*k,.07*k,.04*k,7),'#1f4350',sx*.14,.68,P.browZ+.07,1,1,1,H).rotation.x=1.2;}
+    }
+  }
+  if(has('headset')){
+    const hsX=P.earX-.02,hsY=-.32,hsZ=P.earZ;
+    for(const sx of[-1,1]){const cup=mk(new THREE.CylinderGeometry(.22*k,.22*k,.13*k,10),'#1c1e1c',sx*hsX,hsY,hsZ,1,1.15,1,H);cup.rotation.z=Math.PI/2;
+      const cap=mk(new THREE.CylinderGeometry(.17*k,.19*k,.06*k,10),'#2b2e2a',sx*(hsX+.06),hsY,hsZ,1,1.1,1,H);cap.rotation.z=Math.PI/2;}
+    mkSurf(16,2,(u,v)=>{const ang=-1.45+u*2.90,y=hsY+Math.cos(ang)*(P.crownY-hsY+.08),x=Math.sin(ang)*(hsX+.03);
+      return[x,y,hsZ+(v-.5)*.11,'#181a18'];},false,H);
+    mk(new THREE.CylinderGeometry(.022*k,.022*k,.52*k,5),'#171817',-.64,-.58,hsZ+.30,1,1,1,H).rotation.set(1.25,0,-.45);
+  }
+  if(isM&&has('balaclava')){
+    mkSurf(20,8,(u,v)=>{const s=u*2-1,ang=s*2.02,ca=Math.cos(ang),sa=Math.sin(ang);
+      const y0=-.46-.14*s*s,y1=-1.92+.14*s*s;
+      const y=y0+(y1-y0)*v,rx=.70-.14*v,rz=.88*(1-v*.36);
+      return[sa*rx,y,.20+ca*rz,mixC('#1b1d19','#2a2d26',.3+.5*Math.max(0,ca)*(1-v*.5))];},true,H);
+  }
+  // Trimmed military beard for Shia & OB infantry (IR, RS, DW, RV, OB on sol_m without balaclava)
+  if(isM&&shia&&!has('balaclava')){
+    const full=(vr&1)===1;
+    mkSurf(18,6,(u,v)=>{const s=u*2-1,ang=s*1.28,ca=Math.cos(ang),sa=Math.sin(ang);
+      const ck=Math.min(1,Math.max(0,(Math.abs(s)-.26)/.46));
+      const y0=-.96+ck*.26,y1=(full?-1.30:-1.23)+.38*s*s,y=y0+(y1-y0)*v;
+      const rx=(.63-.11*v)*(1-.04*s*s),sw=(full?.88:.84)-.12*v*v;
+      const rip=.012*Math.sin(s*17)*Math.sin(Math.PI*v);
+      return[sa*rx,y,.24+ca*(sw+rip),mixC('#281f19','#3e3026',.35+.45*ca*(1-.4*v)+.15*Math.sin(s*15))];},true,H);
+    mkSurf(10,2,(u,v)=>{const s=u*2-1,ang=s*.34;
+      return[Math.sin(ang)*.46,-.72-.04*s*s-v*.08,.24+Math.cos(ang)*.90,mixC('#2a211b','#3c2e25',Math.sin(v*Math.PI)*.7+.2)];},true,H);
+  }
   if(H.children.length)attach(B.head,H,hp.clone().add(V(0,1.35*k,0)));
-  // chest
-  if(has('vest')){mk(new THREE.BoxGeometry(2.5*k,1.9*k,1.9*k),shia?'#38402c':'#454a38',0,.2,0,1,1,1,Cg);}
-  if(has('pouch')){for(const x of[-.75,0,.75])mk(new THREE.BoxGeometry(.6*k,.8*k,.45*k),dark,x,-.2,1.05,1,1,1,Cg);}
-  if(has('pack')){mk(new THREE.BoxGeometry(2.0*k,2.4*k,1.0*k),fac==='IR'?'#3f4430':olive,0,.1,-1.15,1,1,1,Cg);mk(new THREE.BoxGeometry(1.7*k,.7*k,.9*k),dark,0,-1.5,-1.1,1,1,1,Cg);}
-  if(Cg.children.length)attach(B.chest,Cg,cp.clone().add(V(0,.2*k,0)));}
+  // Chest gear (origin = cp, matching measured chestSlices_cp)
+  if(has('scarf')||has('scarfRed')){
+    const sc=has('scarfRed')?crimson:(fac==='IR'?'#757158':(fac==='DW'?'#c2b79c':'#5a5e44'));
+    const scD=has('scarfRed')?'#4f1b17':(fac==='IR'?'#4e4b39':(fac==='DW'?'#968b72':'#3d402d'));
+    const srX=P.neckRx+.20,srZ=P.neckRz+.18,sy0=P.colY-.32,sy1=P.colY+.08,scZ=P.colCz+.14;
+    mkSurf(22,6,(u,v)=>{const th=u*Math.PI*2,y=sy0+(sy1-sy0)*v,bulge=1+.08*Math.sin(v*Math.PI)+.04*Math.sin(th*5+v*3);
+      return[Math.sin(th)*srX*bulge,y,scZ+Math.cos(th)*srZ*bulge,mixC(scD,sc,.35+.65*Math.sin(v*Math.PI))];},false,Cg);
+    mkSurf(8,4,(u,v)=>{const s=u*2-1,y=P.colY-.16-v*.58,w=.40*(1-.45*v);
+      return[s*w,y,scZ+srZ*.95+v*(P.cMaxZ-scZ-srZ*.70)+.04,mixC(scD,sc,.45+.4*Math.cos(s*2))];},false,Cg);
+  }
+  if(has('vest')){
+    const vc=shia?'#383e2b':(isW?'#6e654d':'#414734'),vcD='#262a1d';
+    const fz=P.cMaxZ+.04,bz=P.cMinZ-.04;
+    mkSurf(10,6,(u,v)=>{const s=u*2-1,t=v,tap=t>.62?1-.36*(t-.62)/.38:1;
+      return[s*1.04*tap,-.90+t*1.90,fz-.12*s*s+.05*Math.sin(t*Math.PI),mixC(vcD,vc,.45+.45*Math.sin(t*Math.PI)*(1-.3*Math.abs(s)))];},false,Cg);
+    for(const ym of[.18,.52])mk(new THREE.BoxGeometry(1.48*k,.08*k,.05*k),vcD,0,ym,fz+.04,1,1,1,Cg);
+    mkSurf(10,5,(u,v)=>{const s=u*2-1,t=v,tap=t>.65?1-.32*(t-.65)/.35:1;
+      return[s*1.00*tap,-.85+t*1.85,bz+.10*s*s-.04,mixC(vcD,vc,.4)];},true,Cg);
+    for(const sx of[-1,1]){
+      mkSurf(4,6,(u,v)=>{const ph=v*Math.PI;return[sx*(.62+u*.32),1.00+Math.sin(ph)*.66,fz-.15-(fz-bz-.30)*v,mixC(vcD,vc,.6)];},false,Cg);
+      mk(new THREE.BoxGeometry(.14*k,.56*k,(fz-bz)*.62*k),vcD,sx*(P.cRx-.18),-.42,(fz+bz)*.5,1,1,1,Cg);
+    }
+  }
+  if(has('pouch')){
+    const pc=shia?'#2f3424':(isW?'#5f5640':'#363b2b'),pcF=mixC(pc,'#1c1e16',.35);
+    const pz=P.cMaxZ+(has('vest')?.12:.06);
+    for(const x of[-.56,0,.56]){const pm=mk(new THREE.BoxGeometry(.40*k,.68*k,.24*k),pc,x,-.45,pz-.08*Math.abs(x),1,1,1,Cg);pm.rotation.y=x*.22;
+      const fl=mk(new THREE.BoxGeometry(.42*k,.18*k,.26*k),pcF,x,-.16,pz-.08*Math.abs(x)+.02,1,1,1,Cg);fl.rotation.y=x*.22;}
+  }
+  if(has('pack')){
+    const pkc=fac==='IR'?'#3e432e':(isW?'#6e654d':olive),pkD=mixC(pkc,'#1a1c14',.4);
+    const bz=P.cMinZ-.06;
+    mkSurf(18,7,(u,v)=>{const th=u*Math.PI*2,y=-1.05+v*2.00,r=1-.18*(v>.82?(v-.82)/.18:0)-.12*(v<.15?(.15-v)/.15:0);
+      return[Math.sin(th)*.88*r,y,bz-.34+Math.cos(th)*.36*r,mixC(pkD,pkc,.4+.45*Math.max(0,-Math.cos(th)))];},false,Cg);
+    const roll=mk(new THREE.CylinderGeometry(.24*k,.24*k,1.62*k,8),'#4b4938',0,1.06,bz-.34,1,1,1,Cg);roll.rotation.z=Math.PI/2;
+    mk(new THREE.BoxGeometry(1.16*k,.56*k,.44*k),pkD,0,-.62,bz-.62,1,1,1,Cg);
+  }
+  if(has('radio')){
+    const rz=P.cMaxZ+.08,rbz=P.cMinZ-.18;
+    mk(new THREE.BoxGeometry(.26*k,.52*k,.20*k),'#242724',.88,.48,rz-.12,1,1,1,Cg).rotation.y=.35;
+    mk(new THREE.CylinderGeometry(.024*k,.016*k,1.85*k,5),'#171817',.86,1.45,rbz,1,1,1,Cg).rotation.x=-.10;
+  }
+  if(Cg.children.length)attach(B.chest,Cg,cp.clone());}
 function newSoldierKit(m,fac,kind,key,vr){vr=vr|0;const inner=m.userData.inner;if(!inner)return;m.updateWorldMatrix(true,true);const mq=new THREE.Quaternion();m.getWorldQuaternion(mq);const V=(x,y,z)=>new THREE.Vector3(x,y,z).applyQuaternion(mq);const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;});if(!B.head||!B.chest||!B.hips)return;
   const hp=new THREE.Vector3().setFromMatrixPosition(B.head.matrixWorld),hv=new THREE.Vector3().setFromMatrixPosition(B.hips.matrixWorld),k=Math.max(.5,(hp.y-hv.y)/5.2);
   const cp=new THREE.Vector3().setFromMatrixPosition(B.chest.matrixWorld);
@@ -893,25 +1041,33 @@ function newSoldierKit(m,fac,kind,key,vr){vr=vr|0;const inner=m.userData.inner;i
   // Rifle at low-ready across the body, muzzle a little down. Its frame: the soldier's (faces +z, its left is +x) pitched.
   const rq=mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.16));
   const attach=(bone,obj,wp,q)=>{const bq=new THREE.Quaternion(),ws=new THREE.Vector3();bone.getWorldQuaternion(bq);bone.getWorldScale(ws);const p=wp.clone();bone.worldToLocal(p);obj.position.copy(p);obj.quaternion.copy(bq.invert().multiply(q||mq));obj.scale.set(1/ws.x,1/ws.y,1/ws.z);obj.userData.gear=1;bone.add(obj);};
-  // the rifle goes on first; the palm spots are read back from it, so the hands follow wherever the rifle really is
-  // (the Infiltrator carries no rifle: see spyKit; the rifle is made below, after the hand solver)
-  // The hands are posed by their palms, not their wrists (the old pose put the wrists on the grip points, so the hands
-  // floated in front of a rifle hidden under the forearms): a two-bone arm solve aims the wrist, the hand is turned so the
-  // palm faces the rifle (right palm against the grip from the right, left palm up under the handguard), the fingers
-  // close, and the wrist target is corrected by how far the palm still is from its spot (converges in a few passes).
   const palm=sd=>{const ha=B['hand'+sd],mid=B[(sd==='R'?'Right':'Left')+'HandMiddle1'];const p=mid?mid.position.clone().multiplyScalar(.5):new THREE.Vector3(0,ha.position.length()*.17,0);p.z+=p.length()*.25;return p;};
   const hand=(sd,T,pole,face)=>{const ha=B['hand'+sd];if(!ha||!B['arm'+sd]||!B['forearm'+sd])return;const P=palm(sd),W=T.clone(),c=new THREE.Vector3();
     for(let i=0;i<6;i++){solArm(B,sd,W,pole);solTwist(ha,face);c.copy(P).applyMatrix4(ha.matrixWorld);W.add(T.clone().sub(c));}return P;};
   if(kind==='spy'){spyKit(B,attach,hand,hp,hv,cp,V,k);mergeGear(B,key+'|spy|'+k.toFixed(3));return;}
   if(kind==='ldr'){leaderKit(B,attach,hand,hp,hv,cp,V,k,fac);mergeGear(B,key+'|ldr|'+(fac==='KP'?'KP':'IR')+'|'+k.toFixed(3));return;}
-  const rf=solRifle(k);attach(B.chest,rf,cp.clone().add(V(-.18*k,-1.0*k,.15*k)),rq);rf.updateMatrixWorld(true);const RP=a=>rf.localToWorld(new THREE.Vector3(a[0]*k,a[1]*k,a[2]*k)),TR=RP(RGRIP),TL=RP(RFORE);
+  const rf=solRifle(k);solRifleStyle(rf,k,fac);attach(B.chest,rf,cp.clone().add(V(-.18*k,-1.0*k,.15*k)),rq);rf.updateMatrixWorld(true);const RP=a=>rf.localToWorld(new THREE.Vector3(a[0]*k,a[1]*k,a[2]*k)),TR=RP(RGRIP),TL=RP(RFORE);
   const PR=hand('R',TR,V(-.5,-1,-.35),V(1,.15,0)),PL=hand('L',TL,V(.7,-1,-.1),V(-.15,1,0));
   solCurl(B,'R',1.15);solCurl(B,'L',.95);
-  // where the palms belong on the rifle (chest frame) and where the palm sits in each hand (hand frame): orch/walktest.mjs
-  // checks every soldier's palms stay on their spots through idle, walk and jog
   {const lc=p=>B.chest.worldToLocal(p.clone());m.userData.rg={b:B.chest,k,g:lc(TR),f:lc(TL),pR:PR,pL:PL};}
-  if(fac==='DW'){const g=new THREE.Group(),d=new THREE.Mesh(new THREE.SphereGeometry(.98*k*.82,12,8,0,Math.PI*2,0,Math.PI*.58),gearMat('#d9d0b8'));g.add(d);const t=new THREE.Mesh(new THREE.BoxGeometry(.5*k,1.1*k,1.0*k),gearMat('#c9bfa6'));t.position.set(-.55*k,-.55*k,0);g.add(t);const band=new THREE.Mesh(new THREE.TorusGeometry(.8*k,.09*k,6,14),gearMat('#8a2a24'));band.rotation.x=Math.PI/2;band.position.y=.14*k;g.add(band);attach(B.head,g,hp.clone().add(V(0,1.35*k,0)));g.scale.multiplyScalar(1.15);}/* head bone is at the neck; the skull spans 0..2.19k above it, so the cap sits at 1.35k (was .55k = at the neck) */
-  if(kind!=='hero')addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq);
+  if(fac==='DW'){const H=new THREE.Group(),Ps=[],Cs=[],Ix=[],c=new THREE.Color();
+    const mixC=(a,b,t)=>{const q=lin(a).lerp(lin(b),Math.max(0,Math.min(1,t)));return '#'+q.clone().convertLinearToSRGB().getHexString();};
+    const mkS=(nu,nv,fn,fl)=>{Ps.length=0;Cs.length=0;Ix.length=0;
+      for(let j=0;j<=nv;j++){const v=j/nv;for(let i=0;i<=nu;i++){const q=fn(i/nu,v);Ps.push(q[0]*k,q[1]*k,q[2]*k);c.copy(lin(q[3]));Cs.push(c.r,c.g,c.b);}}
+      for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const a=j*(nu+1)+i,b=a+1,d0=a+(nu+1),d=d0+1;if(fl)Ix.push(a,d0,b,b,d0,d);else Ix.push(a,b,d0,b,d,d0);}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(Ps,3));g.setAttribute('color',new THREE.Float32BufferAttribute(Cs,3));g.setIndex(Ix);g.computeVertexNormals();
+      H.add(new THREE.Mesh(g,gearMat('#ffffff')));};
+    // Sculpted desert keffiyeh/shemagh hugging measured sol_m skull (cz=.20, rx=.74, rz=.94) + snug agal band + shoulder drape
+    mkS(24,9,(u,v)=>{const th=u*Math.PI*2,fr=Math.max(0,Math.cos(th)),ph=v*Math.PI*.5,rp=Math.cos(ph);
+      const yb=.12-(1-fr)*.82-.10*Math.sin(th*2),y=yb+Math.sin(ph)*(.76+(1-fr)*.36);
+      const fl=1+.022*Math.sin(th*8+v*3)*Math.sin(v*Math.PI),chk=((Math.floor(u*24)+Math.floor(v*9))&1)?.08:0;
+      return[Math.sin(th)*rp*.87*fl,y,.20+Math.cos(th)*rp*1.00*fl,mixC('#dcd2b8','#b5a788',.25*(1-v)+chk)];},false);
+    mkS(22,4,(u,v)=>{const th=u*Math.PI*2,pv=(v-.5)*Math.PI*2;
+      return[Math.sin(th)*(.82+.045*Math.cos(pv)),.28+.05*Math.sin(pv),.20+Math.cos(th)*(.94+.045*Math.cos(pv)),mixC('#171514','#332e2b',.4+.6*Math.max(0,Math.cos(pv)))];},false);
+    mkS(10,6,(u,v)=>{const th=.68+u*1.10,y=-.25-v*1.32,r=.82+.22*v;
+      return[-Math.sin(th)*r,y,.20-Math.cos(th)*(r*.90)+.06*Math.sin(u*Math.PI),mixC('#cfc4a8','#9f9174',v*.6+.15*Math.sin(u*Math.PI*3))];},false);
+    attach(B.head,H,hp.clone().add(V(0,1.35*k,0)));}
+  if(kind!=='hero')addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key);
   mergeGear(B,key+'|'+fac+'|'+kind+'|'+k.toFixed(3)+'|v'+vr);}
 // Massive columns: every soldier was 7 skinned meshes (rifle, magazine and uniform parts, one per material colour) plus
 // 3 kit meshes on its bones - 10 draw calls per soldier in every pass (picture + shadow), ~30 per squad. They are merged
@@ -946,7 +1102,7 @@ function spyKit(B,attach,hand,hp,hv,cp,V,k){const HC=hp.clone().add(V(0,1.35*k,0
 //  small gold collar stars, arms at his sides, upright.
 // (face and hands keep the soldier model's own skin texture: C.keep)
 const LDRLOOK={IR:{c:{top:'#241d18',arm:'#261f1a',fore:'#261f1a',leg:'#a6a092',shoe:'#1a1714',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#17181c',tuck:1,sq:{dz:.22,r:.82,hy:.14}},skin:'#c69775'},
-  KP:{c:{top:'#2c3033',arm:'#2c3033',fore:'#2c3033',leg:'#2a2d30',shoe:'#121212',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#1f1b18',sq:{dz:.3,r:.95,hy:.05}},skin:'#caa283'}};
+  KP:{c:{top:'#262a2f',arm:'#262a2f',fore:'#262a2f',leg:'#222529',shoe:'#111214',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.28,hair2:'#151418',tuck:1,asian:1,sq:{dz:.24,r:.88,hy:.02}},skin:'#dfbc95'}};
 function leaderKit(B,attach,hand,hp,hv,cp,V,k,fac){const DL=fac==='KP',HC=hp.clone().add(V(0,1.35*k,0)),H=new THREE.Group(),Cg=new THREE.Group(),Hp=new THREE.Group();
   const mk=(geo,col,x,y,z,g)=>{const o=new THREE.Mesh(geo,gearMat(col));o.position.set(x*k,y*k,z*k);g.add(o);return o;};
   const box=(w,h,d)=>new THREE.BoxGeometry(w*k,h*k,d*k),sph=(r,ws,hs)=>new THREE.SphereGeometry(r*k,ws||12,hs||8),hip=(x,y,z)=>hv.clone().add(V(x*k,y*k,z*k));
@@ -1030,22 +1186,52 @@ function leaderKit(B,attach,hand,hp,hv,cp,V,k,fac){const DL=fac==='KP',HC=hp.clo
     for(let q=0;q<15;q++){const a=q/14*Math.PI;mk(sph(.085,7,5),q%2?'#522915':'#6a371c',-.04+Math.cos(a)*.24,.72-Math.sin(a)*1.05,1.92,Hp);}
     mk(sph(.11,7,5),'#cca74c',.18,-.36,1.92,Hp);mk(box(.09,.28,.09),'#a68334',.18,-.52,1.92,Hp);
   }else{
-    // neat short dark hair (the painted scalp plus a soft volume over the top, sides and back)
-    {const g=new THREE.SphereGeometry(.97*k,18,9,Math.PI*.5+.75,Math.PI*2-1.5,0,Math.PI*.5);mk(g,'#1f1b18',0,.02,.28,H).scale.set(.88,.95,1.08);
-      
-      {const g3=new THREE.SphereGeometry(.97*k,12,5,Math.PI*.5-.8,1.6,Math.PI*.2,Math.PI*.24);const fr=mk(g3,'#1f1b18',0,.02,.28,H);fr.scale.set(.88,.95,1.0);}/* the front of the hair, close over the forehead */
-      {const g2=new THREE.SphereGeometry(.92*k,14,6,Math.PI*.5+1.4,Math.PI*2-2.8,Math.PI*.48,Math.PI*.2);const h2=mk(g2,'#1f1b18',0,.0,.27,H);h2.scale.set(.9,1,1.1);}}
-    // tunic: high stand collar, five buttons down the front, two breast pockets, small gold stars on the collar
-    {const T=new THREE.Group(),t=mk(new THREE.CylinderGeometry(1.32*k,1.6*k,4.1*k,16,1,true),'#2c3033',0,0,0,T);t.scale.z=.88;
-      const fz=y=>(1.46-y*.068)*.88;for(let i=0;i<5;i++){const y=1.55-i*.78;mk(sph(.09,8,6),'#7a6a3a',0,y,fz(y)+.04,T);}
-      for(const x of[-.66,.66]){mk(box(.6,.58,.08),'#30353a',x,1.05,fz(1.05)-.14,T).rotation.y=x>0?.45:-.45;mk(box(.62,.15,.1),'#24282b',x,1.36,fz(1.36)-.12,T).rotation.y=x>0?.45:-.45;}
-      {const y=mk(new THREE.CylinderGeometry(.8*k,1.32*k,.9*k,16,1,true),'#2c3033',0,2.5,.0,T);y.scale.z=.88;}/* yoke closing the tunic up to the collar */
-      attach(B.chest,T,hip(0,2.25,.12));}
-    {const c=mk(new THREE.CylinderGeometry(.66*k,.74*k,.5*k,16,1,true),'#2c3033',0,-1.42,.06,H);for(const x of[-.48,.48])mk(box(.2,.2,.08),'#e0bc58',x,-1.38,.62,H).rotation.z=.785;}
-    // tunic skirt to mid-thigh, straight trousers below (the legs' paint)
-    {const g=new THREE.CylinderGeometry(1.62*k,1.8*k,1.9*k,16,1,true);mk(g,'#2c3033',0,-.85,0,Hp).scale.z=.9;mk(new THREE.CylinderGeometry(1.64*k,1.64*k,.18*k,16,1,true),'#24282b',0,.05,0,Hp).scale.z=.9;}
-    // arms relaxed at the sides
-    hand('R',hip(-1.85,-1.5,.35),V(-.2,0,-1),V(1,0,0));hand('L',hip(1.85,-1.5,.35),V(.2,0,-1),V(-1,0,0));solCurl(B,'R',.55);solCurl(B,'L',.55);}
+    // Groomed jet-black East Asian hair centered on measured skull (cz=+.24): flush crown, temples, sideburns and tapered nape
+    mkSurf(28,11,(u,v)=>{const th=u*Math.PI*2,cs=Math.cos(th),sn=Math.sin(th);
+      const fr=Math.max(0,cs),bk=Math.max(0,-cs),side=Math.abs(sn);
+      const part=cs>.15?.04*Math.sin(th+.55):0;
+      const yEdge=-.01*fr-.24*side*(1-fr*.4)-.84*bk+part;
+      const yTop=.94,y=yTop+(yEdge-yTop)*v;
+      const rx=.85-.10*bk*(.3+.7*v),rz=.96-.06*v*bk;
+      const env=Math.sin(v*Math.PI*.52);
+      const rSc=Math.pow(env,.68);
+      const x=sn*rx*rSc,z=.22+cs*rz*rSc;
+      const sheen=.12+.70*(1-v)+.18*Math.max(0,cs*.5+Math.sin(th*3+1.)*.25);
+      return[x,y,z,mixC('#131216','#28262d',sheen)];},false,H);
+    for(const sx of[-1,1])mkSurf(6,4,(u,v)=>{const y=-.02-v*.32,ang=.55+u*.50;
+      return[sx*(.75+.03*Math.sin(u*Math.PI)),y,.34+ang*.32,mixC('#141317','#222026',1-v*.6)];},sx<0,H);
+    // Tailored dark charcoal-slate Zhongshan/Mao suit following exact sol_m spine curve zSp
+    const zSp=y=>-.46*Math.max(0,Math.min(1,y/4.55));
+    const tunRx=v=>{const nt=v>.72?ss((v-.72)/.28):0;return(1.42+.14*Math.sin(Math.min(1,v/.72)*Math.PI*.85))*(1-nt)+.73*nt;};
+    const tunRz=v=>{const nt=v>.72?ss((v-.72)/.28):0;return(1.16+.08*Math.sin(v*Math.PI))*(1-nt)+.70*nt;};
+    const tunZ=y=>{const v=Math.max(0,Math.min(1,(y+.05)/4.70));return zSp(y)+.05+tunRz(v);};
+    mkSurf(28,12,(u,v)=>{const th=u*Math.PI*2,y=-.05+v*4.70,rx=tunRx(v),rz=tunRz(v);
+      const sh=v>.55&&v<.85?.03*Math.sin(v*Math.PI):0;
+      return[Math.sin(th)*rx*(1+sh),y,zSp(y)+.05+Math.cos(th)*rz,mixC('#1c1f23','#2e333a',.40+.35*Math.max(0,Math.cos(th))+.20*v)];},false,Cg);
+    // Crisp high mandarin stand collar hugging neck cleanly + two flush gold collar stars
+    mkSurf(24,4,(u,v)=>{const th=u*Math.PI*2,y=4.42+v*.78-(Math.cos(th)>.92?.06*v:0),r=.75+.02*v;
+      return[Math.sin(th)*r,y,zSp(4.55)+.06+Math.cos(th)*r*.98,mixC('#21252a','#353a42',.35+.65*v)];},false,Cg);
+    for(const sx of[-1,1]){const st=mk(box(.15,.15,.05),'#e0bc58',sx*.32,4.82,zSp(4.55)+.74,Cg);st.rotation.set(0,sx*.44,.785);}
+    // Front placket, 5 antique brass buttons, 4 crisp pocket flaps (2 chest + 2 hip)
+    mkSurf(2,10,(u,v)=>{const y=.08+v*4.34;return[(u-.5)*.16,y,tunZ(y)+.02,mixC('#1a1d21','#282c32',.5)];},false,Cg);
+    for(let i=0;i<5;i++){const yb=.65+i*.83;mk(sph(.068,7,5),'#b8974a',0,yb,tunZ(yb)+.04,Cg).scale.set(1,1,.45);}
+    for(const sx of[-1,1]){
+      for(const [yp,wp,hp0,ay] of [[2.88,.54,.58,.46],[.88,.62,.62,.48]]){
+        const zf=tunZ(yp)-.15;
+        mk(box(wp,hp0,.06),'#23272c',sx*.70,yp,zf,Cg).rotation.y=sx*ay;
+        mk(box(wp+.03,.14,.08),'#2e333a',sx*.70,yp+hp0*.42,zf+.02,Cg).rotation.y=sx*ay;
+        mk(sph(.038,5,4),'#b8974a',sx*.70,yp+hp0*.36,zf+.06,Cg);
+      }
+    }
+    attach(B.chest,Cg,hv.clone());
+    // Tailored hip hem / jacket skirt on B.hips
+    mkSurf(26,5,(u,v)=>{const th=u*Math.PI*2,y=-1.65+v*1.90,rx=1.44+.18*(1-v),rz=1.18+.15*(1-v);
+      return[Math.sin(th)*rx,y,.04+Math.cos(th)*rz,mixC('#1b1e22','#2b3036',.35+.40*Math.max(0,Math.cos(th)))];},false,Hp);
+    mkSurf(2,4,(u,v)=>{const y=-1.62+v*1.82;return[(u-.5)*.16,y,.06+1.18+.15*(1-(y+1.65)/1.90),mixC('#191c20','#262a2f',.5)];},false,Hp);
+    // Arms relaxed at sides + dark tailored sleeve cuffs covering wrist seam cleanly
+    hand('R',hip(-1.82,-1.5,.32),V(-.2,0,-1),V(1,0,0));hand('L',hip(1.82,-1.5,.32),V(.2,0,-1),V(-1,0,0));solCurl(B,'R',.55);solCurl(B,'L',.55);
+    for(const sd of['R','L'])if(B['forearm'+sd]&&B['hand'+sd]){const fb=B['forearm'+sd];fb.updateWorldMatrix(true,true);const fa=new THREE.Vector3().setFromMatrixPosition(fb.matrixWorld),hb=new THREE.Vector3().setFromMatrixPosition(B['hand'+sd].matrixWorld),dir=hb.clone().sub(fa).normalize(),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),dir);
+      attach(fb,new THREE.Mesh(new THREE.CylinderGeometry(.43*k,.46*k,1.15*k,12),gearMat('#262a2f')),hb.clone().addScaledVector(dir,-.45*k),q);}}
   if(H.children.length)attach(B.head,H,HC);if(Hp.children.length)attach(B.hips,Hp,hv.clone());}
 // Civilian colours for the soldier body: every body vertex is painted by the bone it follows most (legs = trousers, feet =
 // shoes, trunk = jacket / coat / shirt, arms = sleeves, hands and face = skin). The cloth keeps the folds and shading of the
@@ -1062,7 +1248,9 @@ function spyPaint(geo,skel,tex,C0,SK0,nSk){const C=C0||SPYC,SKC=SK0||SPYSKIN,pa=
   // no helmet: whatever the soldier wears on its head is pulled in under the hair / cap (top of the head only, the face stays)
   {const bp=nm=>{const i=skel.bones.findIndex(b=>b.name===nm);return i<0?null:new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skel.boneInverses[i]).invert());},hb=bp('head'),hi=bp('hips');
     if(hb&&hi){const kb=hb.distanceTo(hi)/5.2,up=hb.clone().sub(hi).normalize()/* hips to neck: the rigs' head-top joints are not reliable */,c=hb.clone().add(up.clone().multiplyScalar(1.35*kb)),v=new THREE.Vector3(),rm=(C.sq?C.sq.r:.9)*kb;if(C.sq)c.z+=C.sq.dz*kb;/* leaders: the skull's real centre sits forward of the neck (bind space faces +z) */
-      const hc2=C.hair2?lin(C.hair2):null,bc=C.beard?lin(C.beard):null;for(let i=0;i<n;i++){if(R[i]!=='head')continue;v.fromBufferAttribute(pa,i).sub(c);if(C.sq&&ua.getX(i)<-2){if(v.dot(up)>=-.12*kb)pa.setXYZ(i,c.x,c.y,c.z);continue;}/* leaders: the soldier's goggles on the cap go (untextured parts above the brows) */const vu=v.dot(up);if(hc2&&(vu>=(C.sq?C.sq.hy:-.02)*kb||skn&&C.sq&&vu>=-.12*kb&&ua.getX(i)>-2&&!skn(ua.getX(i),ua.getY(i)))){ca.setXYZ(i,hc2.r,hc2.g,hc2.b);ua.setXY(i,-4,-4);}if(bc){const x=Math.abs(v.x)/kb,y=vu/kb,z=v.z/kb,line=x<.26?-.86:Math.min(-.42,-.86+(x-.26)/.22*.44),mo=y>-.79&&y<-.67&&x<.32&&z>.82;if(z>-.2&&y>-1.75&&(y<line&&!(y>-.9&&x<.26&&z>.9)||mo)){const f=(.7+.45*Math.min(1.2,Lm[i]))*(.84+.3*Math.abs(Math.sin(v.x*91.7+v.y*57.3+v.z*33.1)));ca.setXYZ(i,bc.r*f,bc.g*f,bc.b*f);ua.setXY(i,-4,-4);}}/* a full beard painted onto the face itself, so it follows the jaw exactly */if(vu<.12*kb)continue;const d=v.length();/* leaders: the cap's texture under the hair / turban becomes hair */if(d>rm){v.multiplyScalar(rm/d).add(c);pa.setXYZ(i,v.x,v.y,v.z);}}
+      const hc2=C.hair2?lin(C.hair2):null,bc=C.beard?lin(C.beard):null;for(let i=0;i<n;i++){if(R[i]!=='head')continue;v.fromBufferAttribute(pa,i).sub(c);if(C.sq&&ua.getX(i)<-2){if(v.dot(up)>=-.12*kb)pa.setXYZ(i,c.x,c.y,c.z);continue;}/* leaders: the soldier's goggles on the cap go (untextured parts above the brows) */const vu=v.dot(up);
+        if(C.asian&&ua.getX(i)>-2){const yu=vu/kb;let ch=0;if(yu>=-1.15&&yu<=0&&v.z>0){v.x*=1.075;ch=1;}if(Math.abs(v.x)/kb<.32&&yu>=-.45&&yu<=.12&&v.z>.65*kb){v.z*=.96;ch=1;}if(ch)pa.setXYZ(i,c.x+v.x,c.y+v.y,c.z+v.z);}
+        if(hc2&&!C.asian&&(vu>=(C.sq?C.sq.hy:-.02)*kb||skn&&C.sq&&vu>=-.12*kb&&ua.getX(i)>-2&&!skn(ua.getX(i),ua.getY(i)))){ca.setXYZ(i,hc2.r,hc2.g,hc2.b);ua.setXY(i,-4,-4);}if(bc){const x=Math.abs(v.x)/kb,y=vu/kb,z=v.z/kb,line=x<.26?-.86:Math.min(-.42,-.86+(x-.26)/.22*.44),mo=y>-.79&&y<-.67&&x<.32&&z>.82;if(z>-.2&&y>-1.75&&(y<line&&!(y>-.9&&x<.26&&z>.9)||mo)){const f=(.7+.45*Math.min(1.2,Lm[i]))*(.84+.3*Math.abs(Math.sin(v.x*91.7+v.y*57.3+v.z*33.1)));ca.setXYZ(i,bc.r*f,bc.g*f,bc.b*f);ua.setXY(i,-4,-4);}}/* a full beard painted onto the face itself, so it follows the jaw exactly */if(vu<(C.asian?.02:.12)*kb)continue;const d=v.length();/* leaders: the cap's texture under the hair / turban becomes hair */if(d>rm){v.multiplyScalar(rm/d).add(c);pa.setXYZ(i,v.x,v.y,v.z);}}
       if(C.tuck){const lim=nSk!=null?nSk:n;for(let i=0;i<lim;i++){if(R[i]!=='top')continue;v.fromBufferAttribute(pa,i).sub(hi);const yh=v.dot(up)/kb;if(yh<-.6||yh>4.55)continue;const nt=yh>3.1?Math.min(1,(yh-3.1)/1.45):0,rx=(1.36*(1-nt)+.68*nt)*kb,rz=(1.10*(1-nt)+.66*nt)*kb,zc=(-.35*Math.max(0,Math.min(1,yh/4.5)))*kb,tx=v.x-hi.x*0,tz=v.z-zc,q=Math.hypot(tx/rx,tz/rz);if(q>1){pa.setX(i,hi.x+tx/q);pa.setZ(i,hi.z+zc+tz/q);}}}
       pa.needsUpdate=true;}}
   ca.needsUpdate=true;ua.needsUpdate=true;}
@@ -1123,13 +1311,75 @@ function solPrune(geo,skel){const B=skel.bones,n=B.length,drop=B.map(b=>SOLDROP.
   const keep=[],nI=new Int32Array(n).fill(-1);for(let i=0;i<n;i++)if(!drop[i]){nI[i]=keep.length;keep.push(i);}
   for(let q=0;q<N;q++)for(let k=0;k<4;k++){const j=si.getComponent(q,k);si.setComponent(q,k,nI[j]>=0?nI[j]:0);if(nI[j]<0)sw.setComponent(q,k,0);}
   pa.needsUpdate=true;if(na)na.needsUpdate=true;si.needsUpdate=true;sw.needsUpdate=true;return keep;}
+const DLTEX=new Map(),SBTEX=new Map();
+function dlFaceTex(tex){if(!tex||!tex.image||!tex.image.width)return tex;if(DLTEX.has(tex))return DLTEX.get(tex);
+  let out=tex;try{const cv=document.createElement('canvas');cv.width=768;cv.height=768;const x=cv.getContext('2d');x.drawImage(tex.image,0,0,768,768);
+    x.fillStyle='#151418';x.fillRect(0,0,155,115);x.fillRect(256,0,155,115);
+    x.fillStyle='#161519';x.fillRect(0,512,256,256);x.strokeStyle='rgba(36,34,42,0.28)';x.lineWidth=1.5;for(let i=4;i<256;i+=7){x.beginPath();x.moveTo(i,512);x.lineTo(i+4,768);x.stroke();}
+    for(const ox of [0,256]){
+      // Smooth clean-shaven East Asian skin covering lower chin stubble & Western eye sockets
+      const sg=x.createLinearGradient(ox+128,334,ox+128,458);sg.addColorStop(0,'#c79c72');sg.addColorStop(.18,'#e3c098');sg.addColorStop(.82,'#e3c098');sg.addColorStop(1,'#d5af86');
+      x.fillStyle=sg;x.beginPath();x.ellipse(ox+128,399,63,62,0,0,7);x.fill();
+      // Cheek, forehead, nose-bridge highlights & jaw/nose-side contour
+      const hl=(cx,cy,rx,ry,col)=>{const g=x.createRadialGradient(cx,cy,1,cx,cy,Math.max(rx,ry));g.addColorStop(0,col);g.addColorStop(1,'rgba(227,192,152,0)');x.save();x.translate(cx,cy);x.scale(rx/Math.max(rx,ry),ry/Math.max(rx,ry));x.fillStyle=g;x.beginPath();x.arc(0,0,Math.max(rx,ry),0,7);x.fill();x.restore();};
+      hl(ox+94,412,24,18,'rgba(237,209,173,0.72)');hl(ox+162,412,24,18,'rgba(237,209,173,0.72)');
+      hl(ox+128,448,34,14,'rgba(237,209,173,0.65)');hl(ox+128,422,9,20,'rgba(237,209,173,0.75)');hl(ox+128,365,18,12,'rgba(237,209,173,0.45)');
+      hl(ox+114,416,8,16,'rgba(199,156,114,0.45)');hl(ox+142,416,8,16,'rgba(199,156,114,0.45)');hl(ox+128,345,42,12,'rgba(199,156,114,0.55)');
+      // Nose tip shadow & gentle rounded nostrils (upside-down Y: y=402..410)
+      hl(ox+128,402,12,5,'rgba(182,135,96,0.45)');x.fillStyle='rgba(115,76,52,0.55)';
+      for(const dx of[-7,7]){x.beginPath();x.ellipse(ox+128+dx,406,3.2,2.1,0,0,7);x.fill();}
+      // Warm muted-rose lips (y=386..395)
+      x.fillStyle='#b77a67';x.beginPath();x.moveTo(ox+112,391);x.quadraticCurveTo(ox+122,395,ox+128,393.5);x.quadraticCurveTo(ox+134,395,ox+144,391);x.quadraticCurveTo(ox+128,390,ox+112,391);x.fill();
+      x.fillStyle='#c88d7a';x.beginPath();x.moveTo(ox+112,391);x.quadraticCurveTo(ox+128,384,ox+144,391);x.quadraticCurveTo(ox+128,390.5,ox+112,391);x.fill();
+      x.strokeStyle='rgba(128,76,62,0.55)';x.lineWidth=1.1;x.beginPath();x.moveTo(ox+111,391);x.quadraticCurveTo(ox+128,390,ox+145,391);x.stroke();
+      // Natural East Asian monolid/almond eyes at (ox+106,430) and (ox+150,430)
+      for(const sd of[-1,1]){const ex=ox+(sd<0?106:150),ey=430,inX=ex-sd*11,outX=ex+sd*11;
+        x.strokeStyle='rgba(148,105,72,0.42)';x.lineWidth=2.6;x.beginPath();x.moveTo(inX,ey+2.2);x.quadraticCurveTo(ex,ey+6.8,outX,ey+4.4);x.stroke();
+        x.save();x.beginPath();x.moveTo(inX,ey-1.6);x.quadraticCurveTo(ex,ey+4.8,outX,ey+1.2);x.quadraticCurveTo(ex,ey-3.4,inX,ey-1.6);x.closePath();x.clip();
+        x.fillStyle='#eae4db';x.fillRect(ex-14,ey-7,28,14);
+        x.fillStyle='#17110e';x.beginPath();x.arc(ex,ey+.4,4.2,0,7);x.fill();
+        x.fillStyle='#080605';x.beginPath();x.arc(ex,ey+.4,2.0,0,7);x.fill();
+        x.fillStyle='#f6f0e6';x.beginPath();x.arc(ex-1.3,ey+1.6,.9,0,7);x.fill();x.restore();
+        x.strokeStyle='#161210';x.lineWidth=1.8;x.beginPath();x.moveTo(inX,ey-1.6);x.quadraticCurveTo(ex,ey+4.8,outX,ey+1.2);x.stroke();
+        x.strokeStyle='rgba(130,90,64,0.42)';x.lineWidth=.9;x.beginPath();x.moveTo(inX+sd*2,ey-2.0);x.quadraticCurveTo(ex,ey-3.4,outX-sd*1,ey+.6);x.stroke();}
+      // Neat straighter jet-black eyebrows (y=442..446)
+      x.fillStyle='#161418';for(const sd of[-1,1]){const bx0=ox+(sd<0?118:138),bx1=ox+(sd<0?92:164);
+        x.beginPath();x.moveTo(bx0,441.5);x.quadraticCurveTo((bx0+bx1)/2,443.2,bx1,442.2);x.lineTo(bx1,445.0);x.quadraticCurveTo((bx0+bx1)/2,446.6,bx0,445.4);x.closePath();x.fill();}
+      // Eyeball texture (cx=ox+128, cy=304)
+      x.fillStyle='#18120e';x.beginPath();x.arc(ox+128,304,13.5,0,7);x.fill();
+      x.fillStyle='#080605';x.beginPath();x.arc(ox+128,304,6.5,0,7);x.fill();
+      x.fillStyle='#dfd8cc';x.beginPath();x.arc(ox+123,299,2.2,0,7);x.fill();
+      // Jet-black hairline (y=456..512) & warm ear wash (ox+192..256, 256..330)
+      const hg=x.createLinearGradient(ox,453,ox,463);hg.addColorStop(0,'rgba(21,20,24,0)');hg.addColorStop(1,'#151418');
+      x.fillStyle=hg;x.fillRect(ox,453,256,11);x.fillStyle='#151418';x.fillRect(ox,462,256,50);
+      x.fillRect(ox,395,66,68);x.fillRect(ox+190,395,66,68);
+      x.fillStyle='rgba(227,192,152,0.42)';x.fillRect(ox+192,256,64,74);}
+    x.fillStyle='rgba(235,204,164,0.36)';x.fillRect(512,256,256,256);
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.flipY=tex.flipY;t.needsUpdate=true;out=t;}catch(e){console.warn('dlFaceTex',e);}
+  DLTEX.set(tex,out);return out;}
+function shiaBeardTex(tex){if(!tex||!tex.image||!tex.image.width)return tex;if(SBTEX.has(tex))return SBTEX.get(tex);
+  let out=tex;try{const cv=document.createElement('canvas');cv.width=768;cv.height=768;const x=cv.getContext('2d');x.drawImage(tex.image,0,0,768,768);
+    for(const ox of [0,256]){
+      // Natural trimmed dark military beard & moustache across chin/jaw (y=342..388), lower cheeks (y=380..422), moustache (y=395..404)
+      x.save();x.beginPath();
+      x.moveTo(ox+70,420);x.quadraticCurveTo(ox+66,374,ox+84,350);x.quadraticCurveTo(ox+128,334,ox+172,350);
+      x.quadraticCurveTo(ox+190,374,ox+186,420);x.lineTo(ox+170,418);x.quadraticCurveTo(ox+164,390,ox+148,384);
+      x.quadraticCurveTo(ox+128,380,ox+108,384);x.quadraticCurveTo(ox+92,390,ox+86,418);x.closePath();
+      const bg=x.createRadialGradient(ox+128,364,8,ox+128,376,64);
+      bg.addColorStop(0,'rgba(40,31,25,0.88)');bg.addColorStop(.68,'rgba(48,37,30,0.80)');bg.addColorStop(1,'rgba(62,48,38,0.28)');
+      x.fillStyle=bg;x.fill();
+      x.clip();
+      for(let i=0;i<260;i++){const px=ox+68+((i*37)%120),py=338+((i*53)%86);x.fillStyle=i%3?'rgba(30,23,18,0.42)':'rgba(62,48,38,0.36)';x.fillRect(px,py,1.6,3.2);}
+      x.restore();
+      // Moustache cleanly above upper lip (y=395..404) joining corners into beard
+      x.fillStyle='rgba(40,31,25,0.86)';x.beginPath();
+      x.moveTo(ox+104,389);x.quadraticCurveTo(ox+116,399,ox+128,396.5);x.quadraticCurveTo(ox+140,399,ox+152,389);
+      x.lineTo(ox+153,399);x.quadraticCurveTo(ox+140,404.5,ox+128,403);x.quadraticCurveTo(ox+116,404.5,ox+103,399);x.closePath();x.fill();}
+    const t=new THREE.CanvasTexture(cv);t.colorSpace=THREE.SRGBColorSpace;t.flipY=tex.flipY;t.needsUpdate=true;out=t;}catch(e){console.warn('shiaBeardTex',e);}
+  SBTEX.set(tex,out);return out;}
 function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false;const sk=[];inner.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});if(!sk.length)return false;
   let skel=sk[0].skeleton;if(!skel||sk.some(o=>!o.skeleton||o.skeleton.bones.length!==skel.bones.length||o.skeleton.bones.some((b,i)=>b!==skel.bones[i])||Array.isArray(o.material)||!o.geometry.attributes.skinIndex))return false;
   const gear=[];skel.bones.forEach((b,bi)=>{for(const c of b.children)if(c.isMesh&&c.userData.gear&&!c.isSkinnedMesh)gear.push([c,bi]);});
-  // The realistic soldiers are ONE textured skinned mesh, so this used to bail out (nothing to merge) and the rifle stayed a
-  // separate mesh - one more draw call per soldier, hidden when zoomed out past 480 (the default view is 560), so in a real
-  // battle nobody held a rifle. The rifle now joins that mesh too: the texture stays, rifle vertices get a uv far outside
-  // the texture (-4) and the shader takes their colour from the vertex colour alone.
   if(sk.length<2&&!gear.length)return false;const tex=sk[0].material.map||null;if(sk.some(o=>(o.material.map||null)!==tex||(tex&&!o.geometry.attributes.uv)))return false;
   let E=SOLM[key];
   if(!E){const parts=[];let nv=0,ni=0;const nm=new THREE.Matrix3(),M=new THREE.Matrix4(),v=new THREE.Vector3(),col=new THREE.Color();
@@ -1148,15 +1398,24 @@ function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false
       if(g.index){const ix=g.index.array;for(let i=0;i<ix.length;i++)I[oi+i]=ix[i]+ov;oi+=ix.length;}else{for(let i=0;i<n;i++)I[oi+i]=ov+i;oi+=n;}ov+=n;}
     const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(N,3));geo.setAttribute('color',new THREE.BufferAttribute(C,3));if(UV)geo.setAttribute('uv',new THREE.BufferAttribute(UV,2));
     geo.setAttribute('skinIndex',new THREE.BufferAttribute(SI,4));geo.setAttribute('skinWeight',new THREE.BufferAttribute(SW,4));geo.setIndex(new THREE.BufferAttribute(I,1));
+    const kp=key.split('|'),sk0=kp[0],fac0=kp[3],kd0=kp[4],vr0=parseInt((kp[5]||'v0').slice(1),10)||0;
+    const nSk=parts.reduce((q,p)=>q+(p.sk?p.g.attributes.position.count:0),0);
     if(/\|spy\|v\d$/.test(key))try{spyPaint(geo,skel,tex);}catch(er){console.warn('spyPaint',er);}
-    else if(/\|ldr\|v\d$/.test(key))try{const lf=key.split('|')[3],L=LDRLOOK[lf==='KP'?'KP':'IR'];spyPaint(geo,skel,tex,L.c,L.skin,parts.reduce((q,p)=>q+(p.sk?p.g.attributes.position.count:0),0));}catch(er){console.warn('ldrPaint',er);}
+    else if(/\|ldr\|v\d$/.test(key))try{const L=LDRLOOK[fac0==='KP'?'KP':'IR'];spyPaint(geo,skel,tex,L.c,L.skin,nSk);}catch(er){console.warn('ldrPaint',er);}
+    else if(sk0==='sol_m'&&kd0!=='hero'){try{const kpL=kitPieces(fac0,vr0);if(fac0==='DW'||kpL.some(q=>q==='beret'||q==='helmet'||q==='scrimOl'||q==='scrimSand'||q==='bandana')){
+      const bp=nm=>{const j=skel.bones.findIndex(b=>b.name===nm);return j<0?null:new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skel.boneInverses[j]).invert());},hb=bp('head'),hi=bp('hips');
+      if(hb&&hi){const kb=hb.distanceTo(hi)/5.2,up=hb.clone().sub(hi).normalize(),c=hb.clone().add(up.clone().multiplyScalar(1.35*kb));c.z+=.20*kb;
+        const pa2=geo.attributes.position,rm=.78*kb,hbi=skel.bones.findIndex(b=>b.name==='head'),hti=skel.bones.findIndex(b=>b.name==='HeadTop_End');
+        for(let i=0;i<nSk;i++){const b0=SI[i*4];if(b0!==hbi&&b0!==hti)continue;v.fromBufferAttribute(pa2,i).sub(c);if(v.dot(up)<.16*kb)continue;const d=v.length();if(d>rm){v.multiplyScalar(rm/d).add(c);pa2.setXYZ(i,v.x,v.y,v.z);}}pa2.needsUpdate=true;}}}catch(er){console.warn('capTuck',er);}}
     let keep=null;if(!(m.userData.anims&&m.userData.anims.length))try{keep=solPrune(geo,skel);}catch(er){console.warn('solPrune',er);keep=null;}
     // one material for the whole soldier: the uniform's (most triangles among the coloured parts), white so the baked
     // vertex colours show, keeping its weathering shader hook
     let src=sk[0].material,best=-1;for(const o of sk){const c=o.material.color,t=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count;if(c&&c.r*.3+c.g*.59+c.b*.11>.02&&t>best){best=t;src=o.material;}}
     if(/\|ldr\|v\d$/.test(key)){src=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88,metalness:0});}/* leaders: clean cloth - no camo, field grime or dust (the dust tint shows as pale blotches on dark cloth) */
-    const mat=src.clone();mat.onBeforeCompile=src.onBeforeCompile;mat.customProgramCacheKey=src.customProgramCacheKey;mat.vertexColors=true;if(mat.color)mat.color.setRGB(1,1,1);mat.map=tex;
-    if(tex){const ob=src.onBeforeCompile,ck=src.customProgramCacheKey;mat.onBeforeCompile=(sh,r)=>{if(ob)ob.call(src,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 sampledDiffuseColor=texture2D(map,vMapUv);if(vMapUv.x<-2.)sampledDiffuseColor=vec4(1.);diffuseColor*=sampledDiffuseColor;\n#endif');};
+    const mat=src.clone();mat.onBeforeCompile=src.onBeforeCompile;mat.customProgramCacheKey=src.customProgramCacheKey;mat.vertexColors=true;if(mat.color)mat.color.setRGB(1,1,1);
+    const useTex=(/\|ldr\|v\d$/.test(key)&&fac0==='KP'&&tex)?dlFaceTex(tex):(sk0==='sol_m'&&/^(IR|RS|DW|RV|OB)$/.test(fac0)&&kd0!=='ldr'&&kd0!=='spy'&&tex)?shiaBeardTex(tex):tex;
+    mat.map=useTex;
+    if(useTex){const ob=src.onBeforeCompile,ck=src.customProgramCacheKey;mat.onBeforeCompile=(sh,r)=>{if(ob)ob.call(src,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 sampledDiffuseColor=texture2D(map,vMapUv);if(vMapUv.x<-2.)sampledDiffuseColor=vec4(1.);diffuseColor*=sampledDiffuseColor;\n#endif');};
       mat.customProgramCacheKey=()=>(ck?ck.call(src):'')+'|solgear';}
     E=SOLM[key]={geo,mat,keep,nb:skel.bones.length,gn:parts.reduce((n,p)=>n+(p.sk?0:p.g.attributes.position.count),0)};}
   if(!E.lo)try{E.lo=lowSoldierGeo(E.geo);}catch(er){E.lo=null;}if(typeof gcKeep==='function'){gcKeep(E.geo);gcKeep(E.lo);}/* shared by every soldier of this look: never freed by the GPU clean-up (re-sending it mid-battle was a hitch) */
@@ -1369,17 +1628,17 @@ function buildDrone(e){const T=G.teams[e.team],ty=droneType(T.fac),o=new THREE.G
 // qaba robe to the ground under a dark brown aba cloak with thin gold edging, hands folded holding prayer beads.
 // The Dear Leader: a fictional, generic figure in a grey-black buttoned tunic suit with two escort generals (visual only)
 function dlBuild(o,yaw,B,P,T){
-  const skin='#d8b48e',suit='#2c2f31',hair='#141210';
+  const skin='#e2be96',suit='#262a2f',hair='#151418';
   const man=(x,z,k)=>{const sk=skin,body=k?'#5c6140':suit,cap=k?'#5c6140':suit,s=k?.92:1;
     for(const sd of [-1,1]){B.cyl(.75*s,.85*s,6.4*s,10,x,3.4*s,z+1.05*sd*s,body);B.box(1.5,.45,.8,x+.35,.22,z+1.05*sd*s,'#141414');}
     B.cyl(2.3*s,2.6*s,6.2*s,18,x,9.2*s,z,body);B.sph(2.5*s,x,8.6*s,z,body,1,1.05,1.05);
     for(const sd of [-1,1]){B.cyl(.8*s,.95*s,5.4*s,10,x,9.2*s,z+3.0*sd*s,body,0,0,.12*sd);B.sph(.6*s,x+.2,6.5*s,z+3.35*sd*s,sk);}
     B.cyl(.8,.9,.9,10,x,12.3*s,z,body);B.cyl(.75,.75,.5,10,x,12.8*s,z,sk);
-    {const g=new THREE.SphereGeometry(1.45*s,18,14);g.scale(1,1.1,1.05);P(g,x,14.1*s,z,sk);}
-    for(const sd of [-1,1])B.sph(.14,x+1.3*s,14.3*s,z+.45*sd,'#1a1410');
-    if(!k){B.sph(1.5,x-.1,14.55,z,hair,1,.8,1.05);
-      for(let q=0;q<5;q++)B.sph(.2,x+1.55,10.8-q*1.05,z+.05,'#8a8e90');
-      B.box(.12,.5,.8,x+2.55,10.6,z+1.1,'#b3202a');B.sph(.2,x+2.7,10.6,z+1.1,'#d9b24a');}
+    {const g=new THREE.SphereGeometry(1.45*s,18,14);g.scale(1.06,1.06,1.0);P(g,x,14.1*s,z,sk);}
+    for(const sd of [-1,1]){B.box(.12,.14,.32,x+1.36*s,14.28*s,z+.46*sd,'#17110e');B.box(.08,.10,.42,x+1.34*s,14.62*s,z+.46*sd,hair);}
+    if(!k){B.sph(1.52,x-.04,14.62,z,hair,1.06,.76,1.03);
+      for(let q=0;q<5;q++)B.sph(.18,x+1.55,10.8-q*1.05,z+.05,'#b8974a');
+      B.box(.12,.5,.8,x+2.55,10.6,z+1.1,'#b3202a');B.sph(.2,x+2.7,10.6,z+1.1,'#e0bc58');}
     else{B.cyl(1.9,1.7,.8,16,x,15.6*s,z,cap);B.cyl(2.6,2.6,.45,18,x+.1,16.3*s,z,cap);B.box(1.5,.18,2.2,x+1.8,15.3*s,z,'#141414');B.box(.3,.5,1.2,x+2.1,16.3*s,z,'#d9b24a');
       const mc=['#b3202a','#d9b24a','#2f6fb3','#d9b24a'];for(let r=0;r<3;r++)for(let c=0;c<3;c++)B.box(.1,.38,.7,x+2.55*s,10.6*s-r*.5,z-1.0+c*.8,mc[(r+c)%4]);
       B.box(.1,.4,1.4,x+2.6*s,12*s,z+1.4,'#d9b24a');}
@@ -2191,7 +2450,7 @@ const NATX_RT={},NATX_NAVY={},NATX_FLAG={};
  NATX_FLAG.LY=c=>{c.rect('#4a4f55',0,0,c.W,c.H);c.rect('#a89466',0,c.H-14,c.W,4);c.star(60,34,12,'#d9d4c4');};
  NATX_FLAG.SD=c=>{c.rect('#4b5246',0,0,c.W,c.H);c.rect('#a89a6e',0,c.H-14,c.W,4);c.star(60,34,12,'#d9d4c4');};}
 // nation-obbd: Palestine Islamic Brigade (OB, was Olive Brigades) and Desert Islamic Faction (BI, was Black Desert Insurgency). Looks on shared models; ORIGINAL emblems in the printed-cloth style (no real group's banner, seal, shahada or slogan).
-{const L={ OB:{tk:'hilux',he:null,je:null,sol:'sol_e',fl:{veh:'#6b6a52',ca:'#7a7556',cb:'#3a3a2c',uni:'#5d6048',pat:1},cx:{p:1,s:1,c:'#6b6a52',t:'#3c6b3a',w:3},ax:{b:'#878d91',p:3,h:{b:'#aeb09a',p:3}},ch:'#4a5036',rt:'#aeb09a',nv:'slav'},
+{const L={ OB:{tk:'hilux',he:null,je:null,sol:'sol_m',fl:{veh:'#6b6a52',ca:'#7a7556',cb:'#3a3a2c',uni:'#5d6048',pat:1},cx:{p:1,s:1,c:'#6b6a52',t:'#3c6b3a',w:3},ax:{b:'#878d91',p:3,h:{b:'#aeb09a',p:3}},ch:'#4a5036',rt:'#aeb09a',nv:'slav'},
  BI:{tk:'t90',he:'mi24',je:'mig29',sol:'sol_e',fl:{veh:'#9a8a62',ca:'#a89a6c',cb:'#3a3a3e',uni:'#8f8460',pat:0},cx:{p:0,s:1,c:'#9a8a62',t:'#3b3b3f',w:3},ax:{b:'#878d91',p:3,h:{b:'#bfb08a',p:3}},ch:'#5a5238',rt:'#bfb08a',nv:'slav'}};
  for(const k in L){const q=L[k];RMAP.tank[k]=q.tk;RMAP.heli[k]=q.he;RMAP.jet[k]=q.je;SOLV[k]=q.sol;FLOOK[k]=q.fl;CAMOX[k]=q.cx;AIRX[k]=q.ax;CHAMP_TINT[k]=q.ch;NATX_RT[k]=q.rt;if(q.nv)NATX_NAVY[k]=q.nv;KFAC.push(k);RMAP.dozer[k]='jd550';RMAP.ship[k]='frw';}
 RMAP.boat.OB='spb';MIL_TANK.OB={m:'technical',fit:'z',size:29};delete RMAP.ship.OB;   /* OB: pickup technicals + rocket trucks, no tank/jet/helicopter/frigate model */
