@@ -1,0 +1,136 @@
+local game server (wrangler dev, TEST_HOOKS) http://127.0.0.1:38083
+[6s] pages loaded; this machine's host benchmark: 859
+[89s] 1. battle DYDCGT running on the server: true; slots creator 0, friend 1
+[93s] 2. server's standby: slot 1 (benchmarks the server holds: 40, 900)
+[93s] 3. the server is made to fall behind real time (it gets only a third of the real time)
+[121s]    after 27.5 s: server battle closed (last window 0.52x real time); creator client (room gen 1), friend host
+[126s] 4. after the takeover, t=17 s: new host 10 entities, creator's side sees 5; creator's page: missing 0, off-position 0, mismatched 0; credits host 3160 page 3160
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFOVER PASS (127s) — the server picked the strong PC as standby, handed the battle to it when it fell behind real time, and the other player stayed in sync
+local game server (wrangler dev, TEST_HOOKS) http://127.0.0.1:40659
+[1s] both pages loaded; the multiplayer menu offers "Play online" and "New battle"
+[5s] 1. three other battles take the 3 battle slots: !w started, !w started, !w started
+[5s]    server busy (busy) -> battle in this browser: " MULTIPLAYER BATTLETCPIO9OnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnited StatesUnited King"
+[6s]    the 3 lobbies closed; battle slots in use: 0
+[6s] 2. lobby open on the server, code 1BZNZF; creator status: " MULTIPLAYER BATTLE1BZNZFOnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnit"
+[7s]    friend joined: "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULTIPLAYER BATTLE1BZNZFOnlinePlayerColourNa"
+[9s]    server lobby: humans US/team 1, RU/team 2; computer CN/team 2
+[23s] 3. battle started on the server (battle, held for loading screens: true); creator is slot 0, friend slot 1
+[91s]    both pages past the loading screen (rd: true, true); battle running: true
+[97s]    slot 0's order: 2/2 of its units moved on the server
+[97s]    slot 1's order: 2/2 of its units moved on the server
+[97s]    in-battle readout (creator): "60 FPS · ping 54 ms"
+[182s]    check @1.5 min slot 0 t=90s: server 22 entities, this side sees 6; page has 6; missing 0, extra 0, off-position 0, mismatched 0; credits server 4135 page 4135
+[183s]    check @1.5 min slot 1 t=90s: server 22 entities, this side sees 16; page has 16; missing 0, extra 0, off-position 0, mismatched 0; credits server 4210 page 4210
+[183s] 4. the friend's connection to the server is cut
+[184s]    after 0.6 s the friend is reconnected via wsb
+[189s]    after reconnect slot 1 t=95s: server 23 entities, this side sees 16; page has 16; missing 0, extra 0, off-position 0, mismatched 0; credits server 4210 page 4210
+[198s] 5. the battle's object is evicted at t=104 s (as on a redeploy)
+[200s]    after 1.5 s: server battle at t=99 s; creator client via wsb (room gen 0), friend client via wsb (room gen 0)
+[204s]    after restart slot 0 t=102s: server 23 entities, this side sees 6; page has 6; missing 0, extra 0, off-position 0, mismatched 0; credits server 4295 page 4295
+[205s]    after restart slot 1 t=102s: server 23 entities, this side sees 17; page has 17; missing 0, extra 0, off-position 0, mismatched 0; credits server 4370 page 4370
+[214s] 6. today's use is pushed past 75%; standby (checkpoint holder) is slot 1; pages holding a checkpoint: false,true
+[216s]    after 2.1 s: server battle closed, today at 76.3%, battles allowed: false; creator client (room gen 1, last update 0.1 s ago), friend host
+[219s]    new browser host at t=114 s with 26 entities; the other player's side is still theirs; its last update 0.1 s ago
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFE2E PASS (220s) — battle hosted by the real BattleRoom (wrangler dev): busy fallback, lobby, start, sync, orders, reconnect, server restart, budget hand-over all OK
+local game server http://127.0.0.1:40385
+[3s] both pages loaded
+[4s] 1. protected battle open on Cloudflare, code VIUG2C; invite link http://127.0.0.1:38787/join.html#join=viug2c&pw=Yalla%202026%20%C3%B1
+[4s]    server keeps: {"mem":{"s":"pkw9mRlQqc8QRvyHMemZFw==","h":"Qm2+OTMdGdXYk+JrFFKY1zByuAiPufWZU1Ec3Qo6qkw=","i":4000},"kept":null}
+[6s] 2. friend's game list: "🔒 Battle · United States · game VIUG2C · Split Ridge · 1/2 playersJoin"
+[6s]    "Play online" with no password: started its own battle (did not join the protected one)
+[7s]    wrong password -> "Wrong password. Try again.JoinCancel "
+[7s]    right password -> "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULT"; creator's lobby has 2 players
+[10s] 3. invite link joined in one go; address bar now /index.html#join=viug2c
+[10s] 4. browser-hosted FZ640C: join by code asks "🔒 Game FZ640C is password protected. Enter its password to join.JoinC"
+[32s]    right password -> friend: "Joined. 2 players in the lobby. Waiting for the leader to start the battle… MULT"
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFPASSWORD PASS (33s) — password-protected games: lock in the list, wrong password refused, right password and invite link join, server keeps only a hash, browser-hosted fallback checks it too
+local game server http://127.0.0.1:41549
+[1s] page loaded
+  ✗ locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#teamList .trow').nth(3).locator('select.stsel')
+    - locator resolved to <select class="stsel" aria-label="Start position for AI 3">…</select>
+  - attempting select option action
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+    - waiting 20ms
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+      - waiting 100ms
+    60 × waiting for element to be visible and enabled
+       - element is not visible
+     - retrying select option action
+       - waiting 500ms
+
+--- server log (tail) ---
+
+  warn: player console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFSTARTPICK FAIL: locator.selectOption: Timeout 30000ms exceeded.
+Call log:
+  - waiting for locator('#teamList .trow').nth(3).locator('select.stsel')
+    - locator resolved to <select class="stsel" aria-label="Start position for AI 3">…</select>
+  - attempting select option action
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+    - waiting 20ms
+    2 × waiting for element to be visible and enabled
+      - element is not visible
+    - retrying select option action
+      - waiting 100ms
+    60 × waiting for element to be visible and enabled
+       - element is not visible
+     - retrying select option action
+       - waiting 500ms
+ (36s)
+local game server http://127.0.0.1:34945 (pages reach it through http://127.0.0.1:43661); over-budget server http://127.0.0.1:37795
+[4s] 0. menu: "▶ Play online" and "+ New battle"
+[4s] 1. server busy (busy) -> battle in this browser; lobby: " MULTIPLAYER BATTLEUT8KW1OnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnited StatesUnited King"
+[5s] 2. lobby open on the server, code 1F80KV; creator status: " MULTIPLAYER BATTLE1F80KVOnlinePlayerColourNationTeamYouyouNationRandomIranHezbollahAnsarallahKata'ib HezbollahHamasUnit"
+[5s] friend's game list: "2 open games · 0 in progressBattle · United States · game UT8KW1 · Split Ridge · 1/2 playersJoin👁 WatchBattle · United "
+[5s] friend joined with "Play online": "Joined. 2 players in the lobby. Waiting for the leader to start the battle… "
+[7s] server lobby (as the friend sees it): player US/team 1, player RU/team 2, computer CN/team 2
+[21s] 3. battle started; creator is slot 0, friend slot 1
+[88s] both pages past the loading screen
+[88s]   creator: {"mode":"client","me":0,"snapT":57.7,"rx":5,"recon":false,"via":"wsb","peer":"ww3p-d3aq47gf","host":"ww3-1f80kv","gen":0,"ai":false}
+[88s]   friend: {"mode":"client","me":1,"snapT":57.7,"rx":0,"recon":false,"via":"wsb","peer":"ww3p-ha9j6zgz","host":"ww3-1f80kv","gen":0,"ai":false}
+[88s]   proxy sockets: [{"path":"/lobby","code":null,"id":null},{"path":"/lobby","code":null,"id":null},{"path":"/battle/1f80kv","code":"1f80kv","id":"ww3p-d3aq47gf"},{"path":"/battle/1f80kv","code":"1f80kv","id":"ww3p-ha9j6zgz"}]
+[93s] the server's battle clock advances on the creator's page: 60.7 s -> 62.5 s
+[101s] slot 0's orders acknowledged by the server; 2/2 of its units moved in the server's updates
+[101s] slot 1's orders acknowledged by the server; 2/2 of its units moved in the server's updates
+[101s] in-battle readout (creator): "60 FPS · ping 7 ms"
+[121s] @1.5 min slot 0: server checkpoint (7.0 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[121s] @1.5 min slot 1: server checkpoint (7.0 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[121s] @1.5 min: the pages' latest states are 0.00 s apart; 0 things both see, 0 differ
+[121s] 4. the friend's connection to the server is cut (1 socket)
+[122s]   back after 0.6 s
+[125s] friend reconnected via wsb (room gen 0); its side has 6 units/buildings (had 6)
+[134s] after the friend reconnected slot 0: server checkpoint (4.1 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[134s] after the friend reconnected slot 1: server checkpoint (4.1 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[134s] after the friend reconnected: the pages' latest states are 0.00 s apart; 0 things both see, 0 differ
+[145s] 5. the server restarted (battle at 113 s); pages reconnect
+[146s]   back after 1.5 s
+[146s] after the restart: creator client via wsb gen 0, friend client via wsb gen 0
+[150s] the server picked the battle up: clock now 113 s
+[151s] after the server restart slot 0: server checkpoint (0.8 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[151s] after the server restart slot 1: server checkpoint (0.8 s older) has 1 buildings + 5 units for this side; page: 0 buildings differ, 0 units missing, 0 units too far off, 0 not on the server
+[151s] after the server restart: the pages' latest states are 0.00 s apart; 0 things both see, 0 differ
+[160s] 6. the server's battle vanishes for good; pages holding a checkpoint: true,false
+[161s] after 1.5 s: creator host, friend client (room gen 1, last update 0.1 s ago)
+[164s] new browser host at t=124 s with 27 entities; the other player's side is still theirs; its last update 0.1 s ago
+  warn: friend console (ignored): Failed to load resource: net::ERR_FAILED
+  warn: creator console (ignored): Failed to load resource: net::ERR_FAILED
+
+CFCLIENT PASS (164s) — Play online on the real server: menu, silent busy fallback, lobby, one-tap join, start, sync, orders, reconnect, server restart, takeover, no hosting wording all OK
