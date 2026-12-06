@@ -340,6 +340,7 @@ function ytShiaLosing(){
   for(let i=0;i<G.ents.length;i++){
     const e=G.ents[i];
     if(!e||e.dead||e.team<0)continue;
+    if(e.isB&&e.built<1)continue;
     const hp=Math.max(0,e.hp||0);
     if(al(e.team,ME)){
       myHp+=hp;
