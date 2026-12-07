@@ -38,14 +38,14 @@ let srand=Math.random;const srnd=(a,b)=>a+srand()*(b-a);
 
 // dom: ground | naval | air ; alt: low | high (air only); aa: 0 none, 1 low air, 2 all air
 const BASE={
-  harv:{name:'Supply Truck',cls:'harv',hp:450,spd:90,rng:0,dmg:0,rof:1,cost:600,time:8,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
-  ammot:{name:'Ammo Truck',cls:'ammot',hp:380,spd:94,rng:0,dmg:0,rof:1,cost:450,time:9,from:'factory',armor:'light',r:12,dom:'ground',noAttack:true},
-  dozer:{name:'Construction Vehicle',cls:'dozer',hp:420,spd:86,rng:0,dmg:0,rof:1,cost:800,time:10,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
+  harv:{name:'Supply Truck',cls:'harv',hp:450,spd:90,rng:0,dmg:0,rof:1,cost:600,time:8,from:'hq',armor:'heavy',r:15,dom:'ground',noAttack:true},
+  ammot:{name:'Ammo Truck',cls:'ammot',hp:380,spd:94,rng:0,dmg:0,rof:1,cost:450,time:9,from:'factory',armor:'light',r:15,dom:'ground',noAttack:true},
+  dozer:{name:'Construction Vehicle',cls:'dozer',hp:420,spd:86,rng:0,dmg:0,rof:1,cost:800,time:10,from:'hq',armor:'heavy',r:15,dom:'ground',noAttack:true},
   // Shia factions only: while their Ayatollah lives, none of their soldiers ever break. If he falls, his martyrdom
   // inspires them: no fear and +10% damage for 30 seconds. One at a time; unarmed, so keep him safe.
   cleric:{name:'Ayatollah',cls:'inf',hp:320,spd:40,rng:0,dmg:0,rof:1,cost:1500,time:24,from:'barracks',armor:'light',r:8,dom:'ground',noAttack:true,vis:300,lead:1,limit:1},
   // national specials (each nation gets one; see SPEC below)
-  atgm:{name:'MILAN Anti-Tank Carrier',cls:'aa',hp:260,spd:112,rng:440,dmg:88,rof:3.4,wpn:'at',aa:0,cost:700,time:10,from:'factory',armor:'heavy',r:11,dom:'ground',limit:4},
+  atgm:{name:'MILAN Anti-Tank Carrier',cls:'aa',hp:260,spd:112,rng:440,dmg:88,rof:3.4,wpn:'at',aa:0,cost:700,time:10,from:'factory',armor:'heavy',r:14,dom:'ground',limit:4},
   saka:{name:"Sa'ka Thunderbolt Commandos",cls:'inf',hp:160,spd:60,rng:190,dmg:20,rof:.75,wpn:'gun',splash:16,aa:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',limit:4},
   mortar:{name:'Mortar Team',cls:'inf',hp:110,spd:42,rng:390,minr:80,dmg:42,rof:3,wpn:'shell',splash:45,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',limit:3},
   recon:{name:'Drone Recon Team',cls:'inf',hp:90,spd:50,rng:0,dmg:0,rof:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,vis:520,camo:1,markAura:320,limit:2},
@@ -55,19 +55,19 @@ const BASE={
   sapper:{name:'Combat Engineers',cls:'inf',hp:130,spd:46,rng:150,dmg:10,rof:.8,wpn:'gun',aa:1,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',mines:1,limit:3},
   guer:{name:'Guerrilla Ambush Squad',cls:'inf',hp:130,spd:50,rng:170,dmg:15,rof:.8,wpn:'gun',aa:1,cost:350,time:6,from:'barracks',armor:'light',r:7,dom:'ground',camo:1,ambush:1},
   atk:{name:'Elite AT Hunters',cls:'at',hp:140,spd:44,rng:260,dmg:60,rof:2,wpn:'at',aa:2,cost:550,time:9,from:'barracks',armor:'light',r:7,dom:'ground',camo:1,limit:4},
-  idome:{name:'Iron Dome Battery',cls:'aa',hp:420,spd:78,rng:0,dmg:0,rof:1,cost:1100,time:12,from:'factory',armor:'heavy',r:13,dom:'ground',noAttack:true,intercept:280,limit:2},
-  ew:{name:'EW Jamming Truck',cls:'aa',hp:420,spd:84,rng:0,dmg:0,rof:1,cost:900,time:11,from:'factory',armor:'heavy',r:13,dom:'ground',noAttack:true,jam:280,limit:2},
-  cbr:{name:'Counter-Battery Radar',cls:'aa',hp:380,spd:84,rng:0,dmg:0,rof:1,cost:800,time:10,from:'factory',armor:'heavy',r:13,dom:'ground',noAttack:true,cbr:1,vis:400,limit:1},
-  jeep:{name:'Desert Recon Patrol',cls:'aa',hp:280,spd:130,rng:200,dmg:14,rof:.3,wpn:'gun',aa:1,cost:500,time:7,from:'factory',armor:'heavy',r:11,dom:'ground',vis:480},
-  raidlead:{name:'Raid Leader Technical',cls:'aa',hp:360,spd:116,rng:200,dmg:20,rof:.3,wpn:'gun',aa:1,cost:650,time:8,from:'factory',armor:'heavy',r:12,dom:'ground',aura:{t:'raid',r:200},limit:2},
+  idome:{name:'Iron Dome Battery',cls:'aa',hp:420,spd:78,rng:0,dmg:0,rof:1,cost:1100,time:12,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,intercept:280,limit:2},
+  ew:{name:'EW Jamming Truck',cls:'aa',hp:420,spd:84,rng:0,dmg:0,rof:1,cost:900,time:11,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,jam:280,limit:2},
+  cbr:{name:'Counter-Battery Radar',cls:'aa',hp:380,spd:84,rng:0,dmg:0,rof:1,cost:800,time:10,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,cbr:1,vis:400,limit:1},
+  jeep:{name:'Desert Recon Patrol',cls:'aa',hp:280,spd:130,rng:200,dmg:14,rof:.3,wpn:'gun',aa:1,cost:500,time:7,from:'factory',armor:'heavy',r:14,dom:'ground',vis:480},
+  raidlead:{name:'Raid Leader Technical',cls:'aa',hp:360,spd:116,rng:200,dmg:20,rof:.3,wpn:'gun',aa:1,cost:650,time:8,from:'factory',armor:'heavy',r:14,dom:'ground',aura:{t:'raid',r:200},limit:2},
   inf:{cls:'inf',hp:120,spd:48,rng:150,dmg:11,rof:.8,wpn:'gun',aa:1,cost:150,time:4,from:'barracks',armor:'light',r:7,dom:'ground'},
   at:{cls:'at',hp:110,spd:44,rng:190,dmg:45,rof:2,wpn:'at',aa:2,cost:300,time:6,from:'barracks',armor:'light',r:7,dom:'ground'},
   hacker:{name:'Cyber Team',cls:'hacker',hp:90,spd:46,rng:210,dmg:0,rof:1,cost:400,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,hack:true},
   hero:{cls:'hero',hp:420,spd:62,rng:230,dmg:70,rof:1.1,wpn:'snipe',cost:1500,time:20,from:'barracks',armor:'light',r:8,dom:'ground',stealth:true,limit:1},
   champ:{name:'Hero Squad',cls:'hero',hp:560,spd:58,rng:215,dmg:40,rof:.85,wpn:'gun',aa:1,cost:1800,time:24,from:'barracks',armor:'light',r:8,dom:'ground',limit:1,champ:1},
-  aa:{cls:'aa',hp:360,spd:92,rng:310,dmg:22,rof:.32,wpn:'flak',aa:2,ground:false,cost:700,time:9,from:'factory',armor:'heavy',r:13,dom:'ground'},
-  tank:{cls:'tank',hp:600,spd:86,rng:200,dmg:55,rof:1.6,wpn:'cannon',cost:800,time:10,from:'factory',armor:'heavy',r:14,dom:'ground'},
-  arty:{cls:'arty',hp:280,spd:74,rng:420,dmg:72,rof:4,wpn:'shell',splash:55,minr:90,cost:1000,time:12,from:'factory',armor:'heavy',r:13,dom:'ground'},
+  aa:{cls:'aa',hp:360,spd:92,rng:310,dmg:22,rof:.32,wpn:'flak',aa:2,ground:false,cost:700,time:9,from:'factory',armor:'heavy',r:16,dom:'ground'},
+  tank:{cls:'tank',hp:600,spd:86,rng:200,dmg:55,rof:1.6,wpn:'cannon',cost:800,time:10,from:'factory',armor:'heavy',r:17,dom:'ground'},
+  arty:{cls:'arty',hp:280,spd:74,rng:420,dmg:72,rof:4,wpn:'shell',splash:55,minr:90,cost:1000,time:12,from:'factory',armor:'heavy',r:17,dom:'ground'},
   drone:{cls:'drone',hp:80,spd:125,rng:24,dmg:240,rof:1,wpn:'boom',splash:65,cost:350,time:5,from:'airfield',armor:'air',r:8,dom:'air',alt:'low'},
   heli:{cls:'heli',dip:1,sonar:240,hp:430,spd:95,rng:235,dmg:46,rof:1.25,wpn:'at',cost:1300,time:14,from:'airfield',armor:'air',r:14,dom:'air',alt:'low'},
   jet:{cls:'jet',hp:320,spd:240,rng:250,dmg:230,rof:.55,wpn:'bomb',splash:40,ammo:2,cost:1600,time:16,from:'airfield',armor:'air',r:14,dom:'air',alt:'high'},
@@ -75,7 +75,7 @@ const BASE={
   // select the transport and press Unload. Destroyed transports take their passengers with them.
   lander:{name:'Landing Craft',cls:'boat',hp:620,spd:74,rng:0,dmg:0,rof:1,cost:600,time:8,from:'shipyard',armor:'heavy',r:16,dom:'naval',noAttack:1,cap:8,carryVeh:1},
   airlift:{name:'Transport Helicopter',cls:'heli',hp:480,spd:122,rng:0,dmg:0,rof:1,cost:750,time:9,from:'airfield',armor:'air',r:15,dom:'air',alt:'low',noAttack:1,cap:4,door:{rng:170,dmg:9,rof:.6,wpn:'gun',aa:1}},
-  heavylift:{name:'Heavy Transport Helicopter',cls:'heli',hp:760,spd:92,rng:0,dmg:0,rof:1,cost:1300,time:13,from:'airfield',armor:'air',r:19,dom:'air',alt:'low',noAttack:1,cap:6,carryVeh:1,heavylift:1,door:{rng:175,dmg:10,rof:.55,wpn:'gun',aa:1}},
+  heavylift:{name:'Heavy Transport Helicopter',cls:'heli',hp:760,spd:92,rng:0,dmg:0,rof:1,cost:1300,time:13,from:'airfield',armor:'air',r:22,dom:'air',alt:'low',noAttack:1,cap:6,carryVeh:1,heavylift:1,door:{rng:175,dmg:10,rof:.55,wpn:'gun',aa:1}},
   boat:{cls:'boat',sonar:170,hp:460,spd:92,rng:220,dmg:14,rof:.35,wpn:'gun',aa:2,cost:700,time:9,from:'shipyard',armor:'heavy',r:14,dom:'naval'},
   // Submarine: stealthy (hidden until it fires or an enemy ship / boat / coastal battery's sonar is close); torpedoes hit ships only.
   sub:{name:'Submarine',cls:'sub',hp:560,spd:54,rng:340,dmg:200,rof:5,wpn:'torp',splash:30,minr:50,cost:1500,time:16,from:'shipyard',armor:'heavy',r:18,dom:'naval',stealth:true,sub:1,sonar:230,navalOnly:1},

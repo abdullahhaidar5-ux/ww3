@@ -124,5 +124,6 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
   return EASTGEO[K]=[gs,gh];}
 function eastKit(e,c,o,yaw,T){if(!c||!c.extra||c.extra.slice(0,5)!=='east_'||!T||!EASTSET[T.fac])return;const kind=c.extra.slice(5),g=eastGeo(T.fac,kind);
   if((kind==='dozer'||kind==='lander'||kind==='minel'||kind==='sweep')&&yaw.children[0])yaw.children[0].visible=false;
-  o.add(mesh(g[0]));
-  if(g[1]){const h=new THREE.Group(),m=mesh(g[1]);h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.position.set(px,py,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}}
+  const ref=kind==='dozer'?39:kind==='lander'?52:kind==='minel'?76:kind==='sweep'?68:36,sf=(c.size||ref)/ref;
+  const m0=mesh(g[0]);m0.scale.setScalar(sf);o.add(m0);
+  if(g[1]){const h=new THREE.Group(),m=mesh(g[1]);h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.scale.setScalar(sf);h.position.set(px*sf,py*sf,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}}

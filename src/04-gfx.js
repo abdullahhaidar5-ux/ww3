@@ -1,7 +1,7 @@
 let BORDER_TEX=null;
 /* ================= 3D ENGINE: renderer, terrain, water, models ================= */
 const cv=$('cv'),hud=$('hud'),hx=hud.getContext('2d'),mm=$('mm'),mx=mm.getContext('2d');
-let HEMI=null,SUNOFF=[-900,780,-620],R3=null,SCN=null,CAM=null,SUN=null,VW=800,VH=600,dpr=1;
+let HEMI=null,SUNOFF=[-820,1080,-480],R3=null,SCN=null,CAM=null,SUN=null,FILL=null,VW=800,VH=600,dpr=1;
 const WL=-4;let LAMPM=null; // water level
 const cam={x:600,y:1500,z:1,dist:560,yaw:0};
 const TMP=new THREE.Vector3(),TMPM=new THREE.Matrix4(),TMPQ=new THREE.Quaternion(),RAY=new THREE.Raycaster(),GPLANE=new THREE.Plane(new THREE.Vector3(0,1,0),0);
@@ -12,7 +12,7 @@ const lin=hex=>new THREE.Color(hex).convertSRGBToLinear();
 //  - lights: r155+ dropped the hidden x PI on light intensities (physically correct units); LUX puts it back on every
 //    light the game sets up, and legacyFalloff() keeps r128's soft edge on point lights (explosion and fire glows).
 if(THREE.ColorManagement)THREE.ColorManagement.enabled=false;
-const LUX=Math.PI,BRT=1.12;   // BRT: overall scene brightness (sun + sky light), raised 12% (2026-12-05)
+const LUX=Math.PI,BRT=1.14;   // BRT: overall scene brightness (sun + sky light), lifted for crisp daytime visibility without bleaching
 (function legacyFalloff(){const C=THREE.ShaderChunk,k='lights_pars_begin',a=C[k].indexOf('float getDistanceAttenuation('),b=a<0?-1:C[k].indexOf('\n}',a);
   if(a<0||b<0){console.warn('three: point-light falloff not patched (shader chunk changed)');return;}
   C[k]=C[k].slice(0,a)+'float getDistanceAttenuation(const in float lightDistance,const in float cutoffDistance,const in float decayExponent){\n\tif(cutoffDistance>0.0&&decayExponent>0.0)return pow(saturate(-lightDistance/cutoffDistance+1.0),decayExponent);\n\treturn 1.0;'+C[k].slice(b);})();
@@ -53,17 +53,18 @@ function glFail(){if(document.getElementById('gfxFail'))return;const d=document.
 function initGfx(){const PH=typeof gfxPhone==='function'&&gfxPhone();
   // after a lost graphics context the game canvas can't get a new one: draw on a fresh canvas over it
   {const old=document.querySelector('canvas.gl3');R3=mkR3(GLREC.n?glCanvas(old):cv);if(old&&GLREC.n)old.remove();}
-  SCN=new THREE.Scene();SCN.userData._battleScn=1;SCN.background=lin('#c7b493');SCN.fog=new THREE.Fog(lin('#8f8a70'),1800,6200);
-  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(10500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.86,.78,.64)},zen:{value:new THREE.Vector3(.30,.50,.80)}},
+  SCN=new THREE.Scene();SCN.userData._battleScn=1;SCN.background=lin('#d4c4a8');SCN.fog=new THREE.Fog(lin('#cbbfa8'),2000,7000);
+  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(10500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.92,.84,.70)},zen:{value:new THREE.Vector3(.32,.52,.82)}},
     vertexShader:`varying vec3 vd;void main(){vd=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float t;uniform vec3 hor,zen;varying vec3 vd;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){float y=max(vd.y,0.);vec3 c=mix(hor,zen,pow(y,.55));
         vec2 uv=vd.xz/(vd.y+.18)*1.6+vec2(t*.004,0.);float cl=n(uv)*.5+n(uv*2.1)*.3+n(uv*4.7)*.2;cl=smoothstep(.5,.78,cl)*smoothstep(.0,.25,y);c=mix(c,mix(vec3(.97,.96,.93),hor,.3)*(.45+.55*smoothstep(.1,.45,zen.b)),cl*.85);c=mix(c,hor*.92,smoothstep(.12,0.,y));
         gl_FragColor=vec4(pow(c,vec3(2.2))*1.6,1.);}`}));SKY.renderOrder=-10;SKY.frustumCulled=false;SCN.add(SKY);
   CAM=new THREE.PerspectiveCamera(38,1,40,12000);
-  HEMI=new THREE.HemisphereLight(lin('#b4cbef'),lin('#4d3f2c'),1.15*LUX*BRT);SCN.add(HEMI);
-  SUN=new THREE.DirectionalLight(lin('#ffe2bd'),3.0*LUX*BRT);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
+  HEMI=new THREE.HemisphereLight(lin('#b8d2f6'),lin('#8a7a68'),1.22*LUX*BRT);SCN.add(HEMI);
+  SUN=new THREE.DirectionalLight(lin('#ffefd4'),2.15*LUX*BRT);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
   SCN.add(SUN);SCN.add(SUN.target);
+  FILL=new THREE.DirectionalLight(lin('#c8dcf5'),.34*LUX*BRT);FILL.castShadow=false;SCN.add(FILL);SCN.add(FILL.target);
   if(typeof gpuGcHook==='function')gpuGcHook();
   initFX();initPost();
 }
@@ -569,13 +570,21 @@ function meGeo(B,kp,tc,fac){const C=ME_C;let K;
       K.twall(-8.5,17,-8.5,24,8);K.twall(8.5,17,8.5,24,8);
       for(let i=0;i<14;i++){const a=i/14*6.283;if(Math.abs(a-1.5708)<.5)continue;for(let r=0;r<2;r++)B.box(5.4,1.3,2.4,Math.cos(a)*21.5,.7+r*1.25,Math.sin(a)*21.5,K.j(C.bag,.1),0,-a+Math.PI/2+r*.15,0);}
       K.net(0,16,8,2.2,10.2);break;}
-    case 'bunker:main':{K=meKit(B,317);B.box(46,2.2,46,0,1.1,0,C.grd);
-      // Middle-Eastern reinforced pillbox: sloped sandstone-concrete casemate, dark recessed firing slits, sandbag skirt, rear blast door, observation cupola
-      B.box(38,10,38,0,6.8,0,K.j(C.conc,.04));B.box(41,2.2,41,0,12.5,0,K.j(C.sand2,.04));B.box(32,2.2,32,0,14.6,0,K.j(C.conc,.04));
-      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,C.dk);B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,K.j(C.sand2,.04));}
-      B.box(10,7.5,1.2,0,5.2,-19.2,C.dk);B.box(12,1,1.8,0,9.4,-19.2,tc);
-      K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);K.bags(-22,-22,-22,22,2,2.2);K.bags(22,-22,22,22,2,2.2);
-      B.cyl(6,7.5,3,10,0,17,0,K.j(C.conc,.04));B.cyl(6.4,6.4,1,10,0,18.6,0,tc);B.box(7,.8,7,0,19.2,0,C.dk);break;}
+    case 'bunker:main':{K=meKit(B,317);
+      // 15-faction ME architectural bunkers: distinct masonry/concrete, cornice bands, arches, camo nets, tires, or emerald gate accents
+      const pal={IR:[C.sand,'#b89c72','#1b8c94'],RS:[C.conc,'#b4ac98','#4e583a'],DW:['#a86a46','#8e5434','#f2ede2'],RV:['#64635c','#4e4d47','#7e8386'],OB:['#a49d8c','#8a8474','#146b34'],SA:['#e4d4b0','#f2ede2','#117a3b']}[fac]||[C.conc,C.sand2,tc];
+      B.box(46,2.2,46,0,1.1,0,fac==='RV'?'#5c5952':C.grd);
+      B.box(38,10,38,0,6.8,0,K.j(pal[0],.04));B.box(41,2.2,41,0,12.5,0,K.j(pal[1],.04));B.box(32,2.2,32,0,14.6,0,K.j(pal[0],.04));
+      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,C.dk);B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,K.j(pal[1],.04));}
+      B.box(10,7.5,1.2,0,5.2,-19.2,C.dk);B.box(12,1,1.8,0,9.4,-19.2,pal[2]);
+      if(fac==='IR'){B.box(41.4,1.2,41.4,0,11.6,0,'#1b8c94');B.box(12,1.6,2.2,0,10.2,19.2,'#1b8c94');B.box(10,1.2,2.4,0,11.5,19.2,'#e8e2d0');}
+      else if(fac==='DW'){B.box(41.4,1.1,41.4,0,11.6,0,'#f2ede2');for(let i=-16;i<=16;i+=8){B.box(3,2,2,i,14.4,19.5,'#a86a46');B.box(3.2,.6,2.2,i,15.6,19.5,'#f2ede2');}}
+      else if(fac==='RS'){K.net(0,0,20,16.8,2.2);K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);}
+      else if(fac==='RV'){B.box(42,.7,42,0,13.8,0,'#7e8386',0,0,.05);for(const [tx,tz] of [[-21,20],[21,20],[-21,-20],[21,-20]])for(let q=0;q<3;q++)B.cyl(1.4,1.4,.9,10,tx,.6+q*.9,tz,'#1b1b19');}
+      else if(fac==='OB'){B.box(41.4,1.1,41.4,0,11.4,0,'#146b34');B.box(14,.6,8,0,11.6,22,'#7c8082',.18,0,0);for(const x of [-6.5,6.5])B.cyl(.25,.25,9.5,5,x,6.2,25,'#2e302c');}
+      else if(fac==='SA'){B.box(41.4,1.1,41.4,0,11.6,0,'#117a3b');B.box(14,.8,4,0,10.8,19.2,'#f4f2ea');}
+      if(fac!=='RV'){K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);K.bags(-22,-22,-22,22,2,2.2);K.bags(22,-22,22,22,2,2.2);}
+      B.cyl(6,7.5,3,10,0,17,0,K.j(pal[0],.04));B.cyl(6.4,6.4,1,10,0,18.6,0,pal[2]);B.box(7,.8,7,0,19.2,0,C.dk);break;}
     case 'airfield:main':{K=meKit(B,404);B.box(96,2,96,0,1,0,'#a39a84');B.box(90,.4,22,0,2.2,30,'#5a5750');for(let x=-38;x<=38;x+=12)B.box(6,.3,1.4,x,2.5,30,'#e6e2d2');
       for(const [x,z] of [[-26,-22],[26,-22],[-26,22],[26,22]])B.box(26,.3,20,x,2.3,z-10,'#8e8672');
       // hardened aircraft shelter: concrete arch, sand berms, dark mouth
@@ -641,6 +650,7 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
       B.box(4,1,20,0,-1,0,mt);B.cyl(1.4,1.4,7,6,1,-2.5,-9,dk,0,0,Math.PI/2);B.cyl(1.4,1.4,7,6,1,-2.5,9,dk,0,0,Math.PI/2);B.box(18,.7,2.2,-6,5.3,0,tc);B.cyl(1.2,1.2,5,6,1,6,0,dk);break;
     case 'heli:rotor':B.box(48,.5,2.4,0,0,0,'#1d1e1a');B.box(2.4,.5,48,0,0,0,'#1d1e1a');B.cyl(2,2,1.5,8,0,0,0,mt);break;
     case 'heavylift:body':{const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(fac);
+      const HS=1.43,i0=B._p.length;
       if(!mi26){
         // Tandem-rotor CH-47 Chinook
         B.box(38,9.2,10,0,2,0,hc);B.box(9,7.2,9,22,1,0,hc);B.sph(4.6,25,2,0,'#4f6f80',1.25,.75,.9);
@@ -657,13 +667,17 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
         B.cyl(.45,.45,4,6,19,-4,0,dk);B.cyl(1.3,1.3,1.4,8,19,-6,0,'#1d1e1b',Math.PI/2);
         B.box(9,6.8,9.6,-17,1.2,0,hc,0,0,-.25);
         B.cyl(2.0,3.6,26,8,-23,7.6,0,hc,0,0,Math.PI/2-.08);B.box(6.5,10.5,1.4,-34.5,12.2,0,hc,0,0,-.28);B.box(3.5,1.0,12,-31,8.8,0,hc);
-      }break;}
+      }
+      {const sm=new THREE.Matrix4().makeScale(HS,HS,HS);for(let i=i0;i<B._p.length;i++)B._p[i].m.premultiply(sm);}
+      break;}
     case 'heavylift:rotor':{const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(fac);
-      const nb=mi26?8:3,R=mi26?29:23;B.cyl(mi26?2.6:1.8,mi26?2.8:2.0,2.4,10,0,0,0,mt);
-      for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;B.box(R,.45,1.6,Math.cos(a)*(R/2),.6,-Math.sin(a)*(R/2),'#1d1e1a',0,a,0);}break;}
-    case 'heavylift:tailR':B.cyl(1.0,1.0,1.4,8,0,0,0,mt,Math.PI/2);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;B.box(5.6,1.0,.35,Math.cos(a)*2.8,Math.sin(a)*2.8,0,'#1d1e1a',0,0,a);}break;
-    case 'heavylift:cargo':for(const [x,z] of [[-5,-3.2],[5,-3.2],[-5,3.2],[5,3.2]])B.cyl(.22,.22,7.5,5,x,-4.5,z,'#2a2c27');
-      B.box(14,5.5,8.5,0,-10.2,0,'#7c704c');B.box(14.4,.8,8.9,0,-7.6,0,'#3a3d34');B.box(14.4,.8,8.9,0,-12.8,0,'#3a3d34');B.box(12,.7,8.7,0,-10.2,0,tc);break;
+      const nb=mi26?8:3,R=(mi26?29:23)*1.43;B.cyl((mi26?2.6:1.8)*1.43,(mi26?2.8:2.0)*1.43,2.4*1.43,10,0,0,0,mt);
+      for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;B.box(R,.45*1.43,1.6*1.43,Math.cos(a)*(R/2),.6*1.43,-Math.sin(a)*(R/2),'#1d1e1a',0,a,0);}break;}
+    case 'heavylift:tailR':{const HS=1.43,i0=B._p.length;B.cyl(1.0,1.0,1.4,8,0,0,0,mt,Math.PI/2);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;B.box(5.6,1.0,.35,Math.cos(a)*2.8,Math.sin(a)*2.8,0,'#1d1e1a',0,0,a);}
+      {const sm=new THREE.Matrix4().makeScale(HS,HS,HS);for(let i=i0;i<B._p.length;i++)B._p[i].m.premultiply(sm);}break;}
+    case 'heavylift:cargo':{const HS=1.43,i0=B._p.length;for(const [x,z] of [[-5,-3.2],[5,-3.2],[-5,3.2],[5,3.2]])B.cyl(.22,.22,7.5,5,x,-4.5,z,'#2a2c27');
+      B.box(14,5.5,8.5,0,-10.2,0,'#7c704c');B.box(14.4,.8,8.9,0,-7.6,0,'#3a3d34');B.box(14.4,.8,8.9,0,-12.8,0,'#3a3d34');B.box(12,.7,8.7,0,-10.2,0,tc);
+      {const sm=new THREE.Matrix4().makeScale(HS,HS,HS);for(let i=i0;i<B._p.length;i++)B._p[i].m.premultiply(sm);}break;}
     case 'jet:body':B.cyl(2.2,3.4,30,10,0,0,0,'#8e9399',0,0,Math.PI/2);B.cone(2.2,9,10,19.5,0,0,'#8e9399',0,0,-Math.PI/2);B.sph(2.4,8,2.2,0,'#3b4f5c',1.8,.7,.8);
       B.cone(16,22,3,-3,0,0,'#7f858c',0,0,-Math.PI/2);B.box(6,6,.8,-13,4,-4,'#7f858c',.3);B.box(6,6,.8,-13,4,4,'#7f858c',-.3);B.box(9,.4,3,-12,.5,-6,tc);B.box(9,.4,3,-12,.5,6,tc);B.box(16,.5,1.2,0,3.2,0,tc);break;
     case 'jet:glow':B.cyl(2.6,2.6,1,10,-15.5,0,0,'#ffb35a',0,0,Math.PI/2);break;
@@ -723,11 +737,23 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
     case 'fort:gun':
     case 'tunnel:gun':B.cyl(2.6,3,3,10,0,8,0,'#3b3d36');B.box(3.6,2.4,4.4,.8,9.7,0,'#44473d');B.box(.5,3.4,5.8,3,10,0,'#4d5044');B.cyl(.5,.58,12,8,8.6,9.9,0,'#2a2c27',0,0,Math.PI/2);B.cyl(.78,.78,1.8,8,14.6,9.9,0,'#1f201c',0,0,Math.PI/2);B.box(2.4,1.4,1,0,9.4,2.9,'#5a5d4c');break;
     case 'turret:main':B.tor(15,4.2,0,3.5,0,'#968660');B.cyl(10,12,7,12,0,3.5,0,'#6d6c62');break;
-    case 'bunker:main':{B.box(46,2.2,46,0,1.1,0,cl);B.box(38,10,38,0,6.8,0,cn);B.box(41,2.2,41,0,12.5,0,'#76786f');B.box(32,2.2,32,0,14.6,0,cn);
-      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,'#141512');B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,'#76786f');}
-      B.box(10,7.5,1.2,0,5.2,-19.2,'#1d1e1a');B.box(12,1,1.8,0,9.4,-19.2,tc);
-      for(let i=-16;i<=16;i+=8){B.box(6.5,2.6,3.2,i,2.2,22,'#8d8468');if(Math.abs(i)>7)B.box(6.5,2.6,3.2,i,2.2,-22,'#8d8468');B.box(3.2,2.6,6.5,22,2.2,i,'#8d8468');B.box(3.2,2.6,6.5,-22,2.2,i,'#8d8468');}
-      B.cyl(6,7.5,3,10,0,17,0,cn);B.cyl(6.4,6.4,1,10,0,18.6,0,tc);B.box(7,.8,7,0,19.2,0,'#1d1e1a');break;}
+    case 'bunker:main':{
+      // 15-faction non-ME bunkers: distinct walls, trim, cages, or pitched eaves (no red stars on UA/IN/PK)
+      const bp={US:[cl,'#b4bac0','#285296'],IL:[cl,'#dcd3bc','#1e5cb3'],UA:['#888d82','#9ba096','#f2c618'],RU:['#787e70','#8f9688','#b3262a'],CN:['#9ea29c','#b6bab4','#b51e24'],KP:['#5e625c','#70746e','#b5181e'],IN:['#b99466','#cfa672','#ef7e1c'],PK:['#86805c','#9e9772','#146e34'],TR:['#b5aa94','#cfc3ac','#c81428']}[fac]||[cl,cn,tc];
+      B.box(46,2.2,46,0,1.1,0,bp[0]);B.box(38,10,38,0,6.8,0,bp[1]);B.box(41,2.2,41,0,12.5,0,fac==='CN'?'#2f523a':bp[0]);B.box(32,2.2,32,0,14.6,0,bp[1]);
+      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,'#141512');B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,bp[0]);}
+      B.box(10,7.5,1.2,0,5.2,-19.2,'#1d1e1a');B.box(12,1,1.8,0,9.4,-19.2,bp[2]);
+      if(fac==='UA'){B.box(39,1.1,39,0,11.6,0,'#1c64c8');B.box(24,1.1,2.4,0,11.6,19.2,'#f2c618');B.box(38,.4,38,0,22,0,'#3b3e3a');for(const [px,pz] of [[-18,-18],[18,-18],[-18,18],[18,18]])B.cyl(.3,.3,8,5,px,18,pz,'#2c2e2b');}
+      else if(fac==='RU'){B.box(4,4,.6,0,13.6,20.8,'#b3262a');B.box(2,2,.8,0,13.6,20.9,'#e8c13a');}
+      else if(fac==='CN'){B.box(14,1.2,3,0,10.8,19.5,'#b51e24');B.box(12,.5,3.2,0,11.6,19.5,'#e0b83a');}
+      else if(fac==='KP'){B.box(26,1.8,2.2,0,11.8,19.4,'#b5181e');}
+      else if(fac==='IN'){B.box(18,1,2,0,11.6,19.3,'#ef7e1c');B.box(18,.9,2,0,10.6,19.3,'#f4f2ec');B.box(18,.9,2,0,9.7,19.3,'#1e8238');}
+      else if(fac==='PK'){B.box(18,1.3,2.2,0,11.2,19.3,'#146e34');B.box(6,1.3,2.3,0,11.2,19.3,'#f2f2ea');}
+      else if(fac==='IL'){B.box(41.6,1,41.6,0,11.5,0,'#1e5cb3');}
+      else if(fac==='US'){B.box(22,1,2.2,0,11.5,19.3,'#285296');}
+      else if(fac==='TR'){B.box(22,1.1,2.2,0,11.5,19.3,'#c81428');}
+      for(let i=-16;i<=16;i+=8){B.box(6.5,2.6,3.2,i,2.2,22,fac==='UA'?'#232422':'#968c70');if(Math.abs(i)>7)B.box(6.5,2.6,3.2,i,2.2,-22,'#968c70');B.box(3.2,2.6,6.5,22,2.2,i,'#968c70');B.box(3.2,2.6,6.5,-22,2.2,i,'#968c70');}
+      B.cyl(6,7.5,3,10,0,17,0,bp[1]);B.cyl(6.4,6.4,1,10,0,18.6,0,bp[2]);B.box(7,.8,7,0,19.2,0,'#1d1e1a');break;}
     case 'turret:gun':B.cyl(8,9,6,12,0,3,0,tc);B.box(8,5,10,2,4,0,hc);B.cyl(1.1,1.1,20,6,13,4,-2.5,dk,0,0,Math.PI/2);B.cyl(1.1,1.1,20,6,13,4,2.5,dk,0,0,Math.PI/2);break;
     case 'sam:main':B.cyl(14,16,4,12,0,2,0,'#6d6c62');B.box(26,1,26,0,4.5,0,'#55574e');break;
     case 'sam:gun':B.cyl(3,3,6,8,0,3,0,dk);B.box(12,9,12,0,9,0,hc,0,0,.6);for(const [y,z] of [[-2.5,-2.8],[-2.5,2.8],[2.5,-2.8],[2.5,2.8]])B.cyl(1.6,1.6,1,8,5.4,9+y,z,'#e2ddca',0,0,Math.PI/2+.6);B.box(12.2,1,1,0,13.5,0,tc,0,0,.6);break;
@@ -783,16 +809,16 @@ function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e
     if(k==='garrison'){const c=civAtXYAny(e.x,e.y),h=c?c.h:14;const GP=garParts(T),fg=new THREE.Group();const pole=new THREE.Mesh(GP.pole,GP.mPole);pole.position.y=8;fg.add(pole);const fl=new THREE.Mesh(GP.cloth,GP.mCloth);fl.position.set(5,13,0);fl.userData.base=GP.base;fg.add(fl);fg.position.y=h;o.add(fg);P.flag=fl;}
     decorateBld(eS,o);
     const sw=eS.size+6,sh=BH[k]/BSC+6,sc=new THREE.LineSegments(scafGeo(sw,sh),scafMat());sc.position.y=sh/2;o.add(sc);P.scaf=sc;}
-  else{const c=e.s.cls;o.scale.setScalar(c==='ship'?1.15:['inf','at','hacker','hero'].includes(c)?1.7:1.3);
+  else{const c=e.s.cls;o.scale.setScalar(c==='ship'?1.72:(c==='sub'||c==='boat')?1.65:c==='jet'?1.70:k==='heavylift'?1.3:['inf','at','hacker','hero'].includes(c)?1.12:1.82);
     if(['inf','at','hacker','hero'].includes(c))add('body');
     else if(c==='tank'||c==='arty'||c==='aa'){add('hull');const t=add('turret');t.position.set(c==='arty'&&!e.s.rocket?-4:0,10,0);}
     else if(c==='harv'||c==='ammot'){add('hull');add('cargo');}
     else if(c==='dozer'){const h=new THREE.Mesh(geoFor('harv',f,T,'hull'),MAT.std);h.castShadow=true;o.add(h);P.hull=h;const B=Bld();B.box(2.4,6.5,20,15,3.2,0,'#d9a21f');B.box(20,2,2,-2,20,0,'#d9a21f');const cm=new THREE.Mesh(B.geo(),MAT.std);o.add(cm);}
     else if(c==='drone')add('body');
-    else if(k==='heavylift'){add('body');const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(f);const r1=add('rotor');r1.castShadow=false;
-      if(!mi26){r1.position.set(16,11.4,0);const r2=mesh(geoFor(k,f,T,'rotor'));r2.position.set(-20,15.2,0);r2.castShadow=false;o.add(r2);P.rotor2=r2;}
-      else{r1.position.set(2,15.2,0);const tr=add('tailR');tr.position.set(-35,16.5,1.5);tr.castShadow=false;}
-      const cg=add('cargo');cg.position.set(0,-1,0);cg.visible=!!(Array.isArray(e.cargo)?e.cargo.length>0:e.cargo);}
+    else if(k==='heavylift'){add('body');const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(f),HS=1.43;const r1=add('rotor');r1.castShadow=false;
+      if(!mi26){r1.position.set(16*HS,11.4*HS,0);const r2=mesh(geoFor(k,f,T,'rotor'));r2.position.set(-20*HS,15.2*HS,0);r2.castShadow=false;o.add(r2);P.rotor2=r2;}
+      else{r1.position.set(2*HS,15.2*HS,0);const tr=add('tailR');tr.position.set(-35*HS,16.5*HS,1.5*HS);tr.castShadow=false;}
+      const cg=add('cargo');cg.position.set(0,-1*HS,0);cg.visible=!!(Array.isArray(e.cargo)?e.cargo.length>0:e.cargo);}
     else if(c==='heli'){add('body');const r=add('rotor');r.position.set(1,8.6,0);r.castShadow=false;}
     else if(c==='jet'){add('body');const g=new THREE.Mesh(geoFor(k,f,T,'glow'),MAT.glow);o.add(g);P.glow=g;}
     else if(c==='sub'){add('hull');}
@@ -806,11 +832,11 @@ function makeGhost(kind){mats();const T=G.teams[ME],o=new THREE.Group();const g=
 // Each sets the sun (colour, strength, angle -> shadow length), the sky/ground ambient, the distance haze, the sky dome,
 // the water, and the final colour grade (gr = tint, sat = saturation). fx scales muzzle-flash/explosion light,
 // lamp lights street lamps, win lights city windows. Purely visual: nothing here touches the simulation.
-const WX=[{n:'Clear day',sun:'#ffeccc',si:3.35,off:[-900,860,-620],sky:'#a9c4ec',gnd:'#9c8058',hi:1.85,fog:'#c4ae86',fn:1800,ff:6200,expo:1.3,cl:.6,sr:2,hor:[.86,.78,.64],zen:[.30,.50,.80],gr:[1,1,1],sat:1,wl:[1,1,1],ws:[.6,.72,.8],fx:1,lamp:.55,win:0,amb:[1,1,1]},
-  {n:'Golden hour',sun:'#ffc283',si:3.25,off:[-1150,470,-520],sky:'#9fb2d4',gnd:'#7a5a3c',hi:1.28,fog:'#c09a72',fn:1700,ff:6000,expo:1.12,cl:.7,sr:2,hor:[.98,.74,.48],zen:[.36,.48,.72],gr:[1.05,1,.9],sat:1.08,wl:[1,.9,.78],ws:[.85,.68,.5],fx:1.1,lamp:.6,win:0,amb:[1.03,.95,.86]},
-  {n:'Overcast',sun:'#e4e9ef',si:1.3,off:[-450,1150,-300],sky:'#b7bfc8',gnd:'#625d51',hi:1.78,fog:'#a2a7a9',fn:1300,ff:5200,expo:1.06,cl:0,sr:6,hor:[.7,.72,.74],zen:[.52,.56,.62],gr:[.97,.99,1.03],sat:.82,wl:[.78,.82,.86],ws:[.62,.66,.7],fx:1.15,lamp:.6,win:0,amb:[.9,.92,.95]},
-  {n:'Dusk',sun:'#ffa868',si:2.75,off:[-1320,290,-560],sky:'#6a7aa8',gnd:'#40352f',hi:1.1,fog:'#6c5a68',fn:1400,ff:5400,expo:1.16,cl:.4,sr:3,hor:[.95,.5,.32],zen:[.13,.18,.36],gr:[1,.95,.98],sat:.92,wl:[.5,.42,.5],ws:[.75,.45,.38],fx:2.1,lamp:1.6,win:1,amb:[.5,.48,.55]},
-  {n:'Night',sun:'#9db4e8',si:.6,off:[-900,700,-500],sky:'#1a2644',gnd:'#14161e',hi:.55,fog:'#0b1020',fn:900,ff:4200,expo:1.28,cl:.2,sr:4,hor:[.07,.09,.16],zen:[.01,.02,.06],gr:[.9,.96,1.1],sat:.75,wl:[.2,.25,.4],ws:[.1,.15,.3],fx:2.6,lamp:2.2,win:1,amb:[.45,.5,.7]}];
+const WX=[{n:'Clear day',sun:'#fff2d8',si:2.15,off:[-820,960,-520],sky:'#b8d2f6',gnd:'#8c785c',hi:1.24,fog:'#d2c2a2',fn:2200,ff:7200,expo:1.16,cl:.6,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.98],sat:1,wl:[1,1,1],ws:[.68,.78,.86],fx:1,lamp:.55,win:0,amb:[1.02,1.02,1.02]},
+  {n:'Golden hour',sun:'#ffd098',si:2.25,off:[-1050,620,-500],sky:'#aec2e4',gnd:'#80654a',hi:1.18,fog:'#ccb08c',fn:2000,ff:6800,expo:1.16,cl:.7,sr:2,hor:[.98,.78,.54],zen:[.38,.52,.76],gr:[1.05,1,.92],sat:1.06,wl:[1,.92,.82],ws:[.88,.72,.56],fx:1.1,lamp:.6,win:0,amb:[1.04,1,.92]},
+  {n:'Overcast',sun:'#eef3fa',si:1.35,off:[-520,1150,-340],sky:'#c8d2dc',gnd:'#7a7468',hi:1.38,fog:'#b8bec4',fn:1600,ff:6200,expo:1.16,cl:0,sr:6,hor:[.76,.78,.80],zen:[.56,.60,.66],gr:[.98,1,1.02],sat:.85,wl:[.84,.88,.92],ws:[.68,.72,.76],fx:1.15,lamp:.6,win:0,amb:[.98,1,1.02]},
+  {n:'Dusk',sun:'#ffb87a',si:2.05,off:[-1200,420,-540],sky:'#7d90be',gnd:'#564840',hi:1.15,fog:'#7f6d7c',fn:1600,ff:6000,expo:1.18,cl:.4,sr:3,hor:[.96,.56,.38],zen:[.18,.24,.44],gr:[1,.96,.98],sat:.94,wl:[.6,.52,.6],ws:[.78,.5,.44],fx:2.1,lamp:1.6,win:1,amb:[.72,.7,.78]},
+  {n:'Night',sun:'#adc4f4',si:.90,off:[-880,780,-480],sky:'#2b3d68',gnd:'#222836',hi:.90,fog:'#151d34',fn:1200,ff:4800,expo:1.24,cl:.2,sr:4,hor:[.12,.16,.26],zen:[.03,.05,.12],gr:[.92,.98,1.1],sat:.78,wl:[.28,.34,.5],ws:[.18,.24,.4],fx:2.6,lamp:2.2,win:1,amb:[.68,.74,.92]}];
 let WXT=-1,WXI=0,WXG=null,WXFX=1;const WETG={value:0}/* rain/storm wetness 0..1: the ground shader darkens and glosses by it (view only) */,WXCITY={value:0},WXAMB={value:new THREE.Vector3(1,1,1)};
 // "Random" is decided by the battle's seed, so it stays the same for the whole battle (and would match on every
 // machine of a multiplayer game if the condition is ever sent with the match start).
@@ -820,6 +846,7 @@ const _wc1=new THREE.Color(),_wc2=new THREE.Color();
 function wxMix(A,B,f){if(f<=0)return A;if(f>=1)return B;const o={};for(const k in A){const a=A[k],b=B[k];if(typeof a==='number')o[k]=a+(b-a)*f;else if(Array.isArray(a))o[k]=a.map((v,j)=>v+(b[j]-v)*f);else if(typeof a==='string'&&a[0]==='#'){_wc1.set(a);_wc2.set(b);_wc1.lerp(_wc2,f);o[k]='#'+_wc1.getHexString();}else o[k]=f<.5?a:b;}return o;}
 function applyWeather(i){if(!SUN)return;if(typeof G!=='undefined'&&G&&WXG!==G){WXG=G;WXI=wxPick(i);}else if(typeof G==='undefined'||!G)WXI=wxPick(i);i=WXI;let WXB=null;if(typeof G!=='undefined'&&G&&G.todM){const l=todLvl();if(G.todM===3){const sg=todSeg(G.t);WXT=Math.round(sg.d*20);WXB=sg;i=sg.d>.5?(sg.a===1||sg.b===1?1:3):i;if(sg.d>=.8)i=4;}else{WXT=-1;i=l===2?4:l===1?3:i;}}else WXT=-1;let w=WXB?wxMix(WX[WXB.a],WX[WXB.b],WXB.f):WX[i];if(typeof lookW==='function')w=lookW(w);
   SUN.color.copy(lin(w.sun));SUN.intensity=w.si*LUX*BRT;SUNOFF=w.off;HEMI.color.copy(lin(w.sky));HEMI.groundColor.copy(lin(w.gnd));HEMI.intensity=w.hi*LUX*BRT;
+  if(FILL){FILL.color.copy(lin(w.sky)).lerp(lin('#e8eef8'),.35);FILL.intensity=(i===4?.20:i===3?.28:.34)*LUX*BRT;}
   SCN.fog.color.copy(lin(w.fog));SCN.fog.near=w.fn;SCN.fog.far=w.ff;SUN.shadow.radius=w.sr;POST.cloud=w.cl;WXFX=w.fx;WXCITY.value=w.win;WXAMB.value.set(w.amb[0],w.amb[1],w.amb[2]);if(LAMPM)LAMPM.emissiveIntensity=w.lamp;
   if(POST.mFinal){const F=POST.mFinal.uniforms;F.expo.value=w.expo;if(F.gr)F.gr.value.set(w.gr[0],w.gr[1],w.gr[2]);if(F.sat)F.sat.value=w.sat;}
   if(window.SKY&&SKY.material.uniforms.hor){SKY.material.uniforms.hor.value.set(w.hor[0],w.hor[1],w.hor[2]);SKY.material.uniforms.zen.value.set(w.zen[0],w.zen[1],w.zen[2]);}

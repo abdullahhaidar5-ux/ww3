@@ -4,7 +4,7 @@ const FSV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1
 function initPost(){try{
   POST.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);POST.scn=new THREE.Scene();POST.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);POST.quad.frustumCulled=false;POST.scn.add(POST.quad);
   POST.mBright=new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:FSV,depthTest:false,depthWrite:false,
-    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(.95,2.6,l),1.);}`});
+    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(1.65,3.6,l),1.);}`});
   POST.mBlur=new THREE.ShaderMaterial({uniforms:{tex:{value:null},dir:{value:new THREE.Vector2()}},vertexShader:FSV,depthTest:false,depthWrite:false,
     fragmentShader:`uniform sampler2D tex;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tex,vUv)*.227;c+=texture2D(tex,vUv+dir*1.385)*.316;c+=texture2D(tex,vUv-dir*1.385)*.316;c+=texture2D(tex,vUv+dir*3.231)*.07;c+=texture2D(tex,vUv-dir*3.231)*.07;gl_FragColor=c;}`});
   POST.mFinal=new THREE.ShaderMaterial({uniforms:{tex:{value:null},b1:{value:null},b2:{value:null},t:{value:0},flash:{value:0},res:{value:new THREE.Vector2(1,1)},expo:{value:1.0},gr:{value:new THREE.Vector3(1,1,1)},sat:{value:1},tg:{value:new THREE.Vector3(1,1,1)},tsat:{value:1},film:{value:0},vm:{value:0},dof:{value:0},fd:{value:.1},hz:{value:new THREE.Vector3(.62,.5,.36)},lkA:{value:new THREE.Vector4(1,0,0,1)},lkB:{value:new THREE.Vector4(1,1,1,1)},lkS:{value:new THREE.Vector3(1,1,1)},lkH:{value:new THREE.Vector3(1,1,1)}},vertexShader:FSV,depthTest:false,depthWrite:false,
@@ -21,9 +21,9 @@ function initPost(){try{
         if(vm>1.5){float hot=smoothstep(1.3,3.4,Lr);float cool=.05+.2*pow(clamp(Lr*2.6,0.,1.),.6);float hh=max(cool,hot);c=vec3(hh);}
         else if(vm>.5){float v=1.-exp(-Lr*3.6-.05);c=vec3(.22,1.,.34)*v*1.15;}
         c=aces(c);
-        float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.78*sat*tsat);c=mix(c*vec3(.95,.98,1.04),c,smoothstep(.05,.45,l));c=mix(c,c*vec3(1.02,1.,.95),.6);if(film>0.){float fl=dot(c,vec3(.299,.587,.114));c=mix(vec3(fl),c,.9);c=mix(c*vec3(.93,.98,1.07),c*vec3(1.07,1.01,.92),smoothstep(.2,.7,fl));c=clamp((c-.5)*1.1+.5,0.,1.);}
+        float l=dot(c,vec3(.299,.587,.114));c=mix(vec3(l),c,.80*sat*tsat);c=mix(c*vec3(.97,.99,1.03),c,smoothstep(.05,.45,l));c=mix(c,c*vec3(1.01,1.,.96),.5);if(film>0.){float fl=dot(c,vec3(.299,.587,.114));c=mix(vec3(fl),c,.9);c=mix(c*vec3(.95,.99,1.05),c*vec3(1.05,1.01,.94),smoothstep(.2,.7,fl));c=clamp((c-.5)*1.02+.5,0.,1.);}
         c=pow(c,vec3(1./2.2));
-        c=(c-.5)*1.1+.5;c+=vec3(.012,.004,-.012)*(1.-l)+vec3(.03,.012,-.02)*l;
+        c+=vec3(.006,.002,-.006)*(1.-l)+vec3(.018,.008,-.012)*l;
         vec2 q=vUv-.5;c*=1.-dot(q,q)*.75*lkA.x;
         {float lk=dot(c,vec3(.299,.587,.114));c=(c-.5)*lkB.x+.5;c*=mix(lkS,lkH,smoothstep(.1,.8,lk));vec2 q3=q*vec2(res.x/res.y,1.);c*=1.-lkA.z*smoothstep(.5,.95,length(q3))*(.55+.45*sin(vUv.y*res.y*1.6));}
         c+=(h(vUv*res+t*61.)-.5)*(.022+lkA.y+.07*step(.5,vm)*step(vm,1.5));
@@ -45,7 +45,7 @@ function initPost(){try{
         vec3 W3=(cw*vec4(P,1.)).xyz;vec2 fu=vec2(W3.x/mapS.x,1.-W3.z/mapS.y);float fg=(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)?1.:texture2D(fogT,fu).r;vec2 w=W3.xz*.00032+vec2(tt*.004,tt*.0016);float n=vn(w)*.75+vn(w*2.1+3.1)*.25;float cl=1.-.15*cloudK*smoothstep(.3,.95,n);
         gl_FragColor=vec4(ao,cl,fg,clamp(-P.z/2600.,0.,1.));}`});
   POST.ovr=new THREE.MeshBasicMaterial({colorWrite:false});
-  POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.85};POST.mFinal.uniforms.fogK={value:0};
+  POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.48};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
 function sizePost(){const w=Math.max(2,Math.round(VW*dpr)),h=Math.max(2,Math.round(VH*dpr));
   const wgl2=R3.capabilities.isWebGL2!==false,lowMed=QUAL.lv>=1||(typeof SET!=='undefined'&&SET&&(SET.gfx==='low'||SET.gfx==='med'));
@@ -64,9 +64,9 @@ function sizePost(){const w=Math.max(2,Math.round(VW*dpr)),h=Math.max(2,Math.rou
 // sensor edges). `wx` overrides the battle-conditions row (04-gfx applyWeather, only when time of day is off); the rest are final-pass
 // numbers: v = vignette x, g = extra grain, e = edge-scanline strength, sh = sharpen x, k = contrast, bl = bloom x, hz = distance haze x,
 // s/h = shadow/highlight tint. Same single post chain, same passes: one shader, a few multiplies.
-const LOOKP={a:{n:'Today',wx:null,v:1,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
-  b:{n:'Cinematic',wx:{sun:'#ffc48e',si:3.3,off:[-1250,430,-560],sky:'#8fa3c8',gnd:'#54443a',hi:1.12,fog:'#cfa47a',fn:1000,ff:4800,expo:1.12,sr:3,hor:[.98,.68,.42],zen:[.28,.40,.66],gr:[1.04,1,.92],sat:1,amb:[1.02,.96,.88]},v:1.6,g:.012,e:0,sh:1.2,k:1.1,bl:1.7,hz:2.2,s:[.94,.97,1.05],h:[1.05,1.01,.92]},
-  c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:3.25,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#575b60',hi:1.3,fog:'#a9b3bd',fn:1700,ff:6400,expo:1.03,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.62,amb:[.94,.98,1.06]},v:1.35,g:.038,e:.22,sh:2.4,k:1.22,bl:.8,hz:.5,s:[.93,1,1.07],h:[1,1.01,1.02]}};
+const LOOKP={a:{n:'Today',wx:null,v:.75,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
+  b:{n:'Cinematic',wx:{sun:'#fff0d6',si:2.05,off:[-820,960,-520],sky:'#b4ccf0',gnd:'#7d6e5c',hi:1.18,fog:'#cbbfa8',fn:1800,ff:6800,expo:1.16,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.96],sat:1,amb:[1.02,1.01,.98]},v:.55,g:.008,e:0,sh:1.15,k:1.02,bl:.75,hz:.85,s:[.98,.99,1.02],h:[1.02,1.01,.98]},
+  c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:2.65,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#6e7278',hi:1.25,fog:'#b5bec8',fn:1700,ff:6400,expo:1.12,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.65,amb:[.96,1,1.06]},v:1.1,g:.032,e:.22,sh:2.2,k:1.12,bl:.65,hz:.5,s:[.95,1,1.05],h:[1,1.01,1.02]}};
 let LOOKK='b';try{const q=(new URLSearchParams(location.search).get('look')||'b').toLowerCase();if(LOOKP[q])LOOKK=q;}catch(e){}
 function lookW(w){const L=LOOKP[LOOKK];if(!L||!L.wx||(typeof G!=='undefined'&&G&&G.todM))return w;return Object.assign({},w,L.wx);}
 function lookPost(F){const L=LOOKP[LOOKK]||LOOKP.a;F.lkA.value.set(L.v,L.g,L.e,L.sh);F.lkB.value.set(L.k,L.bl,L.hz,1);F.lkS.value.set(L.s[0],L.s[1],L.s[2]);F.lkH.value.set(L.h[0],L.h[1],L.h[2]);}
@@ -122,7 +122,7 @@ function renderPost0(){if(!POST.on||!POST.mFinal){softP(false);const shDue=shado
       SCN.overrideMaterial=POST.ovr;R3.setRenderTarget(POST.dRT);R3.clear();R3.render(SCN,CAM);SCN.overrideMaterial=null;if(typeof solbAO==='function')solbAO();for(let i=0;i<_aoHid.length;i++)_aoHid[i].visible=true;_aoHid.length=0;
       const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;const ty=Math.tan(CAM.fov*Math.PI/360);A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=performance.now()/1000;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);
       pass(POST.mAO,POST.aA);_blur(POST.aA,POST.aB,POST.aA.width,POST.aA.height,1,0);_blur(POST.aB,POST.aA,POST.aB.width,POST.aB.height,0,1);}POST.mFinal.uniforms.fogK.value=postFog?1:0;
-    POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.85;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
+    POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.48;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
   const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(POST.rt);R3.clear();R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
   POST.mBright.uniforms.tex.value=POST.rt.texture;pass(POST.mBright,POST.bA);
   _blur(POST.bA,POST.bB,POST.bA.width,POST.bA.height,1,0);_blur(POST.bB,POST.bA,POST.bB.width,POST.bB.height,0,1);

@@ -10,7 +10,7 @@ EASTVEH.push('VE');SOLV.VE='sol_w';
 Object.assign(RMAP.tank,{BR:'kf51',VE:'t90',MX:'abrams',AR:'kf51',CO:'kf51',CL:'kf51',SE:'kf51'});
 Object.assign(RMAP.heli,{BR:'uh60',VE:'mi24',MX:'uh60',AR:'uh60',CO:'uh60',CL:'uh60',SE:'apache'});
 Object.assign(RMAP.jet,{BR:'typhoon',VE:'su35',MX:'f16',AR:'f16',CO:'f16',CL:'f16',SE:'typhoon'});
-for(const f of A2){RMAP.dozer[f]='jd550';RMAP.ship[f]='frw';if(f!=='VE')MIL_TANK[f]={m:'tankE',fit:'long',size:37};else MIL_TANK[f]={m:'tankE',fit:'long',size:37};}
+for(const f of A2){RMAP.dozer[f]='jd550';RMAP.ship[f]='frw';if(f!=='VE')MIL_TANK[f]={m:'tankE',fit:'long',size:56};else MIL_TANK[f]={m:'tankE',fit:'long',size:56};}
 Object.assign(FLOOK,{BR:{veh:'#5c6b3e',ca:'#3b4a2a',cb:'#8a7e52',uni:'#5d6b45',pat:1},VE:{veh:'#6a6d46',ca:'#4a4630',cb:'#2f3322',uni:'#6a6a44',pat:0},MX:{veh:'#5e6540',ca:'#8a7e52',cb:'#3a3f2a',uni:'#646a48',pat:1},
  AR:{veh:'#7a7a54',ca:'#5a4e34',cb:'#2f3322',uni:'#76744f',pat:0},CO:{veh:'#566238',ca:'#3a4a2a',cb:'#7d7650',uni:'#5a6642',pat:1},CL:{veh:'#6a6a4c',ca:'#5a4e34',cb:'#3a3f2a',uni:'#6a6a4a',pat:0},SE:{veh:'#4c5a38',ca:'#2f3a26',cb:'#7d724c',uni:'#4f5c3c',pat:1}});
 Object.assign(CAMOX,{BR:{p:0,s:1,c:'#2f3a22',t:'#ffdf00',w:3},VE:{p:0,s:1,c:'#3a3a26',t:'#cf142b',w:3},MX:{p:1,s:1,c:'#3a3f2a',t:'#006847',w:3},AR:{p:0,s:1,c:'#3a3f2a',t:'#74acdf',w:3},CO:{p:1,s:1,c:'#2f3a22',t:'#fcd116',w:3},CL:{p:0,s:1,c:'#3a3f2a',t:'#d52b1e',w:3},SE:{p:1,s:.9,c:'#2f3a26',t:'#fecc00',w:3}});

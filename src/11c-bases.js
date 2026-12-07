@@ -9,64 +9,170 @@ const BASE_ME_X=new Set(['AF','KD','SD','LY','DZ']);
 function baseStyle(fac){if(MEFAC.has(fac)||BASE_ME_X.has(fac))return 'me';return EASTVEH.includes(fac)?'soviet':'west';}
 // roof/wall colours per family; nation tint on the borrowed building models (replaces the old single concrete tint)
 const BASE_PAL={me:{rf:'#9a9585',pl:'#b8a98a'},soviet:{rf:'#8f918a',pl:'#a3a49c'},west:{rf:'#b9bcbc',pl:'#d3d5d4'}};
-const BASE_TINT={RU:'#9a9c92',CN:'#9b9a8e',KP:'#8f9584',IN:'#ad9b84',PK:'#a89f86',UA:'#9ea093',CU:'#a8a690',VN:'#9fa38e',
-  US:'#c3c4c0',GB:'#b9b3a5',FR:'#cfc9b8',DE:'#bdc0bf',IL:'#d6cdb5',JP:'#d0d2d2',KR:'#c6c8ca',TR:'#cfc6b4',OB:'#a39d90'};
+const BASE_FPAL={
+  US:{rf:'#9ca3aa',pl:'#c0c4c8'},IL:{rf:'#cfc6b0',pl:'#dfd6c0'},TR:{rf:'#4a4e52',pl:'#cfc3ac'},
+  UA:{rf:'#7c8178',pl:'#969b90'},RU:{rf:'#7a7e74',pl:'#989c92'},CN:{rf:'#2f523a',pl:'#b2b6b0'},
+  KP:{rf:'#4e524d',pl:'#6c706a'},IN:{rf:'#8c9296',pl:'#cfa672'},PK:{rf:'#7b7454',pl:'#968e68'}
+};
+const BASE_TINT={RU:'#8f9688',CN:'#aeb2ad',KP:'#7c8178',IN:'#cfa97a',PK:'#9e9772',UA:'#9ba096',CU:'#a8a690',VN:'#9fa38e',
+  US:'#c0c4c8',GB:'#b9b3a5',FR:'#cfc9b8',DE:'#bdc0bf',IL:'#dcd3be',JP:'#d0d2d2',KR:'#c6c8ca',TR:'#c7bba4',
+  SA:'#e4d4b0',IR:'#cbb48c',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492'};
 function baseTint(fac,rt){return BASE_TINT[fac]||rt;}
-function basePal(e){const T=G.teams&&G.teams[e.team],s=T?baseStyle(T.fac):'west',p=BASE_PAL[s];return {style:s,rf:p.rf,pl:p.pl,col:T?T.color:'#888888'};}
+function basePal(e){const T=G.teams&&G.teams[e.team],fac=T?T.fac:'',s=T?baseStyle(fac):'west',p=BASE_FPAL[fac]||BASE_PAL[s];return {style:s,fac,rf:p.rf,pl:p.pl,col:T?T.color:'#888888'};}
 // yard fence around HQ/barracks/factory/depot etc. (called from roofKit in 11-models). Returns true when it drew the yard.
 function baseYard(e,o,P,RR,gate,BP){
   if(BP.style==='me')return false;
-  const B=Bld(),R=mulberry((e.kind.length*53+(e.size|0))>>>0),k=e.kind,nat=new THREE.Color(BP.col).lerp(new THREE.Color('#777777'),.35).getHexString();
+  const B=Bld(),k=e.kind,fac=BP.fac||'';
   const line=(x0,z0,x1,z1,fn)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);fn(L,(x0+x1)/2,(z0+z1)/2,-a,x0,z0,x1,z1);};
   const sides=[[-RR,-RR,RR,-RR],[-RR,-RR,-RR,RR],[RR,-RR,RR,RR],[-RR,RR,-gate,RR],[gate,RR,RR,RR]];
   if(BP.style==='soviet'){
-    const pan='#a3a49c',jt='#85867f',wire='#2c2d2a';
-    for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{const n=Math.max(1,Math.round(L/6)),dx=(bx-ax)/n,dz=(bz-az)/n;
-      B.box(L,4.2,.9,x,2.4,z,pan,0,a,0);B.box(L,.5,1.2,x,.25,z,jt,0,a,0);
-      for(let i=0;i<=n;i++){B.box(.9,5,1.3,ax+dx*i,2.5,az+dz*i,jt,0,a,0);}
-      // barbed wire: two outward-leaning arms and three strands
-      B.box(L,.18,.18,x,5.6,z,wire,0,a,0);B.box(L,.18,.18,x,6.2,z,wire,0,a,0);B.box(L,.18,.18,x,6.8,z,wire,0,a,0);
-      for(let i=0;i<=n;i++)B.box(.2,2.2,.2,ax+dx*i,5.9,az+dz*i,wire,0,a,0);});
-    // gate: two green steel leaves with a red star plate, concrete gate posts
-    for(const s of [-1,1]){B.box(gate-.6,4.6,.5,s*gate/2,2.6,RR,'#4f6a47');B.box(gate-.6,.4,.7,s*gate/2,5.1,RR,wire);B.box(1.5,1.5,.2,s*gate/2,3.2,RR+.4,'#b3262a');B.box(.5,.5,.2,s*gate/2,3.2,RR+.55,'#e8c13a');B.box(2.6,7.2,2.6,s*(gate+.4),3.6,RR,jt);B.box(3.2,.7,3.2,s*(gate+.4),7.4,RR,pan);}
-    // checkpoint booth (concrete, dark window, flat roof, striped barrier) beside the gate
-    B.box(5,4,5,gate+7,2,RR+4,pan);B.box(5.4,.6,5.4,gate+7,4.3,RR+4,jt);B.box(3.2,1.4,.3,gate+7,2.8,RR+6.6,'#1b1d1c');B.box(.4,.4,gate*1.7,0,2.8,RR+8,'#b3262a');B.box(.5,.5,2.5,-gate*.8,2.8,RR+8,'#e8e8e0');
+    const pan=BP.pl,jt=BP.rf,wire='#2c2d2a';
+    const isStar=fac==='RU'||fac==='KP'||fac==='CU'||!fac;
+    const isCN=fac==='CN',isUA=fac==='UA',isKP=fac==='KP',isIN=fac==='IN',isPK=fac==='PK';
+    for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{
+      const n=Math.max(1,Math.round(L/(isKP?7:6))),dx=(bx-ax)/n,dz=(bz-az)/n;
+      B.box(L,isKP?5.2:4.2,isKP?1.4:.9,x,isKP?2.6:2.4,z,pan,0,a,0);
+      B.box(L,.5,isKP?1.7:1.2,x,.25,z,jt,0,a,0);
+      if(isCN)B.box(L,.55,1.3,x,4.7,z,'#2f523a',0,a,0);
+      for(let i=0;i<=n;i++)B.box(isKP?1.3:.9,isKP?6.0:5,isKP?1.8:1.3,ax+dx*i,isKP?3.0:2.5,az+dz*i,jt,0,a,0);
+      if(!isCN&&!isIN){
+        B.box(L,.18,.18,x,5.6,z,wire,0,a,0);B.box(L,.18,.18,x,6.2,z,wire,0,a,0);B.box(L,.18,.18,x,6.8,z,wire,0,a,0);
+        for(let i=0;i<=n;i++)B.box(.2,2.2,.2,ax+dx*i,5.9,az+dz*i,wire,0,a,0);
+      }});
+    // gate: nation-specific entrance (Red Star ONLY for RU/KP/CU, never UA/IN/PK)
+    for(const s of [-1,1]){
+      const leafC=isUA?'#4b5342':isCN?'#565c52':isKP?'#2a2d2b':isIN?'#7c6c50':isPK?'#536044':'#4f6a47';
+      B.box(gate-.6,4.6,.5,s*gate/2,2.6,RR,leafC);
+      B.box(gate-.6,.4,.7,s*gate/2,5.1,RR,wire);
+      if(isStar){B.box(1.5,1.5,.2,s*gate/2,3.2,RR+.4,'#b3262a');B.box(.5,.5,.2,s*gate/2,3.2,RR+.55,'#e8c13a');}
+      else if(isUA){B.box(gate-1.4,.9,.2,s*gate/2,3.6,RR+.35,'#1c64c8');B.box(gate-1.4,.9,.2,s*gate/2,2.7,RR+.35,'#f2c618');}
+      else if(isCN){B.box(gate-1.4,1.2,.25,s*gate/2,3.2,RR+.35,'#b51e24');B.box(.6,.6,.3,s*gate/2,3.2,RR+.4,'#e0b83a');}
+      else if(isIN){B.box(gate-1.6,.6,.2,s*gate/2,3.8,RR+.35,'#ef7e1c');B.box(gate-1.6,.6,.2,s*gate/2,3.2,RR+.35,'#f4f2ec');B.box(gate-1.6,.6,.2,s*gate/2,2.6,RR+.35,'#1e8238');}
+      else if(isPK){B.box(gate-1.6,1.2,.2,s*gate/2,3.2,RR+.35,'#146e34');B.box(1.1,1.1,.25,s*gate/2,3.2,RR+.42,'#f2f2ea');}
+      const pc=isCN?'#b51e24':isPK?'#146e34':isIN?'#cfa672':jt;
+      B.box(2.6,isCN?8.8:7.2,2.6,s*(gate+.4),isCN?4.4:3.6,RR,pc);
+      B.box(3.2,.8,3.2,s*(gate+.4),isCN?9.0:7.4,RR,isCN?'#e0b83a':isPK?'#f2f2ea':pan);
+      if(isIN){B.box(2.8,.8,2.8,s*(gate+.4),6.4,RR,'#ef7e1c');B.box(2.8,.8,2.8,s*(gate+.4),5.6,RR,'#f4f2ec');B.box(2.8,.8,2.8,s*(gate+.4),4.8,RR,'#1e8238');}
+      if(isUA){B.box(2.8,.9,2.8,s*(gate+.4),6.2,RR,'#1c64c8');B.box(2.8,.9,2.8,s*(gate+.4),5.3,RR,'#f2c618');}
+    }
+    if(isCN){B.box(gate*2+3.6,1.6,2.8,0,9.6,RR,'#b51e24');B.box(gate*2+4.8,.8,3.4,0,10.7,RR,'#2f523a');B.box(gate*2+1,.5,3.0,0,9.6,RR,'#e0b83a');}
+    if(isKP){B.box(gate*2+3.4,2.4,2.8,0,8.2,RR,'#b5181e');B.box(gate*2+1.2,.8,3.0,0,8.2,RR,'#e6d298');}
+    if(isPK){B.box(gate*2+2.4,1.6,2.4,0,8.2,RR,'#146e34');B.box(4,1.2,2.6,0,8.2,RR,'#f2f2ea');}
+    // checkpoint booth & gate barrier
+    B.box(5,4,5,gate+7,2,RR+4,pan);
+    if(isCN){B.box(6.2,.8,6.2,gate+7,4.4,RR+4,'#2f523a');B.box(4.8,.6,4.8,gate+7,5.0,RR+4,'#2f523a');}
+    else if(isIN){B.box(6.4,.4,6.2,gate+7,4.6,RR+4,'#8c9296',.14,0,0);}
+    else B.box(5.4,.6,5.4,gate+7,4.3,RR+4,jt);
+    B.box(3.2,1.4,.3,gate+7,2.8,RR+6.6,'#1b1d1c');B.box(.4,.4,gate*1.7,0,2.8,RR+8,'#b3262a');B.box(.5,.5,2.5,-gate*.8,2.8,RR+8,'#e8e8e0');
     B.box(.6,3,.6,gate*.85,1.5,RR+8,wire);
-    // corner watch towers (concrete shaft, cabin, flat roof) and floodlight masts along the sides
-    for(const [tx,tz] of [[-RR,-RR],[RR,-RR]]){B.box(3.4,11,3.4,tx,5.5,tz,pan);B.box(5.4,2.6,5.4,tx,12.4,tz,jt);B.box(5.6,.9,3.2,tx,12.6,tz,'#15130f');B.box(6.6,.6,6.6,tx,14.0,tz,pan);B.cyl(.12,.12,4,4,tx,16,tz,wire);}
+    // corner watch towers + floodlight masts
+    for(const [tx,tz] of [[-RR,-RR],[RR,-RR]]){
+      B.box(isKP?4.0:3.4,11,isKP?4.0:3.4,tx,5.5,tz,pan);
+      B.box(5.4,2.6,5.4,tx,12.4,tz,isKP?'#4e524d':jt);
+      B.box(5.6,.9,3.2,tx,12.6,tz,'#15130f');
+      B.box(isCN?7.2:6.6,.7,isCN?7.2:6.6,tx,14.0,tz,isCN?'#2f523a':pan);
+      if(isPK)for(const sb of [[-2.2,2.6],[2.2,2.6],[-2.2,-2.6],[2.2,-2.6]])B.box(2.2,1.1,1.1,tx+sb[0],14.8,tz+sb[1],'#9a8f6e');
+      if(!isCN)B.cyl(.12,.12,4,4,tx,16,tz,wire);
+    }
     for(const [fx,fz] of [[-RR,0],[RR,0],[0,-RR]]){B.cyl(.3,.4,15,6,fx,7.5,fz,'#6c6f6a');B.box(3.2,.7,1.2,fx,15.2,fz,'#3a3c3a');B.box(2.6,.3,.9,fx,14.8,fz,'#f1ecc4');}
-    // propaganda board (red panel with a pale band) on two posts, inside the yard facing the gate, and a flag-lined concrete pad at the gate
-    B.box(.6,6,.6,-gate-8,3,RR-5,wire);B.box(.6,6,.6,-gate-20,3,RR-5,wire);B.box(13,5,.4,-gate-14,7.2,RR-5,'#a82a2d');B.box(11.5,1,.45,-gate-14,7.2,RR-4.9,'#e5d9a8');
+    // faction yard accents (no red propaganda board on UA/IN/PK)
+    if(isStar){
+      B.box(.6,6,.6,-gate-8,3,RR-5,wire);B.box(.6,6,.6,-gate-20,3,RR-5,wire);B.box(13,5,.4,-gate-14,7.2,RR-5,'#a82a2d');B.box(11.5,1,.45,-gate-14,7.2,RR-4.9,'#e5d9a8');
+    }else if(isUA){
+      // tire/sandbag gate revetments & overhead steel anti-drone mesh frame
+      for(const sx of [-1,1])for(let i=0;i<3;i++)B.cyl(1.3,1.3,.8,10,sx*(gate+4+i*2.2),.4,RR+4,'#1b1b19');
+      B.box(8,.35,7,gate+7,6.2,RR+4,'#3b3e3a');for(const cx of [-3.5,3.5])for(const cz of [-3,3])B.cyl(.2,.2,2.2,4,gate+7+cx,5.1,RR+4+cz,wire);
+    }else if(isIN){
+      // pitched corrugated tin sunshade awning inside the yard
+      B.box(16,.4,8,-gate-12,5.6,RR-6,'#8c9296',.16,0,0);for(const sx of [-7,7])B.cyl(.25,.25,5.6,5,-gate-12+sx,2.8,RR-6,wire);
+    }else if(isPK){
+      for(const sx of [-1,1])B.box(6,1.6,2.4,sx*(gate+5),1.2,RR+5,'#9a8f6e');
+    }else if(isCN){
+      B.box(14,.2,12,0,.32,RR+4,'#6d7174');B.box(8,.24,.8,0,.36,RR+4,'#e8e2d0');B.box(.8,.24,8,0,.36,RR+4,'#e8e2d0');
+    }
     B.box(gate*2+10,.3,12,0,.15,RR+4,'#8d8e88');
-    // vent stacks and a concrete utility annex beside big buildings
-    if(k==='factory'||k==='hq'){B.box(8,4.4,6,RR*.45,2.2,-RR+4,pan);B.box(8.4,.6,6.4,RR*.45,4.5,-RR+4,jt);for(let i=0;i<2;i++)B.cyl(.9,1.1,9,8,RR*.45-2+i*4,9,-RR+4,'#7d7f78');}
+    if(k==='factory'||k==='hq'){
+      B.box(8,4.4,6,RR*.45,2.2,-RR+4,pan);
+      B.box(8.8,isCN?.9:.6,6.8,RR*.45,4.6,-RR+4,isCN?'#2f523a':isIN?'#8c9296':jt);
+      for(let i=0;i<2;i++)B.cyl(.9,1.1,9,8,RR*.45-2+i*4,9,-RR+4,'#7d7f78');
+      if(isUA){B.box(10,.3,8,RR*.45,7.2,-RR+4,'#3b3e3a');for(const cx of [-4,4])B.cyl(.2,.2,2.8,4,RR*.45+cx,5.8,-RR+4,wire);}
+    }
   }else{
     const rail='#aab0b2',post='#7f868a',glass='#456579',wht='#dcdedd';
-    // chain-link style fence: posts every 5, three rails, a lighter top rail
-    for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{const n=Math.max(1,Math.round(L/5)),dx=(bx-ax)/n,dz=(bz-az)/n;
-      B.box(L,.18,.18,x,1.2,z,rail,0,a,0);B.box(L,.18,.18,x,3.2,z,rail,0,a,0);B.box(L,.22,.22,x,5,z,post,0,a,0);B.box(L,3.4,.06,x,2.7,z,'#8e9496',0,a,0);
-      for(let i=0;i<=n;i++)B.cyl(.18,.18,5.4,5,ax+dx*i,2.7,az+dz*i,post);});
-    // sliding gate leaf, boom barrier (red and white), prefab guard cabin with glass strip
-    B.box(gate-.4,4.4,.2,-gate/2,2.4,RR,'#8a9194');B.box(gate-.4,.3,.3,-gate/2,4.7,RR,post);
-    for(const s of [-1,1])B.box(1.4,5.6,1.4,s*(gate+.2),2.8,RR,post);
+    const isIL=fac==='IL',isTR=fac==='TR',isUS=fac==='US'||!fac;
+    if(isIL){
+      // Pale Jerusalem limestone T-wall perimeter instead of chain-link
+      for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{
+        const n=Math.max(1,Math.round(L/4.5)),dx=(bx-ax)/n,dz=(bz-az)/n;
+        B.box(L,4.8,1.1,x,2.4,z,'#dfd6c0',0,a,0);B.box(L,.9,2.8,x,.45,z,'#cfc6b0',0,a,0);
+        for(let i=0;i<n;i++)B.box(.25,5.0,1.25,ax+dx*(i+.5),2.5,az+dz*(i+.5),'#b8ae96',0,a,0);
+      });
+    }else if(isTR){
+      // Warm Anatolian ashlar perimeter wall + dark NATO grey coping
+      for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{
+        const n=Math.max(1,Math.round(L/7)),dx=(bx-ax)/n,dz=(bz-az)/n;
+        B.box(L,4.2,1.0,x,2.1,z,'#cfc3ac',0,a,0);B.box(L,.6,1.4,x,4.5,z,'#4a4e52',0,a,0);
+        for(let i=0;i<=n;i++)B.box(1.1,5.1,1.5,ax+dx*i,2.55,az+dz*i,'#b5aa94',0,a,0);
+      });
+    }else{
+      // chain-link fence (US & other West)
+      for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{const n=Math.max(1,Math.round(L/5)),dx=(bx-ax)/n,dz=(bz-az)/n;
+        B.box(L,.18,.18,x,1.2,z,rail,0,a,0);B.box(L,.18,.18,x,3.2,z,rail,0,a,0);B.box(L,.22,.22,x,5,z,post,0,a,0);B.box(L,3.4,.06,x,2.7,z,'#8e9496',0,a,0);
+        for(let i=0;i<=n;i++)B.cyl(.18,.18,5.4,5,ax+dx*i,2.7,az+dz*i,post);});
+    }
+    // sliding gate leaf, boom barrier, guard cabin
+    B.box(gate-.4,4.4,.2,-gate/2,2.4,RR,isIL?'#b9b5a6':isTR?'#4a4e52':'#8a9194');B.box(gate-.4,.3,.3,-gate/2,4.7,RR,post);
+    if(isUS){B.box(gate-1,.7,.28,-gate/2,3.0,RR,'#285296');B.box(gate-1,.5,.28,-gate/2,2.3,RR,'#eef2f6');}
+    if(isIL){B.box(gate-1,.8,.28,-gate/2,3.0,RR,'#1e5cb3');B.box(gate-1,.4,.28,-gate/2,2.3,RR,'#f4f6f8');}
+    if(isTR){B.box(gate-1,.9,.28,-gate/2,3.0,RR,'#c81428');B.box(gate-1,.4,.28,-gate/2,2.3,RR,'#f4f4f2');}
+    for(const s of [-1,1]){
+      B.box(1.4,5.6,1.4,s*(gate+.2),2.8,RR,isIL?'#dfd6c0':isTR?'#4a4e52':post);
+      if(isTR){B.box(1.6,1.0,1.6,s*(gate+.2),4.6,RR,'#c81428');B.box(1.6,.4,1.6,s*(gate+.2),3.9,RR,'#f4f4f2');}
+      if(isUS){B.box(1.6,.8,1.6,s*(gate+.2),4.5,RR,'#285296');}
+      if(isIL){B.box(1.6,.8,1.6,s*(gate+.2),4.5,RR,'#1e5cb3');}
+    }
     B.box(gate*.9,.35,.35,gate*.5,3.4,RR+7,'#ffffff');for(let i=0;i<4;i++)B.box(gate*.9/8,.38,.38,gate*.12+i*gate*.22,3.4,RR+7,'#c8302c');B.box(.7,3.4,.7,gate*.95+.4,1.7,RR+7,post);
-    B.box(6,3.8,4.6,gate+7,1.9,RR+5,wht);B.box(6.2,.5,4.8,gate+7,4.0,RR+5,'#8b9195');B.box(4.6,1.5,.2,gate+7,2.6,RR+7.4,glass);B.box(.2,1.5,3.4,gate+4,2.6,RR+5,glass);
+    B.box(6,3.8,4.6,gate+7,1.9,RR+5,isIL?'#dfd6c0':isTR?'#cfc3ac':wht);
+    B.box(isIL?6.8:6.2,isIL?1.1:.5,isIL?5.4:4.8,gate+7,isIL?4.3:4.0,RR+5,isIL?'#c9c0aa':isTR?'#4a4e52':'#8b9195');
+    B.box(4.6,1.5,.2,gate+7,2.6,RR+7.4,glass);B.box(.2,1.5,3.4,gate+4,2.6,RR+5,glass);
+    // corner features: US HESCO corners, IL radome + T-walls, TR armored octagonal corner pillboxes
+    if(isUS){
+      for(const [cx,cz] of [[-RR+3,-RR+3],[RR-3,-RR+3],[-RR+3,RR-3],[RR-3,RR-3]]){B.box(4.5,4.2,4.5,cx,2.1,cz,'#c2aa7c');B.box(4.1,.4,4.1,cx,4.3,cz,'#9a8458');}
+    }else if(isTR){
+      for(const [cx,cz] of [[-RR,RR],[RR,RR]]){B.cyl(3.2,3.6,6.4,8,cx,3.2,cz,'#4a4e52');B.box(4.4,.9,3.8,cx,5.0,cz,'#18191b');B.cyl(4.0,4.0,.8,8,cx,6.7,cz,'#c81428');}
+    }
     // jersey barriers in a chicane before the gate
-    for(let i=0;i<4;i++){const bx=(i%2?-1:1)*(gate*.55+i*.6),bz=RR+13+i*5;B.box(5,2.4,1.6,bx,1.2,bz,'#b6b7b2');B.box(5,.7,2.4,bx,.35,bz,'#a5a69f');}
-    // stacked prefab cabins (blue-grey over white, window strips) as a site annex
-    {const cx=-RR*.5,cz=-RR+3;B.box(14,3.6,5.2,cx,1.8,cz,'#6f7f8d');B.box(14,3.6,5.2,cx+3,5.4,cz,wht);B.box(11,1.1,.25,cx,2.2,cz+2.7,glass);B.box(11,1.1,.25,cx+3,5.8,cz+2.7,glass);B.box(2.4,3.2,.3,cx+4.5,1.8,cz+2.7,'#41505a');B.box(14.4,.3,5.6,cx+3,7.3,cz,'#8b9195');
-      for(const s of [-1,1])B.box(1.4,5.4,1.4,cx+s*7.5+1.5,2.7,cz-3.2,rail);}
-    // LED light poles (tall, bent head) at the corners, camera mast by the gate, parking bays with white lines at the front
+    for(let i=0;i<4;i++){const bx=(i%2?-1:1)*(gate*.55+i*.6),bz=RR+13+i*5;B.box(5,2.4,1.6,bx,1.2,bz,isIL?'#dfd6c0':'#b6b7b2');B.box(5,.7,2.4,bx,.35,bz,isIL?'#cfc6b0':'#a5a69f');}
+    // stacked prefab / casemate annex
+    {const cx=-RR*.5,cz=-RR+3;
+      if(isIL){B.box(14,4.4,6.4,cx,2.2,cz,'#dfd6c0');B.box(15.2,1.2,7.2,cx,4.8,cz,'#c9c0aa');B.sph(2.1,cx+3,7.0,cz,'#f2f2ee',1,1,1);B.cyl(.25,.25,5,5,cx-4,7.5,cz,post);}
+      else{B.box(14,3.6,5.2,cx,1.8,cz,isTR?'#4a4e52':'#6f7f8d');B.box(14,3.6,5.2,cx+3,5.4,cz,isTR?'#cfc3ac':wht);B.box(11,1.1,.25,cx,2.2,cz+2.7,glass);B.box(11,1.1,.25,cx+3,5.8,cz+2.7,glass);B.box(2.4,3.2,.3,cx+4.5,1.8,cz+2.7,'#41505a');B.box(14.4,.3,5.6,cx+3,7.3,cz,isTR?'#4a4e52':'#8b9195');
+        if(isUS){B.sph(1.8,cx+1,8.8,cz,'#f0f2f4',1,.95,1);B.box(3.2,1.5,2.4,cx+6,8.2,cz,'#d8dcdf');}
+        for(const s of [-1,1])B.box(1.4,5.4,1.4,cx+s*7.5+1.5,2.7,cz-3.2,rail);}}
+    // LED light poles, camera mast, parking bays
     for(const [fx,fz] of [[-RR,-RR],[RR,-RR],[-RR,RR],[RR,RR],[0,-RR]]){B.cyl(.22,.35,16,6,fx,8,fz,'#8a9094');B.box(3.4,.5,1,fx,16.2,fz,'#3d4144');B.box(3,.2,.8,fx,15.9,fz,'#f4f4ea');}
     B.cyl(.18,.18,7,5,-gate-4,3.5,RR+3,post);B.box(1.3,.9,.9,-gate-4,7.2,RR+3,'#2c2f31');
     B.box(gate*2+22,.25,16,-gate*.2,.12,RR+11,'#7b7e80');for(let i=0;i<7;i++)B.box(.35,.1,8,-gate-10+i*5,.3,RR+13,'#f0f0ea');
-    if(k==='factory'||k==='hq'){for(let i=0;i<3;i++)B.box(7,3.2,3,RR*.5+i*.2,1.6+i*3.2,-RR+2,['#7a8f6e','#8d6e52','#6f7f8d'][i]);}
+    if(k==='factory'||k==='hq'){for(let i=0;i<3;i++)B.box(7,3.2,3,RR*.5+i*.2,1.6+i*3.2,-RR+2,isTR?['#4a4e52','#c81428','#cfc3ac'][i]:isIL?['#dfd6c0','#c9c0aa','#1e5cb3'][i]:['#7a8f6e','#8d6e52','#6f7f8d'][i]);}
   }
   const m=mesh(B.geo());m.userData.pid=-1;P.add(m);return true;}
 // gun / SAM pits of soviet and west bases: soviet = precast panel ring, west = sandbag ring, both open at the back (added to the building slab, merged)
-function baseSlabKit(B,e,T,s){const st=baseStyle(T.fac);if(st==='me')return;const h=s/2,r=h+3;
+function baseSlabKit(B,e,T,s){const st=baseStyle(T.fac),fac=T.fac||'';if(st==='me')return;const h=s/2,r=h+3;
   if(e.kind==='turret'||e.kind==='sam'){
+    const isIL=fac==='IL',isUA=fac==='UA',isIN=fac==='IN',isPK=fac==='PK',isCN=fac==='CN',isKP=fac==='KP',isTR=fac==='TR',isUS=fac==='US';
+    const pan=isIL?'#dfd6c0':isUA?'#969b90':isIN?'#cfa672':isPK?'#968e68':isCN?'#b2b6b0':isKP?'#6c706a':isTR?'#cfc3ac':'#9a9b93';
+    const cop=isIL?'#c9c0aa':isCN?'#2f523a':isKP?'#4e524d':isTR?'#4a4e52':isIN?'#8c9296':'#85867f';
     const seg=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);
-      if(st==='soviet'){B.box(L,3.6,1.1,(x0+x1)/2,1.8+2.4,(z0+z1)/2,'#9a9b93',0,-a,0);B.box(L,.5,1.5,(x0+x1)/2,4.3+2.4,(z0+z1)/2,'#85867f',0,-a,0);}
-      else{const n=Math.max(1,Math.round(L/2.8));for(let q=0;q<3;q++)for(let i=0;i<n-(q%2);i++){const t=(i+.5+(q%2)*.5)/n;B.box(L/n-.2,1.2,2,x0+(x1-x0)*t,2.4+.65+q*1.15,z0+(z1-z0)*t,['#8b8a72','#7f7e68','#94927a'][(i+q)%3],0,-a,0);}}};
-    seg(-r,-r,r,-r);seg(r,-r,r,r);seg(-r,-r,-r,r);seg(-r,r,-5,r);seg(5,r,r,r);}}
+      if(st==='soviet'||isIL||isTR){
+        B.box(L,3.6,1.1,(x0+x1)/2,1.8+2.4,(z0+z1)/2,pan,0,-a,0);
+        B.box(L,.5,1.5,(x0+x1)/2,4.3+2.4,(z0+z1)/2,cop,0,-a,0);
+      }else{
+        const n=Math.max(1,Math.round(L/2.8));for(let q=0;q<3;q++)for(let i=0;i<n-(q%2);i++){const t=(i+.5+(q%2)*.5)/n;B.box(L/n-.2,1.2,2,x0+(x1-x0)*t,2.4+.65+q*1.15,z0+(z1-z0)*t,['#8b8a72','#7f7e68','#94927a'][(i+q)%3],0,-a,0);}
+      }};
+    seg(-r,-r,r,-r);seg(r,-r,r,r);seg(-r,-r,-r,r);seg(-r,r,-5,r);seg(5,r,r,r);
+    if(isUA){B.box(r*1.8,.35,r*1.8,0,10.5,0,'#3b3e3a');for(const [cx,cz] of [[-r,-r],[r,-r],[-r,r],[r,r]])B.cyl(.25,.25,4.2,4,cx,8.4,cz,'#3b3e3a');}
+    else if(isUS)for(const [cx,cz] of [[-r,-r],[r,-r]])B.box(3.4,3.4,3.4,cx,4.1,cz,'#c2aa7c');
+    else if(isCN)for(const [cx,cz] of [[-r,-r],[r,-r]])B.box(2.2,4.8,2.2,cx,4.8,cz,'#b51e24');
+    else if(isIN)for(const [cx,cz] of [[-r,-r],[r,-r]]){B.box(2.0,.8,2.0,cx,5.4,cz,'#ef7e1c');B.box(2.0,.8,2.0,cx,4.6,cz,'#f4f2ec');B.box(2.0,.8,2.0,cx,3.8,cz,'#1e8238');}
+    else if(isPK)for(const [cx,cz] of [[-r,-r],[r,-r]])B.box(2.2,4.4,2.2,cx,4.6,cz,'#146e34');
+  }}

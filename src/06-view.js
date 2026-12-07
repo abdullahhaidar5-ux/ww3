@@ -35,7 +35,7 @@ function placeCam(){const d=cam.dist,kz=Math.max(0,Math.min(1,(d-110)/(700-110))
   {const ry=camYaw(),hd=Math.cos(p)*d,cx=cam.x+sx+Math.sin(ry)*hd,cz=cam.y+Math.cos(ry)*hd+sy;
     const ghC=(typeof G!=='undefined'&&G&&G.hgrid&&typeof groundH==='function')?Math.max(0,groundH(cx,cz)):0;
     CAM.position.set(cx,Math.max(gh0+Math.sin(p)*d,ghC+12),cz);}/* battle view turns with cam.yaw (Q), photo mode orbits with cam.ryaw */CAM.lookAt(cam.x+sx,gh0,cam.y+sy);CAM.updateMatrixWorld();if(window.SKY)SKY.position.copy(CAM.position);
-  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);const hs=Math.max(380,d*1.05),sc=SUN.shadow.camera;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs;sc.bottom=-hs;sc.updateProjectionMatrix();}
+  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);if(typeof FILL!=='undefined'&&FILL){FILL.position.set(cam.x-SUNOFF[0],Math.max(520,SUNOFF[1]*.85),cam.y-SUNOFF[2]);FILL.target.position.set(cam.x,gh0,cam.y);}const hs=Math.max(380,d*1.05),sc=SUN.shadow.camera;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs;sc.bottom=-hs;sc.updateProjectionMatrix();}
   TMP.set(cam.x,gh0,cam.y).project(CAM);const a=TMP.x;TMP.set(cam.x+100,gh0,cam.y).project(CAM);PPU=Math.abs(TMP.x-a)*VW/2/100;}
 // Smooth camera: jumps (minimap, Home, squad hotkeys), scrolling and zoom set a target and the camera eases toward it
 // every frame (frame-rate independent). Anything that moves the camera directly is respected.
