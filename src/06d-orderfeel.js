@@ -21,6 +21,14 @@ function ofMat(top){   // top: drawn over everything (order markers must never h
     fragmentShader:`varying vec2 vP;varying vec3 vC;varying vec4 vQ;varying vec3 vS;
       float sg(vec2 p,vec2 a,vec2 b){vec2 pa=p-a,ba=b-a;float h=clamp(dot(pa,ba)/dot(ba,ba),0.,1.);return length(pa-ba*h);}
       void main(){float sh=vQ.y,w=vQ.w,k=vS.z,fill=0.,d;vec2 p=vP,s=vS.xy;
+        if(sh>7.5){   // role pip: role-coloured disc (diamond for commanders: vQ.z>.5), dark gap, team-colour rim; k = team colour packed 0xRRGGBB
+          float l=vQ.z>.5?(abs(p.x)+abs(p.y))/(s.x*1.25):length(p)/s.x,fa=max(fwidth(l),.02);
+          vec3 tc=vec3(floor(k/65536.),mod(floor(k/256.),256.),mod(k,256.))/255.;
+          float inR=1.-smoothstep(.56-fa,.56+fa,l),gap=1.-smoothstep(.74-fa,.74+fa,l),ou=1.-smoothstep(1.-fa,1.+fa,l);
+          vec3 c=mix(mix(tc,vec3(.02),gap),vC,inR);c=max(vec3(dot(c,vec3(.3,.59,.11)))+(c-vec3(dot(c,vec3(.3,.59,.11))))*1.5,0.);float a=(inR+(gap-inR)*.8+(ou-gap)*.9)*vQ.x;if(a<.008)discard;
+          gl_FragColor=vec4(c,a);
+          #include <colorspace_fragment>
+          return;}
         if(sh>6.5){vec2 q=abs(p);float a=min(s.x,s.y)*.45;d=min(sg(q,s,vec2(s.x-a,s.y)),sg(q,s,vec2(s.x,s.y-a)));}
         else if(sh<.5){vec2 q=p/s;float l=length(q);vec2 g=q/(s*max(l,1e-3));d=abs((l-1.)/max(length(g),1e-3));
           if(vQ.z>.5){float f=fract(atan(q.y,q.x)/6.2832*vQ.z);d+=step(f,.22)*1e3;}}
@@ -51,7 +59,7 @@ function ofPut(M,i,x,y,h,yaw,R,tilt,col,alpha,shape,seg,wpx,sx,sz,k){
   _OF.qy.setFromAxisAngle(_OF.up,yaw||0);_OF.q.multiply(_OF.qy);_OF.p.set(x,h,y);_OF.m.compose(_OF.p,_OF.q,_OF.s);M.setMatrixAt(i,_OF.m);
   const g=M.geometry.attributes,w=wpx/Math.max(PPU,.02);_OF.c.set(col);g.aC.setXYZ(i,_OF.c.r,_OF.c.g,_OF.c.b);g.aP.setXYZW(i,alpha,shape,seg||0,w);g.aS.setXYZ(i,sx,sz,k||0);}
 function ofDone(M,n){M.count=n;M.visible=n>0;if(!n)return;fxUpd(M.instanceMatrix,n*16);const g=M.geometry.attributes;fxUpd(g.aC,n*3);fxUpd(g.aP,n*4);fxUpd(g.aS,n*3);}
-function ofReset(){for(const o of [SELR,ORDM])if(o.m){SCN.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();o.m=null;}ORDM.list.length=0;}
+function ofReset(){for(const o of [SELR,ORDM,ROLEP])if(o.m){SCN.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();o.m=null;}ORDM.list.length=0;}
 /* ---- selection rings ---- */
 let HOVE=null;   // the unit / building under the mouse (set by cursorIntent in 08-ui, which already picks it)
 function selShape(e){   // [shape, half-size x (along the facing), half-size z, line px, tilt]
@@ -69,6 +77,20 @@ function selRings(){if(!SCN||!G)return;if(!SELR.m)SELR.m=ofMesh(SELR.max);const 
   if(TS.size>G.sel.length)for(const [id,r] of TS)if(r.f!==fr)TS.delete(id);   // let go = forget, so selecting it again pulses again
   const hv=mouse.in&&!drag&&HOVE&&!HOVE.dead&&!G.sel.includes(HOVE)?HOVE:null;if(hv)put(hv,.42);
   SELR.n=n;ofDone(M,n);}
+/* ---- role pips (2026-12 "at the default camera infantry are tiny dots, roles only read in close-ups") ----
+   Every visible specialist squad (own or spotted enemy) gets a small always-on ground pip: the inner disc is the ROLE class
+   colour (the same palette as the role accents on the models, ROLE_ACC in 11-models), the outer rim its TEAM colour. Plain
+   rifle squads, commandos and the spy get none (no clutter; the spy must not be marked). Commanders get a gold diamond.
+   One instanced decal, one draw call, view only. */
+const ROLEC={at:0xff3226,atk:0xff3226,mortar:0xff7a12,champ:0xff7a12,hero:0xfff02a,recon:0xfff02a,medic:0xffffff,sapper:0xe0a020,hacker:0xb45cff,fpvt:0xb45cff,officer:0xffc81e,commissar:0xffc81e,cleric:0xffc81e,ldr:0xffc81e};
+const ROLEDIA=/^(officer|commissar|cleric|ldr)$/;
+const ROLEP={m:null,max:640,n:0};
+function rolePips(){if(!SCN||!G)return;if(!ROLEP.m)ROLEP.m=ofMesh(ROLEP.max);const M=ROLEP.m;let n=0;const R=Math.max(10,9/Math.max(PPU,.02));
+  for(const e of G.ents){if(n>=ROLEP.max)break;if(e.isB||e.dead)continue;const col=ROLEC[e.kind];if(col===undefined||!e.s||e.s.dom!=='ground'||!vis(e))continue;
+    const o=OBJ.get(e.id);if(!o||!o.visible||!inView(e.x,e.y,.08))continue;const T=G.teams[e.team];_OF.c.set(T&&T.color||'#8af0a6');
+    const tc=((_OF.c.r*255+.5|0)<<16)|((_OF.c.g*255+.5|0)<<8)|(_OF.c.b*255+.5|0);
+    ofPut(M,n++,e.x,e.y,groundH(e.x,e.y)+1.1,0,R,true,col,1,8,ROLEDIA.test(e.kind)?1:0,1,R,R,tc);}
+  ROLEP.n=n;ofDone(M,n);}
 /* ---- order markers ---- */
 // kind: mv | am | atk | gd | wp | ln | lna | use ; e = entity to follow (attack target); o = {r, x2, y2 (line end), c (color)}
 function ordMark(k,x,y,e,o){if(!G||SET.mPing===0||!OFK[k]||!isFinite(x)||!isFinite(y))return;o=o||{};const L=ORDM.list;
