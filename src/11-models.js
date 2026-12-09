@@ -62,6 +62,13 @@ Object.assign(RMAP.atgm,{CN:'cnhum',KP:'kphum'});
 {const P=(k,t)=>{RMOD[k]={m:'m_ural',fit:'z',size:51,tint:t,tk:.4};};
  P('ir_ural','#8a7f58');P('rs_ural','#5e6450');P('dw_ural','#9a8760');P('rv_ural','#4c5638');P('ob_ural','#a89c74');
  for(const f of ['IR','RS','DW','RV','OB'])for(const k of ['harv','ammot','idome','ew','cbr','atgm','aa'])RMAP[k][f]=f.toLowerCase()+'_ural';}
+// Distinct chassis per vehicle type (2026-12 feedback "vehicles within a faction look alike"; visual only): the scout jeep used to be a
+// shrunken copy of the supply truck and the Shia ATGM teams rode the same Ural as six other support kinds. The jeep is now the
+// nation's light 4x4 (Humvee family in Western/Humvee-equipped armies, a plain pickup elsewhere); Shia ATGM teams a tinted pickup technical.
+{const HUM={US:'humvee',SA:'sahum',GB:'gbhum',IL:'ilhum',UA:'humvee',CN:'cnhum',KP:'kphum',IN:'inhum',PK:'pkhum',JP:'jphum',KR:'krhum',EG:'eghum'};
+  RMOD.jeepE={m:'m_hilux',fit:'z',size:40};
+  for(const f of WESTVEH)RMAP.jeep[f]=HUM[f]||'humvee';for(const f of EASTVEH)RMAP.jeep[f]=HUM[f]||'jeepE';
+  for(const [f,t] of [['IR','#8a7f58'],['RS','#5e6450'],['DW','#9a8760'],['RV','#4c5638'],['OB','#a89c74']]){RMOD[f.toLowerCase()+'_pu']={m:'m_hilux',fit:'z',size:41,tint:t,tk:.4};RMAP.atgm[f]=f.toLowerCase()+'_pu';}}
 // Faction-unique helicopters and warships (Objaverse / Sketchfab, CC BY, authors in the menu credits): Russia flies the Mi-28,
 // Egypt the Ka-52, Turkey, Pakistan and Iran an AH-1 Cobra-type gunship; Western navies a Type 45 destroyer (Germany an F123
 // frigate), Russia/China/North Korea/Ukraine/India/Pakistan/Cuba/Iran a Russian-style destroyer; the Shia nations'
@@ -2139,7 +2146,7 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   if(c.extra==='atgm'){const fm=afam(T.fac),rf=roofOf(o,yaw,c.m+'|'+(c.size||0)),sf=(c.size||40)/(c.m==='m_humvee'?27:c.m==='m_ozelot'?34:36),sp=new THREE.Group();sp.add(mesh(atgmGeo(fm,apaint(T.fac))));sp.scale.setScalar(sf);sp.position.set(rf.x,rf.y-.4*sf,0);o.add(sp);o.userData.parts.turret=sp;}
   if(c.extra==='samtruck'){const pg=PROCB.samSite(),sp=new THREE.Group(),hm=mesh(pg[1]),sf=(c.size||52)/36;hm.scale.setScalar(.9);sp.add(hm);sp.scale.setScalar(sf);sp.position.set(-7*sf,10.4*sf,0);o.add(sp);o.userData.parts.turret=sp;}
   if(c.extra==='bm'){const GM=addonGeo('x_bm',()=>{const B=Bld();B.cyl(1.7,1.7,24,10,0,0,0,'#d6d9d4',0,0,Math.PI/2);B.cyl(0,1.7,7,10,15.5,0,0,'#b53a2e',0,0,-Math.PI/2);B.box(3,.4,6,-11,0,0,'#7a7f7b');B.box(3,6,.4,-11,0,0,'#7a7f7b');B.box(8,1.6,3.4,-2,-3.2,0,'#3a3d36');return B.geo();});const g=mesh(GM),sf=(c.size||58)/36;g.scale.setScalar(sf);g.position.set(-5*sf,13*sf,0);g.rotation.z=.62;o.add(g);o.userData.parts.turret=g;}
-  if(c.extra==='mlrs'){const g=new THREE.Group(),G2=rackGeo(afam(T.fac),apaint(T.fac)),bm=mesh(G2[0]),m=mesh(G2[1]),sf=(c.size||51)/36;m.position.y=1.6;m.rotation.z=.32;g.add(bm);g.add(m);g.scale.setScalar(sf);g.position.set(-6*sf,(8.8+(c.m==='m_ural'?4.6:0))*sf,0);o.add(g);o.userData.parts.turret=g;}
+  if(c.extra==='mlrs'){const g=new THREE.Group(),G2=rackGeo(afam(T.fac),apaint(T.fac)),bm=mesh(G2[0]),m=mesh(G2[1]),sf=(c.size||51)/36;m.position.y=1.6;m.rotation.z=.32;if(e.kind==='krb'){m.rotation.z=.62;const m2=mesh(G2[1]);m2.position.y=4.2;m.add(m2);}/* Khyber/Fajr truck: double-stacked rack raised steeply - not the same silhouette as the MLRS artillery truck */g.add(bm);g.add(m);g.scale.setScalar(sf);g.position.set(-6*sf,(8.8+(c.m==='m_ural'?4.6:0))*sf,0);o.add(g);o.userData.parts.turret=g;}
   if(c.extra==='crane'){const CG=addonGeo('x_crane',()=>{const B=Bld(),Y='#d9a21f',D='#3a3a34';B.box(9,4,10,-7,9,0,Y);B.cyl(2.2,2.6,3,10,-7,12,0,D);B.box(2,2,2,-7,14,0,D);const A=Bld();A.box(26,2.2,2.2,13,0,0,Y);A.box(2,6,1,25,-3,0,D);A.box(1.2,1.2,1.2,25,-6.5,0,'#222');
       B.box(2.4,6.5,20,17,3.2,0,Y);B.box(1,1,18,18.6,0.6,0,D);B.box(5,1.2,1.2,14.5,4.2,-6,D);B.box(5,1.2,1.2,14.5,4.2,6,D);B.box(1.6,1.6,1.6,1,17.5,-4,'#f0a020');return [B.geo(),A.geo()];});
     const g=new THREE.Group(),sf=(c.size||50)/34,arm=mesh(CG[1]);arm.rotation.z=.42;g.add(arm);g.scale.setScalar(sf);g.position.set(-7*sf,14*sf,0);g.rotation.y=.5;o.add(g);o.userData.parts.crane=g;const cb=mesh(CG[0]);cb.scale.setScalar(sf);o.add(cb);}
