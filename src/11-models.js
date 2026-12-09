@@ -912,7 +912,7 @@ function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
 const ROLE_ACC={at:'#ff5a1f',atk:'#d4261f',hacker:'#22e4ff',fpvt:'#ff9a18',mortar:'#f4d21c',recon:'#3ee08a',saka:'#c8283a'};
 const ROLE_HAT={recon:'boonie',guer:'wrap',saka:'beretM'};
 // back-carried role kit scale (anchored on the back plate, so packs stay seated): the role props must read at RTS camera distance, ~1.4-1.9x real
-const ROLE_BULK={at:1.45,atk:1.5,mortar:1.55,sapper:1.45,medic:1.4,hacker:1.55,fpvt:1.85,recon:1.6,officer:1.5,commissar:1.5,hero:1.15,champ:1.3};
+const ROLE_BULK={at:1.45,atk:1.5,mortar:1.55,sapper:1.45,medic:1.4,hacker:1.55,fpvt:1.85,recon:1.6,hero:1.15,champ:1.3};/* no officer/commissar: commanders' kit must stay under the crown (never taller than infantry) */
 const OWNHEAD=/^(medic|sapper|champ|officer|commissar|hero|recon|saka)$/;
 function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key,kind){const L=kitPieces(fac,vr),has=n=>L.indexOf(n)>=0;
   const isM=key==='sol_m',isW=key==='sol_w',isE=key==='sol_e';
@@ -1181,7 +1181,15 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       mk(new THREE.SphereGeometry((rx+.10)*k,12,7,0,Math.PI*2,0,Math.PI*.52),'#2d3423',0,.18,cz,H).scale.set(1,.88,1.06);
     }
     attach(B.chest,Cg,cp.clone());
-    attach(B.chest,L,cp.clone().add(V(-1.30*k,1.24*k,.15*k)),lq);L.scale.multiplyScalar(kind==='atk'?1.9:1.7);L.updateMatrixWorld(true);
+    if(kind==='atk'){
+      // ATGM team reads differently from the RPG/AT gunner: the big missile tube rides diagonally on the back (muzzle up past the
+      // left shoulder) over the folded tripod, hands on the rifle - not a second shoulder-launcher silhouette
+      const bq=B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,0,1),-.42)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-1.32));
+      attach(B.chest,L,cp.clone().add(V(.35*k,-.30*k,(cMinZ-1.15)*k)),bq);L.scale.multiplyScalar(1.35);L.updateMatrixWorld(true);
+      if(H.children.length)attach(B.head,H,HC);
+      return useRifle();
+    }
+    attach(B.chest,L,cp.clone().add(V(-1.30*k,1.24*k,.15*k)),lq);L.scale.multiplyScalar(2.2);L.updateMatrixWorld(true);
     const LP=a=>L.localToWorld(new THREE.Vector3(a[0]*k,a[1]*k,a[2]*k)),TR=LP([.15,-.38,1.2]),TL=LP([.22,-.32,2.1]);
     const PR=hand('R',TR,V(-.6,-1,-.2),V(1,0,0)),PL=hand('L',TL,V(.6,-1,-.1),V(-1,0,0));
     solCurl(B,'R',1.0);solCurl(B,'L',.9);
@@ -1202,8 +1210,10 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       const sup=mk(cy(.16,.16,1.45,8),'#151718',0,.05,5.65,rf);sup.rotation.x=Math.PI/2;
     }else{
       // ghillie bulk: a ragged hump over shoulders and back + loose hood, so the sniper's outline is shaggy, not a rifleman's
-      {const gm=mk(new THREE.SphereGeometry(k,10,7),'#46512c',0,1.0,cMinZ*.45,Cg);gm.scale.set(cRx*1.22,.80,1.65);
-        const gh=mk(new THREE.SphereGeometry((rx+.30)*k,12,7,0,Math.PI*2,0,Math.PI*.62),'#4d5a2e',0,.02,cz-.10,H);gh.scale.set(1.08,1.0,1.16);}
+      {const gm=mk(new THREE.SphereGeometry(k,10,7),'#7d7a4a',0,1.0,cMinZ*.45,Cg);gm.scale.set(cRx*1.30,.86,1.75);
+        const gh=mk(new THREE.SphereGeometry((rx+.34)*k,12,7,0,Math.PI*2,0,Math.PI*.62),'#8a8452',0,.02,cz-.10,H);gh.scale.set(1.12,.70,1.18);/* flattened: hood top stays at the crown */
+        // light khaki burlap strips hanging off both shoulders and upper arms: a shaggy, wider-than-a-rifleman outline from any side
+        for(const sx of [-1,1])for(let i=0;i<5;i++){const s=mk(bx(.40,2.1-.2*i,.18),['#8f8a55','#6f7a3e','#9a8a5c'][i%3],sx*(cRx+.18+.10*(i%2)),.75-.12*i,1.0-.5*i,Cg);s.rotation.set(.2,0,sx*(.22+.08*i));}}
       // Sniper Hero: extra-long suppressed sniper barrel, folding bipod, oversized sniper scope with sunshade
       const br=mk(cy(.09,.09,1.8,7),'#191b1d',0,.05,5.4,rf);br.rotation.x=Math.PI/2;
       const sup=mk(cy(.18,.18,1.55,8),'#141618',0,.05,6.55,rf);sup.rotation.x=Math.PI/2;
@@ -1212,7 +1222,7 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       for(const sx of [-1,1])mk(cy(.05,.05,.85,5),'#1e2022',sx*.32,-.36,3.4,rf).rotation.z=sx*.32;
     }
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
-    return useRifle(-.18,-1.0,.15,rq,isDemo?null:new THREE.Vector3(1.15,1.15,1.55));
+    return useRifle(-.18,-1.0,.15,rq,isDemo?null:new THREE.Vector3(1.25,1.25,2.0));
   }
   if(kind==='champ'){
     // Elite Heavy Squad: high-contrast dark plate carrier + bold gold/faction pauldrons + heavy LMG + FAST quad-NVG / Altyn visor
@@ -1240,7 +1250,7 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(1.55,1.35,1.05),'#4c5a34',0,-.25,cMinZ-.58,Cg);mk(bx(.34,.40,.16),'#ecc03a',.62,.30,cMinZ-1.12,Cg);
     mk(bx(.32,2.7,.14),'#e2b23a',.15,.15,cMaxZ+.30,Cg).rotation.z=-.62;
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
-    return useRifle(-.24,-1.55,.50,B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.02)),new THREE.Vector3(1.5,1.5,1.45));
+    return useRifle(-.24,-1.55,.50,B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.02)),new THREE.Vector3(1.9,1.9,1.7));
   }
   if(kind==='medic'){
     // Unmistakable pure white helmet + bold white front/back trauma tabard with vivid red crosses + white armbands + slung carbine
@@ -1248,8 +1258,8 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(.60,.18,.16),'#e02020',0,.36,cz+rz+.05,H);mk(bx(.18,.60,.16),'#e02020',0,.36,cz+rz+.05,H);
     mk(bx(1.0,.10,.32),'#e02020',0,.82,cz,H);mk(bx(.32,.10,1.0),'#e02020',0,.82,cz,H);
     // Bold white chest medical tabard & bright red cross on front + both shoulders
-    mk(bx(1.62,1.62,.16),'#f5f6f2',0,.05,cMaxZ+.12,Cg);
-    mk(bx(.86,.22,.10),'#e02020',0,.14,cMaxZ+.20,Cg);mk(bx(.22,.86,.10),'#e02020',0,.14,cMaxZ+.20,Cg);
+    mk(bx(2*cRx-.05,2.7,.16),'#f5f6f2',0,-.25,cMaxZ+.12,Cg);mk(bx(2*cRx-.05,2.7,.16),'#f5f6f2',0,-.25,cMinZ-.04,Cg);/* full-width white smock front + back */
+    mk(bx(1.40,.40,.10),'#e02020',0,.14,cMaxZ+.20,Cg);mk(bx(.40,1.40,.10),'#e02020',0,.14,cMaxZ+.20,Cg);
     for(const sx of [-1,1]){mk(bx(.34,.60,.82),'#f7f8f5',sx*(cRx+.10),.55,0,Cg);mk(bx(.08,.38,.12),'#e02020',sx*(cRx+.26),.55,0,Cg);mk(bx(.08,.12,.38),'#e02020',sx*(cRx+.26),.55,0,Cg);}
     // White trauma backpack + large red cross
     mk(bx(1.80,1.98,.98),'#f2f2ec',0,-.05,cMinZ-.50,Cg);
@@ -2287,8 +2297,9 @@ function dozerGeo(col){return addonGeo('dozer'+col,()=>{const B=Bld(),P=col,Pd=a
   return B.geo();});}
 /* Distinct support-vehicle chassis (ORCH 2026-12 "8 types on the same 6x6 truck"): code-built, one merged mesh per type+paint, same
    36-unit frame as the truck toppers (+x forward, ground y=0, length 36 -> scaled to c.size). trk = tracked SPAAG/IFV hull (deck 9.4),
-   mtlb = low tracked carrier with a forward cab (deck 7.4), apc = 8x8 boat-hull BTR/Boxer type (deck 10.3), tel = cab-forward 8x8 TEL (deck 6.9). */
-const CHASK={aa:['trk',7,-1.0],cbr:['mtlb',0,1.0],ew:['apc',-1,1.5],idome:['tel',0,-3.0],bmt:['tel',1,-1.0]};
+   mtlb = low tracked carrier with a forward cab (deck 7.4; also rocket artillery), apc = 8x8 boat-hull BTR/Boxer type (deck 10.3),
+   tel = cab-forward 8x8 TEL (deck 6.9), trl = 4x4 prime mover + radar trailer (deck 5.1). */
+const CHASK={aa:['trk',7,-1.0],arty:['mtlb',-1,-1.4],cbr:['trl',-4,-1.4],ew:['apc',-1,1.5],idome:['tel',0,-3.0],bmt:['tel',1,-1.0]};
 function chassisGeo(t,col){return addonGeo('ch'+t+col,()=>{const B=Bld(),P=col,Pd=ashade(col,.72),Lt=ashade(col,1.18),D='#262722',Dk='#18191a',Ste='#4b4f48',Gl='#1c2a30';
   if(t==='trk'||t==='mtlb'){const lo=t==='mtlb',hy=lo?-2:0;
     for(const z of [-6.3,6.3]){B.box(33,3.6,3.4,0,2.4,z,D);B.box(31,.7,3.6,0,4.5+hy*.3,z,Dk);
@@ -2309,6 +2320,15 @@ function chassisGeo(t,col){return addonGeo('ch'+t+col,()=>{const B=Bld(),P=col,P
     for(const z of [-6.05,6.05]){B.box(22,.5,.6,-1.5,7.0,z,Pd);for(const x of [-8,1])B.box(2.6,2.2,.35,x,8.6,z,Pd);}
     B.box(2.4,.7,2.2,10.8,10.6,-3.2,Pd);B.box(1.2,.45,1.8,12.0,10.6,-3.2,Gl);for(const z of [-4.6,4.6])B.box(.7,.7,1.0,16.6,8.4,z,Lt);
     B.box(1.8,1.6,1.8,-12,11.2,4,Dk);B.cyl(.12,.12,7,4,-13,14.2,-4.6,Dk);
+    return B.geo();}
+  // trl: radar trailer - small 4x4 prime mover (+x) towing a 2-axle flatbed with outriggers (deck 5.6); the dish rides the trailer
+  if(t==='trl'){
+    for(const z of [-4.6,4.6]){for(const x of [12.6,6.0])B.cyl(2.1,2.1,1.8,12,x,2.1,z,Dk,Math.PI/2);for(const x of [-14.0,-8.6])B.cyl(1.8,1.8,1.6,12,x,1.8,z,Dk,Math.PI/2);}
+    B.box(13,2.6,8.4,9.4,4.4,0,P);B.box(5.6,4.4,8.6,13.6,7.8,0,P);B.box(.3,2.0,7.6,16.45,8.6,0,Gl);B.box(5.4,.4,8.8,13.6,10.1,0,Pd);B.box(6,2.4,8.6,7.4,6.9,0,Pd);
+    B.box(1.2,.8,1.0,16.5,5.0,-3.2,Lt);B.box(1.2,.8,1.0,16.5,5.0,3.2,Lt);
+    B.box(6.0,.6,.8,1.6,3.0,0,D);B.box(20,1.0,9.6,-10.6,4.6,0,P);for(const z of [-4.9,4.9])B.box(19,1.2,.4,-10.6,5.6,z,Pd);
+    for(const s of [-1,1])for(const x of [-18.6,-3.4]){B.box(.6,.5,3.6,x,3.6,s*6.4,Ste);B.box(1.2,.4,1.2,x,1.4,s*8.0,D);B.box(.4,2.4,.4,x,2.6,s*8.0,Ste);}
+    B.box(4,2.2,3.2,-4.4,6.9,3.4,Pd);B.cyl(.12,.12,1.6,4,-4.4,8.8,3.4,Dk);
     return B.geo();}
   // tel: MAZ-543 style cab-forward 8x8 (two split cabs either side of the payload nose, long flat deck, erector base at the rear)
   for(const z of [-5.5,5.5])for(const x of [-13.5,-7.2,4.4,10.6]){B.cyl(2.6,2.6,2.0,12,x,2.6,z,Dk,Math.PI/2);B.cyl(1.1,1.1,2.2,8,x,2.6,z,Ste,Math.PI/2);}
