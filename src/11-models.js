@@ -909,7 +909,7 @@ const KITV={
 const KITF={IR:'IR',RS:'RS',DW:'DW',RV:'RV',OB:'OB',US:'US',IL:'IL',UA:'UA',SA:'SA',TR:'TR',RU:'RU',CN:'CN',KP:'KP',IN:'IN',PK:'PK',CU:'E',SY:'E'};
 function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
 // Role identity colours (helmet band + shoulder-top patches) and role-fixed headgear; null = the role already has a strong own look
-// Palette = the role pips under each squad (ROLEC in 06d-orderfeel): AT red, heavy/MG/mortar orange, recon yellow, drone/cyber purple, engineer amber
+// Palette (model accents only; no ground markers): AT red, heavy/MG/mortar orange, recon yellow, drone/cyber purple, engineer amber
 const ROLE_ACC={at:'#ff3226',atk:'#ff3226',hacker:'#b45cff',fpvt:'#b45cff',mortar:'#ff7a12',champ:'#ff7a12',recon:'#fff02a',sapper:'#e0a020',saka:'#c8283a'};
 const ROLE_HAT={recon:'boonie',guer:'wrap',saka:'beretM'};
 // back-carried role kit scale (anchored on the back plate, so packs stay seated): the role props must read at RTS camera distance, ~1.4-1.9x real
