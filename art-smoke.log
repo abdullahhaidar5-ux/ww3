@@ -1,0 +1,19 @@
+artifact page written: orch/out/artifact/index.html (5699074 bytes, game 4852678 chars), 160 audio files + 82 model files (14.7 MB); publish arguments in orch/out/artifact/publish.json
+3D models: 3 of 83 ready=true  (page open to models ready: 0.6s)
+artifact edition: room true, three r186, PeerJS undefined, P2P shim false
+battle: 2 players IR vs US on bm_splitridge
+loading screen finished after 34.4s
+building dressing: 64 building looks checked, nothing floats
+fortline: {"infWl":false,"oldForm":false,"n":0,"angs":0,"bent":false,"bad":false,"infBtns":[],"dzBtns":["🔧 Fix vehicles"]}
+3D models for this battle: 61 of 61
+after 4.0 game-min: 25 units, 17 structures, per team 23/19 (peak 23/19), last chunk 711 ms
+end screen: 2 sides, timeline 26 samples
+peak memory (node + browser, summed RSS): 3371 MB
+  warn: console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+
+SMOKE FAIL (163s)
+  ✗ fortline: the old x,y,x2,y2 wall order no longer makes a work list for a Construction Vehicle
+  ✗ fortline: a bent traced path did not become segments that follow the bends [0,0]
+  ✗ fortline: an infantry-only selection must show Dig in and no line button: 
+  ✗ fortline: a Construction Vehicle selection lost the Fortification line button
