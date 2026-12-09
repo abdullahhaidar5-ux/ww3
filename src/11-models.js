@@ -901,6 +901,10 @@ const KITV={
  E:[['helmet','pouch'],['pack','pouch'],['scrimOl','pouch','radio'],['vest','headset']]};
 const KITF={IR:'IR',RS:'RS',DW:'DW',RV:'RV',OB:'OB',US:'US',IL:'IL',UA:'UA',SA:'SA',TR:'TR',RU:'RU',CN:'CN',KP:'KP',IN:'IN',PK:'PK',CU:'E',SY:'E'};
 function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
+// Role identity colours (helmet band + shoulder-top patches) and role-fixed headgear; null = the role already has a strong own look
+const ROLE_ACC={at:'#ff5a1f',atk:'#d4261f',hacker:'#22e4ff',fpvt:'#ff9a18',mortar:'#f4d21c',recon:'#3ee08a',saka:'#c8283a'};
+const ROLE_HAT={recon:'boonie',guer:'wrap',saka:'beretM'};
+const OWNHEAD=/^(medic|sapper|champ|officer|commissar|hero|recon|saka)$/;
 function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key,kind){const L=kitPieces(fac,vr),has=n=>L.indexOf(n)>=0;
   const isM=key==='sol_m',isW=key==='sol_w',isE=key==='sol_e';
   const P={
@@ -920,8 +924,8 @@ function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key,kind){const L=kitPieces(
     const o=new THREE.Mesh(geo,gearMat('#ffffff'));g.add(o);return o;};
   const H=new THREE.Group(),Cg=new THREE.Group(),shia=/^(IR|RS|DW|RV|OB)$/.test(fac);
   const dark=shia?'#282a20':'#35382f',olive=shia?'#4c5135':'#555e3f',sand='#b09b72',crimson='#7d2b25';
-  const ownHead=/^(medic|sapper|champ|officer|commissar|hero)$/.test(kind||'');
-  const ownPack=/^(medic|sapper|mortar|recon|fpvt|hacker|at|atk)$/.test(kind||'');
+  const ownHead0=/^(medic|sapper|champ|officer|commissar|hero)$/.test(kind||''),ownHead=OWNHEAD.test(kind||'')||(kind==='guer'&&fac!=='DW');
+  const ownPack=/^(medic|sapper|mortar|recon|fpvt|hacker|at|atk|officer|commissar)$/.test(kind||'');
   // Headgear (HC origin = hp + (0, 1.35*k, 0)) — kept <= crownY so all soldiers/commanders stay uniform 13.0 height
   if(!ownHead){
     if(has('mitznefet')){
@@ -1006,7 +1010,7 @@ function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key,kind){const L=kitPieces(
     }
   }
   // Trimmed military beard for Shia & OB infantry (IR, RS, DW, RV, OB on sol_m without balaclava)
-  if(isM&&shia&&!has('balaclava')&&!ownHead){
+  if(isM&&shia&&!has('balaclava')&&!ownHead0&&kind!=='saka'){
     const full=(vr&1)===1;
     mkSurf(18,6,(u,v)=>{const s=u*2-1,ang=s*1.28,ca=Math.cos(ang),sa=Math.sin(ang);
       const ck=Math.min(1,Math.max(0,(Math.abs(s)-.26)/.46));
@@ -1091,6 +1095,21 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     const PR=hand('R',TR,V(-.5,-1,-.35),V(1,.15,0)),PL=hand('L',TL,V(.7,-1,-.1),V(-.15,1,0));
     solCurl(B,'R',1.15);solCurl(B,'L',.95);return{TR,TL,PR,PL};
   };
+  // Role identity at RTS distance (2026-12 feedback "rows of identical dark silhouettes"): a bright role colour band round the
+  // headgear + flat patches on top of both shoulders (seen from the high camera), and role-fixed headgear for the roles that
+  // used to inherit a random kit-variant hat. All stays <= crownY, so every infantry type keeps the uniform 13.0 height.
+  {const ACC=ROLE_ACC[kind],Ha=new THREE.Group(),Ca=new THREE.Group(),cCz=isM?.19:(isW?.45:.40);
+    const hat=ROLE_HAT[kind]&&!(kind==='guer'&&fac==='DW')?ROLE_HAT[kind]:null;
+    if(hat==='boonie'){mk(cy(rx+.08,rx+.12,.44,14),'#6b6a49',0,.40,cz,Ha);mk(cy(rx+.78,rx+.80,.06,16),'#5e5d40',0,.22,cz,Ha);mk(cy(rx+.13,rx+.13,.10,14),'#3d3c2a',0,.27,cz,Ha);}
+    else if(hat==='wrap'){const w=mk(new THREE.SphereGeometry((rx+.12)*k,14,8,0,Math.PI*2,0,Math.PI*.55),'#c9b48a',0,.16,cz,Ha);w.scale.set(1,.86,1.06);
+      for(const y of [.20,.44])mk(cy(rx+.15,rx+.15,.08,16),'#26231d',0,y,cz,Ha);mk(bx(.70,1.25,.16),'#b9a37a',0,-.62,cz-rz-.08,Ha);
+      mk(bx(1.30,.36,.30),'#b9a37a',0,-.55,cz+rz-.08,Ha);/* tail down the nape + face veil over mouth */}
+    else if(hat==='beretM'){const b=mk(new THREE.SphereGeometry((rx+.12)*k,14,7),'#7c1d2a',.10,.48,cz,Ha);b.scale.set(1.06,.36,1.04);b.rotation.z=-.16;
+      mk(cy(rx+.06,rx+.06,.14,16),'#1a1414',0,.30,cz,Ha);mk(bx(.22,.26,.08),'#e2c04c',-.34,.42,cz+rz+.06,Ha);}
+    if(ACC){const top=hat==='boonie'?.40:hat==='beretM'?.30:.30,r=hat==='boonie'?rx+.14:rx+.17;
+      if(kind!=='saka')mk(new THREE.CylinderGeometry(r*k,r*k,.22*k,18,1,true),ACC,0,top,cz,Ha);
+      for(const sx of [-1,1]){mk(bx(.64,.16,.86),ACC,sx*(cRx-.14),1.44,cCz,Ca);mk(bx(.16,.46,.70),ACC,sx*(cRx+.06),1.06,cCz,Ca);}}
+    if(Ha.children.length)attach(B.head,Ha,HC);if(Ca.children.length)attach(B.chest,Ca,cp.clone());}
   if(kind==='hacker'){
     // Open glowing cyan laptop held forward + folding sat-dish & server battery pack on back + dark comms vest (NO rifle)
     const lp=new THREE.Group(),dk='#1c1f24',cyC='#2ef4ff';
@@ -1164,6 +1183,7 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(2.85,.36,1.68),'#1d2219',0,1.24,cMinZ*.2,Cg);
     mk(bx(2.35,2.25,.24),'#20251c',0,-.25,cMinZ-.34,Cg);
     mk(bx(1.75,1.38,.26),'#1b1e1a',0,.10,cMaxZ+.12,Cg);
+    if(!isDemo)for(let i=0;i<9;i++){const a=(i/8-.5)*2.6,s=mk(bx(.30,1.5,.14),['#4d5a2e','#6b6a3a','#3a4426'][i%3],Math.sin(a)*(cRx-.2),.55-.25*Math.abs(Math.sin(i*1.7)),cMinZ*.4-Math.cos(a)*.9,Cg);s.rotation.set(-.35,a,(i%2?.25:-.25));}/* ghillie strips: ragged sniper outline */
     if(isDemo){
       // Demolition Commando: twin C4 satchels on dark chest rig with bright red arming LEDs + suppressed precision carbine
       for(const sx of [-.58,.58]){mk(bx(.58,.82,.34),'#6e6840',sx,-.22,cMaxZ+.20,Cg);mk(bx(.16,.16,.08),'#ef2828',sx,.06,cMaxZ+.38,Cg);}
@@ -1273,6 +1293,18 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     const tb=mk(bx(1.10,.76,.12),'#181a1c',0,.32,cMaxZ+.16,Cg);tb.rotation.x=-.45;
     const sc=mk(bx(.92,.58,.08),isFPV?'#ff9c28':'#38f0dc',0,.34,cMaxZ+.20,Cg);sc.rotation.x=-.45;
     mk(cy(.025,.018,1.35,5),'#151715',.82,1.10,cMinZ-.2,Cg);
+    if(isFPV){
+      // FPV pilot: big radio controller held up at chest height with two tall antennas (no rifle) - reads as "drone pilot" from the air
+      const cl=new THREE.Group();mk(bx(1.55,.30,.92),'#1d2024',0,0,0,cl);mk(bx(1.20,.06,.60),'#ff9a18',0,.18,-.04,cl);
+      for(const sx of [-1,1]){const an=mk(cy(.05,.04,1.7,5),'#141517',sx*.62,.85,-.30,cl);an.rotation.z=-sx*.18;mk(new THREE.SphereGeometry(.10*k,6,4),'#ff9a18',sx*.78,1.68,-.30,cl);
+        mk(cy(.16,.16,.16,8),'#2c3034',sx*.42,.20,.12,cl);}
+      attach(B.chest,cl,cp.clone().add(V(0,-.45*k,2.25*k)),B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.25)));
+      if(H.children.length)attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
+      const PR=hand('R',cp.clone().add(V(-.62*k,-.50*k,2.25*k)),V(-.6,-1,-.2),V(0,-1,0)),PL=hand('L',cp.clone().add(V(.62*k,-.50*k,2.25*k)),V(.6,-1,-.2),V(0,-1,0));
+      solCurl(B,'R',.6);solCurl(B,'L',.6);return{TR:cp,TL:cp,PR,PL};
+    }
+    // recon: tall radio whip with a tip marker (relay operator)
+    mk(cy(.035,.02,3.2,5),'#151715',-.62,1.95,cMinZ-.55,Cg);mk(new THREE.SphereGeometry(.09*k,6,4),'#3ee08a',-.62,3.55,cMinZ-.55,Cg);
     if(H.children.length)attach(B.head,H,HC);
     attach(B.chest,Cg,cp.clone());
     return useRifle(-.22,-1.08,.12);
@@ -1294,6 +1326,11 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(.25,1.98,.12),'#4d301e',0,.35,cMaxZ+.12,Cg).rotation.z=.65;
     for(const dx of [-.20,.20])mk(cy(.16,.20,.58,8),'#181a1c',dx,.48,cMaxZ+.28,Cg).rotation.x=Math.PI/2-.2;
     mk(bx(.36,.14,.14),'#161816',0,.50,cMaxZ+.28,Cg);
+    // command kit (not height): back radio set, a command pennant on a short staff (top stays below the head crown), sidearm holster
+    {const fl=isCom?'#d6262a':((typeof CAMOX!=='undefined'&&CAMOX[fac]&&CAMOX[fac].t)||'#e8c040'),bz=cMinZ-.42;
+      mk(bx(1.20,1.40,.62),'#2b2f26',0,.20,bz,Cg);mk(bx(.90,.16,.10),fl,0,.62,bz-.32,Cg);
+      mk(cy(.045,.045,4.1,5),'#2a241c',.55,2.10,bz-.20,Cg);mk(bx(.06,.95,1.30),fl,.55,3.55,bz-.86,Cg);mk(bx(.07,.22,1.32),'#f2f0e6',.55,3.18,bz-.86,Cg);
+      mk(bx(.32,.60,.46),'#3a2a1c',-(cRx-.05),-1.25,.25,Cg);}
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
     return useRifle();
   }
@@ -1324,7 +1361,7 @@ function newSoldierKit(m,fac,kind,key,vr){vr=vr|0;const inner=m.userData.inner;i
   const rf=solRifle(k);
   const eq=solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key);
   {const lc=p=>B.chest.worldToLocal(p.clone());m.userData.rg={b:B.chest,k,g:lc(eq.TR),f:lc(eq.TL),pR:eq.PR,pL:eq.PL};}
-  if(fac==='DW'&&!/^(medic|sapper|champ|officer|commissar|hero)$/.test(kind)){const H=new THREE.Group(),Ps=[],Cs=[],Ix=[],c=new THREE.Color();
+  if(fac==='DW'&&!OWNHEAD.test(kind)){const H=new THREE.Group(),Ps=[],Cs=[],Ix=[],c=new THREE.Color();
     const mixC=(a,b,t)=>{const q=lin(a).lerp(lin(b),Math.max(0,Math.min(1,t)));return '#'+q.clone().convertLinearToSRGB().getHexString();};
     const mkS=(nu,nv,fn,fl)=>{Ps.length=0;Cs.length=0;Ix.length=0;
       for(let j=0;j<=nv;j++){const v=j/nv;for(let i=0;i<=nu;i++){const q=fn(i/nu,v);Ps.push(q[0]*k,q[1]*k,q[2]*k);c.copy(lin(q[3]));Cs.push(c.r,c.g,c.b);}}
@@ -1536,8 +1573,10 @@ const SOLM={};
 // Distant soldier: the merged soldier mesh is thinned by vertex clustering (nearby vertices snap together, tiny triangles vanish)
 // into a cheap skinned mesh on the same skeleton. Shown instead of the full one when the camera is far (see 06-view), so big
 // crowds cost far fewer vertices to skin and shade. Built once per shape, shared like the full mesh.
-function lowSoldierGeo(g){const pa=g.attributes.position,n=pa.count,ix=g.index.array;g.computeBoundingBox();const bb=g.boundingBox,h=Math.max(.001,bb.max.y-bb.min.y),cs=h/17,map=new Map(),rep=new Int32Array(n),first=[],sum=[];
-  for(let i=0;i<n;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),k=Math.floor((x-bb.min.x)/cs)+','+Math.floor((y-bb.min.y)/cs)+','+Math.floor((z-bb.min.z)/cs);let r=map.get(k);if(r===undefined){r=first.length;map.set(k,r);first.push(i);sum.push([0,0,0,0]);}rep[i]=r;const q=sum[r];q[0]+=x;q[1]+=y;q[2]+=z;q[3]++;}
+// Role kit (the last gn vertices: launchers, packs, headgear) is clustered on a 4x finer grid than the body so each infantry
+// type keeps its silhouette at the default RTS camera distance (the far mesh is what players see most of the time).
+function lowSoldierGeo(g,gn){const pa=g.attributes.position,n=pa.count,ix=g.index.array;g.computeBoundingBox();const bb=g.boundingBox,h=Math.max(.001,bb.max.y-bb.min.y),cs=h/17,cg=h/68,g0=n-Math.max(0,Math.min(n,gn|0)),map=new Map(),rep=new Int32Array(n),first=[],sum=[];
+  for(let i=0;i<n;i++){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),c=i>=g0?cg:cs,k=(i>=g0?'g':'')+Math.floor((x-bb.min.x)/c)+','+Math.floor((y-bb.min.y)/c)+','+Math.floor((z-bb.min.z)/c);let r=map.get(k);if(r===undefined){r=first.length;map.set(k,r);first.push(i);sum.push([0,0,0,0]);}rep[i]=r;const q=sum[r];q[0]+=x;q[1]+=y;q[2]+=z;q[3]++;}
   const m=first.length,P=new Float32Array(m*3),idx=[];for(let r=0;r<m;r++){const q=sum[r];P[r*3]=q[0]/q[3];P[r*3+1]=q[1]/q[3];P[r*3+2]=q[2]/q[3];}
   const seen=new Set();for(let t=0;t<ix.length;t+=3){const a=rep[ix[t]],b=rep[ix[t+1]],c=rep[ix[t+2]];if(a===b||b===c||a===c)continue;const key=[a,b,c].sort((u,v)=>u-v).join('_');if(seen.has(key))continue;seen.add(key);idx.push(a,b,c);}
   const lo=new THREE.BufferGeometry();lo.setAttribute('position',new THREE.BufferAttribute(P,3));
@@ -1676,7 +1715,7 @@ function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false
     const nSk=parts.reduce((q,p)=>q+(p.sk?p.g.attributes.position.count:0),0);
     if(/\|spy\|v\d$/.test(key))try{spyPaint(geo,skel,tex);}catch(er){console.warn('spyPaint',er);}
     else if(/\|ldr\|v\d$/.test(key))try{const L=LDRLOOK[fac0==='KP'?'KP':'IR'];spyPaint(geo,skel,tex,L.c,L.skin,nSk);}catch(er){console.warn('ldrPaint',er);}
-    else if(sk0==='sol_m'){try{const kpL=kitPieces(fac0,vr0);if(fac0==='DW'||/^(medic|sapper|champ|officer|commissar|hero)$/.test(kd0||'')||kpL.some(q=>q==='beret'||q==='helmet'||q==='scrimOl'||q==='scrimSand'||q==='bandana')){
+    else if(sk0==='sol_m'){try{const kpL=kitPieces(fac0,vr0);if(fac0==='DW'||OWNHEAD.test(kd0||'')||kd0==='guer'||kpL.some(q=>q==='beret'||q==='helmet'||q==='scrimOl'||q==='scrimSand'||q==='bandana')){
       const bp=nm=>{const j=skel.bones.findIndex(b=>b.name===nm);return j<0?null:new THREE.Vector3().setFromMatrixPosition(new THREE.Matrix4().copy(skel.boneInverses[j]).invert());},hb=bp('head'),hi=bp('hips');
       if(hb&&hi){const kb=hb.distanceTo(hi)/5.2,up=hb.clone().sub(hi).normalize(),c=hb.clone().add(up.clone().multiplyScalar(1.35*kb));c.z+=.20*kb;
         const pa2=geo.attributes.position,rm=.78*kb,hbi=skel.bones.findIndex(b=>b.name==='head'),hti=skel.bones.findIndex(b=>b.name==='HeadTop_End');
@@ -1686,13 +1725,13 @@ function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false
     // vertex colours show, keeping its weathering shader hook
     let src=sk[0].material,best=-1;for(const o of sk){const c=o.material.color,t=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count;if(c&&c.r*.3+c.g*.59+c.b*.11>.02&&t>best){best=t;src=o.material;}}
     if(/\|ldr\|v\d$/.test(key)){src=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.88,metalness:0});}/* leaders: clean cloth - no camo, field grime or dust (the dust tint shows as pale blotches on dark cloth) */
-    const mat=src.clone();mat.onBeforeCompile=src.onBeforeCompile;mat.customProgramCacheKey=src.customProgramCacheKey;mat.vertexColors=true;if(mat.color)mat.color.setRGB(1,1,1);
+    const mat=src.clone();mat.onBeforeCompile=src.onBeforeCompile;mat.customProgramCacheKey=src.customProgramCacheKey;mat.vertexColors=true;if(mat.color){const lb=/\|(ldr|spy)\|v\d$/.test(key)?1:1.15;mat.color.setRGB(lb,lb,lb);}/* +15% albedo: soldiers read as near-black silhouettes at RTS distance */
     const useTex=(/\|ldr\|v\d$/.test(key)&&fac0==='KP'&&tex)?dlFaceTex(tex):(sk0==='sol_m'&&/^(IR|RS|DW|RV|OB)$/.test(fac0)&&kd0!=='ldr'&&kd0!=='spy'&&tex)?shiaBeardTex(tex):tex;
     mat.map=useTex;
     if(useTex){const ob=src.onBeforeCompile,ck=src.customProgramCacheKey;mat.onBeforeCompile=(sh,r)=>{if(ob)ob.call(src,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#ifdef USE_MAP\nvec4 sampledDiffuseColor=texture2D(map,vMapUv);if(vMapUv.x<-2.)sampledDiffuseColor=vec4(1.);diffuseColor*=sampledDiffuseColor;\n#endif');};
       mat.customProgramCacheKey=()=>(ck?ck.call(src):'')+'|solgear';}
     E=SOLM[key]={geo,mat,keep,nb:skel.bones.length,gn:parts.reduce((n,p)=>n+(p.sk?0:p.g.attributes.position.count),0)};}
-  if(!E.lo)try{E.lo=lowSoldierGeo(E.geo);}catch(er){E.lo=null;}if(typeof gcKeep==='function'){gcKeep(E.geo);gcKeep(E.lo);}/* shared by every soldier of this look: never freed by the GPU clean-up (re-sending it mid-battle was a hitch) */
+  if(!E.lo)try{E.lo=lowSoldierGeo(E.geo,E.gn);}catch(er){E.lo=null;}if(typeof gcKeep==='function'){gcKeep(E.geo);gcKeep(E.lo);}/* shared by every soldier of this look: never freed by the GPU clean-up (re-sending it mid-battle was a hitch) */
   if(E.keep&&skel.bones.length===E.nb){const B=skel.bones,I=skel.boneInverses;skel=new THREE.Skeleton(E.keep.map(i=>B[i]),E.keep.map(i=>I[i]));const ks=new Set(skel.bones);for(const b of B)if(!ks.has(b)&&b.parent&&ks.has(b.parent))b.parent.remove(b);}
   let lm0=null;if(E.lo){const lm=lm0=new THREE.SkinnedMesh(E.lo,E.mat);skinBS(lm);lm.name='soldierLo';lm.userData.lo=1;lm.userData.gearN=E.gn;lm.castShadow=true;lm.receiveShadow=sk[0].receiveShadow;lm.frustumCulled=sk[0].frustumCulled;lm.visible=false;sk[0].parent.add(lm);lm.bind(skel,new THREE.Matrix4());}
   const mm=new THREE.SkinnedMesh(E.geo,E.mat);skinBS(mm);mm.name='soldier';mm.userData.gearN=E.gn;mm.castShadow=true;mm.receiveShadow=sk[0].receiveShadow;mm.frustumCulled=sk[0].frustumCulled;
