@@ -8,7 +8,7 @@ from playwright.sync_api import sync_playwright
 ap = argparse.ArgumentParser()
 ap.add_argument('--fac', default='IR'); ap.add_argument('--enemy', default='IL'); ap.add_argument('--map', default='golan')
 ap.add_argument('--out', default='/tmp/lineup'); ap.add_argument('--tag', default='after')
-A = ap.parse_args()
+A, _rest = ap.parse_known_args()
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 os.makedirs(A.out, exist_ok=True)
 
@@ -58,6 +58,8 @@ with sync_playwright() as p:
         frames(3)
         d = pg.evaluate("()=>{renderFrame(1/60);return R3.domElement.toDataURL('image/png');}")
         open(f'{A.out}/{A.tag}-{A.fac}-{name}.png', 'wb').write(base64.b64decode(d.split(',', 1)[1])); print('shot', name, flush=True)
+    import sys
+    if '--veh' in sys.argv: cam(0, 235, 420); shot('veh'); cam(-120, 235, 230); shot('veh-left'); cam(120, 235, 230); shot('veh-right'); b.close(); srv.shutdown(); sys.exit(0)
     shot('inf-wide')
     cam(0, 30, 560); shot('inf-default-cam')
     cam(-260, 30, 130); shot('inf-1')

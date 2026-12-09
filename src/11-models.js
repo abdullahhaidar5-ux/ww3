@@ -911,6 +911,8 @@ function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
 // Role identity colours (helmet band + shoulder-top patches) and role-fixed headgear; null = the role already has a strong own look
 const ROLE_ACC={at:'#ff5a1f',atk:'#d4261f',hacker:'#22e4ff',fpvt:'#ff9a18',mortar:'#f4d21c',recon:'#3ee08a',saka:'#c8283a'};
 const ROLE_HAT={recon:'boonie',guer:'wrap',saka:'beretM'};
+// back-carried role kit scale (anchored on the back plate, so packs stay seated): the role props must read at RTS camera distance, ~1.4-1.9x real
+const ROLE_BULK={at:1.45,atk:1.5,mortar:1.55,sapper:1.45,medic:1.4,hacker:1.55,fpvt:1.85,recon:1.6,officer:1.5,commissar:1.5,hero:1.15,champ:1.3};
 const OWNHEAD=/^(medic|sapper|champ|officer|commissar|hero|recon|saka)$/;
 function addKitVariant(B,attach,hp,cp,V,k,fac,vr,mq,key,kind){const L=kitPieces(fac,vr),has=n=>L.indexOf(n)>=0;
   const isM=key==='sol_m',isW=key==='sol_w',isE=key==='sol_e';
@@ -1093,11 +1095,11 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
   const cz=isM?.20:(isW?.45:.44),rx=isM?.74:(isW?.92:.88),rz=isM?.94:(isW?1.08:1.06);
   const cMinZ=isM?-1.14:(isW?-1.15:-1.10),cMaxZ=isM?1.52:(isW?2.04:1.90),cRx=isM?1.60:(isW?1.72:1.67);
   const HC=hp.clone().add(V(0,1.35*k,0));
-  const H=new THREE.Group(),Cg=new THREE.Group(),mq=new THREE.Quaternion();B.chest.parent&&B.chest.getWorldQuaternion(mq);
+  const H=new THREE.Group(),Cg=new THREE.Group(),mq=new THREE.Quaternion();B.chest.parent&&B.chest.getWorldQuaternion(mq);B._cg=Cg;
   const mk=(geo,col,x,y,z,g)=>{const o=new THREE.Mesh(geo,gearMat(col));o.position.set(x*k,y*k,z*k);g.add(o);return o;};
   const bx=(w,h,d)=>new THREE.BoxGeometry(w*k,h*k,d*k),cy=(rt,rb,h,s)=>new THREE.CylinderGeometry(rt*k,rb*k,h*k,s||8);
-  const useRifle=(offX=-.18,offY=-1.0,offZ=.15,rotQ=rq)=>{
-    solRifleStyle(rf,k,fac,kind);attach(B.chest,rf,cp.clone().add(V(offX*k,offY*k,offZ*k)),rotQ);rf.updateMatrixWorld(true);
+  const useRifle=(offX=-.18,offY=-1.0,offZ=.15,rotQ=rq,sc)=>{
+    solRifleStyle(rf,k,fac,kind);attach(B.chest,rf,cp.clone().add(V(offX*k,offY*k,offZ*k)),rotQ);if(sc)rf.scale.multiply(sc);rf.updateMatrixWorld(true);
     const RP=a=>rf.localToWorld(new THREE.Vector3(a[0]*k,a[1]*k,a[2]*k)),TR=RP(RGRIP),TL=RP(RFORE);
     const PR=hand('R',TR,V(-.5,-1,-.35),V(1,.15,0)),PL=hand('L',TL,V(.7,-1,-.1),V(-.15,1,0));
     solCurl(B,'R',1.15);solCurl(B,'L',.95);return{TR,TL,PR,PL};
@@ -1173,10 +1175,13 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     if(kind==='atk'){
       // Elite AT Hunters: dark recon scrim hood + camo wraps on launcher
       const sc=mk(cy(.46,.46,.65,8),'#2c3322',0,0,2.2,L);sc.rotation.x=Math.PI/2;
+      // ATGM team: folded firing tripod strapped upright on the back (three splayed legs + traverse head), scaled up by ROLE_BULK
+      for(const a of [-1,0,1]){const lg=mk(cy(.09,.07,3.4,5),'#1d1f1b',a*.42,.55,cMinZ-1.12,Cg);lg.rotation.z=a*.22;}
+      mk(bx(.95,.55,.85),'#2a2d26',0,2.25,cMinZ-1.12,Cg);mk(cy(.30,.30,.5,8),'#3e4630',0,2.65,cMinZ-1.12,Cg);
       mk(new THREE.SphereGeometry((rx+.10)*k,12,7,0,Math.PI*2,0,Math.PI*.52),'#2d3423',0,.18,cz,H).scale.set(1,.88,1.06);
     }
     attach(B.chest,Cg,cp.clone());
-    attach(B.chest,L,cp.clone().add(V(-1.05*k,1.10*k,.15*k)),lq);L.updateMatrixWorld(true);
+    attach(B.chest,L,cp.clone().add(V(-1.30*k,1.24*k,.15*k)),lq);L.scale.multiplyScalar(kind==='atk'?1.9:1.7);L.updateMatrixWorld(true);
     const LP=a=>L.localToWorld(new THREE.Vector3(a[0]*k,a[1]*k,a[2]*k)),TR=LP([.15,-.38,1.2]),TL=LP([.22,-.32,2.1]);
     const PR=hand('R',TR,V(-.6,-1,-.2),V(1,0,0)),PL=hand('L',TL,V(.6,-1,-.1),V(-1,0,0));
     solCurl(B,'R',1.0);solCurl(B,'L',.9);
@@ -1190,12 +1195,15 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(2.85,.36,1.68),'#1d2219',0,1.24,cMinZ*.2,Cg);
     mk(bx(2.35,2.25,.24),'#20251c',0,-.25,cMinZ-.34,Cg);
     mk(bx(1.75,1.38,.26),'#1b1e1a',0,.10,cMaxZ+.12,Cg);
-    if(!isDemo)for(let i=0;i<9;i++){const a=(i/8-.5)*2.6,s=mk(bx(.30,1.5,.14),['#4d5a2e','#6b6a3a','#3a4426'][i%3],Math.sin(a)*(cRx-.2),.55-.25*Math.abs(Math.sin(i*1.7)),cMinZ*.4-Math.cos(a)*.9,Cg);s.rotation.set(-.35,a,(i%2?.25:-.25));}/* ghillie strips: ragged sniper outline */
+    if(!isDemo)for(let i=0;i<9;i++){const a=(i/8-.5)*2.6,s=mk(bx(.42,2.4,.16),['#4d5a2e','#6b6a3a','#3a4426'][i%3],Math.sin(a)*(cRx-.2),.55-.25*Math.abs(Math.sin(i*1.7)),cMinZ*.4-Math.cos(a)*.9,Cg);s.rotation.set(-.35,a,(i%2?.25:-.25));}/* ghillie strips: ragged sniper outline */
     if(isDemo){
       // Demolition Commando: twin C4 satchels on dark chest rig with bright red arming LEDs + suppressed precision carbine
       for(const sx of [-.58,.58]){mk(bx(.58,.82,.34),'#6e6840',sx,-.22,cMaxZ+.20,Cg);mk(bx(.16,.16,.08),'#ef2828',sx,.06,cMaxZ+.38,Cg);}
       const sup=mk(cy(.16,.16,1.45,8),'#151718',0,.05,5.65,rf);sup.rotation.x=Math.PI/2;
     }else{
+      // ghillie bulk: a ragged hump over shoulders and back + loose hood, so the sniper's outline is shaggy, not a rifleman's
+      {const gm=mk(new THREE.SphereGeometry(k,10,7),'#46512c',0,1.0,cMinZ*.45,Cg);gm.scale.set(cRx*1.22,.80,1.65);
+        const gh=mk(new THREE.SphereGeometry((rx+.30)*k,12,7,0,Math.PI*2,0,Math.PI*.62),'#4d5a2e',0,.02,cz-.10,H);gh.scale.set(1.08,1.0,1.16);}
       // Sniper Hero: extra-long suppressed sniper barrel, folding bipod, oversized sniper scope with sunshade
       const br=mk(cy(.09,.09,1.8,7),'#191b1d',0,.05,5.4,rf);br.rotation.x=Math.PI/2;
       const sup=mk(cy(.18,.18,1.55,8),'#141618',0,.05,6.55,rf);sup.rotation.x=Math.PI/2;
@@ -1204,7 +1212,7 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       for(const sx of [-1,1])mk(cy(.05,.05,.85,5),'#1e2022',sx*.32,-.36,3.4,rf).rotation.z=sx*.32;
     }
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
-    return useRifle();
+    return useRifle(-.18,-1.0,.15,rq,isDemo?null:new THREE.Vector3(1.15,1.15,1.55));
   }
   if(kind==='champ'){
     // Elite Heavy Squad: high-contrast dark plate carrier + bold gold/faction pauldrons + heavy LMG + FAST quad-NVG / Altyn visor
@@ -1228,14 +1236,17 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       for(const dx of [-.42,-.15,.15,.42]){mk(cy(.11,.11,.55,7),'#1a1d1b',dx,.30,cz+rz+.26,H).rotation.x=Math.PI/2;
         mk(cy(.09,.09,.06,7),'#2ee4f4',dx,.30,cz+rz+.54,H).rotation.x=Math.PI/2;}
     }
+    // big ammo box on the back + brass link belt across the chest; the MG itself is 1.5x and carried low at the hip
+    mk(bx(1.55,1.35,1.05),'#4c5a34',0,-.25,cMinZ-.58,Cg);mk(bx(.34,.40,.16),'#ecc03a',.62,.30,cMinZ-1.12,Cg);
+    mk(bx(.32,2.7,.14),'#e2b23a',.15,.15,cMaxZ+.30,Cg).rotation.z=-.62;
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
-    return useRifle();
+    return useRifle(-.24,-1.55,.50,B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.02)),new THREE.Vector3(1.5,1.5,1.45));
   }
   if(kind==='medic'){
     // Unmistakable pure white helmet + bold white front/back trauma tabard with vivid red crosses + white armbands + slung carbine
     mk(new THREE.SphereGeometry((rx+.09)*k,16,8,0,Math.PI*2,0,Math.PI*.54),'#f7f8f5',0,.18,cz,H).scale.set(1,.90,1.06);
     mk(bx(.60,.18,.16),'#e02020',0,.36,cz+rz+.05,H);mk(bx(.18,.60,.16),'#e02020',0,.36,cz+rz+.05,H);
-    mk(bx(.56,.10,.20),'#e02020',0,.82,cz,H);mk(bx(.20,.10,.56),'#e02020',0,.82,cz,H);
+    mk(bx(1.0,.10,.32),'#e02020',0,.82,cz,H);mk(bx(.32,.10,1.0),'#e02020',0,.82,cz,H);
     // Bold white chest medical tabard & bright red cross on front + both shoulders
     mk(bx(1.62,1.62,.16),'#f5f6f2',0,.05,cMaxZ+.12,Cg);
     mk(bx(.86,.22,.10),'#e02020',0,.14,cMaxZ+.20,Cg);mk(bx(.22,.86,.10),'#e02020',0,.14,cMaxZ+.20,Cg);
@@ -1254,11 +1265,13 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(cy(1.08,1.28,.54,12),'#4d4a36',0,1.45,.1,Cg);mk(cy(1.12,1.16,.14,12),'#ee9e1a',0,1.62,.1,Cg);
     mk(bx(1.75,2.05,.90),'#363829',0,-.1,cMinZ-.48,Cg);
     const sp=mk(cy(.48,.48,.44,10),'#f0a21c',.68,-.1,cMinZ-.98,Cg);sp.rotation.z=Math.PI/2;
+    // entrenching shovel slung diagonally on the pack, blade up past the shoulder (engineer outline)
+    mk(cy(.08,.08,3.6,5),'#5a4128',-.50,1.0,cMinZ-1.02,Cg).rotation.z=.28;mk(bx(.95,1.15,.12),'#4a4d44',-1.02,2.95,cMinZ-1.02,Cg).rotation.z=.28;
     // Mine detector wand extending forward-down from right hand to circular search coil disc
     const wd=new THREE.Group(),wq=B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.58));
     mk(bx(.24,.28,.55),'#222520',0,0,0,wd);mk(cy(.06,.06,4.2,6),'#1a1c1a',0,0,2.1,wd).rotation.x=Math.PI/2;
     mk(cy(.82,.82,.14,14),'#242823',0,-.12,4.3,wd);mk(cy(.60,.60,.16,12),'#f0a61c',0,-.12,4.3,wd);
-    attach(B.chest,wd,cp.clone().add(V(-.82*k,-1.05*k,1.4*k)),wq);wd.updateMatrixWorld(true);
+    attach(B.chest,wd,cp.clone().add(V(-.82*k,-1.05*k,1.4*k)),wq);wd.scale.multiplyScalar(1.5);wd.updateMatrixWorld(true);
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
     const TR=wd.localToWorld(new THREE.Vector3(0,0,.3*k)),TL=cp.clone().add(V(.6*k,-.9*k,1.2*k));
     const PR=hand('R',TR,V(-.5,-1,-.2),V(1,0,0)),PL=hand('L',TL,V(.6,-1,-.2),V(-1,0,0));
@@ -1367,6 +1380,8 @@ function newSoldierKit(m,fac,kind,key,vr){vr=vr|0;const inner=m.userData.inner;i
   if(kind==='ldr'){leaderKit(B,attach,hand,hp,hv,cp,V,k,fac);mergeGear(B,key+'|ldr|'+(fac==='KP'?'KP':'IR')+'|'+k.toFixed(3));return;}
   const rf=solRifle(k);
   const eq=solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key);
+  {const s=ROLE_BULK[kind],G=B._cg;if(s&&G&&G.parent){const zb=(key==='sol_m'?-1.14:key==='sol_w'?-1.15:-1.10)*k,ay=.2*k;
+    for(const c of G.children)if(c.position.z<zb-.12*k){c.position.set(c.position.x*s,ay+(c.position.y-ay)*s,zb+(c.position.z-zb)*s);c.scale.multiplyScalar(s);}}}
   {const lc=p=>B.chest.worldToLocal(p.clone());m.userData.rg={b:B.chest,k,g:lc(eq.TR),f:lc(eq.TL),pR:eq.PR,pL:eq.PL};}
   if(fac==='DW'&&!OWNHEAD.test(kind)){const H=new THREE.Group(),Ps=[],Cs=[],Ix=[],c=new THREE.Color();
     const mixC=(a,b,t)=>{const q=lin(a).lerp(lin(b),Math.max(0,Math.min(1,t)));return '#'+q.clone().convertLinearToSRGB().getHexString();};
@@ -2113,6 +2128,8 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   for(const [px,pz] of sq){const KD=e.kind==='cleric'?(px===sq[0][0]&&pz===sq[0][1]?'ldr':'inf'):e.kind;const VR=e.kind==='spy'||KD==='ldr'?0:Math.abs((e.id*31+Math.round(px*3)*17+Math.round(pz*5)*7)|0)%4;const SK=KD==='ldr'&&MODELS.proto.sol_m?'sol_m':c.m==='soldier'&&MODELS.proto[solKey(T.fac)]?solKey(T.fac):null;const TK=KD==='ldr'?0:c.m==='soldier'&&!c.tint?[.03,.07,.11][VR%3]/* tint follows the kit variant: 4 looks per kind, not 12, so the shapes can be prepared at load */:c.tk;const m=instModel(SK||c.m,c.tint?{color:c.tint}:T,c.fit,c.size,1,TK);if(!m)return null;m.position.set(-pz,c.dy||0,px);m.rotation.y=(Math.random()-.5)*(c.m==='soldier'?.08:.3);yaw.add(m);if(c.m==='soldier'){m.userData.legs=setupWalk(m);m.userData.wsign=WALKSIGN;try{if(SK)newSoldierKit(m,T.fac,KD,SK,VR);else if(e.kind!=='spy')soldierGear(m,T.fac||(G.teams[e.team]&&G.teams[e.team].fac),KD);}catch(err){console.warn('kit',err);}try{mergeSoldier(m,(SK||c.m)+'|'+(c.tint||T.color)+'|'+(TK||0)+'|'+(T.fac||'')+'|'+KD+'|v'+(SK?VR:0));if(KD==='ldr')m.userData.ldr=1;}catch(err){console.warn('mergeSoldier',err);}}
     if(m.userData.anims&&m.userData.anims.length){const mix=new THREE.AnimationMixer(m.userData.inner);(o.userData.mixers=o.userData.mixers||[]).push({mix,anims:m.userData.anims,cur:null});}}
   if(e.kind==='dozer'&&c.m!=='truck'){while(yaw.children.length)yaw.remove(yaw.children[0]);if(c.extra!=='east_dozer'){const DG=dozerGeo(apaint(T.fac));const ds=(c.size||50)/39,dm=mesh(DG);dm.scale.setScalar(ds);dm.position.y=-1.4*ds;dm.castShadow=true;o.add(dm);o.userData.parts.hull=dm;}}   /* art-west: a code-built armoured bulldozer replaces the blobby scanned mesh (keep out of parts.cargo so syncScene never hides it) */
+  {const CK=CHASK[e.kind];if(CK&&!(e.kind==='aa'&&/Technical/.test(e.s.name||''))&&!/^east_/.test(c.extra||'')&&(c.m==='truck'||/^m_(ural|m35)$/.test(c.m))){
+    while(yaw.children.length)yaw.remove(yaw.children[0]);c=Object.assign({},c,{m:'ch_'+CK[0],size:e.kind==='bmt'?64:c.size});const sf=(c.size||50)/36,dm=mesh(chassisGeo(CK[0],apaint(T.fac)));dm.scale.setScalar(sf);o.add(dm);o.userData.parts.hull=dm;o.userData.chD=[CK[1]*sf,CK[2]*sf];}}
   if(e.kind==='spy'){const ey=decal('eye');ey.position.y=c.size+7;ey.scale.setScalar(5.2);ey.visible=false;o.add(ey);o.userData.parts.eye=ey;}
   o.userData.parts.body=yaw;o.userData.model=true;if(c.m==='soldier'){o.userData.mixers=null;o.userData.walker=true;}
   {const ring=decal(c.squad?'ringS':'ringV',new THREE.Color(T.color));ring.scale.setScalar(c.size);ring.position.y=1.2;if(!['heli','jet'].includes(e.kind))o.add(ring);o.userData.parts.tring=ring;}
@@ -2140,6 +2157,7 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
     const ex=new THREE.Group();ex.name='exhaust';for(const n of nz){const g=new THREE.Mesh(jetPlumeGeo(),jetPlumeMat());g.position.set(n.x,n.y,n.z);g.scale.setScalar(n.r);g.userData.r=n.r;g.renderOrder=3;g.frustumCulled=false;ex.add(g);}
     o.add(ex);o.userData.parts.glow=ex;}
   if(e.s&&e.s.dom==='air'&&!o.userData.mixers&&typeof staticMerge==='function'&&!(typeof RIGB!=='undefined'&&RIGB.on)){const kp=[];for(const k of ['blades','tailR0','tailR','rotor','glow','tring'])if(o.userData.parts[k])kp.push(o.userData.parts[k]);staticMerge(yaw,kp,q=>/rotor|prop|blade/i.test(q.name||''));for(const k of ['blades','tailR','tailR0']){const g=o.userData.parts[k];if(g&&g.isGroup)staticMerge(g,[]);}}
+  const chN=o.children.length;
   if(c.extra==='zu23'){const GM=addonGeo('x_zu23',()=>{const B=Bld(),D='#2a2c28',S='#4f5446';B.box(7,1.6,6,-5,9.6,0,S);B.cyl(1.4,1.6,1.6,10,-5,11,0,D);B.box(4,3.2,4.6,-5,13,0,S);B.box(.4,3,5.4,-3,13.6,0,S);for(const z of [-1.1,1.1]){B.cyl(.32,.32,13,8,1.2,16.2,z,D,0,0,Math.PI/2-.42);B.cyl(.5,.5,1.6,8,-3.2,13.6,z,D,0,0,Math.PI/2-.42);}return B.geo();});const g=mesh(GM),sf=(c.size||41)/30;g.scale.setScalar(sf);g.castShadow=true;o.add(g);o.userData.parts.turret=g;}
   if(c.extra==='dshk'){const GM=addonGeo('x_dshk',()=>{const B=Bld();B.cyl(.5,.6,6,8,-6,9,0,'#2b2d2a');B.box(3,1.6,2.2,-6,12.6,0,'#33352f');B.cyl(.35,.35,9,8,-1.5,13,0,'#1e1f1d',0,0,Math.PI/2);B.box(.4,2.2,2.6,-6.8,13.4,0,'#4a4d45');return B.geo();});const g=mesh(GM),sf=(c.size||41)/30;g.scale.setScalar(sf);g.castShadow=true;o.add(g);}
   if(c.extra==='aatruck'){const sp=new THREE.Group(),sf=(c.size||50)/36;sp.add(mesh(aaGeo(afam(T.fac),apaint(T.fac))));sp.scale.setScalar(sf);sp.position.set(-7*sf,(10.4+(c.m==='m_ural'?4.6:0))*sf,0);o.add(sp);o.userData.parts.turret=sp;}
@@ -2154,6 +2172,7 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   if(c.extra==='mg'){const GM=addonGeo('x_mg',()=>{const B=Bld();B.box(3,3,3,-4,11,0,'#2c2e29');B.box(12,1.2,1.2,2,12,0,'#1e1f1b');B.box(1,6,8,-8,13,0,'#3a3a34');return B.geo();});const gm=mesh(GM);gm.scale.setScalar((c.size||41)/28);o.add(gm);}
   if(c.extra==='mortar'){const GM=addonGeo('x_mortar',()=>{const B=Bld();B.cyl(.9,1.1,8,8,4,3,6,'#2c2e29',0,0,.6);B.box(4,.6,4,6,0,6,'#3a3a34');return B.geo();});o.add(mesh(GM));}
   if(c.extra==='gun'){const GM=addonGeo('x_gun',()=>{const B=Bld();B.cyl(1.1,1.4,30,10,15,0,0,'#3b3e36',0,0,Math.PI/2);B.cyl(1.7,1.7,3,10,29,0,0,'#2c2e29',0,0,Math.PI/2);B.box(7,4,6,1,0,0,'#4a4d44');return B.geo();});const m=mesh(GM),sf=(c.size||58)/38;m.scale.setScalar(sf);m.position.set(4*sf,11.5*sf,0);m.rotation.z=.12;o.add(m);}
+  if(o.userData.chD){const [dx,dy]=o.userData.chD;for(let i=chN;i<o.children.length;i++){o.children[i].position.x+=dx;o.children[i].position.y+=dy;}delete o.userData.chD;}
   if(e.kind==='tank'&&c.m!=='technical'&&!/^m_/.test(c.m)){const TB=tankBox(c.m,yaw);if(TB){const {L,W,H,rear,ax,fwd,y0}=TB;
     const P=(u,v)=>ax==='x'?[u,v]:[v,u];
     const ru=rear+fwd*L*.07;
@@ -2265,6 +2284,37 @@ function dozerGeo(col){return addonGeo('dozer'+col,()=>{const B=Bld(),P=col,Pd=a
   B.box(3.4,5.8,9.2,-12.6,7.6,0,D);B.box(2.4,2.2,11.4,-15.4,8.2,0,Pd);
   for(const z of [-2.8,2.8]){cylSpan(.65,8,-12.2,10.6,z,-14.3,9.5,z,D);cylSpan(.38,8,-14.1,9.6,z,-16.2,8.4,z,Cr);}
   for(const z of [-3.8,0,3.8]){B.box(2.0,2.6,1.4,-16.6,8.2,z,Dk);B.box(1.4,3.6,.85,-17.3,6.0,z,Ste,0,0,-.22);B.box(1.3,3.0,.8,-17.4,3.6,z,Ste,0,0,.28);B.box(1.5,1.2,.9,-16.6,2.2,z,Dk,0,0,.45);B.cone(.55,1.2,6,-15.8,1.85,z,Ed,0,0,-1.1);}
+  return B.geo();});}
+/* Distinct support-vehicle chassis (ORCH 2026-12 "8 types on the same 6x6 truck"): code-built, one merged mesh per type+paint, same
+   36-unit frame as the truck toppers (+x forward, ground y=0, length 36 -> scaled to c.size). trk = tracked SPAAG/IFV hull (deck 9.4),
+   mtlb = low tracked carrier with a forward cab (deck 7.4), apc = 8x8 boat-hull BTR/Boxer type (deck 10.3), tel = cab-forward 8x8 TEL (deck 6.9). */
+const CHASK={aa:['trk',7,-1.0],cbr:['mtlb',0,1.0],ew:['apc',-1,1.5],idome:['tel',0,-3.0],bmt:['tel',1,-1.0]};
+function chassisGeo(t,col){return addonGeo('ch'+t+col,()=>{const B=Bld(),P=col,Pd=ashade(col,.72),Lt=ashade(col,1.18),D='#262722',Dk='#18191a',Ste='#4b4f48',Gl='#1c2a30';
+  if(t==='trk'||t==='mtlb'){const lo=t==='mtlb',hy=lo?-2:0;
+    for(const z of [-6.3,6.3]){B.box(33,3.6,3.4,0,2.4,z,D);B.box(31,.7,3.6,0,4.5+hy*.3,z,Dk);
+      for(let i=0;i<6;i++)B.cyl(1.55,1.55,3.6,10,-13.2+i*5.28,2.1,z,Ste,Math.PI/2);
+      B.cyl(1.8,1.8,3.5,10,15.6,3.3,z,Dk,Math.PI/2);B.cyl(1.6,1.6,3.5,10,-15.8,3.2,z,Dk,Math.PI/2);
+      if(!lo)B.box(30,2.4,.45,.5,4.7,z+(z>0?1.95:-1.95),Pd);}
+    B.box(31,4.2+hy,9.4,0,6.4+hy/2,0,P);B.box(29.5,1.0,13.4,-.6,8.9+hy,0,P);
+    B.box(7.5,1.0,13.2,15.6,7.2+hy,0,Pd,0,0,-.52);B.box(.8,4.4+hy,12.6,-15.6,6.6+hy/2,0,Pd);
+    B.box(5,.4,8,-11.5,9.55+hy,0,Dk);for(let i=0;i<4;i++)B.box(.35,.25,7.6,-13.5+i*1.3,9.8+hy,0,Ste);
+    for(const z of [-5.2,5.2]){B.box(.9,.8,1.1,16.9,8.7+hy,z,Lt);B.box(9,.9,1.2,-2,9.85+hy,z*1.18,Pd);}
+    if(lo){B.box(8.5,2.8,11.6,10.5,8.8+hy,0,P);B.box(2.6,1.6,11,14.6,8.5+hy,0,P,0,0,-.6);for(const z of [-3,3])B.box(.3,1.1,2.6,14.9,8.7+hy,z,Gl,0,0,-.6);B.cyl(1.1,1.1,.6,8,9,10.5+hy,-3,Pd);}
+    else{B.box(2.8,.7,2.8,10.5,9.75,-3.4,Pd);B.box(1.6,.5,1.2,12.2,9.7,-3.4,Gl);}
+    return B.geo();}
+  if(t==='apc'){
+    for(const z of [-5.7,5.7])for(const x of [-11.5,-4.8,4.8,11.5]){B.cyl(2.5,2.5,2.2,12,x,2.5,z,Dk,Math.PI/2);B.cyl(1.05,1.05,2.4,8,x,2.5,z,Ste,Math.PI/2);}
+    B.box(29,3.4,9.2,-.5,5.0,0,P);B.box(27,3.2,11.8,-1.5,8.5,0,P);B.box(26,.6,10.6,-1.5,10.3,0,Pd);
+    B.box(8,1,11.2,14.8,9.2,0,P,0,0,-.42);B.box(7.5,1,9.2,15.4,5.4,0,Pd,0,0,.62);B.box(.8,5.6,11.4,-15.2,7.6,0,Pd,0,0,.12);
+    for(const z of [-6.05,6.05]){B.box(22,.5,.6,-1.5,7.0,z,Pd);for(const x of [-8,1])B.box(2.6,2.2,.35,x,8.6,z,Pd);}
+    B.box(2.4,.7,2.2,10.8,10.6,-3.2,Pd);B.box(1.2,.45,1.8,12.0,10.6,-3.2,Gl);for(const z of [-4.6,4.6])B.box(.7,.7,1.0,16.6,8.4,z,Lt);
+    B.box(1.8,1.6,1.8,-12,11.2,4,Dk);B.cyl(.12,.12,7,4,-13,14.2,-4.6,Dk);
+    return B.geo();}
+  // tel: MAZ-543 style cab-forward 8x8 (two split cabs either side of the payload nose, long flat deck, erector base at the rear)
+  for(const z of [-5.5,5.5])for(const x of [-13.5,-7.2,4.4,10.6]){B.cyl(2.6,2.6,2.0,12,x,2.6,z,Dk,Math.PI/2);B.cyl(1.1,1.1,2.2,8,x,2.6,z,Ste,Math.PI/2);}
+  B.box(34,1.8,6.4,0,4.6,0,D);B.box(27,1.0,11.4,-3.6,6.4,0,P);for(const z of [-5.8,5.8])B.box(26,1.8,.5,-3.6,5.2,z,Pd);
+  for(const z of [-3.9,3.9]){B.box(6,5.4,3.6,14.4,8.2,z,P);B.box(6.3,.5,3.9,14.4,11.1,z,Pd);B.box(.3,2.0,3.0,17.45,9.4,z,Gl);B.box(4.2,1.8,.3,14.6,9.4,z*1.47,Gl);B.box(1.6,1.2,3.6,17.6,6.2,z,Pd);B.box(.6,.6,.8,17.5,7.6,z,Lt);}
+  B.box(3,3.6,8.6,-15.6,8.6,0,Dk);for(const z of [-2.6,2.6])B.cyl(.55,.55,9,6,-11.5,9.0,z,Ste,0,0,1.25);B.box(4,2.4,3,-6,8.1,4.6,Pd);B.box(4,2.4,3,-6,8.1,-4.6,Pd);
   return B.geo();});}
 // a tube of length L from (x0,y0) at elevation a (rad) along +x, with a dark muzzle
 function atube(B,x0,y0,z,L,r,a,col,mz){const ca=Math.cos(a),sa=Math.sin(a);B.cyl(r,r,L,8,x0+L/2*ca,y0+L/2*sa,z,col,0,0,a-Math.PI/2);if(mz)B.cyl(r*.72,r*.72,.35,8,x0+(L+.05)*ca,y0+(L+.05)*sa,z,mz,0,0,a-Math.PI/2);}
