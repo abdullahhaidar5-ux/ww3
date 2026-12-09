@@ -1,0 +1,24 @@
+pending (lane AY): "Secretary-General" (RS leader) not in the game yet
+pending (lane AY): "Leader of the Revolution" (DW leader) not in the game yet
+menu items ["Play","Multiplayer","Test range","Settings","Extras","Credits","Nation","Red","Me vs all","Free for all","▾ Split Ridge","Random battlefield"]
+DW name Ansarallah
+battle IR {"ban":{"cleric":true,"fort":true,"bb":false,"bbIR":true,"bbUS":false,"fortUS":false,"powIR":true},"shown":["b_fort"],"battle":true,"towns":true,"wasd":true,"rot":{"q45":true,"qSel":0,"home":true,"caSel":2,"drag":-0.6},"btns":26,"bodyHas":null}
+battle mode {"battle":true,"towns":false,"blds":["hq"],"kinds":["harv","dozer","inf","inf"],"c0":3000,"c1":3800,"name":"Battle"}
+FAIL: upgsimple guard: UPGSIMPLE FAIL | IR: 5 upgrades at hq (max 4) | RS: 6 upgrades at hq (max 4) | DW: 5 upgrades at hq (max 4)
+FAIL: smoothaudit: lgUiTick reads the minimap rect (getBoundingClientRect) every frame again
+FAIL: instanced soldiers: ON, texture pre-sized (64 rows), batch buffers start at 256
+FAIL: upgicons: the command-bar rule that hides button children also hides the upgrade/power icons (.zhIc)
+FAIL: no nuclear/chemical/biological weapons (Abdullah 2026-11-13): found nuclear
+FAIL: one game: the ONE tutorial is the Battle tutorial and it teaches the supply lines (step sup: press L)
+FAIL: american: British spelling "defence" in src/01-data.js line 696: "t near any bloc air defence, airfield or HQ show f" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "defence" in src/01-data.js line 697: "Joint air defence: SAM sites and AA vehi" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "Mobilisation" in src/01-data.js line 705: "Mass Mobilisation" (python3 orch/american.py fixes it)
+FAIL: american: British spelling "Armoured" in src/01-data.js line 707: "Armoured Fist" (python3 orch/american.py fixes it)
+FAIL: keys: hotkey(s) without a row in the one key table (src/06z-keys.js): 
+FAIL: game feel: the hull no longer rocks when the gun fires
+FAIL: supply lines: lgCover (roads out of HQ + depots) must feed the supply area (supplyPoints beads) and run every supply tick
+FAIL: ammo rule: Battle tracks ammo (refill inside your area, no time-based out-of-supply penalty), Test range unlimited
+FAIL: smoothaudit: no hidden unit/building object uses umwVis (off-screen objects would recompute every part each frame)
+FAIL: L2 faction mechanic broken: ob {"rv":true,"ob":false,"irNet":true,"usNot":true,"fort":true,"us":true,"iads":true}
+FAIL: decisions run crashed: page.evaluate: ReferenceError: lgRoadSets is not defined |     at eval (eval at evaluate (:311:30), <anonymous>:5:55) |     at UtilityScript.evaluate (<anonymous>:313:16)
+DECISIONS FAIL (17)
