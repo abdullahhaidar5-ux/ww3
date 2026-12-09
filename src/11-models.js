@@ -909,7 +909,8 @@ const KITV={
 const KITF={IR:'IR',RS:'RS',DW:'DW',RV:'RV',OB:'OB',US:'US',IL:'IL',UA:'UA',SA:'SA',TR:'TR',RU:'RU',CN:'CN',KP:'KP',IN:'IN',PK:'PK',CU:'E',SY:'E'};
 function kitPieces(fac,vr){return (KITV[KITF[fac]||'W']||KITV.W)[vr&3];}
 // Role identity colours (helmet band + shoulder-top patches) and role-fixed headgear; null = the role already has a strong own look
-const ROLE_ACC={at:'#ff5a1f',atk:'#d4261f',hacker:'#22e4ff',fpvt:'#ff9a18',mortar:'#f4d21c',recon:'#3ee08a',saka:'#c8283a'};
+// Palette = the role pips under each squad (ROLEC in 06d-orderfeel): AT red, heavy/MG/mortar orange, recon yellow, drone/cyber purple, engineer amber
+const ROLE_ACC={at:'#ff3226',atk:'#ff3226',hacker:'#b45cff',fpvt:'#b45cff',mortar:'#ff7a12',champ:'#ff7a12',recon:'#fff02a',sapper:'#e0a020',saka:'#c8283a'};
 const ROLE_HAT={recon:'boonie',guer:'wrap',saka:'beretM'};
 // back-carried role kit scale (anchored on the back plate, so packs stay seated): the role props must read at RTS camera distance, ~1.4-1.9x real
 const ROLE_BULK={at:1.45,atk:1.5,mortar:1.55,sapper:1.45,medic:1.4,hacker:1.55,fpvt:1.85,recon:1.6,hero:1.15,champ:1.3};/* no officer/commissar: commanders' kit must stay under the crown (never taller than infantry) */
@@ -1115,9 +1116,12 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       mk(bx(1.30,.36,.30),'#b9a37a',0,-.55,cz+rz-.08,Ha);/* tail down the nape + face veil over mouth */}
     else if(hat==='beretM'){const b=mk(new THREE.SphereGeometry((rx+.12)*k,14,7),'#7c1d2a',.10,.48,cz,Ha);b.scale.set(1.06,.36,1.04);b.rotation.z=-.16;
       mk(cy(rx+.06,rx+.06,.14,16),'#1a1414',0,.30,cz,Ha);mk(bx(.22,.26,.08),'#e2c04c',-.34,.42,cz+rz+.06,Ha);}
-    if(ACC){const top=hat==='boonie'?.40:hat==='beretM'?.30:.30,r=hat==='boonie'?rx+.14:rx+.17;
-      if(kind!=='saka')mk(new THREE.CylinderGeometry(r*k,r*k,.22*k,18,1,true),ACC,0,top,cz,Ha);
-      for(const sx of [-1,1]){mk(bx(.64,.16,.86),ACC,sx*(cRx-.14),1.44,cCz,Ca);mk(bx(.16,.46,.70),ACC,sx*(cRx+.06),1.06,cCz,Ca);}}
+    if(ACC){const top=hat==='boonie'?.40:hat==='beretM'?.30:.30,r=hat==='boonie'?rx+.14:rx+.17,crY=isM?.835:(isW?.845:.821);
+      if(kind!=='saka')mk(new THREE.CylinderGeometry(r*k,r*k,.36*k,18,1,true),ACC,0,top,cz,Ha);
+      // helmet-top cover (seen from the high RTS camera): a shallow cone seated on the crown, top kept just under crownY (no extra height)
+      if(!hat&&!OWNHEAD.test(kind))mk(new THREE.CylinderGeometry(rx*.46*k,rx*.86*k,.22*k,16),ACC,0,crY-.12,cz,Ha);
+      for(const sx of [-1,1]){mk(bx(.84,.20,1.12),ACC,sx*(cRx-.12),1.46,cCz,Ca);mk(bx(.18,.72,.96),ACC,sx*(cRx+.08),1.00,cCz,Ca);}
+      if(kind!=='saka'&&kind!=='hacker')mk(bx(1.20,.50,.08),ACC,0,.66,cMaxZ+.36,Ca);/* front vest panel */}
     if(Ha.children.length)attach(B.head,Ha,HC);if(Ca.children.length)attach(B.chest,Ca,cp.clone());}
   if(kind==='hacker'){
     // Open glowing cyan laptop held forward + folding sat-dish & server battery pack on back + dark comms vest (NO rifle)
@@ -1227,10 +1231,15 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
   if(kind==='champ'){
     // Elite Heavy Squad: high-contrast dark plate carrier + bold gold/faction pauldrons + heavy LMG + FAST quad-NVG / Altyn visor
     const trm=(typeof CAMOX!=='undefined'&&CAMOX[fac]&&CAMOX[fac].t)||'#e0b438';
-    for(const sx of [-1,1]){mk(bx(.50,.90,1.34),'#22261e',sx*(cRx+.14),.86,0,Cg);mk(bx(.52,.22,1.38),trm,sx*(cRx+.16),1.18,0,Cg);}
+    for(const sx of [-1,1]){mk(bx(.72,1.05,1.62),'#22261e',sx*(cRx+.22),.82,0,Cg);mk(bx(.74,.26,1.66),trm,sx*(cRx+.24),1.30,0,Cg);}
     mk(bx(2.3,1.65,1.45),'#1e221b',0,.12,.1,Cg);mk(bx(1.45,.20,.14),trm,0,.58,cMaxZ+.16,Cg);
-    // Heavy box-fed LMG: large green ammo drum + bright brass feed belt + carry handle + bipod
-    mk(bx(.72,.76,.86),'#4c5a34',-.25,-.75,1.85,rf);mk(bx(.26,.48,.36),'#ecc03a',-.25,-.28,1.85,rf);
+    // heavy armour that sticks out past the body: thick front plate, side cummerbund plates, raised armoured collar
+    mk(bx(2.75,2.05,.42),'#262b22',0,-.05,cMaxZ+.10,Cg);for(const sx of [-1,1])mk(bx(.38,1.55,2.4),'#23271f',sx*(cRx+.08),-.25,.35,Cg);
+    mk(cy(1.12,1.32,.56,12),'#2a2f25',0,1.45,.15,Cg);
+    // Heavy box-fed LMG: large green ammo drum + bright brass feed belt + carry handle + bipod + thick barrel shroud
+    mk(bx(.82,.86,.96),'#4c5a34',-.25,-.78,1.85,rf);mk(bx(.30,.52,.40),'#ecc03a',-.25,-.28,1.85,rf);
+    {const lb=mk(bx(.30,1.05,.12),'#ecc03a',-.30,-1.62,1.70,rf);lb.rotation.x=.25;}/* belt loop hanging out of the drum */
+    mk(cy(.15,.15,2.1,8),'#1e2120',0,.05,4.2,rf).rotation.x=Math.PI/2;
     mk(bx(.12,.22,.72),'#181a19',0,.42,2.4,rf);for(const sx of [-1,1])mk(cy(.05,.05,.85,5),'#1e2022',sx*.34,-.38,3.9,rf).rotation.z=sx*.35;
     if(/^(RU|CN|KP)$/.test(fac)){
       // Altyn/Mashka heavy titanium helmet + wrap-around visor with eye slit
@@ -1246,11 +1255,12 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       for(const dx of [-.42,-.15,.15,.42]){mk(cy(.11,.11,.55,7),'#1a1d1b',dx,.30,cz+rz+.26,H).rotation.x=Math.PI/2;
         mk(cy(.09,.09,.06,7),'#2ee4f4',dx,.30,cz+rz+.54,H).rotation.x=Math.PI/2;}
     }
-    // big ammo box on the back + brass link belt across the chest; the MG itself is 1.5x and carried low at the hip
-    mk(bx(1.55,1.35,1.05),'#4c5a34',0,-.25,cMinZ-.58,Cg);mk(bx(.34,.40,.16),'#ecc03a',.62,.30,cMinZ-1.12,Cg);
-    mk(bx(.32,2.7,.14),'#e2b23a',.15,.15,cMaxZ+.30,Cg).rotation.z=-.62;
+    // big ammo box on the back + brass link belt across the chest and down the right flank to the gun; the MG is ~2.2x, carried low at the hip
+    mk(bx(1.85,1.60,1.20),'#4c5a34',0,-.25,cMinZ-.62,Cg);mk(bx(.40,.46,.16),'#ecc03a',.70,.30,cMinZ-1.24,Cg);mk(bx(1.86,.18,1.22),'#ff7a12',0,.40,cMinZ-.62,Cg);
+    mk(bx(.32,2.7,.14),'#e2b23a',.15,.15,cMaxZ+.36,Cg).rotation.z=-.62;
+    mk(bx(.22,.18,3.3),'#e2b23a',-(cRx+.32),-1.05,.30,Cg);
     attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
-    return useRifle(-.24,-1.55,.50,B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.02)),new THREE.Vector3(1.9,1.9,1.7));
+    return useRifle(-.24,-1.55,.50,B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),.02)),new THREE.Vector3(2.3,2.3,2.0));
   }
   if(kind==='medic'){
     // Unmistakable pure white helmet + bold white front/back trauma tabard with vivid red crosses + white armbands + slung carbine
@@ -1310,8 +1320,8 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     mk(bx(.58,.80,.30),isFPV?'#484f36':'#1c1e20',0,.15,dz,Cg);
     if(isFPV){
       // Kamikaze FPV drone with vivid orange rotor guards + underslung explosive charge + pilot goggles on head
-      for(const [dx,dy] of [[-.82,.97],[.82,.97],[-.82,-.67],[.82,-.67]]){const rg=mk(cy(.45,.45,.14,12),'#d8681c',dx,dy,dz-.08,Cg);rg.rotation.x=Math.PI/2;
-        const hd=mk(cy(.22,.22,.18,8),'#f0b828',dx,dy,dz-.12,Cg);hd.rotation.x=Math.PI/2;}
+      for(const [dx,dy] of [[-.82,.97],[.82,.97],[-.82,-.67],[.82,-.67]]){const rg=mk(cy(.45,.45,.14,12),'#9a4ce0',dx,dy,dz-.08,Cg);rg.rotation.x=Math.PI/2;
+        const hd=mk(cy(.22,.22,.18,8),'#e0c2ff',dx,dy,dz-.12,Cg);hd.rotation.x=Math.PI/2;}
       mk(cy(.24,.24,.88,8),'#4b5634',0,.10,dz-.28,Cg);
       mk(bx(1.30,.40,.30),'#1a1d20',0,.10,cz+rz+.14,H);
       for(const ex of [-.34,.34])mk(cy(.16,.16,.14,8),'#2ee0e8',ex,.10,cz+rz+.28,H).rotation.x=Math.PI/2;
@@ -1321,12 +1331,12 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
     }
     // Glowing chest controller tablet
     const tb=mk(bx(1.10,.76,.12),'#181a1c',0,.32,cMaxZ+.16,Cg);tb.rotation.x=-.45;
-    const sc=mk(bx(.92,.58,.08),isFPV?'#ff9c28':'#38f0dc',0,.34,cMaxZ+.20,Cg);sc.rotation.x=-.45;
+    const sc=mk(bx(.92,.58,.08),isFPV?'#c47cff':'#38f0dc',0,.34,cMaxZ+.20,Cg);sc.rotation.x=-.45;
     mk(cy(.025,.018,1.35,5),'#151715',.82,1.10,cMinZ-.2,Cg);
     if(isFPV){
       // FPV pilot: big radio controller held up at chest height with two tall antennas (no rifle) - reads as "drone pilot" from the air
-      const cl=new THREE.Group();mk(bx(1.55,.30,.92),'#1d2024',0,0,0,cl);mk(bx(1.20,.06,.60),'#ff9a18',0,.18,-.04,cl);
-      for(const sx of [-1,1]){const an=mk(cy(.05,.04,1.7,5),'#141517',sx*.62,.85,-.30,cl);an.rotation.z=-sx*.18;mk(new THREE.SphereGeometry(.10*k,6,4),'#ff9a18',sx*.78,1.68,-.30,cl);
+      const cl=new THREE.Group();mk(bx(1.55,.30,.92),'#1d2024',0,0,0,cl);mk(bx(1.20,.06,.60),'#b45cff',0,.18,-.04,cl);
+      for(const sx of [-1,1]){const an=mk(cy(.05,.04,1.7,5),'#141517',sx*.62,.85,-.30,cl);an.rotation.z=-sx*.18;mk(new THREE.SphereGeometry(.10*k,6,4),'#b45cff',sx*.78,1.68,-.30,cl);
         mk(cy(.16,.16,.16,8),'#2c3034',sx*.42,.20,.12,cl);}
       attach(B.chest,cl,cp.clone().add(V(0,-.45*k,2.25*k)),B._mq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.25)));
       if(H.children.length)attach(B.head,H,HC);attach(B.chest,Cg,cp.clone());
@@ -1334,7 +1344,7 @@ function solRoleEquip(B,attach,hand,hp,hv,cp,V,k,fac,kind,rf,rq,vr,key){
       solCurl(B,'R',.6);solCurl(B,'L',.6);return{TR:cp,TL:cp,PR,PL};
     }
     // recon: tall radio whip with a tip marker (relay operator)
-    mk(cy(.035,.02,3.2,5),'#151715',-.62,1.95,cMinZ-.55,Cg);mk(new THREE.SphereGeometry(.09*k,6,4),'#3ee08a',-.62,3.55,cMinZ-.55,Cg);
+    mk(cy(.035,.02,3.2,5),'#151715',-.62,1.95,cMinZ-.55,Cg);mk(new THREE.SphereGeometry(.09*k,6,4),'#fff02a',-.62,3.55,cMinZ-.55,Cg);
     if(H.children.length)attach(B.head,H,HC);
     attach(B.chest,Cg,cp.clone());
     return useRifle(-.22,-1.08,.12);
