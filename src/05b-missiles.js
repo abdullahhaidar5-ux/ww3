@@ -53,15 +53,42 @@ function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.
   for(let i=0;i<Math.round(22*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:[.97,.96,.93],c2:[.68,.67,.64],ck:.85,s:rnd(14,24),g:rnd(10,18),d:rnd(2.4,4),a:.4});}
   for(let i=0;i<Math.round(10*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:[.96,.95,.92],c2:[.66,.65,.62],ck:.8,s:rnd(9,15),g:rnd(7,12),d:rnd(2,3.4),a:.34});
   for(let i=0;i<Math.round(8*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
+const MSHAD_MAX=96,MSHAD={im:null,geo:null,mat:null,al:null,tex:null,scn:null};
+const _msP=new THREE.Vector3(),_msS=new THREE.Vector3(),_msQ=new THREE.Quaternion(),_msQ2=new THREE.Quaternion(),_msN=new THREE.Vector3(),_msM=new THREE.Matrix4(),_msUp=new THREE.Vector3(0,1,0);
+function mshadInit(){if(!SCN)return null;if(MSHAD.im&&MSHAD.scn===SCN)return MSHAD;
+  if(!MSHAD.geo){const g=gcKeep(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2)),al=new THREE.InstancedBufferAttribute(new Float32Array(MSHAD_MAX),1).setUsage(THREE.DynamicDrawUsage);g.setAttribute('aAlpha',al);MSHAD.geo=g;MSHAD.al=al;}
+  if(!MSHAD.tex)MSHAD.tex=gcKeep(radTex([[0,'rgba(0,0,0,.92)'],[.45,'rgba(0,0,0,.55)'],[.78,'rgba(0,0,0,.18)'],[1,'rgba(0,0,0,0)']],64));
+  if(!MSHAD.mat)MSHAD.mat=new THREE.ShaderMaterial({uniforms:{map:{value:MSHAD.tex}},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,
+    vertexShader:`attribute float aAlpha;varying vec2 vUv;varying float vA;void main(){vUv=uv;vA=aAlpha;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}`,
+    fragmentShader:`uniform sampler2D map;varying vec2 vUv;varying float vA;void main(){float a=texture2D(map,vUv).a*vA;if(a<.01)discard;gl_FragColor=vec4(0.,0.,0.,a);}`});
+  const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,MSHAD_MAX);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.renderOrder=1;im.frustumCulled=false;im.count=0;im.visible=false;SCN.add(im);MSHAD.im=im;MSHAD.scn=SCN;return MSHAD;}
+function _mshadPut(x,y,gy,rx,rz,yaw,al,i){const d=Math.max(4,rz*.25),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);
+  _msN.set(-hx/(d*2),1,-hz/(d*2)).normalize();_msQ.setFromUnitVectors(_msUp,_msN);
+  if(yaw!=null)_msQ2.setFromAxisAngle(_msUp,yaw).premultiply(_msQ);else _msQ2.copy(_msQ);
+  _msM.compose(_msP.set(x,gy+.55,y),_msQ2,_msS.set(rx,1,rz));MSHAD.im.setMatrixAt(i,_msM);MSHAD.al.array[i]=al;}
+function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
+  for(let i=0;i<BMIS.length&&n<MSHAD_MAX;i++){const m=BMIS[i];if(m.t<0||!m.g||!m.g.visible)continue;const mx=m.g.position.x,mz=m.g.position.z;if(!inView(mx,mz,.35))continue;
+    const gy=groundH(mx,mz),agl=Math.max(0,m.g.position.y-gy),rad=(m.cruise?18:26)*(1+Math.min(1.6,agl/450)),al=Math.max(.18,.58/(1+agl/280));
+    _mshadPut(mx,mz,gy,rad,rad*1.45,Math.atan2(m.tx-m.sx,m.ty-m.sy),al,n++);}
+  for(let i=0;i<MARKERS.length&&n<MSHAD_MAX;i++){const m=MARKERS[i];if(!m.fall||!m.fall.M||!m.fall.M.g.visible)continue;const g=m.fall.M.g,mx=g.position.x,mz=g.position.z;if(!inView(mx,mz,.35))continue;
+    const gy=groundH(mx,mz),agl=Math.max(0,g.position.y-gy),rad=18*(1+Math.min(1.4,agl/400)),al=Math.max(.18,.6/(1+agl/260));
+    _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
+  if(G.ents)for(let i=0;i<G.ents.length&&n<MSHAD_MAX;i++){const e=G.ents[i];if(e.dead||e.isB||(e.kind!=='drone'&&e.kind!=='tb2')||e.landed)continue;
+    const o=OBJ.get(e.id);if(!o||!o.visible)continue;const mx=o.position.x,mz=o.position.z;if(!inView(mx,mz,.25))continue;
+    const gy=groundH(mx,mz),agl=Math.max(0,o.position.y-gy),rad=(e.kind==='tb2'?24:15)*(1+Math.min(1.1,agl/260)),al=Math.max(.22,.52/(1+agl/180));
+    _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
+  if(n>0){fxUpd(MSHAD.im.instanceMatrix,n*16);fxUpd(MSHAD.al,n);}
+  MSHAD.im.count=n;MSHAD.im.visible=n>0;}
 // shader warm-up: one of each missile kind (with motor flame) drawn once at load so the first strike doesn't compile them mid-battle
-function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}}
+function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
+  if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}}
 // ---- missile spawn / tick (replaces the old box missile) ----
 function mslSpawn(sx,sy,tx,ty,T,i){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
   const M=mslMake(kind,true),d=Math.hypot(tx-sx,ty-sy),g0=groundH(sx,sy),sh=g0+(UPHY[st]||20)*.85;
   const FD=cruise?Math.min(2.6,Math.max(1.2,T-.05)):Math.min(3,Math.max(1.2,T-.05));          // flight time; the launch waits so the hit lands on the sim's own strike
   BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-Math.max(0,T-.05-FD),peak:Math.max(cruise?0:380,Math.min(1100,d*.4)),d,cruise,kind,px:0,py:0,ph:0,started:0,acc:0,spin:rnd(0,6)});}
-function bmTick(dt){if(!BMIS.length)return;let w=0;
+function bmTick(dt){mshadTick();if(!BMIS.length)return;let w=0;
   for(const m of BMIS){m.t+=dt;if(m.t<0){BMIS[w++]=m;continue;}const u=m.t/m.T;
     if(u>=1){SCN.remove(m.g);continue;}
     m.g.visible=true;bmPosT(m,u);
@@ -91,7 +118,7 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const SF=typeof impactSur
     dust=wet?[.86,.9,.95]:SF==='hard'?[.62,.61,.58]:th?[.86,.88,.9]:SF==='green'?[.5,.44,.34]:[.64,.55,.4],dust2=wet?[.7,.78,.86]:SF==='hard'?[.5,.5,.48]:th?[.7,.72,.75]:SF==='green'?[.38,.33,.26]:[.5,.44,.33];
   sfxMega(x,y,S);
   part({x,y,h:g+S*.4,s:S*3.6,d:.1,add:true,c:[4,3.4,2.4],a:.9});part({x,y,h:g+S*.5,s:S*2*(wet?.6:1),d:.35,add:true,c:[3,1.6,.5],c2:[1,.3,.08],ck:.7,a:.9});flash=Math.min(.3,flash+.12);
-  PINGS.push({x,y,r:S*5.2,t:0,d:.8,c:0xffe6bb});                                           // fast bright shock ring on the ground
+  if(PINGS.length<22)PINGS.push({x,y,r:S*5.2,t:0,d:.8,c:0xffe6bb});const gRef=G;fxLater(()=>{if(G&&G===gRef&&PINGS.length<22)PINGS.push({x,y,r:S*3.6,t:0,d:.62,c:0xd9c29c});},110);   // fast bright shock ring + secondary dust-wave ring
   // full-circle dust wall racing outward
   {const N=Math.round(30*k);for(let i=0;i<N;i++){const a=i/N*6.2832+rnd(-.1,.1),v=S*rnd(3.6,4.8);part({x:x+Math.cos(a)*S*.25,y:y+Math.sin(a)*S*.25,h:g+rnd(2,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2,9),f:.1,rise:rnd(1,3),c:dust,c2:dust2,ck:.5,s:rnd(S*.45,S*.7),g:S*.6,d:rnd(1.2,1.9),a:.62});}}
   // rolling fireball: many orange puffs that climb and cool
@@ -99,7 +126,7 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const SF=typeof impactSur
   for(let i=0;i<Math.round(9*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.3);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.2,S*.6),vx:Math.cos(a)*rnd(2,S*.5),vy:Math.sin(a)*rnd(2,S*.5),vh:rnd(S*.4,S*1.2),f:.25,rise:rnd(10,22),c:[1.7,.75,.22],c2:wet?[.8,.83,.86]:[.16,.12,.1],ck:.45,s:rnd(S*.5,S*.85),g:S*.9,d:rnd(.9,1.45),a:.8});}
   // glowing fragments (irregular, small) arcing out, then rocks
   for(let i=0;i<Math.round(22*k*wf);i++){const a=rnd(0,6.28),v=rnd(30,S*3.2);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(S*2,S*6),f:.5,grav:1,add:true,c:[3,1.6,.5],c2:[1,.3,.1],ck:.6,s:rnd(2,4),d:rnd(.9,1.8),a:.9});}
-  if(wet){}else if(!ph)chunks(x,y,S*1.0,SF==='hard'?'#5a5955':'#4a4034',big?8:5);else chunks(x,y,S*.9,'#4a4034',3);
+  if(wet){}else if(!ph)chunks(x,y,S*1.0,SF==='hard'?'#5a5955':'#4a4034',big?14:9);else chunks(x,y,S*.9,'#4a4034',big?7:5);
   // lingering mushroom column (only a few at a time so a whole salvo stays cheap)
   if(!wet&&MUSH.length<4)MUSH.push({x,y,g,S,t:0,acc:0,cap:0});
   const sc=S*1.5;if(!wet)scorch(x,y,sc);if(g>(typeof WL==='number'?WL+1:-1e9))crater(x,y,S*1.7);
