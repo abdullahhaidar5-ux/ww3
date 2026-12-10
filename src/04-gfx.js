@@ -374,24 +374,57 @@ function buildWorld(tc){
     {x.globalAlpha=1;for(let k=0;k<70;k++){const gx=Math.random()*512,edge=Math.random()<.6,gy=edge?(Math.random()<.5?10+Math.random()*18:100+Math.random()*18):Math.random()*128,r=6+Math.random()*26;const g=x.createRadialGradient(gx,gy,0,gx,gy,r);const al=edge?.55:.3;g.addColorStop(0,`rgba(176,148,108,${al})`);g.addColorStop(1,'rgba(176,148,108,0)');x.fillStyle=g;x.beginPath();x.ellipse(gx,gy,r*1.8,r*.6,0,0,7);x.fill();}
      x.strokeStyle='rgba(24,22,20,.5)';x.lineWidth=1;for(let k=0;k<26;k++){let px=Math.random()*512,py=14+Math.random()*100,a=Math.random()*6.3;x.beginPath();x.moveTo(px,py);for(let q=0;q<7;q++){a+=(Math.random()-.5)*1.4;px+=Math.cos(a)*5;py+=Math.sin(a)*3;x.lineTo(px,py);}x.stroke();}
      for(let k=0;k<5;k++){const gx=Math.random()*512,gy=24+Math.random()*80;x.fillStyle='rgba(36,34,30,.55)';x.beginPath();x.ellipse(gx,gy,6+Math.random()*7,3+Math.random()*4,Math.random()*3,0,7);x.fill();}}
-    const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;})();
-  const dm=new THREE.MeshStandardMaterial({map:dk,roughness:.92});
+    const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t;})();
+  const dm=new THREE.MeshStandardMaterial({map:dk,roughness:.92}),rebarM=new THREE.MeshStandardMaterial({color:lin('#26282a'),roughness:.55,metalness:.6}),woodM=new THREE.MeshStandardMaterial({color:lin('#7c5a36'),roughness:.92}),steelM=new THREE.MeshStandardMaterial({color:lin('#4e5459'),roughness:.5,metalness:.55}),slitM=new THREE.MeshStandardMaterial({color:lin('#1c1e20'),roughness:.8}),bconM=new THREE.MeshStandardMaterial({color:0x4a2018,emissive:0xff5a30,emissiveIntensity:1.1,roughness:.4});
   for(const b of G.map.bridges){const grp=new THREE.Group();grp.position.set(b.x,0,b.y);grp.rotation.y=-Math.atan2(b.n[1],b.n[0]);const L=b.h*2+30;
-    const deck=new THREE.Mesh(new THREE.BoxGeometry(L,3,66),[bm,bm,dm,bm,bm,bm]);deck.position.y=3;deck.castShadow=deck.receiveShadow=true;grp.add(deck);dk.repeat.set(Math.max(1,Math.round(L/256)),1);
-    const gird=new THREE.Mesh(new THREE.BoxGeometry(L,6,56),pm);gird.position.y=-2;gird.castShadow=true;grp.add(gird);
+    const span=new THREE.Group();
+    const deck=new THREE.Mesh(new THREE.BoxGeometry(L,3,66),[bm,bm,dm,bm,bm,bm]);deck.position.y=3;deck.castShadow=deck.receiveShadow=true;span.add(deck);dk.repeat.set(Math.max(1,Math.round(L/256)),1);
+    const gird=new THREE.Mesh(new THREE.BoxGeometry(L,6,56),pm);gird.position.y=-2;gird.castShadow=true;span.add(gird);
     { // old-style stone parapet with round-capped piers and cast-iron gooseneck lamps (no modern highway rails)
       const lo=gfxLow(),sg=lo?6:10;LAMPM=LAMPM||new THREE.MeshStandardMaterial({color:0x3a3d40,emissive:0xffd9a0,emissiveIntensity:.55,roughness:.6});
       const cap=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.5,L,sg).rotateZ(Math.PI/2),pm),ir=rm;
-      for(const z of [-33,33]){const w=new THREE.Mesh(new THREE.BoxGeometry(L,2.4,2.2),pm);w.position.set(0,5.7,z);w.castShadow=true;grp.add(w);const c2=cap.clone();c2.position.set(0,7,z);grp.add(c2);
-        for(let s2=-L/2+4;s2<L/2;s2+=24){const pr=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.9,5,sg),pm);pr.position.set(s2,6.6,z);pr.castShadow=true;grp.add(pr);const bl=new THREE.Mesh(new THREE.SphereGeometry(1.7,sg,Math.max(4,sg>>1)),pm);bl.position.set(s2,9.3,z);grp.add(bl);}}
+      for(const z of [-33,33]){const w=new THREE.Mesh(new THREE.BoxGeometry(L,2.4,2.2),pm);w.position.set(0,5.7,z);w.castShadow=true;span.add(w);const c2=cap.clone();c2.position.set(0,7,z);span.add(c2);
+        for(let s2=-L/2+4;s2<L/2;s2+=24){const pr=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.9,5,sg),pm);pr.position.set(s2,6.6,z);pr.castShadow=true;span.add(pr);const bl=new THREE.Mesh(new THREE.SphereGeometry(1.7,sg,Math.max(4,sg>>1)),pm);bl.position.set(s2,9.3,z);span.add(bl);}}
       const lg=new THREE.SphereGeometry(1.5,sg,Math.max(4,sg>>1)),arcG=new THREE.TorusGeometry(3.6,.28,4,lo?4:8,Math.PI/2).rotateZ(Math.PI/2);
-      for(const z of [-31,31])for(let s2=-L/2+16;s2<L/2;s2+=48){const sd=z>0?1:-1;const bs=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.4,3,sg),ir);bs.position.set(s2,6,z);grp.add(bs);
-        const lp=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,13,sg),ir);lp.position.set(s2,11.5,z);lp.castShadow=true;grp.add(lp);
-        const ar=new THREE.Mesh(arcG,ir);ar.position.set(s2+3.6,18,z);grp.add(ar);
-        const gl=new THREE.Mesh(lg,LAMPM);gl.position.set(s2+3.6,20.2,z);grp.add(gl);}
+      for(const z of [-31,31])for(let s2=-L/2+16;s2<L/2;s2+=48){const bs=new THREE.Mesh(new THREE.CylinderGeometry(.9,1.4,3,sg),ir);bs.position.set(s2,6,z);span.add(bs);
+        const lp=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,13,sg),ir);lp.position.set(s2,11.5,z);lp.castShadow=true;span.add(lp);
+        const ar=new THREE.Mesh(arcG,ir);ar.position.set(s2+3.6,18,z);span.add(ar);
+        const gl=new THREE.Mesh(lg,LAMPM);gl.position.set(s2+3.6,20.2,z);span.add(gl);}
     }
-    for(let s=-L/2+50;s<L/2-30;s+=70){const pl=new THREE.Mesh(new THREE.BoxGeometry(12,26,58),pm);pl.position.set(s,-10,0);pl.castShadow=true;grp.add(pl);}
-    try{mergeByMat(grp);}catch(e){console.warn('bridge merge',e);}WORLD.add(grp);if(typeof BRGRP!=='undefined')BRGRP.set(b,grp);}
+    for(let s=-L/2+50;s<L/2-30;s+=70){const pl=new THREE.Mesh(new THREE.BoxGeometry(12,26,58),pm);pl.position.set(s,-10,0);pl.castShadow=true;span.add(pl);}
+    try{mergeByMat(span);}catch(e){console.warn('bridge span merge',e);}grp.add(span);
+    // fortified bridgehead control towers flanking both entrances (always standing even when span collapses)
+    const towers=new THREE.Group();
+    for(const sx of [-(L/2-10),L/2-10])for(const sz of [-37,37]){
+      const bk=new THREE.Mesh(new THREE.BoxGeometry(12,16,12),pm);bk.position.set(sx,6,sz);bk.castShadow=bk.receiveShadow=true;towers.add(bk);
+      const sl=new THREE.Mesh(new THREE.BoxGeometry(12.6,2.2,8.5),slitM);sl.position.set(sx,11.2,sz);towers.add(sl);
+      const rf=new THREE.Mesh(new THREE.BoxGeometry(13.8,2,13.8),bm);rf.position.set(sx,14.8,sz);rf.castShadow=true;towers.add(rf);
+      const mt=new THREE.Mesh(new THREE.CylinderGeometry(.28,.45,9,6),rm);mt.position.set(sx,20.2,sz);towers.add(mt);
+      const bc=new THREE.Mesh(new THREE.SphereGeometry(1.2,6,4),bconM);bc.position.set(sx,25,sz);towers.add(bc);}
+    try{mergeByMat(towers);}catch(e){}grp.add(towers);
+    // collapsed stubs: jagged tilted ends plunging +-0.42 rad into the river + rebar rods + submerged rubble piers
+    const stubs=new THREE.Group(),stubL=Math.min(46,L*.25);
+    for(const side of [-1,1]){const piv=new THREE.Group();piv.position.set(side*(L/2-8),3,0);piv.rotation.z=side*0.42;const dir=-side;
+      const sd=new THREE.Mesh(new THREE.BoxGeometry(stubL,3,66),[bm,bm,dm,bm,bm,bm]);sd.position.set(dir*stubL/2,0,0);sd.castShadow=sd.receiveShadow=true;piv.add(sd);
+      const sg2=new THREE.Mesh(new THREE.BoxGeometry(stubL*.94,5.5,56),pm);sg2.position.set(dir*stubL*.47,-4.2,0);sg2.castShadow=true;piv.add(sg2);
+      for(const z of [-33,33]){const pw=new THREE.Mesh(new THREE.BoxGeometry(stubL*.88,2.4,2.2),pm);pw.position.set(dir*stubL*.44,2.6,z);piv.add(pw);}
+      for(let q=-24;q<=24;q+=12){const jg=new THREE.Mesh(new THREE.BoxGeometry(9+Math.abs(q%7),3.4,10),pm);jg.position.set(dir*(stubL+2),-.4,q);jg.rotation.set((q%5)*.08,(q%3)*.22,side*.12);piv.add(jg);}
+      for(const rz of [-26,-16,-6,6,16,26]){const rb=new THREE.Mesh(new THREE.CylinderGeometry(.32,.35,14,5).rotateZ(Math.PI/2),rebarM);rb.position.set(dir*(stubL+6.5),-.2,rz);rb.rotation.y=(rz%7)*.05;piv.add(rb);}
+      try{mergeByMat(piv);}catch(e){}stubs.add(piv);}
+    for(let s=-L/2+50;s<L/2-30;s+=70){const pr=new THREE.Mesh(new THREE.BoxGeometry(14,15,58),pm);pr.position.set(s,-13,0);pr.rotation.z=((s|0)&1?.14:-.14);stubs.add(pr);
+      const r1=new THREE.Mesh(new THREE.BoxGeometry(11,6,16),pm);r1.position.set(s+7,-7,-15);r1.rotation.set(.3,.4,-.2);stubs.add(r1);
+      const r2=new THREE.Mesh(new THREE.BoxGeometry(10,5,14),pm);r2.position.set(s-6,-6.5,17);r2.rotation.set(-.25,.6,.3);stubs.add(r2);}
+    stubs.visible=false;grp.add(stubs);
+    // Bailey steel repair truss & timber deck planks (shown during active repair)
+    const repScaf=new THREE.Group(),spanL=Math.max(40,L-24);
+    for(let x=-spanL/2+4;x<=spanL/2-4;x+=7.5){const pl=new THREE.Mesh(new THREE.BoxGeometry(5.5,1.4,42),woodM);pl.position.set(x,3.6,0);pl.castShadow=pl.receiveShadow=true;repScaf.add(pl);}
+    for(const z of [-16,16]){const st=new THREE.Mesh(new THREE.BoxGeometry(spanL,1.8,2.2),steelM);st.position.set(0,2.1,z);repScaf.add(st);}
+    for(const z of [-21,21]){const bc=new THREE.Mesh(new THREE.BoxGeometry(spanL,1.5,1.6),steelM);bc.position.set(0,2.6,z);repScaf.add(bc);
+      const tc=new THREE.Mesh(new THREE.BoxGeometry(spanL,1.5,1.6),steelM);tc.position.set(0,11.2,z);repScaf.add(tc);
+      for(let x=-spanL/2+8;x<=spanL/2-8;x+=22){const vp=new THREE.Mesh(new THREE.BoxGeometry(1.4,8.8,1.4),steelM);vp.position.set(x,6.9,z);vp.castShadow=true;repScaf.add(vp);
+        if(x+22<=spanL/2-8){const dg=new THREE.Mesh(new THREE.BoxGeometry(1.1,12,1.1),steelM);dg.position.set(x+11,6.9,z);dg.rotation.z=((x|0)&1?1:-1)*0.86;repScaf.add(dg);}}}
+    try{mergeByMat(repScaf);}catch(e){}repScaf.visible=false;grp.add(repScaf);
+    WORLD.add(grp);if(typeof BRGRP!=='undefined')BRGRP.set(b,{grp,span,stubs,towers,repScaf,b});}
   // trees (instanced)
   try{scenery();}catch(e){console.warn('scenery',e);}
   warScenery();

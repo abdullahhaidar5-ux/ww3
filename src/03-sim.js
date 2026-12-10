@@ -662,7 +662,7 @@ function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G
   if(canRout(u)&&moraleTick(u,dt))return;
   let o=u.order;
   if(o&&o.type==='board'){const tr=o.target;if(!tr||tr.dead){u.order=null;return;}if(u.kind==='dozer')u.building=false;if(u.kind==='hacker')u.hacking=false;const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?52:38);if(Math.hypot(tr.x-u.x,tr.y-u.y)<reach){boardTransport(u,tr);return;}navTo(u,tr.x,tr.y,dt);return;}
-  if(u.kind==='harv')return u.cv?updConvoy(u,dt):updHarv(u,dt);if(u.kind==='dozer')return updDozer(u,dt);if(u.kind==='jet')return updJet(u,dt);if(u.kind==='hacker')return updHacker(u,dt);
+  if(u.kind==='harv')return u.cv?updConvoy(u,dt):updHarv(u,dt);if(u.kind==='dozer')return updDozer(u,dt);if(u.kind==='sapper'){u.building=false;if(o&&o.type==='lgj'&&lgDoze(u,dt))return;}if(u.kind==='jet')return updJet(u,dt);if(u.kind==='hacker')return updHacker(u,dt);
   if(o&&o.type==='demo')return updDemo(u,dt);
   // drive-then-unload (Alt+right-click with a transport): unload once the move ends; any other order cancels it
   if(u.ulO){if(!o)unloadTransport(u);if(!o||!o.ul)u.ulO=0;}
@@ -753,7 +753,7 @@ function angDiff(a,b){return((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;}
 function updHarv(u,dt){const T=G.teams[u.team];
   if(u.order){if(Math.hypot(u.order.x-u.x,u.order.y-u.y)<10)u.order=null;else{navTo(u,u.order.x,u.order.y,dt);return;}}
   if(u.state==='ret'){let best=u.drop&&!u.drop.dead&&G.t<(u.dropT||0)?u.drop:null,bd=best?dist(best,u):1e9;if(!best){for(const e of G.ents)if(e.isB&&e.team===u.team&&(e.kind==='hq'||e.kind==='depot')&&e.built>=1&&!e.dead){const d=dist(e,u);if(d<bd){bd=d;best=e;}}u.drop=best;u.dropT=G.t+1.5;}
-    if(!best)return;if(Math.hypot(Math.max(0,Math.abs(best.x-u.x)-best.size/2),Math.max(0,Math.abs(best.y-u.y)-best.size/2))<26){/* unload by distance to the building's EDGE (it is square): a truck that reached a corner used to stay 'returning' forever (mapfix2) */const g=Math.round(u.cargo*(T.ai?T.ai.inc:1)*(G.bs||1)*incMul(T)),s=stOf(T);s.sc=(s.sc|0)+g;T.credits+=g;if(g>0)FXE('txt',[best.x|0,best.y|0,'+$'+g,u.team,-3],u.team);u.cargo=0;u.state='go';}else if(bldEdgeD(best,u)<62&&los('ground',u.x,u.y,best.x,best.y))stepTo(u,best.x,best.y,dt,false);else{const ap=bldApproach(u,best);navTo(u,ap[0],ap[1],dt);}return;}
+    if(!best)return;if(Math.hypot(Math.max(0,Math.abs(best.x-u.x)-best.size/2),Math.max(0,Math.abs(best.y-u.y)-best.size/2))<26){/* unload by distance to the building's EDGE (it is square): a truck that reached a corner used to stay 'returning' forever (mapfix2) */const cut=lgDepCut(best),g=Math.round(u.cargo*(T.ai?T.ai.inc:1)*(G.bs||1)*incMul(T)*(cut?.6:1)),s=stOf(T);s.sc=(s.sc|0)+g;T.credits+=g;if(g>0)FXE('txt',[best.x|0,best.y|0,(cut?'SUPPLY CUT +$':'+$')+g,u.team,-3],u.team);u.cargo=0;u.state='go';}else if(bldEdgeD(best,u)<62&&los('ground',u.x,u.y,best.x,best.y))stepTo(u,best.x,best.y,dt,false);else{const ap=bldApproach(u,best);navTo(u,ap[0],ap[1],dt);}return;}
   if(!u.field||u.field.amt<=0){if(G.t<(u.fldT||0))return;u.fldT=G.t+1.5;const drops=G.ents.filter(e=>e.isB&&e.team===u.team&&(e.kind==='hq'||e.kind==='depot')&&e.built>=1&&!e.dead);let best=null,bd=1e9;const gr=regions('ground'),rg=gr[Math.floor(u.y/CELL)*GW+Math.floor(u.x/CELL)];let bdd=0;for(const f of G.fields)if(f.amt>0){{const fr=gr[Math.floor(f.y/CELL)*GW+Math.floor(f.x/CELL)];if(rg&&fr&&fr!==rg)continue;}/* never a field this truck can't drive to */let dd=1e9;for(const b of drops)dd=Math.min(dd,dist(b,f));let foe=0;if(T.ai)for(const b of nearby(f.x,f.y,700,HV_N))if(b.isB&&!b.dead&&b.team>=0&&!ally(b.team,u.team)){foe=1500;break;}/* AI trucks keep out of enemy bases while any other field is left */const d=dist(f,u)*.6+(drops.length?dd:0)+(los('ground',u.x,u.y,f.x,f.y)?0:900)+foe;if(d<bd){bd=d;best=f;bdd=dd;}}u.field=best;if(!best)return;if(T.ai&&bdd>900&&bdd<1e9)T.ai.depF=best;}
   const f=u.field;if(u.state==='go'){if(dist(f,u)<f.r+6){u.state='gather';u.gt=0;}else navTo(u,f.x,f.y,dt);}
   else if(u.state==='gather'){u.gt+=dt;if(u.gt>=3){const take=Math.min(Math.round(160*upgT(T,'harv')*(T.F.mods.harv||1)),f.amt);f.amt-=take;u.cargo=take;u.state='ret';}}}
@@ -1230,16 +1230,27 @@ function aiLanding(T,mine,anchor,pb,launched){const D=DIFF[T.ai.d??1],id=T.id;T.
   const P=(G._nvp||{})[id];if(!P||!P.b||!P.big||!done(id,'shipyard'))return;/* open sea only: a river crossing is a bridge's job */const R=roster(T.fac);if(!(R.shipyard||[]).includes('lander'))return;
   const amphib=!!G.map.amphib,maxTr=amphib?2:1,minArmy=amphib?5:(landLv>1?8:12),minT=amphib?75:(landLv>1?240:360),waitT=amphib?25:(landLv>1?45:80);
   const beachR=Math.max(1100,Math.round(700*WK)),tg=pb.find(e=>e.kind==='hq')||pb[0];
+  const w=coastSpot(P.b,tg.x,tg.y,beachR);
+  let w2=null;if(w){const a0=Math.atan2(w[1]-tg.y,w[0]-tg.x),d0=Math.max(260,Math.hypot(w[0]-tg.x,w[1]-tg.y));
+    for(const sg of [1,-1]){const c2=coastSpot(P.b,tg.x+Math.cos(a0+sg*.9)*d0,tg.y+Math.sin(a0+sg*.9)*d0,beachR);
+      if(c2&&Math.hypot(c2[0]-w[0],c2[1]-w[1])>=220){w2=c2;break;}}}
+  const defs=[];
+  if(w)for(const e of G.ents){if(e.dead||ally(e.team,id)||e.team<0)continue;
+    if(e.isB&&e.kind!=='turret'&&e.kind!=='coast'&&e.kind!=='sam'&&e.kind!=='bunker')continue;
+    if(!e.isB&&(e.s.noAttack||e.s.dom==='air'))continue;
+    if(Math.hypot(e.x-w[0],e.y-w[1])<=480||(w2&&Math.hypot(e.x-w2[0],e.y-w2[1])<=480))defs.push(e);}
+  if(defs.length&&w)defs.sort((a,b)=>Math.hypot(a.x-w[0],a.y-w[1])-Math.hypot(b.x-w[0],b.y-w[1]));
+  const def=defs[0]||null;
   const trs=mine.filter(e=>e.kind==='lander'&&!e.dead),lds=T.ai.lds||(T.ai.lds={});
   for(const lid of Object.keys(lds))if(!trs.some(t=>t.id===+lid)){aiStat(T.ai,'landLost');delete lds[lid];}
   const army=mine.filter(e=>!e.isB&&e.s.dom==='ground'&&!e.s.noAttack&&!['harv','dozer','hacker'].includes(e.kind)).length;
   const qL=qItems(T,'shipyard').filter(i=>i.kind==='lander').length;
-  if(trs.length+qL<maxTr&&(!T.ai.ldCd||G.t-T.ai.ldCd>=waitT)&&army>=minArmy&&G.t>=minT&&coastSpot(P.b,tg.x,tg.y,beachR)){
+  if(trs.length+qL<maxTr&&(!T.ai.ldCd||G.t-T.ai.ldCd>=waitT)&&army>=minArmy&&G.t>=minT&&w){
     if(amphib)T.ai.nvL=true;const minCred=stats(T.fac,'lander').cost+(amphib&&!trs.length?100:300);
     if(T.credits>=minCred&&enqueue(id,'lander')){T.ai.ldCd=G.t;T.ai.nvL=false;T.ai.ld={ph:'build',t:G.t};}}
   for(const tr of trs){
     const L=lds[tr.id]||(lds[tr.id]={ph:'load',t:G.t,tr});L.tr=tr;T.ai.ld=L;
-    if(L.ph==='wait'){if(G.t-L.t>=waitT&&army>=minArmy&&coastSpot(P.b,tg.x,tg.y,beachR)){L.ph='load';L.t=G.t;}continue;}
+    if(L.ph==='wait'){if(G.t-L.t>=waitT&&army>=minArmy&&w){L.ph='load';L.t=G.t;}continue;}
     if(L.ph==='ret'){if(!P.home||Math.hypot(tr.x-P.home[0],tr.y-P.home[1])<320||(!tr.order&&G.t-L.t>10)||G.t-L.t>60){L.ph='load';L.t=G.t;}else if(!tr.order)setMove(tr,P.home[0],P.home[1],'move');continue;}
     if(L.ph==='load'){
       if(P.home&&!tr.order&&Math.hypot(tr.x-P.home[0],tr.y-P.home[1])>75)setMove(tr,P.home[0],P.home[1],'move');
@@ -1250,19 +1261,46 @@ function aiLanding(T,mine,anchor,pb,launched){const D=DIFF[T.ai.d??1],id=T.id;T.
         const cand=mine.filter(u=>!u.isB&&!u.order&&!u.target&&!u.amb&&!u.opW&&u.kind!=='hacker'&&u.kind!=='dozer'&&canBoard(tr,u)&&(!amphib||aiSameLand(anchor.x,anchor.y,u.x,u.y))&&Math.hypot(u.x-anchor.x,u.y-anchor.y)<1200).sort((p,q)=>dist(p,tr)-dist(q,tr));
         for(const u of cand){const need=cargoNeed(tr,u);if(need>want)continue;u.order={type:'board',target:tr,auto:1};u.target=null;u.path=null;want-=need;if(want<=0)break;}}
       if(load>=cap-1||(load>=Math.ceil(cap/2)&&(G.t-L.t>(amphib?30:50)||landLv>1&&launched))||(amphib&&load>0&&G.t-L.t>55)){
-        const w=coastSpot(P.b,tg.x,tg.y,beachR);if(!w){L.ph='wait';L.t=G.t;continue;}
+        if(!w){L.ph='wait';L.t=G.t;continue;}
         for(const u of pend)u.order=null;
-        setMove(tr,w[0],w[1],'move');L.ph='sail';L.w=w;L.t=G.t;aiStat(T.ai,'landSail');}
-      else if(G.t-L.t>120){for(const u of pend)u.order=null;L.ph='wait';L.t=G.t;}
-      continue;}
-    if(L.ph==='sail'){const near=Math.hypot(tr.x-L.w[0],tr.y-L.w[1])<120;
-      const hot=()=>tr.lastHit>G.t-8||nearestEnemy(tr,460,Object.assign({},tr.s,{wpn:'gun',aa:0}));
-      if(hasSmoke(tr)&&(near||Math.hypot(tr.x-L.w[0],tr.y-L.w[1])<230)&&hot())popSmoke(tr);
-      if(near||(!tr.order&&G.t-L.t>4)||G.t-L.t>150){if(hasSmoke(tr)&&hot())popSmoke(tr);const C=(tr.cargo||[]).slice();unloadTransport(tr);const off=C.filter(u=>!u.inTun);
-        for(const u of off){setMove(u,tg.x+rnd(-80,80),tg.y+rnd(-80,80),'amove');u.flank=G.t;}
-        if(off.length){aiStat(T.ai,'landed');aiStat(T.ai,'landTroops',off.length);}
-        if(!(tr.cargo||[]).length){if(P.home)setMove(tr,P.home[0],P.home[1],'move');L.ph=P.home?'ret':'wait';L.t=G.t;}
-        else if(G.t-L.t>150){if(P.home)setMove(tr,P.home[0],P.home[1],'move');L.ph='ret';L.t=G.t;}}}}}
+        L.ph='stage';L.w=w;L.t=G.t;}
+      else if(G.t-L.t>120){for(const u of pend)u.order=null;L.ph='wait';L.t=G.t;}}}
+  {const staged=trs.filter(t=>lds[t.id]&&lds[t.id].ph==='stage'),loading=trs.filter(t=>lds[t.id]&&lds[t.id].ph==='load');
+    if(staged.length&&w&&(!amphib||trs.length<2||staged.length>=2||loading.length===0||staged.some(t=>G.t-lds[t.id].t>=18))){
+      staged.forEach((tr,idx)=>{const L=lds[tr.id],dst=(idx%2===1&&w2)?w2:w;setMove(tr,dst[0],dst[1],'move');L.ph='sail';L.w=dst;L.t=G.t;aiStat(T.ai,'landSail');});}}
+  const anyWave=trs.some(t=>lds[t.id]&&(lds[t.id].ph==='stage'||lds[t.id].ph==='sail'));
+  if(anyWave&&w){
+    for(const u of mine){if(u.isB||u.dead||u.inTun||(u.kind!=='arty'&&u.kind!=='krb'))continue;
+      if(u.target||(u.order&&!u.order.amp&&!u.order.auto))continue;
+      const R=rngOf(u);let bt=null;
+      for(const d of defs)if(seenBy(id,d)&&Math.hypot(d.x-u.x,d.y-u.y)<=R+320){bt=d;break;}
+      if(!bt)for(const e of G.ents)if(!e.dead&&!ally(e.team,id)&&e.team>=0&&seenBy(id,e)&&Math.hypot(e.x-w[0],e.y-w[1])<560&&Math.hypot(e.x-u.x,e.y-u.y)<=R+320){bt=e;break;}
+      if(bt){const dd=Math.hypot(bt.x-u.x,bt.y-u.y)-(bt.r||0);
+        let ok=dd<=R+20||aiSameLand(u.x,u.y,bt.x,bt.y);
+        if(!ok){const dx=bt.x-u.x,dy=bt.y-u.y,L2=Math.hypot(dx,dy)||1;
+          for(const stp of [120,240,360]){const p=nearestPassXY('ground',u.x+dx/L2*stp,u.y+dy/L2*stp);
+            if(p&&aiSameLand(u.x,u.y,p[0],p[1])&&Math.hypot(bt.x-p[0],bt.y-p[1])-(bt.r||0)<=R){ok=true;break;}}}
+        if(ok){u.order={type:'attack',target:bt,amp:1};u.path=null;aiStat(T.ai,'ampSoften');}}
+      else if(!u.order&&Math.hypot(u.x-w[0],u.y-w[1])<=R+140){setMove(u,w[0],w[1],'amove');u.order.amp=1;aiStat(T.ai,'ampSoften');}}
+    const nearApp=trs.some(t=>{const l=lds[t.id];return l&&l.ph==='sail'&&l.w&&Math.hypot(t.x-l.w[0],t.y-l.w[1])<520;});
+    if(T.pw&&T.pw.barrage&&T.pw.barrage.cd<=0&&(defs.length>0||nearApp)){
+      const bx=def?def.x:w[0],by=def?def.y:w[1];
+      if(aiShellOk(id)({x:bx,y:by})&&usePower(id,'barrage',bx,by))aiStat(T.ai,'ampSoften');}
+    const ew=coastSpot(P.b,def?def.x:w[0],def?def.y:w[1],340)||w;
+    for(const u of mine){if(u.isB||u.dead||u.s.dom!=='naval'||u.s.noAttack||u.s.sub||(u.s.cls!=='ship'&&u.s.cls!=='boat')||bodyAt(u.x,u.y)!==P.b)continue;
+      if(def&&seenBy(id,def)&&canTarget(u.s,def)&&Math.hypot(u.x-def.x,u.y-def.y)-def.r<=rngOf(u)+200){if(!u.target)u.target=def;}
+      if(!u.target&&(!u.order||u.order.nv)&&Math.hypot(u.x-ew[0],u.y-ew[1])>220){setMove(u,ew[0]+rnd(-40,40),ew[1]+rnd(-40,40),'amove');u.order.nv=1;u.order.amp=1;}}}
+  for(const tr of trs){const L=lds[tr.id];if(!L||L.ph!=='sail')continue;
+    const lw=L.w||w;if(!lw)continue;const dB=Math.hypot(tr.x-lw[0],tr.y-lw[1]),near=dB<120;
+    const hotB=()=>defs.some(e=>Math.hypot(e.x-lw[0],e.y-lw[1])<=480)||pb.some(b=>Math.hypot(b.x-lw[0],b.y-lw[1])<=Math.max(600,Math.round(420*WK)));
+    const hot=()=>tr.lastHit>G.t-8||nearestEnemy(tr,480,Object.assign({},tr.s,{wpn:'gun',aa:0}))||hotB();
+    if(hasSmoke(tr)&&dB<280&&hot()&&popSmoke(tr))aiStat(T.ai,'ampSmokeWave');
+    if(near||(!tr.order&&G.t-L.t>4)||G.t-L.t>150){if(hasSmoke(tr)&&hot()&&popSmoke(tr))aiStat(T.ai,'ampSmokeWave');const C=(tr.cargo||[]).slice();unloadTransport(tr);const off=C.filter(u=>!u.inTun);
+      for(const u of off){setMove(u,tg.x+rnd(-80,80),tg.y+rnd(-80,80),'amove');u.flank=G.t;
+        if(hasSmoke(u)&&(u.lastHit>G.t-8||nearestEnemy(u,420)||defs.some(e=>Math.hypot(e.x-u.x,e.y-u.y)<=460))&&popSmoke(u))aiStat(T.ai,'ampSmokeWave');}
+      if(off.length){aiStat(T.ai,'landed');aiStat(T.ai,'landTroops',off.length);}
+      if(!(tr.cargo||[]).length){if(P.home)setMove(tr,P.home[0],P.home[1],'move');L.ph=P.home?'ret':'wait';L.t=G.t;}
+      else if(G.t-L.t>150){if(P.home)setMove(tr,P.home[0],P.home[1],'move');L.ph='ret';L.t=G.t;}}}}
 // AI sends the nearest infantry to re-crew its own abandoned vehicles or capture the enemy's
 function aiSalvage(T,mine){if(T.ai.t%3)return;for(const v of G.ents){if(v.dead||!v.aband)continue;let best=null,bd=650*650;for(const u of nearby(v.x,v.y,650,_AI_N)){if(u.isB||u.dead||u.team!==T.id||!isInf(u.s)||u.s.noAttack||u.kind==='hacker'||u.rout>G.t||u.inTun)continue;const d=(u.x-v.x)**2+(u.y-v.y)**2;if(d<bd){bd=d;best=u;}}if(best&&!(best.order&&best.order.salv===v.id)){setMove(best,v.x,v.y,'move');best.order.salv=v.id;}}}
 /* ---- Hard AI plays Conquest like a smart human (DIFF.hm; Easy/Normal never run any of this). Tactics only: no money, no vision -
@@ -1362,7 +1400,9 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
   for(const cat of wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield']){{const qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;}let opts=R[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||unitCount(id,'hacker')<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(T.fac,k).limit||unitCount(id,k)<1);
     if(cat==='factory'){opts=enemyAir>=2?['aa','aa',...opts]:opts.filter(k=>k!=='aa'||srand()<.2);
       // Heavy-barrage doctrine (RU, CN, KP): keep a real artillery park - about a fifth of the army, 2 to 8 guns
-      if(DC.barrage&&opts.includes('arty')&&unitCount(id,'arty')<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts=['arty','arty','arty',...opts];}
+      if(DC.barrage&&opts.includes('arty')&&unitCount(id,'arty')<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts=['arty','arty','arty',...opts];
+      if(G.map.amphib){if(opts.includes('arty')&&unitCount(id,'arty')<Math.max(2,Math.round(armyN*.2)))opts=['arty','arty',...opts];
+        if(opts.includes('krb')&&T.rank>=SPEC_RANK&&unitCount(id,'krb')<2)opts=['krb','krb',...opts];}}
     if(cat==='airfield'&&srand()<(aiPers(T).mix&&aiPers(T).mix.air>1?.1:.5)&&!wantAir)continue;if(cat==='airfield'&&wantAir){const st=opts.filter(o=>o==='jet'||o==='heli');if(st.length)opts=st;}if(cat==='shipyard'){opts=aiNavyPick(T,mine,opts,anchor)||[];}
     if(cat==='factory'||cat==='airfield')opts=opts.filter(k=>k!=='drone'||srand()<.35);if(!opts.length)continue;
 {const SG=aiSigWant(T,id,cat,armyN);if(SG.length)opts=[...SG,...opts];}   /* signature units (L1): the AI buys KN-25, Shahed truck, Bayraktar, FPV team on purpose */
@@ -1561,7 +1601,7 @@ function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order al
   if(!(G.prT>G.t)){G.prT=G.t+1;for(const k of ['smokes','shields'])if(Array.isArray(G[k])&&G[k].length){let j=0;const A=G[k];for(const S of A)if(S.t>G.t)A[j++]=S;A.length=j;}}
   for(const tm of G.timers){tm.t-=dt;if(tm.t<=0){tm.done=true;const fn=tm.fn;tm.fn=null;if(fn)fn();}}{let j=0;for(const t of G.timers)if(!t.done)G.timers[j++]=t;G.timers.length=j;}
   const n=G.ents.length,rv=G.upN&1;for(let k=0;k<n;k++){const e=G.ents[rv?n-1-k:k];if(e.dead)continue;if(e.isB)updBld(e,dt);else{if(e.kind!=='jet'){e.va=lerpA(e.va,e.ang,dt*7);const tt=e.target&&!e.target.dead?Math.atan2(e.target.y-e.y,e.target.x-e.x):(e.order&&e.order.target&&!e.order.target.dead?Math.atan2(e.order.target.y-e.y,e.order.target.x-e.x):e.va);e.tang=lerpA(e.tang,tt,dt*(e.crit&2?1.4:8));}updUnit(e,dt);if(e.v&&e.vt!==G.t){const M=MOVE[e.s.cls]||[4,80];e.v=Math.max(0,e.v-M[1]*2.5*dt);if(e.v>1&&e.s.dom!=='air'&&e.kind!=='jet'){const nx=e.x+Math.cos(e.hd)*e.v*dt,ny=e.y+Math.sin(e.hd)*e.v*dt;if(passXY(e.s.dom,nx,ny)){e.x=nx;e.y=ny;e.mv=G.t;}}}}}
-  updProj(dt);updStrikes(dt);separate();updOil(dt);tbTick(dt);battlePower(dt);updSupply(dt);bfTick(dt);
+  updProj(dt);updStrikes(dt);separate();updOil(dt);tbTick(dt);battlePower(dt);updSupply(dt);lgTick(dt);bfTick(dt);
   {const E=G.ents;let j=0;for(let i=0;i<E.length;i++){const e=E[i];if(!e.dead&&!e.inTun)E[j++]=e;}E.length=j;}
   for(const T of G.teams)T.clr=false;/* no cleric morale in battles any more (integrate1) */
   {let thought=false;const NT=G.teams.length;for(let q=0;q<NT;q++){const T=G.teams[(q+G.upN)%NT];if(T.ai&&!T.out){if(!G.aiTT)G.aiTT=G.teams.map((_,i)=>i*.13);G.aiTT[T.id]-=dt;if(G.aiTT[T.id]<=0&&!thought){thought=true;G.aiTT[T.id]=DIFF[T.ai.d??1].think;aiThink(T);}}}}
@@ -1691,7 +1731,7 @@ function updAmmo(){}
 function updSupply(dt){G.supT=(G.supT||0)+dt;if(G.supT<.5)return;const st=G.supT;G.supT=0;polTick(st);}
 /* Roads: the map's road network is the supply-line graph (03c-logistics). Battle has no towns: the old town and hamlet buildings are plain
    civilian buildings any infantry can garrison (G.civ, c.ti=-1). */
-function initRoads(){for(const c of G.civ)c.ti=-1;lgInit();}
+function initRoads(){for(const c of G.civ)c.ti=-1;lgInit();lgBridges();}
 function damageOil(o,d,team){if(o.dead||d<=0)return;if(team!=null&&ally(team,o.owner))return;o.hp-=d;o.hit=G.t;if(o.hp<=0)destroyOil(o,team);}
 function destroyOil(o,team){const prev=o.owner;o.dead=true;o.hp=0;o.owner=-1;o.cp=o.cp.map(()=>0);o.burn=9;o.rep=0;
   FXE('boom',[o.x|0,o.y|0,30,1]);FXE('boom',[(o.x+14)|0,(o.y-6)|0,18,0]);
@@ -1702,7 +1742,7 @@ function updOil(dt){const N=G.teams.length;const here=OIL_HERE.length===N?OIL_HE
   if(o.dead){o.burn=Math.max(0,o.burn-dt);let hasDz=false;if((o.pw||o.tb)&&present.length)for(const e of nearby(o.x,o.y,PW_R,_DZ_N))if(e.kind==='dozer'&&!e.dead&&e.team===present[0]&&Math.hypot(e.x-o.x,e.y-o.y)<PW_R){hasDz=true;break;}const pwOk=!(o.pw||o.tb)||hasDz;if(pwOk&&present.length&&present.every(q=>ally(q,present[0]))){const t=present[0];o.cp[t]+=dt;if(o.cp[t]>=((o.pw||o.tb)?PW_FIX:12)){o.dead=false;o.hp=o.max*.4;o.owner=t;o.cp=o.cp.map(()=>0);log(t,o.tb?TB[o.tb].name+' repaired.':o.pw?'Power plant repaired.':'Oil derrick repaired and captured.','g',o.x,o.y);}}else for(let t=0;t<N;t++)if(!here[t])o.cp[t]=Math.max(0,o.cp[t]-dt*.5);continue;}
   for(let t=0;t<N;t++){if(here[t]&&present.every(q=>ally(q,t))&&!ally(o.owner,t)){o.cp[t]+=dt;if(o.cp[t]>=6){const prev=o.owner;o.owner=t;o.cp=o.cp.map(()=>0);log(t,o.tb?TB[o.tb].name+' captured. '+TB[o.tb].eff:o.pw?'Power plant captured.':'Oil derrick captured.','g',o.x,o.y);if(prev>=0&&prev!==t){log(prev,o.tb?'The enemy captured our '+TB[o.tb].name+'!':o.pw?'The enemy captured one of our power plants!':'An oil derrick was captured by the enemy!','w',o.x,o.y);if(!o.pw&&!o.tb)pubNews('oil',t,prev);}}}else if(!here[t])o.cp[t]=Math.max(0,o.cp[t]-dt*.5);}
   if(o.hp<o.max&&G.t-(o.hit??-99)>8)o.hp=Math.min(o.max,o.hp+o.max*.01*dt);
-  if(o.owner>=0&&!o.pw&&(!o.tb||TB[o.tb].inc)){o.inc+=dt;if(o.inc>=2){o.inc=0;const T=G.teams[o.owner];T.credits+=o.tb?Math.round(TB[o.tb].inc*(G.bs||1)*incMul(T)):Math.round(14*(T.F.mods.oil||1)*(G.bs||1)*incMul(T));}}}
+  if(o.owner>=0&&!o.pw&&(!o.tb||TB[o.tb].inc)){o.inc+=dt;if(o.inc>=2){o.inc=0;const T=G.teams[o.owner],cut=!o.sea&&lgOilCut(o)?.6:1;T.credits+=o.tb?Math.round(TB[o.tb].inc*(G.bs||1)*incMul(T)*cut):Math.round(14*(T.F.mods.oil||1)*(G.bs||1)*incMul(T)*cut);}}}
   econTick(dt);}
 // income buildings pay every 2 seconds; a team's extra ones earn less each
 // Sanctions: income multiplier for a team (1 normally; 0.8 while sanctioned, 0.92 with Smuggling Routes). T.sanc = sim time it ends.

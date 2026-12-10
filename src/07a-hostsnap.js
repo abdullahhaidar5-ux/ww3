@@ -15,7 +15,7 @@ const CMD_SET=new Set(CMD_T);
 function cleanCmd(a){if(!a||typeof a!=='object'||!CMD_SET.has(a.t))return null;const o={t:a.t};const num=v=>typeof v==='number'&&Number.isFinite(v)?v:0;
   if(Array.isArray(a.ids)){const ids=[];for(let i=0;i<a.ids.length&&ids.length<300;i++){const v=a.ids[i];if(typeof v==='number'&&Number.isFinite(v)&&v>=0)ids.push(v|0);}if(ids.length)o.ids=ids;}
   o.x=Math.max(0,Math.min(MAPW,num(a.x)));o.y=Math.max(0,Math.min(MAPH,num(a.y)));o.tid=num(a.tid)|0;o.ti=Math.max(0,Math.min(15,num(a.ti)|0));o.r=Math.max(0,Math.min(3,num(a.r)|0));o.fi=num(a.fi)|0;o.dz=num(a.dz)|0;o.ci=Math.max(0,Math.min(256,num(a.ci)|0));o.to=Math.max(0,Math.min(15,num(a.to)|0));o.amt=Math.max(0,Math.min(1e6,num(a.amt)));
-  if(typeof a.k==='string'&&a.k.length>0&&a.k.length<20)o.k=a.k;o.mode=a.mode==='amove'?'amove':'move';o.fm=a.fm?1:0;o.q=a.q?1:0;o.at=a.at?1:0;o.x2=Math.max(0,Math.min(MAPW,num(a.x2)));o.y2=Math.max(0,Math.min(MAPH,num(a.y2)));return o;}
+  if(typeof a.k==='string'&&a.k.length>0&&a.k.length<20)o.k=a.k;if(a.bi!=null)o.bi=num(a.bi)|0;o.mode=a.mode==='amove'?'amove':'move';o.fm=a.fm?1:0;o.q=a.q?1:0;o.at=a.at?1:0;o.x2=Math.max(0,Math.min(MAPW,num(a.x2)));o.y2=Math.max(0,Math.min(MAPH,num(a.y2)));return o;}
 const NET_PV=9;   // 7 = Conquest (towns, tax command, rebel team); 9 = one game: Battle only, supply lines, no towns (2026-11-14)
 // A 'start' message for a battle where players picked start spots ('st') carries NET_PVS instead: an older game, which
 // would ignore the picks and put the bases elsewhere, refuses it as another version (close and reopen) instead.
@@ -292,6 +292,7 @@ function evWho(v){const AM=VG.AM,own=v.own!=null?AM[v.own]|0:0;
     case 'rank':return visAt(v[3],v[4],30);
     case 'chf':return visAt(v[1],v[2],40);
     case 'flare':return 255;                                                 // everyone sees a flare go up
+    case 'br':return 255;                                                    // bridge collapse / repair is global (changes passability)
     case 'ping':case 'heal':case 'smoke':case 'halo':return own|visAt(v[1],v[2],+v[3]||0);
     case 'vig':return own;
     case 'strike':return v[5]?255:own|visAt(v[1],v[2],(+v[4]||0)+40);      // superweapon-class warnings are global (alarm + "inbound" log)

@@ -344,6 +344,19 @@ const FXH={
   oilDry(i){const o=G.oil&&G.oil[i];if(!o)return;if(MODE==='client'){o.res=0;}if(o.owner===ME||MODE==='client')try{pushLog('An oil derrick has run dry.','w');}catch(_){}},
   give(f,t,a){if(t===ME&&typeof sfxUI==='function')sfxUI(880);},
   civd(i,q){const c=G.civ&&G.civ[i];if(!c)return;if(c.ruin&&c.obj){c.obj.visible=false;if(typeof scorch==='function')scorch(c.x,c.y,30);}if(MODE==='client'){c.dead=true;if(G.grid[c.k]===3)G.grid[c.k]=0;if(typeof rubMark==='function')rubMark(c);}G.civDirty=true;const g=groundH(c.x,c.y);if(!q)try{FXH.boom(c.x|0,c.y|0,26,1);chunks(c.x,c.y,48,'#cfc6b2',18);}catch(_){}},
+  br(i,dead,x,y,h,ang1000){const b=G&&G.map&&G.map.bridges&&G.map.bridges[i],ang=(ang1000||0)/1000,nx=Math.cos(ang),ny=Math.sin(ang);
+    if(dead){if(b)b._colAt=performance.now();if(MODE==='client'&&b){b.dead=true;b.hp=0;}
+      const gRef=G;boomFX(x|0,y|0,42,true,6);
+      fxLater(()=>{if(!G||G!==gRef||G.headless)return;boomFX((x-nx*h*.52)|0,(y-ny*h*.52)|0,34,true,6);},140);
+      fxLater(()=>{if(!G||G!==gRef||G.headless)return;boomFX((x+nx*h*.52)|0,(y+ny*h*.52)|0,34,true,6);},280);
+      chunks(x,y,58,'#8f8a7f',26);splashFX(x,y,36,true);
+      splashFX(x-nx*h*.45,y-ny*h*.45,26,false);splashFX(x+nx*h*.45,y+ny*h*.45,26,false);
+      for(let k=0;k<22;k++){const s=rnd(-h*.7,h*.7);part({x:x+nx*s+rnd(-12,12),y:y+ny*s+rnd(-12,12),h:rnd(4,14),vx:rnd(-14,14),vy:rnd(-14,14),rise:rnd(30,56),c:C_DARK,c2:C_SOOT,ck:.7,s:rnd(12,20),g:12,d:rnd(1.4,2.5),a:.88,fxk:1});}
+      if(PINGS.length<22)PINGS.push({x,y,r:Math.max(90,h*1.15),t:0,d:.9,c:0xff9a44});
+      if(SHOCKS.length&&inView(x,y,.4)){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.85;S.r0=28;S.r1=Math.max(160,h*1.4);S.a0=.65;S.x=x;S.y=y;S.m.position.set(x,(typeof WL==='number'?WL:0)+4,y);}
+    }else{if(b)b._colAt=0;if(MODE==='client'&&b){b.dead=false;b.hp=b.max||2400;}
+      PINGS.push({x,y,r:Math.max(70,h*.9),t:0,d:1.2,c:0x74d08f});
+      for(let k=0;k<18;k++){const s=rnd(-h*.7,h*.7);part({x:x+nx*s+rnd(-12,12),y:y+ny*s+rnd(-12,12),h:rnd(4,12),vx:rnd(-16,16),vy:rnd(-16,16),rise:rnd(8,18),c:C_DUST,s:rnd(6,11),g:9,d:rnd(.8,1.4),a:.48});}}},
   // P2P: a remembered enemy building that was destroyed out of this player's sight - removed silently (leaving rubble)
   // when they next see the spot, instead of an explosion that would give the fight away
   gone(id,x,y,ki){const o=OBJ.get(id);if(o){SCN.remove(o);OBJ.delete(id);}const k=KINDS[ki];if(k&&STRUCT[k])try{rubble(x,y,STRUCT[k].size);}catch(_){}},
