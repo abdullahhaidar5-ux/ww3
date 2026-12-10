@@ -1,0 +1,12 @@
+A: 5 min in, t=300.0 units=53 money=1198,350,0 (5320 ms)
+save: ok=true  encode 3 ms, packed 17 KB
+A after +2 min: t=420.0 hash=4285028038 units=70 money=103,720,0
+C loaded: ok=true  paused=true "Game loaded. Press P to continue." t=300.0
+C after +2 min: t=420.0 hash=4285028038 units=70 money=103,720,0
+SAVETEST FAIL
+ - test threw: page.reload: Timeout 30000ms exceeded.
+Call log:
+  - waiting for navigation until "load"
+    - navigated to "http://127.0.0.1:45645/index.html"
+
+    at /home/runner/work/ww3/ww3/orch/savetest.mjs:47:11
