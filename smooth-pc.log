@@ -1,0 +1,79 @@
+[0s] pc: launching browser
+[0s] ctx
+[0s] guarded
+[1s] page
+[1s] pc: loading page
+[1s] pc: page loaded
+[1s] pc: menu ready
+[24s] pc: LOADING {"tok":1,"tipI":8,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",5944],["Loading 3D models…",868],
+[43s] pc: LOADING {"tok":1,"tipI":12,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",5944],["Loading 3D models…",868]
+[57s] pc: battle loaded in 55s
+[66s] pc: army in place
+[66s] pc: measuring 150 frames
+[74s] pc: warm-up done, 143 shaders
+[75s] pc: frame 10
+[76s] pc: frame 20
+[77s] pc: frame 30
+[78s] pc: frame 40
+[79s] pc: frame 50
+[80s] pc: frame 60
+[81s] pc: frame 70
+[81s] pc: frame 80
+[82s] pc: frame 90
+[83s] pc: frame 100
+[84s] pc: frame 110
+[85s] pc: frame 120
+[86s] pc: frame 130
+[87s] pc: frame 140
+[88s] pc: frame 150
+[90s] pc attempt 1: REGRESSED
+  (re-running once to rule out noise) JS heap grows 134.87 MB/min (limit 60) - memory leak?
+[90s] pc: launching browser
+[90s] ctx
+[90s] guarded
+[90s] page
+[90s] pc: loading page
+[91s] pc: page loaded
+[91s] pc: menu ready
+[117s] pc: LOADING {"tok":1,"tipI":8,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",5534],["Loading 3D models…",881],
+[136s] pc: LOADING {"tok":1,"tipI":12,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",5534],["Loading 3D models…",881]
+[143s] pc: battle loaded in 52s
+[151s] pc: army in place
+[151s] pc: measuring 150 frames
+[160s] pc: warm-up done, 142 shaders
+[161s] pc: frame 10
+[162s] pc: frame 20
+[163s] pc: frame 30
+[164s] pc: frame 40
+[165s] pc: frame 50
+[166s] pc: frame 60
+[167s] pc: frame 70
+[167s] pc: frame 80
+[168s] pc: frame 90
+[169s] pc: frame 100
+[170s] pc: frame 110
+[171s] pc: frame 120
+[172s] pc: frame 130
+[173s] pc: frame 140
+[174s] pc: frame 150
+[176s] pc attempt 2: REGRESSED
+
+                       pc        
+units on screen        300       
+load time s            51.84     
+median frame ms        36.7      
+p95 frame ms           73.6      
+p99 frame ms           201.8     
+worst 1% FPS           4.92      
+frames >50 ms          20        
+first boom x median    1.27      
+2nd boom x median      1.81      
+weather/night x median 1.78      
+sim step p95 ms        9         
+draw calls             865       
+k triangles            5264      
+heap MB/min            115.78    
+runtime 2.9 min
+
+SMOOTH FAIL: 1 problem(s)
+  - pc: JS heap grows 115.78 MB/min (limit 60) - memory leak?
