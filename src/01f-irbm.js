@@ -9,6 +9,8 @@ if(typeof KINDS!=='undefined'&&!KINDS.includes('bmt'))KINDS.push('bmt');
 {const F=FACTIONS.IR;if(F){F.extra=[...(F.extra||[]),'bmt'].filter((k,i,a)=>a.indexOf(k)===i);F.units=F.units||{};F.units.bmt=Object.assign({},F.units.bmt||{},{name:'Zolfaghar Missile Launcher'});}}
 /* the launch: called from fire() for any unit whose stats say missile:true */
 function bmLaunch(src,t,dmg,splash){const d=Math.hypot(t.x-src.x,t.y-src.y),ft=+(2.5+d/300).toFixed(2),r=splash||105;
-  G.strikes.push({x:t.x,y:t.y,t:ft,r,dmg,team:src.team,kind:'bm'});
-  FXE('strike',[t.x|0,t.y|0,ft,r|0,1,1],src.team);FXE('bmis',[src.x|0,src.y|0,t.x|0,t.y|0,ft,0]);
+  const mid=G.nextMid=(G.nextMid||0)+1,icAt=srnd(.50,.90);
+  G.strikes.push({x:t.x,y:t.y,t:ft,ft,r,dmg,team:src.team,kind:'bm',mid,sx:src.x,sy:src.y,cruise:0,hyp:src.s.hyp?1:0,cm:src.s.cm?1:0,icRolled:0,icAt});
+  FXE('strike',[t.x|0,t.y|0,ft,r|0,1,1],src.team);FXE('bmis',[src.x|0,src.y|0,t.x|0,t.y|0,ft,0,mid,src.s.hyp?1:0]);
+  for(const O of G.teams)if(!O.reb&&!ally(O.id,src.team)){O.reveals.push({x:src.x,y:src.y,r:140,t:8});FXE('ping',[src.x|0,src.y|0,130,'s'],O.id);}
   if(t.team!=null&&t.team>=0&&G.teams[t.team]&&!ally(t.team,src.team)&&G.t-(G.teams[t.team].bmWarn??-99)>8){G.teams[t.team].bmWarn=G.t;log(t.team,'Warning: enemy ballistic missile inbound. Move your units!','r:msl',t.x,t.y);}}

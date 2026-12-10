@@ -318,7 +318,7 @@ function dieWho(v,live){const id=v[1],x=v[2],y=v[3],ki=v[4],isB=v[5];let m=visAt
 // a city block collapsing changes the map (passability, cover), so every player must get it eventually: now if they see
 // it, otherwise quietly (no explosion) once they do
 function civWho(v,live){const c=G.civ&&G.civ[v[1]];if(!c)return 255;const m=visAt(c.x,c.y,60);for(const k of live)if(!(m&(1<<k)))(NET.civQ[k]=NET.civQ[k]||[]).push(v[1]);return m;}
-function evXY(v){const k=v[0];if(k==='muz'||k==='tr'||k==='pj'||k==='salvo'||k==='boom'||k==='smoke'||k==='heal'||k==='halo'||k==='hack'||k==='flag'||k==='chf'||k==='ping')return[v[1],v[2]];if(k==='rank')return[v[3],v[4]];return null;}
+function evXY(v){const k=v[0];if(k==='muz'||k==='tr'||k==='pj'||k==='salvo'||k==='boom'||k==='smoke'||k==='heal'||k==='halo'||k==='hack'||k==='flag'||k==='chf'||(k==='ping'&&v[4]!=='s'))return[v[1],v[2]];if(k==='rank')return[v[3],v[4]];return null;}
 function evInVp(xy,vp){if(!xy||!vp)return true;return xy[0]>=vp[0]-220&&xy[0]<=vp[2]+220&&xy[1]>=vp[1]-220&&xy[1]<=vp[3]+220;}
 function evEmitList(to,L,rawOk){const cap=3400;let len=1,out=L;
   for(let i=0;i<L.length;i++)len+=L[i][1].length+1;

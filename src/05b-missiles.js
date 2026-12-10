@@ -36,14 +36,21 @@ function mslMake(kind,flame){mats();const geo=mslGeo(kind),L=geo.userData.L,R=ge
   g.visible=false;SCN.add(g);return{g,fl,L,R,body:m};}
 function mslFlicker(M,k){if(!M.fl)return;const f=k*(.85+Math.random()*.3);M.fl[0].scale.set(M.R*1.7,M.L*.85*f,M.R*1.7);M.fl[1].scale.set(M.R*.95,M.L*.5*f,M.R*.95);}
 // smoke + fire along the stretch the missile covered this frame (spaced by distance, so fast missiles keep a solid trail)
-function mslTrail(m,px,py,ph,x,y,h,u,kind){const dx=x-px,dy=y-py,dh=h-ph,len=Math.hypot(dx,dy,dh);if(len<1e-3)return;m.acc=(m.acc||0)+len;const ST=kind==='bomb'?22:17;let n=0;const ph_=fxPH();
+function mslTrail(m,px,py,ph,x,y,h,u,kind){const dx=x-px,dy=y-py,dh=h-ph,len=Math.hypot(dx,dy,dh);if(len<1e-3)return;m.acc=(m.acc||0)+len;const ST=m.sub?20:kind==='bomb'?22:17;let n=0;const ph_=fxPH();
   while(m.acc>=ST&&n<9){m.acc-=ST;n++;const k=1-m.acc/len,tx=px+dx*k,ty=py+dy*k,th=ph+dh*k,early=u<.18;
-    part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?[.98,.97,.94]:[.93,.92,.89],c2:[.6,.59,.56],ck:.75,s:rnd(3,5)+(early?2:0),g:rnd(1.8,3),d:rnd(2,3.4),a:early?.28:.2,rise:.6});
-    if(kind!=='bomb'){part({x:tx,y:ty,h:th,add:true,c:C_FIRE2,s:rnd(8,11),d:.16});if(!ph_||Math.random()<.5)part({x:tx,y:ty,h:th,add:true,c:[3,2.6,1.8],s:rnd(4,6),d:.09});}
-    if(kind==='ball'&&u>.7){part({x:tx,y:ty,h:th,add:true,c:[3,1.4,.45],c2:[1,.25,.08],ck:.5,s:rnd(11,16)*(.6+u*.6),d:rnd(.25,.4),a:.8});if(Math.random()<.4)part({x:tx,y:ty,h:th,vx:rnd(-30,30),vy:rnd(-30,30),vh:rnd(-20,20),add:true,c:C_SPARK,s:2,d:rnd(.3,.6),grav:1});}}}
+    if(m.sub){
+      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(-1,1),c:[.92,.91,.89],c2:[.6,.59,.56],ck:.7,s:rnd(2.2,3.6),g:rnd(1.4,2.2),d:rnd(1.1,1.8),a:.18,rise:.5});
+      part({x:tx,y:ty,h:th,add:true,c:[3.2,1.55,.45],c2:[1,.28,.08],ck:.5,s:rnd(7,11),d:.24,a:.85});
+    }else{
+      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?[.98,.97,.94]:[.93,.92,.89],c2:[.6,.59,.56],ck:.75,s:rnd(3,5)+(early?2:0),g:rnd(1.8,3),d:rnd(2,3.4),a:early?.28:.2,rise:.6});
+      if(kind!=='bomb'){part({x:tx,y:ty,h:th,add:true,c:C_FIRE2,s:rnd(8,11),d:.16});if(!ph_||Math.random()<.5)part({x:tx,y:ty,h:th,add:true,c:[3,2.6,1.8],s:rnd(4,6),d:.09});}
+      if(kind==='ball'&&u>.7){part({x:tx,y:ty,h:th,add:true,c:[3,1.4,.45],c2:[1,.25,.08],ck:.5,s:rnd(11,16)*(.6+u*.6),d:rnd(.25,.4),a:.8});if(Math.random()<.4)part({x:tx,y:ty,h:th,vx:rnd(-30,30),vy:rnd(-30,30),vh:rnd(-20,20),add:true,c:C_SPARK,s:2,d:rnd(.3,.6),grav:1});}
+    }
+    if(m.hyp&&u>.25)part({x:tx,y:ty,h:th,add:true,c:[1.8,2.8,4.0],s:rnd(10,15),d:.18,a:.85});}}
 // trajectory: ballistic = high arc whose horizontal speed eases in/out (so it climbs nearly vertically and dives steeply);
 // cruise = pops out of the cell, pitches over and skims low and fast, dipping onto the target
 function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
+  if(m.sub)return out.set(m.sx+(m.tx-m.sx)*k,m.sh+(m.th-m.sh)*k+m.peak*4*k*(1-k),m.sy+(m.ty-m.sy)*k);
   if(m.cruise){const A=Math.min(120,36+m.d*.014),pop=70*Math.pow(Math.min(1,k/.06),.55)*Math.pow(1-k,3);out.set(m.sx+(m.tx-m.sx)*k,m.sh+(m.th-m.sh)*k+A*4*k*(1-k)*Math.pow(1-k,.5)+pop,m.sy+(m.ty-m.sy)*k);return out;}
   const e=k<.5?k*k*2:1-Math.pow(-2*k+2,2)/2;out.set(m.sx+(m.tx-m.sx)*e,m.sh+(m.th-m.sh)*k+m.peak*4*k*(1-k),m.sy+(m.ty-m.sy)*e);return out;}
 // launch burst at the cell / truck: motor flash, a billow of white smoke along the ground, a rising column
@@ -68,7 +75,7 @@ function _mshadPut(x,y,gy,rx,rz,yaw,al,i){const d=Math.max(4,rz*.25),hx=groundH(
   _msM.compose(_msP.set(x,gy+.55,y),_msQ2,_msS.set(rx,1,rz));MSHAD.im.setMatrixAt(i,_msM);MSHAD.al.array[i]=al;}
 function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
   for(let i=0;i<BMIS.length&&n<MSHAD_MAX;i++){const m=BMIS[i];if(m.t<0||!m.g||!m.g.visible)continue;const mx=m.g.position.x,mz=m.g.position.z;if(!inView(mx,mz,.35))continue;
-    const gy=groundH(mx,mz),agl=Math.max(0,m.g.position.y-gy),rad=(m.cruise?18:26)*(1+Math.min(1.6,agl/450)),al=Math.max(.18,.58/(1+agl/280));
+    const gy=groundH(mx,mz),agl=Math.max(0,m.g.position.y-gy),rad=m.sub?12*(1+Math.min(1.2,agl/320)):(m.cruise?18:26)*(1+Math.min(1.6,agl/450)),al=Math.max(.18,.58/(1+agl/280));
     _mshadPut(mx,mz,gy,rad,rad*1.45,Math.atan2(m.tx-m.sx,m.ty-m.sy),al,n++);}
   for(let i=0;i<MARKERS.length&&n<MSHAD_MAX;i++){const m=MARKERS[i];if(!m.fall||!m.fall.M||!m.fall.M.g.visible)continue;const g=m.fall.M.g,mx=g.position.x,mz=g.position.z;if(!inView(mx,mz,.35))continue;
     const gy=groundH(mx,mz),agl=Math.max(0,g.position.y-gy),rad=18*(1+Math.min(1.4,agl/400)),al=Math.max(.18,.6/(1+agl/260));
@@ -83,14 +90,26 @@ function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
 function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
   if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}}
 // ---- missile spawn / tick (replaces the old box missile) ----
-function mslSpawn(sx,sy,tx,ty,T,i){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
+function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
   const M=mslMake(kind,true),d=Math.hypot(tx-sx,ty-sy),g0=groundH(sx,sy),sh=g0+(UPHY[st]||20)*.85;
-  const FD=cruise?Math.min(2.6,Math.max(1.2,T-.05)):Math.min(3,Math.max(1.2,T-.05));          // flight time; the launch waits so the hit lands on the sim's own strike
-  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-Math.max(0,T-.05-FD),peak:Math.max(cruise?0:380,Math.min(1100,d*.4)),d,cruise,kind,px:0,py:0,ph:0,started:0,acc:0,spin:rnd(0,6)});}
+  const FD=hyp?Math.min(2.4,Math.max(1.1,T-.05)):(cruise?Math.min(2.6,Math.max(1.2,T-.05)):Math.min(3,Math.max(1.2,T-.05)));          // flight time; the launch waits so the hit lands on the sim's own strike
+  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-Math.max(0,T-.05-FD),peak:Math.max(cruise?0:380,Math.min(1100,d*.4)),d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:0,py:0,ph:0,started:0,acc:0,spin:rnd(0,6)});}
+function mslSplit(mid,mx,my,mh,subs,hyp){
+  if(mid)for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){SCN.remove(BMIS[i].g);BMIS.splice(i,1);}
+  if(inView(mx,my,.4)){
+    part({x:mx,y:my,h:mh,s:26,d:.14,add:true,c:[3.8,3.3,2.2]});
+    for(let k=0;k<10;k++){const a=rnd(0,6.28),sp=rnd(10,36);part({x:mx+rnd(-3,3),y:my+rnd(-3,3),h:mh+rnd(-3,3),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-10,16),f:.2,rise:rnd(1,4),c:[.96,.96,.98],c2:[.7,.72,.75],ck:.55,s:rnd(7,12),g:6,d:rnd(.9,1.6),a:.55,fxk:1});}
+    for(let k=0;k<12;k++){const a=rnd(0,6.28),sp=rnd(45,130);part({x:mx,y:my,h:mh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-50,80),f:.65,grav:1,add:true,c:[3.6,2.7,1.0],s:rnd(1.5,2.6),d:rnd(.4,.85),a:.95});}
+  }
+  for(let q=0;q+3<subs.length;q+=4){const subMid=subs[q],tx=subs[q+1],ty=subs[q+2],subT=subs[q+3];
+    const M=mslMake('bomb',true);M.g.scale.setScalar(.55);
+    BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(16,44),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null});}}
+function mslCancel(mid){if(!mid)return;for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){SCN.remove(BMIS[i].g);BMIS.splice(i,1);}}
+function mslCancelMarker(tx,ty){let best=null,bd=24.001;for(let i=0;i<MARKERS.length;i++){const m=MARKERS[i];if(m.t>0){const d=Math.hypot(m.x-tx,m.y-ty);if(d<=24&&d<bd){bd=d;best=m;}}}if(best)best.t=-1;}
 function bmTick(dt){mshadTick();if(!BMIS.length)return;let w=0;
   for(const m of BMIS){m.t+=dt;if(m.t<0){BMIS[w++]=m;continue;}const u=m.t/m.T;
-    if(u>=1){SCN.remove(m.g);continue;}
+    if(u>=1||(m.killAt!=null&&m.t>=m.killAt)){SCN.remove(m.g);continue;}
     m.g.visible=true;bmPosT(m,u);
     if(!m.started){m.started=1;m.px=_bmA.x;m.py=_bmA.z;m.ph=_bmA.y;mslLaunch(m);}
     bmPos2(m,u+.012,_bmB);_bmB.sub(_bmA);if(_bmB.lengthSq()>1e-6){_bmB.normalize();m.g.quaternion.setFromUnitVectors(_bmUp,_bmB);}
@@ -100,7 +119,7 @@ function bmTick(dt){mshadTick();if(!BMIS.length)return;let w=0;
     const tx=_bmA.x-_bmB.x*m.M.L*.5,ty=_bmA.z-_bmB.z*m.M.L*.5,th=_bmA.y-_bmB.y*m.M.L*.5;
     mslTrail(m,m.px,m.py,m.ph,tx,ty,th,u,m.kind);m.px=tx;m.py=ty;m.ph=th;
     // for the first third of a second the motor blasts the ground under it: a spreading white cloud
-    if(m.t<.38&&(!fxPH()||Math.random()<.5)){const g=groundH(m.sx,m.sy),a=rnd(0,6.28),v=rnd(25,70);part({x:m.sx+rnd(-3,3),y:m.sy+rnd(-3,3),h:g+rnd(1,4),vx:Math.cos(a)*v,vy:Math.sin(a)*v,f:.25,c:[.97,.96,.93],c2:[.7,.69,.66],ck:.8,s:rnd(14,22),g:rnd(10,16),d:rnd(1.0,1.7),a:.34});mlight(m.sx,m.sy,m.sh,2.4*(1-m.t/.38)+.4,260);}
+    if(!m.sub&&m.t<.38&&(!fxPH()||Math.random()<.5)){const g=groundH(m.sx,m.sy),a=rnd(0,6.28),v=rnd(25,70);part({x:m.sx+rnd(-3,3),y:m.sy+rnd(-3,3),h:g+rnd(1,4),vx:Math.cos(a)*v,vy:Math.sin(a)*v,f:.25,c:[.97,.96,.93],c2:[.7,.69,.66],ck:.8,s:rnd(14,22),g:rnd(10,16),d:rnd(1.0,1.7),a:.34});mlight(m.sx,m.sy,m.sh,2.4*(1-m.t/.38)+.4,260);}
     BMIS[w++]=m;}BMIS.length=w;}
 function bmPos2(m,u,out){return mslPos(m,u,out);}
 function bmPosT(m,u){return mslPos(m,u,_bmA);}

@@ -274,21 +274,26 @@ const FXH={
     for(let i=0;i<3;i++){const side=i%2?1:-1,ox=x+px*side*5,oy=y+py*side*5,ix=tx+rnd(-18,18)+sx*rnd(-10,20),iy=ty+rnd(-18,18)+sy*rnd(-10,20);const len=Math.max(1,Math.hypot(ix-ox,iy-oy));addVProj(ox,oy,h,ox,oy,h,ix,iy,groundH(ix,iy)+1,520,'missile',1,len,-i*55,1);}
     for(let i=0;i<6;i++){const k=i/5,gx=tx-sx*40+sx*80*k+rnd(-8,8),gy=ty-sy*40+sy*80*k+rnd(-8,8);fxLater(()=>{addTracer(x,h-3,y,gx,groundH(gx,gy)+1,gy,TR_CAL.auto.d,AC[0],AC[1],AC[2],1.08,50);part({x:gx,y:gy,h:groundH(gx,gy)+2,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(20,50),c:C_DUST,s:rnd(3,5),g:8,d:rnd(.5,.9),a:.55});part({x:gx,y:gy,h:groundH(gx,gy)+2,add:true,c:C_SPARK,s:2.2,d:.08});},80+i*55);}},
   pj(x,y,h,tx,ty,th,spd,wpn,rocket){const len=Math.max(1,Math.hypot(tx-x,ty-y));addVProj(x,y,h,x,y,h,tx,ty,th,spd,wpn,rocket,len,0,0);},
-  boom(x,y,s,big){boomFX(x,y,s,big);},
+  boom(x,y,s,big,h){boomFX(x,y,s,big,h||0);},
   // missile-defence intercept: an interceptor streaks up along a curving white contrail arc to a mid-air flak burst
-  icpt(sx,sy,tx,ty){if(icptG!==G){icptG=G;ICPTS.length=0;}
-    const dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy),g0=groundH(sx,sy),g1=groundH(tx,ty),ih=d<160?rnd(90,155):rnd(125,220);
+  icpt(sx,sy,tx,ty,ihOpt,midOpt,mtx,mty){if(icptG!==G){icptG=G;ICPTS.length=0;}
+    const dur=midOpt?Math.max(.25,Math.min(.46,.24+Math.hypot(tx-sx,ty-sy)/1400)):Math.max(.38,Math.min(.72,.36+Math.hypot(tx-sx,ty-sy)/1100));
+    let ih=ihOpt>0?Math.max(90,Math.min(240,ihOpt)):(Math.hypot(tx-sx,ty-sy)<160?rnd(90,155):rnd(125,220));
+    if(midOpt>0&&typeof BMIS!=='undefined'&&typeof bmPos2==='function'){const bm=BMIS.find(b=>b.mid===midOpt);
+      if(bm&&bm.t>=0&&bm.t<bm.T){const tHit=Math.min(bm.T-.03,bm.t+dur),uHit=Math.max(.05,Math.min(.97,tHit/bm.T));bmPos2(bm,uHit,_bmB);tx=_bmB.x;ty=_bmB.z;ih=Math.max(90,_bmB.y-groundH(tx,ty));bm.killAt=tHit;}
+      else if(bm&&bm.t<0&&typeof mslCancel==='function')mslCancel(midOpt);}
+    const dx=tx-sx,dy=ty-sy,d=Math.hypot(dx,dy),g0=groundH(sx,sy),g1=groundH(tx,ty);
     const invD=1/Math.max(1,d),perpX=-dy*invD,perpY=dx*invD,sw=(Math.random()<.5?-1:1)*Math.min(110,Math.max(28,d*.26));
     const p0x=sx,p0y=g0+10,p0z=sy,p1x=sx+dx*.14+perpX*sw*.65,p1y=g0+ih*.72+45,p1z=sy+dy*.14+perpY*sw*.65,p2x=sx+dx*.64+perpX*sw,p2y=g1+ih*1.12,p2z=sy+dy*.64+perpY*sw,p3x=tx,p3y=g1+ih,p3z=ty;
-    const dur=Math.max(.38,Math.min(.72,.36+d/1100));
     part({x:sx,y:sy,h:g0+10,add:true,c:[3.4,2.9,2.2],s:18,d:.12,a:.9});mlight(sx,sy,g0+10,2.4,180);
     for(let i=0;i<8;i++){const a=rnd(0,6.28),v=rnd(18,52);part({x:sx+Math.cos(a)*3,y:sy+Math.sin(a)*3,h:g0+rnd(4,12),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(12,34),f:.25,rise:rnd(2,6),c:[.98,.98,1],c2:[.75,.77,.8],ck:.7,s:rnd(7,13),g:rnd(6,11),d:rnd(1.4,2.4),a:.52,fxk:1});}
-    ICPTS.push({p0x,p0y,p0z,p1x,p1y,p1z,p2x,p2y,p2z,p3x,p3y,p3z,tx,ty,ih,g1,px:sx,py:g0+10,pz:sy,t:0,dur,acc:0});},
+    ICPTS.push({p0x,p0y,p0z,p1x,p1y,p1z,p2x,p2y,p2z,p3x,p3y,p3z,tx,ty,ih,g1,px:sx,py:g0+10,pz:sy,t:0,dur,acc:0,mid:midOpt||0,mtx:mtx??tx,mty:mty??ty});},
   toss(id,vh){const o=OBJ.get(id);if(o)o.userData.toss={h:0,vh,sp:(Math.random()<.5?-1:1)*rnd(4,9),r:0};},
   // ballistic missile: launch plume at the silo, a high arc with a burning exhaust and a long smoke trail, then a steep
   // dive onto the target (the sim's own strike makes the explosion on arrival)
   // ballistic / cruise missile launched from the strike building (src/05b-missiles.js draws it)
-  bmis(sx,sy,tx,ty,T,i){mslSpawn(sx,sy,tx,ty,T,i);},
+  bmis(sx,sy,tx,ty,T,i,mid,hyp){mslSpawn(sx,sy,tx,ty,T,i,mid,hyp);},
+  msplit(mid,mx,my,mh,subs,hyp){if(typeof mslSplit==='function')mslSplit(mid,mx,my,mh,subs,hyp);},
   die(id,x,y,ki,isB,team){const kind=KINDS[ki],o=OBJ.get(id);const rot=o?o.rotation.y:0;
     if(isB){boomFX(x,y,40,true,10);chunks(x,y,STRUCT[kind].size,'#9c9588',16);for(let i=0;i<5;i++)fxLater(()=>boomFX(x+rnd(-35,35),y+rnd(-35,35),18,false,rnd(0,20)),i*180);const sz=STRUCT[kind].size;if(o&&o.visible&&inView(x,y,.3)&&sz>=24&&!(G&&G.headless)){OBJ.delete(id);o.userData.sinking=1;SINKS.push({o,x,y,sz,t:0,y0:o.position.y,tx:rnd(-.05,.05),tz:rnd(-.05,.05),d:0});fxLater(()=>{try{rubble(x,y,sz,null,1);}catch(_){}},900);}else rubble(x,y,sz,o,1);}
     else{const s=BASE[kind];if(s.armor==='light'&&s.dom==='ground'){for(let i=0;i<6;i++)part({x,y,h:groundH(x,y)+3,vx:rnd(-30,30),vy:rnd(-30,30),c:C_DUST,s:rnd(4,7),g:10,d:.5+Math.random()*.4,a:.6});}
@@ -322,7 +327,7 @@ const FXH={
   rank(id,r,x,y){if(typeof RKV!=='undefined')RKV.set(id,{r,t:performance.now()});try{if(typeof vetCue==='function')vetCue(id,r);}catch(e){}if(inView(x,y,.1)){const g=groundH(x,y);for(let i=0;i<10;i++){const a=rnd(0,6.28);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+2,vx:Math.cos(a)*14,vy:Math.sin(a)*14,vh:rnd(10,24),add:true,c:[1,.85,.4],s:rnd(2,4),d:.6,a:.8});}}},
   chf(x,y,h,jet){for(let i=0;i<(jet?7:5);i++){const b=rnd(0,6.28),v=rnd(25,60);part({x,y,h,vx:Math.cos(b)*v,vy:Math.sin(b)*v,vh:rnd(-8,6),g:18,add:true,c:jet?[2.6,2.6,3.2]:[3.4,2.2,.8],s:rnd(2.5,4),d:rnd(.7,1.2)});part({x,y,h,vx:Math.cos(b)*v*.6,vy:Math.sin(b)*v*.6,vh:rnd(-6,2),g:14,c:C_SMOKE,s:rnd(3,5),d:rnd(.8,1.3),a:.4});}mlight(x,y,h,2,120);},
   flare(x,y,r,d){FLARES.push({x,y,r,d:d||30,t:0,acc:0});if(FLARES.length>6)FLARES.shift();},
-  ping(x,y,r){PINGS.push({x,y,r,t:0,d:1.6,c:0x7fb8e6});},
+  ping(x,y,r,mk){PINGS.push({x,y,r,t:0,d:1.6,c:mk==='s'?0xffd646:0x7fb8e6});if(typeof mmPing==='function')mmPing(x,y,mk||'s');},
   smoke(x,y,r){PINGS.push({x,y,r,t:0,d:1.2,c:0xb9bdbb});for(let i=0;i<140;i++){const a=rnd(0,6.28),d=Math.sqrt(Math.random())*r;part({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,h:groundH(x,y)+rnd(2,14),vh:rnd(1,4),rise:rnd(2,6),c:C_SMOKE,c2:[.75,.75,.73],ck:.4,s:rnd(30,55),g:2,d:rnd(12,20),a:.5,scr:1});}},
   halo(x,y,r,c){PINGS.push({x,y,r,t:0,d:1.8,c:c|0});},   /* leader abilities (03i-leaders): a coloured ring from the pooled ping rings */
   vig(team,col,snd){if(team!==ME||typeof document==='undefined')return;try{let v=document.getElementById('ldVig');if(!v){v=document.createElement('div');v.id='ldVig';v.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:9;opacity:0;transition:opacity .35s';document.body.appendChild(v);}
@@ -346,7 +351,7 @@ const FXH={
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting
 // them. Effects that change game state (civd, oilDry, log, end, ...) are never noted or replayed.
 const FXH_RAW={};
-for(const k of ['muz','tr','salvo','pj','boom','icpt','toss','bmis','die','strike','smoke','heal','hack','plane','gone']){const f=FXH[k];if(!f)continue;FXH_RAW[k]=f;
+for(const k of ['muz','tr','salvo','pj','boom','icpt','toss','bmis','msplit','die','strike','smoke','heal','hack','plane','gone']){const f=FXH[k];if(!f)continue;FXH_RAW[k]=f;
   FXH[k]=function(...a){try{if(typeof kcFx==='function')kcFx(k,a);}catch(_){}return f.apply(FXH,a);};}
 // Martyrdom banner (Shia factions): a crimson cloth on a wooden pole planted where a soldier fell. It rises out of the
 // ground, waves, and sinks away when the sim's banner runs out (the sim re-sends 'flag' to renew it). All banners share
@@ -442,6 +447,8 @@ function icptTick(dt){if(icptG!==G){icptG=G;ICPTS.length=0;}if(!ICPTS.length)ret
       for(let k=0;k<24;k++){const a=rnd(0,6.28),sp=rnd(70,220);part({x:ic.tx,y:ic.ty,h:ah,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-90,140),f:.65,grav:1,add:true,c:k&1?[3.5,2.8,1.4]:C_FIRE2,s:rnd(1.5,2.8),d:rnd(.6,1.4),a:.95});}
       for(let k=0;k<6;k++){const a=rnd(0,6.28),sp=rnd(30,110);part({x:ic.tx,y:ic.ty,h:ah,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-40,80),f:.8,grav:1,c:C_DARK,s:rnd(2.2,3.6),d:rnd(1.0,1.8),a:.85});}
       boomFX(ic.tx,ic.ty,24,false,ic.ih);
+      if(ic.mid&&typeof mslCancel==='function')mslCancel(ic.mid);
+      if(ic.mid&&typeof mslCancelMarker==='function')mslCancelMarker(ic.mtx,ic.mty);
       ICPTS[i]=ICPTS[ICPTS.length-1];ICPTS.pop();}}}
 function fxUpdate(dt){
   let nN=0,nA=0;

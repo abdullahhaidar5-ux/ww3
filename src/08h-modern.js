@@ -60,7 +60,7 @@ function dashPoly(c,pts,d,g,ph,x0,y0,x1,y1){const P=d+g;let pos=((ph%P)+P)%P,n=p
     while(t<s1){const inD=pos<d,run=Math.min(s1-t,(inD?d:P)-pos);if(inD){c.moveTo(a.x+ux*t,a.y+uy*t);c.lineTo(a.x+ux*(t+run),a.y+uy*(t+run));}t+=run;pos+=run;if(pos>=P-1e-9)pos=0;}
     adv(L-s1);}}
 // HUD: hacked buildings glitch, our own GPS-jam bubbles
-{const _dh=drawHUD;drawHUD=function(){_dh();try{const c=hx,now=performance.now();c.setTransform(dpr,0,0,dpr,0,0);
+{const _dh=drawHUD;drawHUD=function(){_dh();try{const c=hx,now=performance.now();const _hd=typeof hdpr==='number'?hdpr:dpr;c.setTransform(_hd,0,0,_hd,0,0);
   MWV.hk=MWV.hk.filter(h=>h.until>now);
   for(const h of MWV.hk){const p=toScreen(h.x,18,h.y);if(p.z>1||p.x<-50||p.y<-50||p.x>VW+50||p.y>VH+50)continue;const s=Math.max(26,60*PPU/4);
     c.save();c.strokeStyle='#39ff88';c.fillStyle='#39ff88';c.lineWidth=1.6;c.globalAlpha=.55+.4*Math.random();

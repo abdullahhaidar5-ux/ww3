@@ -94,7 +94,7 @@ function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.
 }
 // Fields the battle adds to G as it runs. Declaring them all up front keeps G one fixed shape, so the engine's compiled
 // code for the hot loops (which reads G everywhere) is not thrown away and rebuilt each time a new field appears.
-const G_LATE=['battle','camp','pfTok','pfMs','pfN','wx','hash','bmaxH','rmax','mines','mineV','nextSid','curSid','aur','mban','mbanN','cbrTeams','mT','prT','bg','bgSig','sg','ecT','aiTT','vsT','vsN','vsB','vsD','hqC','bocc','boccV','boccU','boccS','dug','dugN','dugV','dugId','dugBd','lg','lgd','lgv','rubV','supBv','_supC'];
+const G_LATE=['battle','camp','pfTok','pfMs','pfN','wx','hash','bmaxH','rmax','mines','mineV','nextSid','nextMid','curSid','aur','mban','mbanN','cbrTeams','mT','prT','bg','bgSig','sg','ecT','aiTT','vsT','vsN','vsB','vsD','hqC','bocc','boccV','boccU','boccS','dug','dugN','dugV','dugId','dugBd','lg','lgd','lgv','rubV','supBv','_supC'];
 // Conquest start base (Abdullah 2026-11-04 "same full base + money for all"; 2026-11-11 19:46 "I started conquest without a full base"):
 // at second 0 every team already has HQ + Barracks + War Factory + Supply Depot + Airfield (+ Shipyard when water is near), built, free,
 // identical for all nations. Spots come from a fixed search (no random numbers), so every machine and every seed places them the same way.
@@ -102,7 +102,7 @@ function baseFacing(t){const b=BASES[t]||BASES[0];return Math.atan2(MAPH/2-b[1],
 // Fields units and buildings pick up as the battle runs, declared (as undefined: same meaning as missing) when each is
 // made, so every unit has the same shape. Units growing fields in different orders gave the engine dozens of shapes,
 // and each new one threw away the compiled code of the hot loops (~80 times a game-minute): 10-30 ms hitches.
-const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,dead'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,dead'.split(',');
+const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,icCd,dead'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,icCd,dead'.split(',');
 function addUnit(team,kind,x,y){const T=G.teams[team],s0=stats(T.fac,kind),sm=kind===T.F.special?specMult(T):1,s=sm>1?Object.assign({},s0,{hp:Math.round(s0.hp*sm),dmg:s0.dmg*sm,name:s0.name+(sm>=1.4?' (Elite)':' (Veteran)')}):s0;const a=baseFacing(team);
   const u={id:G.nid++,isB:false,team,kind,s,x,y,ang:a,va:a,tang:a,hp:s.hp,max:s.hp,r:s.r,cd:0,order:null,target:null,lastHit:-99,lastFire:-99,state:'go',cargo:0,xp:0,rank:0,ammo:s.ammo||0,vs:new Array(G.teams.length).fill(false)};
   for(const k of U_LATE)u[k]=undefined;
@@ -521,7 +521,7 @@ function fire(src,t,dmg,wpn,splash){if(src.s&&src.s.missile&&!src.isB){bmLaunch(
   if(wpn==='gun'||wpn==='tower'||wpn==='snipe'||wpn==='flak'){applyDmg(t,dmg,wpn,src.team,src);FXE('tr',[ox|0,oy|0,h|0,(t.x+rnd(-4,4))|0,(t.y+rnd(-4,4))|0,tgtH(t)|0,wpn==='flak'?1:0]);return;}
   if(src.kind==='heli')FXE('salvo',[ox|0,oy|0,h|0,t.x|0,t.y|0,+ang.toFixed(2)]);
   const d=Math.hypot(t.x-ox,t.y-oy),spd=wpn==='torp'?170:wpn==='shell'?280:wpn==='at'||wpn==='missile'?430:wpn==='bomb'?380:640;
-  let p=_PRJPOOL.length?_PRJPOOL.pop():{};p.x=ox;p.y=oy;p.tx=t.x;p.ty=t.y;p.tgt=t;p.p=0;p.len=Math.max(d,1);p.spd=spd;p.dmg=dmg;p.wpn=wpn;p.splash=splash||0;p.team=src.team;p.src=src;p.done=false;p.jm=0;G.proj.push(p);mwJam(p,t);
+  let p=_PRJPOOL.length?_PRJPOOL.pop():{};p.x=ox;p.y=oy;p.tx=t.x;p.ty=t.y;p.tgt=t;p.p=0;p.len=Math.max(d,1);p.spd=spd;p.dmg=dmg;p.wpn=wpn;p.splash=splash||0;p.team=src.team;p.src=src;p.done=false;p.jm=0;p.rocket=src.s&&src.s.rocket?1:0;p.icChk=0;G.proj.push(p);mwJam(p,t);
   FXE('pj',[ox|0,oy|0,h|0,p.tx|0,p.ty|0,tgtH(t)|0,spd,wpn,src.s.rocket?1:0]);}
 const _PRJPOOL=[],_TC={m:1,tag:null},_EXP_N=[[],[],[],[]],_AURP=[];let _expD=0,_aurPi=0;
 function _aurPush(arr,team,x,y,r,v,id){let o=_AURP[_aurPi];if(!o)o=_AURP[_aurPi]={team:0,x:0,y:0,r:0,v:0,id:0};_aurPi++;o.team=team;o.x=x;o.y=y;o.r=r;o.v=v;o.id=id;arr.push(o);}
@@ -788,6 +788,21 @@ function flareDecoy(p){const t=p.tgt;if(p.wpn!=='missile'||t.isB||!t.s||t.landed
   if(t.fl===0)FXE('txt',[t.x|0,t.y|0,'OUT OF DECOYS',t.team,-1]);return true;}
 function updProj(dt){const L=G.proj;let w=0;for(let i=0;i<L.length;i++){const p=L[i];if(p.wpn!=='shell'&&p.wpn!=='bomb'&&!p.jm&&!p.tgt.dead){p.tx=p.tgt.x;p.ty=p.tgt.y;}
   const dx=p.tx-p.x,dy=p.ty-p.y,st=p.spd*dt,rem=Math.hypot(dx,dy);p.p+=st;
+  if(p.rocket&&!p.icChk&&p.p>=p.len*.55&&rem>st*1.5){p.icChk=1;
+    let nb=null,bd=1e9,bestCd=0,bestHitP=0;
+    const list=G.hash?nearby(p.x,p.y,380,_ST_N):G.ents;
+    for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||ally(e.team,p.team)||e.dis>G.t||e.icCd>G.t)continue;
+      let r=0,cd=0,hp=0;
+      if(e.kind==='idome'&&!e.isB&&e.team>=0){r=280*(e.nwT>G.t?1.35:1);cd=.55;hp=.78;}
+      else if(!e.isB&&e.team>=0&&e.s&&e.s.cls==='aa'&&e.s.wpn==='flak'&&e.s.aa>=2){r=210;cd=1.35;hp=.58;}
+      else if(e.kind==='ship'&&!e.isB&&e.team>=0&&e.s&&e.s.door){r=220;cd=1.10;hp=.62;}
+      else if(e.isB&&e.kind==='sam'&&e.built>=1){r=260;cd=1.60;hp=.50;}
+      if(!r)continue;
+      const d=Math.hypot(e.x-p.x,e.y-p.y);
+      if(d<r&&d<bd){bd=d;nb=e;bestCd=cd;bestHitP=hp;}}
+    if(nb){nb.icCd=G.t+bestCd;const gh=typeof groundH==='function'?groundH:()=>0;const rh=Math.round(gh(p.x,p.y)+26+Math.sin(Math.min(1,p.p/p.len)*Math.PI)*p.len*.22);
+      FXE('tr',[nb.x|0,nb.y|0,Math.round(gh(nb.x,nb.y)+(nb.isB?16:10)),p.x|0,p.y|0,rh,1]);
+      if(srand()<bestHitP){p.done=true;p.tgt=null;p.src=null;if(_PRJPOOL.length<2048)_PRJPOOL.push(p);FXE('boom',[p.x|0,p.y|0,8,0,Math.max(20,rh-gh(p.x,p.y))|0]);continue;}}}
   if(rem<=st){p.done=true;const src=p.src&&!p.src.dead?p.src:null;if(p.splash)explode(p.tx,p.ty,p.splash,p.dmg,p.team,p.wpn,null,src);else if(p.jm){FXE('boom',[p.tx|0,p.ty|0,7,0]);}else if(!p.tgt.dead&&flareDecoy(p)){}else if(!p.tgt.dead){applyDmg(p.tgt,p.dmg,p.wpn,p.team,src);FXE('boom',[p.tx|0,p.ty|0,p.wpn==='at'||p.wpn==='missile'?9:7,0]);}
     p.tgt=null;p.src=null;if(_PRJPOOL.length<2048)_PRJPOOL.push(p);}
   else{const inv=st/rem;p.x+=dx*inv;p.y+=dy*inv;L[w++]=p;}}L.length=w;}
@@ -799,25 +814,60 @@ function swTick(T){if(T.reb||T.dummy||T.out)return;const nm=T.F.name,lg=(m,k)=>{
   if(T._upl&&!T._swA){T._swA=1;if(T.charge<T.sup.charge)lg(`${nm} Strike Center is online: ${T.sup.name} in ${Math.round((T.sup.charge-T.charge)/60*10)/10} min. Destroy it!`,'r:msl');}
   else if(!T._upl&&T._swA){T._swA=0;T._swR=0;lg(`${nm} Strike Center destroyed.`,'g');}
   if(T._upl&&T.charge>=T.sup.charge&&!T._swR){T._swR=1;lg(`${nm} ${T.sup.name} is READY to fire!`,'r:msl');}else if(T.charge<T.sup.charge)T._swR=0;}
+function strikeAirPos(s){
+  const u=Math.max(.1,Math.min(.95,1-s.t/Math.max(.5,s.ft||2.8))),sx=s.sx??s.x,sy=s.sy??s.y,gh=(x,y)=>typeof groundH==='function'?groundH(x,y):0;
+  let mx,my,mh;
+  if(s.sub){mx=sx+(s.x-sx)*u;my=sy+(s.y-sy)*u;mh=Math.max(90,(s.sh||220)*(1-u)+gh(mx,my)*u);}
+  else if(s.cruise){mx=sx+(s.x-sx)*u;my=sy+(s.y-sy)*u;const A=Math.min(120,36+Math.hypot(s.x-sx,s.y-sy)*.014);mh=Math.max(90,gh(mx,my)+A*4*u*(1-u)*Math.sqrt(1-u)+30);}
+  else{const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,pk=Math.max(380,Math.min(1100,Math.hypot(s.x-sx,s.y-sy)*.4));mx=sx+(s.x-sx)*e;my=sy+(s.y-sy)*e;mh=Math.max(95,gh(mx,my)+pk*4*u*(1-u));}
+  return [mx,my,mh];}
 function launch(team,x,y){const T=G.teams[team],S=T.sup;if(T.charge<S.charge||!working(team,'uplink'))return false;
   const sid=G.nextSid=(G.nextSid||0)+1,hvy=S.n<=2?1:0;
   // missile nations: every missile visibly launches from the strike building and arcs through the sky onto its target
-  // (same timing, damage and warning as before - only the visuals changed)
   const up=G.ents.find(e=>e.team===team&&e.kind==='uplink'&&!e.dead&&e.built>=1),sty=(UPLINK[T.fac]||[])[1],arc=up&&sty&&sty!=='air';
-  for(let i=0;i<S.n;i++){const a=rnd(0,6.28),r=S.n>1?rnd(0,S.spread):0,tx=x+Math.cos(a)*r,ty=y+Math.sin(a)*r,t=3+i*.28;G.strikes.push({x:tx,y:ty,t,r:S.r,dmg:S.dmg,team,kind:'sup',sid,hvy});FXE('strike',[tx|0,ty|0,+t.toFixed(2),S.r|0,1,arc?1:0]);
-    if(arc)FXE('bmis',[(up.x+rnd(-14,14))|0,(up.y+rnd(-14,14))|0,tx|0,ty|0,+t.toFixed(2),i]);}
-  if(G.battle&&up)for(const O of G.teams)if(!O.reb&&!ally(O.id,team))O.reveals.push({x:up.x,y:up.y,r:170,t:45});   // the launch site is exposed on the enemy's map for 45 s
+  const ft=S.hyp?2.4:(sty==='vls'?2.6:3.0);
+  for(let i=0;i<S.n;i++){const a=srnd(0,6.28),r=S.n>1?srnd(0,S.spread):0,tx=x+Math.cos(a)*r,ty=y+Math.sin(a)*r,t=ft+i*.35;
+    const mid=G.nextMid=(G.nextMid||0)+1,icAt=S.mirv?Math.max(ft*.30,srnd(.68,.92)):srnd(.50,.90);
+    G.strikes.push({x:tx,y:ty,t,ft,r:S.r,dmg:S.dmg,team,kind:'sup',sid,hvy,mid,sx:up?up.x:tx,sy:up?up.y:ty,cruise:sty==='vls'?1:0,hyp:S.hyp?1:0,cm:S.cm?1:0,mirv:S.mirv?{n:S.mirv.n,spread:S.mirv.spread,r:S.mirv.r,dmg:S.mirv.dmg}:null,splitDone:0,icRolled:0,icAt});
+    FXE('strike',[tx|0,ty|0,+t.toFixed(2),S.r|0,1,arc?1:0]);
+    if(arc)FXE('bmis',[(up.x+srnd(-14,14))|0,(up.y+srnd(-14,14))|0,tx|0,ty|0,+t.toFixed(2),i,mid,S.hyp?1:0]);}
+  if(G.battle&&up)for(const O of G.teams)if(!O.reb&&!ally(O.id,team)){O.reveals.push({x:up.x,y:up.y,r:170,t:45});FXE('ping',[up.x|0,up.y|0,150,'s'],O.id);}   // the launch site is exposed on the enemy's map for 45 s
+  FXE('ping',[x|0,y|0,120,'s'],team);
   T.charge=0;log(team,`${S.name} launched.`,'g');for(const O of G.teams)if(O.id!==team)log(O.id,`Warning: enemy ${S.name} inbound. Move your units!`,'r:msl',x,y);return true;}
 function addStrike(x,y,t,r,dmg,team,kind){G.strikes.push({x,y,t,r,dmg,team,kind});FXE('strike',[x|0,y|0,+t.toFixed(2),r|0,kind==='sup'?1:0],team);}
-function updStrikes(dt){const L=G.strikes;let w=0;for(let i=0;i<L.length;i++){const s=L[i];s.t-=dt;if(s.t<=0){s.done=true;
-    if(G.battle&&(s.kind==='sup'||s.kind==='bm')){let md=0,nb=null,nd=1e9,samMask=0;const list=G.hash?nearby(s.x,s.y,MD_R+60,_ST_N):G.ents;
-      for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||ally(e.team,s.team))continue;
-        if(e.isB){if(e.kind==='sam'&&e.built>=1&&!(e.dis>G.t)){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<MD_R*(e.nwT>G.t?1.35:1)){md++;samMask|=1<<e.team;if(d<nd){nd=d;nb=e;}}}}
-        else if(s.kind==='bm'&&e.s&&e.team>=0&&(e.kind==='idome'||(e.s.cls==='aa'&&e.s.wpn==='flak'&&e.s.aa>=2))){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<(e.kind==='idome'?MD_R:MD_R*.6)*(e.nwT>G.t?1.35:1)){md+=e.kind==='idome'?2:1;if(d<nd){nd=d;nb=e;}}}}
-      const p=s.hvy?MD_P*.45:MD_P,cap=s.hvy?.50:.80;
-      if(md&&rnd(0,1)<Math.min(cap,1-Math.pow(1-p,md))){if(nb)FXE('icpt',[nb.x|0,nb.y|0,s.x|0,s.y|0]);FXE('boom',[s.x|0,s.y|0,26,1]);for(const T of G.teams)if(!T.reb&&!ally(T.id,s.team)&&(samMask&(1<<T.id)))log(T.id,'Missile defense intercepted an incoming missile.','g');continue;}
-      }
-    G.curSid=s.kind==='sup'?(s.sid||0):0;try{explode(s.x,s.y,s.r,s.dmg,s.team,s.kind==='sup'?'super':s.kind==='bb'?'bb':'shell',s.kind);}finally{G.curSid=0;}}else L[w++]=s;}L.length=w;}
+function updStrikes(dt){const L=G.strikes,add=[];let w=0;for(let i=0;i<L.length;i++){const s=L[i];s.t-=dt;
+  if(G.battle&&(s.kind==='sup'||s.kind==='bm')&&s.t>0&&!s.icRolled&&s.t<=(s.icAt||.7)){s.icRolled=1;
+    let md=0,nb=null,nd=1e9,samMask=0;const list=G.hash?nearby(s.x,s.y,MD_R*1.35+60,_ST_N):G.ents;
+    for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||ally(e.team,s.team)||e.dis>G.t||e.icCd>G.t)continue;
+      if(e.isB&&e.kind==='sam'&&e.built>=1){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<MD_R*(e.nwT>G.t?1.35:1)){md++;samMask|=1<<e.team;if(d<nd){nd=d;nb=e;}}}
+      else if(!e.isB&&e.team>=0&&e.s){
+        if(e.kind==='idome'){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<MD_R*(e.nwT>G.t?1.35:1)){md+=2;samMask|=1<<e.team;if(d<nd){nd=d;nb=e;}}}
+        else if((s.kind==='bm'||s.sub)&&e.s.cls==='aa'&&e.s.wpn==='flak'&&e.s.aa>=2){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<MD_R*.6*(e.nwT>G.t?1.35:1)){md++;samMask|=1<<e.team;if(d<nd){nd=d;nb=e;}}}}}
+    let p=s.hvy?MD_P*.45:s.sub?MD_P*.72:MD_P,cap=s.hvy?.50:.80;
+    if(s.hyp){p*=.45;cap=Math.min(cap,.40);}
+    if(s.cm){p*=.65;cap=Math.min(cap,.60);}
+    const [ix,iy,ih]=strikeAirPos(s);
+    if(md&&srand()<Math.min(cap,1-Math.pow(1-p,md))){
+      if(nb)nb.icCd=G.t+(nb.kind==='idome'?.55:nb.isB?.9:1.2);
+      s.done=true;
+      const gh0=typeof groundH==='function'?groundH(ix,iy):0;
+      FXE('icpt',[(nb?nb.x:s.x)|0,(nb?nb.y:s.y)|0,ix|0,iy|0,Math.max(90,Math.min(220,ih-gh0))|0,s.mid|0,s.x|0,s.y|0]);
+      for(const T of G.teams)if(!T.reb&&!ally(T.id,s.team)&&(samMask&(1<<T.id)))if(G.t-(T._icLog??-9)>2){T._icLog=G.t;log(T.id,'Missile defense intercepted an incoming missile.','g');}
+      continue;}
+    else if(md&&s.cm)FXE('chf',[ix|0,iy|0,ih|0,1]);}
+  if(s.mirv&&!s.splitDone&&s.t>0&&s.t<=(s.ft||3)*.28){s.splitDone=1;s.done=true;
+    const [mx,my,mh]=strikeAirPos(s),N=s.mirv.n,subs=[];
+    for(let k=0;k<N;k++){const ang=k/N*6.283+srnd(-.25,.25),rad=srnd(.25,1)*s.mirv.spread;
+      const subX=Math.max(40,Math.min(MAPW-40,s.x+Math.cos(ang)*rad)),subY=Math.max(40,Math.min(MAPH-40,s.y+Math.sin(ang)*rad));
+      const subT=+(Math.max(.55,s.t*srnd(.92,1.18))).toFixed(2),subMid=G.nextMid=(G.nextMid||0)+1;
+      subs.push(subMid,subX|0,subY|0,subT);
+      add.push({x:subX,y:subY,t:subT,ft:subT,r:s.mirv.r,dmg:s.mirv.dmg,team:s.team,kind:'sup',sid:s.sid,hvy:0,sub:1,mid:subMid,sx:mx,sy:my,sh:mh,hyp:s.hyp||0,cm:s.cm||0,icRolled:0,icAt:srnd(.42,Math.min(.65,subT*.75))});}
+    FXE('msplit',[s.mid|0,mx|0,my|0,mh|0,subs,s.hyp?1:0]);
+    continue;}
+  if(s.t<=0){s.done=true;
+    G.curSid=s.kind==='sup'?(s.sid||0):0;try{explode(s.x,s.y,s.r,s.dmg,s.team,s.kind==='sup'?'super':s.kind==='bb'?'bb':'shell',s.kind);}finally{G.curSid=0;}}
+  else L[w++]=s;}
+  L.length=w;if(add.length)for(let i=0;i<add.length;i++)L.push(add[i]);}
 
 /* ---------- general's powers ---------- */
 function hqOf(team){return G.ents.find(e=>e.team===team&&e.kind==='hq'&&!e.dead)||G.ents.find(e=>e.team===team&&e.isB&&!e.dead);}

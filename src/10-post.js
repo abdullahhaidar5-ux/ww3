@@ -4,7 +4,7 @@ const FSV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1
 function initPost(){try{
   POST.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);POST.scn=new THREE.Scene();POST.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);POST.quad.frustumCulled=false;POST.scn.add(POST.quad);
   POST.mBright=new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:FSV,depthTest:false,depthWrite:false,
-    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(1.9,3.9,l),1.);}`});
+    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(2.8,5.6,l),1.);}`});
   POST.mBlur=new THREE.ShaderMaterial({uniforms:{tex:{value:null},dir:{value:new THREE.Vector2()}},vertexShader:FSV,depthTest:false,depthWrite:false,
     fragmentShader:`uniform sampler2D tex;uniform vec2 dir;varying vec2 vUv;void main(){vec4 c=texture2D(tex,vUv)*.227;c+=texture2D(tex,vUv+dir*1.385)*.316;c+=texture2D(tex,vUv-dir*1.385)*.316;c+=texture2D(tex,vUv+dir*3.231)*.07;c+=texture2D(tex,vUv-dir*3.231)*.07;gl_FragColor=c;}`});
   POST.mFinal=new THREE.ShaderMaterial({uniforms:{tex:{value:null},b1:{value:null},b2:{value:null},t:{value:0},flash:{value:0},res:{value:new THREE.Vector2(1,1)},expo:{value:1.0},gr:{value:new THREE.Vector3(1,1,1)},sat:{value:1},tg:{value:new THREE.Vector3(1,1,1)},tsat:{value:1},film:{value:0},vm:{value:0},dof:{value:0},fd:{value:.1},hz:{value:new THREE.Vector3(.62,.5,.36)},lkA:{value:new THREE.Vector4(1,0,0,1)},lkB:{value:new THREE.Vector4(1,1,1,1)},lkS:{value:new THREE.Vector3(1,1,1)},lkH:{value:new THREE.Vector3(1,1,1)}},vertexShader:FSV,depthTest:false,depthWrite:false,
@@ -13,11 +13,12 @@ function initPost(){try{
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
       vec3 okc(vec3 c){return (c.r==c.r&&c.g==c.g&&c.b==c.b&&max(c.r,max(c.g,c.b))<1e4)?c:vec3(.5);}
       void main(){vec2 px=1./res;vec3 c=okc(texture2D(tex,vUv).rgb);
-        vec3 n=okc(texture2D(tex,vUv+vec2(px.x,0.)).rgb)+okc(texture2D(tex,vUv-vec2(px.x,0.)).rgb)+okc(texture2D(tex,vUv+vec2(0.,px.y)).rgb)+okc(texture2D(tex,vUv-vec2(0.,px.y)).rgb);
-        c=max(vec3(0.),c+clamp(c-n*.25,vec3(-.35),vec3(.35))*.35*lkA.w);
+        vec3 n0=okc(texture2D(tex,vUv+vec2(px.x,0.)).rgb),n1=okc(texture2D(tex,vUv-vec2(px.x,0.)).rgb),n2=okc(texture2D(tex,vUv+vec2(0.,px.y)).rgb),n3=okc(texture2D(tex,vUv-vec2(0.,px.y)).rgb);
+        vec3 avg=(n0+n1+n2+n3)*.25,mn=min(c,min(min(n0,n1),min(n2,n3))),mx=max(c,max(max(n0,n1),max(n2,n3)));
+        c=clamp(c+clamp((c-avg)*(.62*lkA.w),vec3(-.45),vec3(.45)),max(vec3(0.),mn*.84),mx*1.16);
         if(dof>.01){float dz=texture2D(ao,vUv).a;float coc=dof*smoothstep(.04,.30,abs(dz-fd))*(dz>.001?1.:0.);if(coc>.02){vec3 acc=c;float wsum=1.;for(int i=0;i<8;i++){float an=float(i)*.785398+h(vUv*res)*.8;vec2 o=vec2(cos(an),sin(an))*coc*5.*px*(1.+float(i&1)*.6);acc+=okc(texture2D(tex,vUv+o).rgb);wsum+=1.;}c=acc/wsum;}}
-        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;c*=mix(1.,oc.r,aoK)*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);c=mix(c,hz*(.8+.4*lf),smoothstep(.32,.95,oc4.a)*.42*lkB.z*step(.01,aoK));
-        vec3 bl=okc(texture2D(b1,vUv).rgb)*.75+okc(texture2D(b2,vUv).rgb)*.9;bl=min(bl,vec3(8.));c+=bl*.5*lkB.y;
+        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;c*=mix(1.,oc.r,aoK)*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);c=mix(c,hz*(.8+.4*lf),smoothstep(.58,1.,oc4.a)*.24*lkB.z*step(.01,aoK));
+        vec3 bl=okc(texture2D(b1,vUv).rgb)*.75+okc(texture2D(b2,vUv).rgb)*.9;bl=min(bl,vec3(8.));c+=bl*.38*lkB.y;
         c*=expo*gr*tg*(1.+flash*1.5);float Lr=dot(c,vec3(.2126,.7152,.0722));
         if(vm>1.5){float hot=smoothstep(1.3,3.4,Lr);float cool=.05+.2*pow(clamp(Lr*2.6,0.,1.),.6);float hh=max(cool,hot);c=vec3(hh);}
         else if(vm>.5){float v=1.-exp(-Lr*3.6-.05);c=vec3(.22,1.,.34)*v*1.15;}
@@ -49,8 +50,8 @@ function initPost(){try{
   POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.48};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
 function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.floor(VH*dpr));
-  const wgl2=R3.capabilities.isWebGL2!==false,lowMed=QUAL.lv>=1||(typeof SET!=='undefined'&&SET&&(SET.gfx==='low'||SET.gfx==='med'));
-  const ms=wgl2?(lowMed?0:2):0;
+  const wgl2=R3.capabilities.isWebGL2!==false,isLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isMed=typeof SET!=='undefined'&&SET&&SET.gfx==='med';
+  const ms=wgl2?(QUAL.lv>=3||isLow?0:QUAL.lv>=1||isMed?2:4):0;
   if(w===POST.w&&h===POST.h&&POST.rt&&POST.ms===ms)return;POST.w=w;POST.h=h;POST.ms=ms;
   for(const k of ['rt','bA','bB','bC','bD','dRT','aA','aB'])if(POST[k])POST[k].dispose();
   const opt={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true};
@@ -66,7 +67,7 @@ function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.flo
 // numbers: v = vignette x, g = extra grain, e = edge-scanline strength, sh = sharpen x, k = contrast, bl = bloom x, hz = distance haze x,
 // s/h = shadow/highlight tint. Same single post chain, same passes: one shader, a few multiplies.
 const LOOKP={a:{n:'Today',wx:null,v:.75,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
-  b:{n:'Cinematic',wx:{sun:'#fff0d6',si:2.05,off:[-820,960,-520],sky:'#b4ccf0',gnd:'#7d6e5c',hi:1.18,fog:'#cbbfa8',fn:1800,ff:6800,expo:1.16,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.96],sat:1,amb:[1.02,1.01,.98]},v:.55,g:.008,e:0,sh:1.15,k:1.02,bl:.75,hz:.85,s:[.98,.99,1.02],h:[1.02,1.01,.98]},
+  b:{n:'Cinematic',wx:{sun:'#fff0d6',si:2.05,off:[-820,960,-520],sky:'#b4ccf0',gnd:'#7d6e5c',hi:1.18,fog:'#cbbfa8',fn:1800,ff:6800,expo:1.16,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.96],sat:1,amb:[1.02,1.01,.98]},v:.55,g:.002,e:0,sh:1.28,k:1.02,bl:.58,hz:.65,s:[.98,.99,1.02],h:[1.02,1.01,.98]},
   c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:2.65,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#6e7278',hi:1.25,fog:'#b5bec8',fn:1700,ff:6400,expo:1.12,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.65,amb:[.96,1,1.06]},v:1.1,g:.032,e:.22,sh:2.2,k:1.12,bl:.65,hz:.5,s:[.95,1,1.05],h:[1,1.01,1.02]}};
 let LOOKK='b';try{const q=(new URLSearchParams(location.search).get('look')||'b').toLowerCase();if(LOOKP[q])LOOKK=q;}catch(e){}
 function lookW(w){const L=LOOKP[LOOKK];if(!L||!L.wx||(typeof G!=='undefined'&&G&&G.todM))return w;return Object.assign({},w,L.wx);}
