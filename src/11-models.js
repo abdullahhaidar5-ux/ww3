@@ -2182,11 +2182,11 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   const chN=o.children.length;
   if(c.extra==='zu23'){const GM=addonGeo('x_zu23',()=>{const B=Bld(),D='#2a2c28',S='#4f5446';B.box(7,1.6,6,-5,9.6,0,S);B.cyl(1.4,1.6,1.6,10,-5,11,0,D);B.box(4,3.2,4.6,-5,13,0,S);B.box(.4,3,5.4,-3,13.6,0,S);for(const z of [-1.1,1.1]){B.cyl(.32,.32,13,8,1.2,16.2,z,D,0,0,Math.PI/2-.42);B.cyl(.5,.5,1.6,8,-3.2,13.6,z,D,0,0,Math.PI/2-.42);}return B.geo();});const g=mesh(GM),sf=(c.size||41)/30;g.scale.setScalar(sf);g.castShadow=true;o.add(g);o.userData.parts.turret=g;}
   if(c.extra==='dshk'){const GM=addonGeo('x_dshk',()=>{const B=Bld();B.cyl(.5,.6,6,8,-6,9,0,'#2b2d2a');B.box(3,1.6,2.2,-6,12.6,0,'#33352f');B.cyl(.35,.35,9,8,-1.5,13,0,'#1e1f1d',0,0,Math.PI/2);B.box(.4,2.2,2.6,-6.8,13.4,0,'#4a4d45');return B.geo();});const g=mesh(GM),sf=(c.size||41)/30;g.scale.setScalar(sf);g.castShadow=true;o.add(g);}
-  if(c.extra==='aatruck'){const sp=new THREE.Group(),sf=(c.size||50)/36;sp.add(mesh(aaGeo(afam(T.fac),apaint(T.fac))));sp.scale.setScalar(sf);sp.position.set(-7*sf,(10.4+(c.m==='m_ural'?4.6:0))*sf,0);o.add(sp);o.userData.parts.turret=sp;}
+  if(c.extra==='aatruck'){const AG=aaGeo(afam(T.fac),apaint(T.fac)),sp=new THREE.Group(),sf=(c.size||50)/36,base=mesh(AG[0]),rail=new THREE.Group(),hd=mesh(AG[1]);rail.position.set(0,3.6,0);rail.rotation.z=.08;rail.userData={r0:.08,r1:.52,noRig:1};rail.add(hd);sp.add(base);sp.add(rail);sp.scale.setScalar(sf);sp.position.set(-7*sf,(10.4+(c.m==='m_ural'?4.6:0))*sf,0);sp.traverse(q=>{q.userData.noRig=1;});o.add(sp);o.userData.parts.turret=sp;o.userData.parts.rail=rail;}
   if(c.extra==='atgm'){const fm=afam(T.fac),rf=roofOf(o,yaw,c.m+'|'+(c.size||0)),sf=(c.size||40)/(c.m==='m_humvee'?27:c.m==='m_ozelot'?34:36),sp=new THREE.Group();sp.add(mesh(atgmGeo(fm,apaint(T.fac))));sp.scale.setScalar(sf);sp.position.set(rf.x,rf.y-.4*sf,0);o.add(sp);o.userData.parts.turret=sp;}
-  if(c.extra==='samtruck'){const pg=PROCB.samSite(),sp=new THREE.Group(),hm=mesh(pg[1]),sf=(c.size||52)/36;hm.scale.setScalar(.9);sp.add(hm);sp.scale.setScalar(sf);sp.position.set(-7*sf,10.4*sf,0);o.add(sp);o.userData.parts.turret=sp;}
-  if(c.extra==='bm'){const GM=addonGeo('x_bm',()=>{const B=Bld();B.cyl(1.7,1.7,24,10,0,0,0,'#d6d9d4',0,0,Math.PI/2);B.cyl(0,1.7,7,10,15.5,0,0,'#b53a2e',0,0,-Math.PI/2);B.box(3,.4,6,-11,0,0,'#7a7f7b');B.box(3,6,.4,-11,0,0,'#7a7f7b');B.box(8,1.6,3.4,-2,-3.2,0,'#3a3d36');return B.geo();});const g=mesh(GM),sf=(c.size||58)/36;g.scale.setScalar(sf);g.position.set(-5*sf,13*sf,0);g.rotation.z=.62;o.add(g);o.userData.parts.turret=g;}
-  if(c.extra==='mlrs'){const g=new THREE.Group(),G2=rackGeo(afam(T.fac),apaint(T.fac)),bm=mesh(G2[0]),m=mesh(G2[1]),sf=(c.size||51)/36;m.position.y=1.6;m.rotation.z=.32;if(e.kind==='krb'){m.rotation.z=.62;const m2=mesh(G2[1]);m2.position.y=4.2;m.add(m2);}/* Khyber/Fajr truck: double-stacked rack raised steeply - not the same silhouette as the MLRS artillery truck */g.add(bm);g.add(m);g.scale.setScalar(sf);g.position.set(-6*sf,(8.8+(c.m==='m_ural'?4.6:0))*sf,0);o.add(g);o.userData.parts.turret=g;}
+  if(c.extra==='samtruck'){const pg=PROCB.samSite(),sp=new THREE.Group(),hm=mesh(pg[1]),rail=new THREE.Group(),pod=mesh(pg[2]),sf=(c.size||52)/36;hm.scale.setScalar(.9);rail.position.set(.6*.9,6.4*.9,0);rail.scale.setScalar(.9);rail.rotation.z=.14;rail.userData={r0:.14,r1:.72,noRig:1};rail.add(pod);sp.add(hm);sp.add(rail);sp.scale.setScalar(sf);sp.position.set(-7*sf,10.4*sf,0);sp.traverse(q=>{q.userData.noRig=1;});o.add(sp);o.userData.parts.turret=sp;o.userData.parts.rail=rail;}
+  if(c.extra==='bm'){const GM=addonGeo('x_bm2',()=>{const B=Bld();B.cyl(1.7,1.7,24,10,10.5,1.4,0,'#d6d9d4',0,0,Math.PI/2);B.cyl(0,1.7,7,10,26.0,1.4,0,'#b53a2e',0,0,-Math.PI/2);B.box(3,.4,6,-.5,1.4,0,'#7a7f7b');B.box(3,6,.4,-.5,1.4,0,'#7a7f7b');B.box(21,1.4,3.2,9.5,-1.2,0,'#3a3d36');B.box(2.2,2.2,4.0,2.5,.2,0,'#4b4f46');B.box(2.2,2.2,4.0,16.5,.2,0,'#4b4f46');return B.geo();});const g=new THREE.Group(),sf=(c.size||58)/36;g.add(mesh(GM));g.scale.setScalar(sf);g.position.set(-12*sf,10.5*sf,0);g.rotation.z=.16;g.userData={r0:.16,r1:1.18,noRig:1};g.traverse(q=>{q.userData.noRig=1;});o.add(g);o.userData.parts.rail=g;}
+  if(c.extra==='mlrs'){const g=new THREE.Group(),G2=rackGeo(afam(T.fac),apaint(T.fac)),bm=mesh(G2[0]),m=mesh(G2[1]),sf=(c.size||51)/36;m.position.y=1.6;m.rotation.z=.16;m.userData={r0:.16,r1:e.kind==='krb'?.82:.62,noRig:1};if(e.kind==='krb'){const m2=mesh(G2[1]);m2.position.y=4.2;m2.userData.noRig=1;m.add(m2);}/* Khyber/Fajr truck: double-stacked rack raised steeply - not the same silhouette as the MLRS artillery truck */g.add(bm);g.add(m);g.scale.setScalar(sf);g.position.set(-6*sf,(8.8+(c.m==='m_ural'?4.6:0))*sf,0);g.traverse(q=>{q.userData.noRig=1;});o.add(g);o.userData.parts.turret=g;o.userData.parts.rail=m;}
   if(c.extra==='crane'){const CG=addonGeo('x_crane',()=>{const B=Bld(),Y='#d9a21f',D='#3a3a34';B.box(9,4,10,-7,9,0,Y);B.cyl(2.2,2.6,3,10,-7,12,0,D);B.box(2,2,2,-7,14,0,D);const A=Bld();A.box(26,2.2,2.2,13,0,0,Y);A.box(2,6,1,25,-3,0,D);A.box(1.2,1.2,1.2,25,-6.5,0,'#222');
       B.box(2.4,6.5,20,17,3.2,0,Y);B.box(1,1,18,18.6,0.6,0,D);B.box(5,1.2,1.2,14.5,4.2,-6,D);B.box(5,1.2,1.2,14.5,4.2,6,D);B.box(1.6,1.6,1.6,1,17.5,-4,'#f0a020');return [B.geo(),A.geo()];});
     const g=new THREE.Group(),sf=(c.size||50)/34,arm=mesh(CG[1]);arm.rotation.z=.42;g.add(arm);g.scale.setScalar(sf);g.position.set(-7*sf,14*sf,0);g.rotation.y=.5;o.add(g);o.userData.parts.crane=g;const cb=mesh(CG[0]);cb.scale.setScalar(sf);o.add(cb);}
@@ -2195,6 +2195,8 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   if(c.extra==='mortar'){const GM=addonGeo('x_mortar',()=>{const B=Bld();B.cyl(.9,1.1,8,8,4,3,6,'#2c2e29',0,0,.6);B.box(4,.6,4,6,0,6,'#3a3a34');return B.geo();});o.add(mesh(GM));}
   if(c.extra==='gun'){const GM=addonGeo('x_gun',()=>{const B=Bld();B.cyl(1.1,1.4,30,10,15,0,0,'#3b3e36',0,0,Math.PI/2);B.cyl(1.7,1.7,3,10,29,0,0,'#2c2e29',0,0,Math.PI/2);B.box(7,4,6,1,0,0,'#4a4d44');return B.geo();});const m=mesh(GM),sf=(c.size||58)/38;m.scale.setScalar(sf);m.position.set(4*sf,11.5*sf,0);m.rotation.z=.12;o.add(m);}
   if(o.userData.chD){const [dx,dy]=o.userData.chD;for(let i=chN;i<o.children.length;i++){o.children[i].position.x+=dx;o.children[i].position.y+=dy;}delete o.userData.chD;}
+  if(c.extra==='bm'||c.extra==='samtruck'){const sf=(c.size||(c.extra==='bm'?58:52))/36,j=outriggersGroup(sf,4.6,[-15.5,-1.5],3.0,apaint(T.fac));o.add(j);o.userData.parts.jacks=j;}
+  if(c.extra==='mlrs'){const sf=(c.size||51)/36,isMtlb=e.kind==='arty'&&CHASK.arty&&/^ch_/.test(c.m),j=outriggersGroup(sf,isMtlb?4.8:4.2,[isMtlb?-15.8:-14.0],isMtlb?2.6:2.8,apaint(T.fac));o.add(j);o.userData.parts.jacks=j;}
   if(e.kind==='tank'&&c.m!=='technical'&&!/^m_/.test(c.m)){const TB=tankBox(c.m,yaw);if(TB){const {L,W,H,rear,ax,fwd,y0}=TB;
     const P=(u,v)=>ax==='x'?[u,v]:[v,u];
     const ru=rear+fwd*L*.07;
@@ -2223,6 +2225,8 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
     B.box(12,4.8,7.2,0,-9.8,0,'#6d6546');B.box(12.4,.7,7.5,0,-7.5,0,'#3a3d34');B.box(12.4,.7,7.5,0,-12.1,0,'#3a3d34');return B.geo();});const cw=new THREE.Group(),cg=mesh(GM);cw.scale.setScalar((c.size||96)/72);cg.visible=!!(Array.isArray(e.cargo)?e.cargo.length>0:e.cargo);cw.add(cg);o.add(cw);o.userData.parts.cargo=cg;}
   if(e.kind==='harv'){const cw=new THREE.Group(),cg=mesh(harvCargoGeo());cw.scale.setScalar((c.size||50)/36);cw.add(cg);o.add(cw);o.userData.parts.cargo=cg;}
   try{eastKit(e,c,o,yaw,T);}catch(err){console.warn('eastKit',err);}
+  if(e.kind==='lander'&&!o.userData.parts.ramp){o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(yaw),bx=isFinite(bb.max.x)?bb.max.x-4.0:28.5,by=isFinite(bb.min.y)?Math.max(4.4,bb.min.y+4.8):4.8,rw=Math.max(10,Math.min(18,isFinite(bb.max.z)?(bb.max.z-bb.min.z)*.52:13));
+    const rg=landerRampGeo(Math.round(rw)),rm=new THREE.Group(),m=mesh(rg);m.userData.noRig=1;rm.add(m);rm.position.set(bx,by,0);rm.userData.noRig=1;o.add(rm);o.userData.parts.ramp=rm;}
   try{factionKit(e,c,o,yaw,yaw.children[0],T);}catch(err){console.warn('factionKit',err);}
   rigbAdopt(o);SCN.add(o);return o;}
 // polishlooks: rocket truck launcher = an open BM-21/Fajr-style tube pack (4 x 10 tubes with dark muzzles, side plates,
@@ -2351,26 +2355,42 @@ function chassisGeo(t,col){return addonGeo('ch'+t+col,()=>{const B=Bld(),P=col,P
 // a tube of length L from (x0,y0) at elevation a (rad) along +x, with a dark muzzle
 function atube(B,x0,y0,z,L,r,a,col,mz){const ca=Math.cos(a),sa=Math.sin(a);B.cyl(r,r,L,8,x0+L/2*ca,y0+L/2*sa,z,col,0,0,a-Math.PI/2);if(mz)B.cyl(r*.72,r*.72,.35,8,x0+(L+.05)*ca,y0+(L+.05)*sa,z,mz,0,0,a-Math.PI/2);}
 const AK='#24261f',AM='#0c0c0b';
-// anti-air turret, local origin on the truck bed, guns/missiles along +x (turns as one mesh)
-function aaGeo(fam,col){return addonGeo('aa'+fam+col,()=>{const B=Bld(),P=col,Dk=ashade(col,.55),Lt=ashade(col,1.25);
+// hydraulic outriggers helper (Phase 4): builds 2 or 4 hinged legs ({g, side, h} in userData.legs, noRig=1), tucked upward (rotation.x = side * 1.12) when mobile
+function outriggersGroup(sf,spreadZ,spanX,heightY,col){const grp=new THREE.Group();grp.userData.legs=[];grp.userData.noRig=1;
+  const xs=Array.isArray(spanX)?spanX:[spanX],armZ=3.8,h=heightY;
+  for(const sg of [-1,1]){const side=-sg,lgGeo=addonGeo('outrig_'+sg+'_'+Math.round(h*10)+'_'+col,()=>{const B=Bld(),P=col||'#5a5f4a',Dk=ashade(P,.52);
+      B.box(1.6,1.3,1.3,0,0,0,Dk);B.box(1.1,.9,armZ,0,0,sg*armZ*.5,P);
+      B.cyl(.55,.55,h*.65,8,0,-h*.32,sg*armZ,Dk);B.cyl(.32,.32,h*.48,8,0,-h*.72,sg*armZ,'#b8c0c4');
+      B.box(2.5,.52,2.5,0,-h+.26,sg*armZ,'#242621');return B.geo();});
+    for(const px of xs){const lg=new THREE.Group(),m=mesh(lgGeo);m.userData.noRig=1;lg.add(m);lg.position.set(px*sf,heightY*sf,sg*spreadZ*sf);lg.scale.setScalar(sf);lg.rotation.x=side*1.12;lg.userData.noRig=1;grp.add(lg);grp.userData.legs.push({g:lg,side,h:heightY*sf});}}
+  return grp;}
+function landerRampGeo(rw){return addonGeo('lander_ramp_'+rw,()=>{const B=Bld(),HD='#3b4146',DK='#4c5256',Ds='#2a2e31';
+  B.box(1.1,9.6,rw,0,4.8,0,HD);for(let i=0;i<5;i++)B.box(.48,.55,rw*.9,.6,1.3+i*1.85,0,Ds);
+  for(const sg of [-1,1])B.box(1.6,10.0,.85,0,4.9,sg*(rw*.5-.35),DK);
+  for(let i=0;i<6;i++)B.box(1.3,.9,rw/6,0,9.8,-rw/2+(i+.5)*(rw/6),i%2?'#d9a826':'#1d1e1b');return B.geo();});}
+// anti-air turret, [turntable base, elevating weapon pod] pivoted at (0,3.6,0) along +x
+function aaGeo(fam,col){return addonGeo('aa2_'+fam+col,()=>{const A=Bld(),B=Bld(),P=col,Dk=ashade(col,.55),Lt=ashade(col,1.25);
   if(fam==='E'){// Tunguska / Pantsir type: twin 30 mm guns, missile tubes either side, search radar on a mast
-   B.cyl(3.8,4.2,1,14,0,.5,0,Dk);B.box(6.4,3.6,7.2,-.4,2.8,0,P);B.box(2.6,1.6,5.4,-3.6,5.2,0,Dk);
-   for(const s of [-1,1]){atube(B,.8,3.6,s*3.9,10.5,.36,.3,AK,AM);B.box(3,2,1.6,0,3.4,s*3.9,Dk);for(const h of [0,1])atube(B,-3.4,5.5+h*1.1,s*2.2,6.2,.55,.22,Lt,AM);}
-   B.cyl(.35,.35,2.4,6,-4,7.6,0,AK);B.box(.5,2.6,4.6,-4,9.4,0,Lt,0,0,.12);return B.geo();}
+   A.cyl(3.8,4.2,1,14,0,.5,0,Dk);A.box(6.4,3.6,7.2,-.4,2.8,0,P);A.box(2.6,1.6,5.4,-3.6,5.2,0,Dk);
+   A.cyl(.35,.35,2.4,6,-4,7.6,0,AK);A.box(.5,2.6,4.6,-4,9.4,0,Lt,0,0,.12);
+   for(const s of [-1,1]){atube(B,.8,0,s*3.9,10.5,.36,0,AK,AM);B.box(3,2,1.6,0,-.2,s*3.9,Dk);for(const h of [0,1])atube(B,-3.4,1.9+h*1.1,s*2.2,6.2,.55,0,Lt,AM);}
+   return [A.geo(),B.geo()];}
   if(fam==='S'){// ZU-23 type twin barrels on a pedestal behind a gun shield, ammo boxes either side
-   B.cyl(1.2,1.5,2.4,8,0,1.2,0,AK);B.cyl(2.6,2.6,.4,12,0,2.5,0,Dk);B.box(3.4,1.2,3.4,0,2.8,0,Dk);
-   for(const z of [-.95,.95]){atube(B,.4,3.7,z,10,.42,.6,AK,AM);B.cyl(.62,.62,2.2,8,3.3,5.6,z,Lt,0,0,.6-Math.PI/2);B.cyl(.7,.7,.5,8,.2,3.5,z,Dk,Math.PI/2);}
-   B.box(.5,3.6,4.8,2.3,4.7,0,P,0,0,-.22);B.box(.6,.6,5.2,2.5,6.7,0,Dk,0,0,-.22);for(const z of [-2.2,2.2])B.box(.5,.5,.5,2.1,5,z,Lt);
-   B.box(2,1.6,1.4,-1.8,3.5,2.4,Dk);B.box(2,1.6,1.4,-1.8,3.5,-2.4,Dk);B.cyl(.7,.7,.4,8,-1.8,4.5,2.4,AK);B.cyl(.7,.7,.4,8,-1.8,4.5,-2.4,AK);
-   B.box(1.5,.5,1.5,-2.2,2.4,0,AK);B.box(1.4,.35,1.4,-3.2,3.6,0,AK);B.box(.4,2.2,.4,-3.2,2.5,0,Dk);B.box(.3,.3,2,-.4,4.3,2.3,AK);return B.geo();}
-  if(fam==='R'){// box-canister missile launcher: four angled square canisters and a small radar disc
-   B.cyl(3.6,4,1,14,0,.5,0,Dk);B.box(5.2,3,5.6,-.6,2.6,0,P);
-   for(const s of [-1,1])for(const h of [0,1]){const y=4.6+h*1.9;B.box(8,1.7,1.7,1.6,y,s*3.6,Lt,0,0,.5);B.box(.4,1.5,1.5,5.2,y+1.7,s*3.6,AM,0,0,.5);}
-   B.cyl(.35,.35,2.2,6,-3.6,5.8,0,AK);B.cyl(2.2,2.2,.4,12,-3.6,7.2,0,Lt,.5,0,0);return B.geo();}
+   A.cyl(1.2,1.5,2.4,8,0,1.2,0,AK);A.cyl(2.6,2.6,.4,12,0,2.5,0,Dk);A.box(3.4,1.2,3.4,0,2.8,0,Dk);
+   A.box(2,1.6,1.4,-1.8,3.5,2.4,Dk);A.box(2,1.6,1.4,-1.8,3.5,-2.4,Dk);A.cyl(.7,.7,.4,8,-1.8,4.5,2.4,AK);A.cyl(.7,.7,.4,8,-1.8,4.5,-2.4,AK);
+   A.box(1.5,.5,1.5,-2.2,2.4,0,AK);A.box(1.4,.35,1.4,-3.2,3.6,0,AK);A.box(.4,2.2,.4,-3.2,2.5,0,Dk);A.box(.3,.3,2,-.4,4.3,2.3,AK);
+   for(const z of [-.95,.95]){atube(B,.4,.1,z,10,.42,0,AK,AM);B.cyl(.62,.62,2.2,8,3.6,.1,z,Lt,0,0,-Math.PI/2);B.cyl(.7,.7,.5,8,.2,.1,z,Dk,Math.PI/2);}
+   B.box(.5,3.4,4.8,2.2,1.0,0,P);B.box(.6,.6,5.2,2.2,2.8,0,Dk);for(const z of [-2.2,2.2])B.box(.5,.5,.5,2.0,1.2,z,Lt);
+   return [A.geo(),B.geo()];}
+  if(fam==='R'){// box-canister missile launcher: four square canisters and a small radar disc
+   A.cyl(3.6,4,1,14,0,.5,0,Dk);A.box(5.2,3,5.6,-.6,2.6,0,P);A.cyl(.35,.35,2.2,6,-3.6,5.8,0,AK);A.cyl(2.2,2.2,.4,12,-3.6,7.2,0,Lt,.5,0,0);
+   for(const s of [-1,1])for(const h of [0,1]){const y=.8+h*1.9;B.box(8,1.7,1.7,1.6,y,s*3.6,Lt);B.box(.4,1.5,1.5,5.7,y,s*3.6,AM);}
+   return [A.geo(),B.geo()];}
   // West, Avenger type: two four-tube missile pods either side of a small turret, a .50 gun on top
-  B.cyl(3.6,4,1,14,0,.5,0,Dk);B.box(5.6,3.4,5,-.5,2.7,0,P);B.box(2.6,1.6,2.6,-1.6,5.2,0,Dk);
-  for(const s of [-1,1]){B.box(6.6,2.6,2.4,1.2,5.4,s*3.9,Dk,0,0,.4);for(const h of [0,1])for(const k of [0,1])atube(B,-1.6,4.3+h*1.1,s*(3.2+k*1.5),7,.55,.4,Lt,AM);}
-  atube(B,0,6.4,0,6,.28,.1,AK,AM);B.box(1.6,1,1.6,-.6,6.1,0,Dk);return B.geo();});}
+  A.cyl(3.6,4,1,14,0,.5,0,Dk);A.box(5.6,3.4,5,-.5,2.7,0,P);A.box(2.6,1.6,2.6,-1.6,5.2,0,Dk);
+  atube(A,0,6.4,0,6,.28,.1,AK,AM);A.box(1.6,1,1.6,-.6,6.1,0,Dk);
+  for(const s of [-1,1]){B.box(6.6,2.6,2.4,1.2,1.6,s*3.9,Dk);for(const h of [0,1])for(const k of [0,1])atube(B,-1.6,1.0+h*1.1,s*(3.2+k*1.5),7,.55,0,Lt,AM);}
+  return [A.geo(),B.geo()];});}
 // rocket-tube rack: [turntable base, tube pack]; the pack pivots on its middle, tubes along +x, like mlrsGeo
 function rackGeo(fam,col){if(fam==='E')return mlrsGeo();return addonGeo('rk'+fam+col,()=>{const A=Bld(),B=Bld(),P=col,Dk=ashade(col,.6),Lt=ashade(col,1.2);
   A.cyl(4.2,4.6,1.2,16,0,.2,0,'#3c4036');A.box(9,1.1,9,0,-.6,0,'#41463a');A.box(2.4,2.6,2.2,3.4,1.6,0,Dk);A.box(1.6,1.2,3.4,-3.2,1,3.6,Dk);
@@ -2434,17 +2454,16 @@ const PROCB={
     B.cyl(.2,.2,5,6,-1.2,10.1,2.4,D,0,0,Math.PI/2);B.box(1.6,1.2,.4,-3.2,10,2.4,D);B.box(1.6,1.3,1.8,2.2,8.6,-2.6,OD);B.box(.2,.8,1.4,3.05,8.7,-2.6,'#1a2a30');
     B.cyl(.07,.12,10,4,-8.4,12.6,-3.2,D);B.cyl(.25,.25,.6,6,-8.4,7.9,-3.2,D);B.box(2.2,1.2,2,-6.6,8.6,-1,'#5f6450');
     return PROCG.t=[A.geo(),B.geo()];},
-  samSite(){if(PROCG.s)return PROCG.s;const A=Bld(),B=Bld(),CO='#8e897b',OL='#5e634f',OD='#4b503f',D='#25271f',CAP='#b9b59f',a=.62;
+  samSite(){if(PROCG.s)return PROCG.s;const A=Bld(),B=Bld(),C=Bld(),CO='#8e897b',OL='#5e634f',OD='#4b503f',D='#25271f',CAP='#b9b59f';
     A.cyl(9.2,10.2,1.4,8,0,.7,0,CO,0,Math.PI/8,0);A.box(4.2,3,3.2,-6.4,2.9,6,'#5a5f4b');A.box(4.4,.4,3.4,-6.4,4.6,6,'#474b3c');A.cyl(.5,.5,1.4,8,-4.2,2.5,6,D,0,0,Math.PI/2);
     for(let i=0;i<5;i++)A.cyl(.18,.18,7,4,-6.4+i*.9-1.8,2.2,2.6+i*.4,'#1b1c19',Math.PI/2,0,.1*i);
     B.cyl(4.4,4.8,1.1,18,0,.55,0,'#3c4036');B.box(7.4,1.4,6.6,-.4,1.8,0,OD);B.box(3.2,3,4.6,-3.4,3.9,0,'#575c49');B.box(.2,1,3.6,-1.75,4.4,0,'#1a2a30');
     for(const z of [-1,1])B.box(2.2,4.6,.8,.6,4.4,z*3.6,OL);
-    const P=[.6,6.4],rot=(cx,dy)=>[P[0]+cx*Math.cos(a)-dy*Math.sin(a),P[1]+cx*Math.sin(a)+dy*Math.cos(a)];
-    for(const dy of [-1.3,1.3])for(const z of [-1.4,1.4]){const [x0,y0]=rot(1.2,dy),[x1,y1]=rot(7.8,dy),[x2,y2]=rot(-5.3,dy);B.cyl(1.22,1.22,13,12,x0,y0,z,OL,0,0,a-Math.PI/2);
-      B.cyl(1.08,1.08,.25,12,x1,y1,z,CAP,0,0,a-Math.PI/2);B.cyl(1.32,1.32,.6,12,x2,y2,z,OD,0,0,a-Math.PI/2);const [x3,y3]=rot(4,dy);B.cyl(1.3,1.3,.5,12,x3,y3,z,OD,0,0,a-Math.PI/2);}
-    {const [x,y]=rot(1.2,0);B.box(13.4,.5,6.4,x,y,0,OD,0,0,a);}
     B.cyl(.35,.35,6,6,-4.6,8,0,D);B.box(.5,4.2,5.4,-4.9,11.6,0,'#6a6f5c',0,0,.3);B.box(.2,3.6,4.8,-4.6,11.7,0,'#3d4134',0,0,.3);
-    return PROCG.s=[A.geo(),B.geo()];}};
+    for(const dy of [-1.3,1.3])for(const z of [-1.4,1.4]){C.cyl(1.22,1.22,13,12,1.2,dy,z,OL,0,0,-Math.PI/2);
+      C.cyl(1.08,1.08,.25,12,7.8,dy,z,CAP,0,0,-Math.PI/2);C.cyl(1.32,1.32,.6,12,-5.3,dy,z,OD,0,0,-Math.PI/2);C.cyl(1.3,1.3,.5,12,4,dy,z,OD,0,0,-Math.PI/2);}
+    C.box(13.4,.5,6.4,1.2,0,0,OD);
+    return PROCG.s=[A.geo(),B.geo(),C.geo()];}};
 function playAnim(o,name,dt){const L=o.userData.mixers;if(!L)return;for(const M of L){if(M.cur!==name){const clip=M.anims.find(a=>a.name.toLowerCase().includes(name))||M.anims[0];if(clip){M.mix.stopAllAction();M.mix.clipAction(clip).play();}M.cur=name;}M.mix.update(dt);}}
 function propObj(key,x,z,rot,parent){const c=PROPS[key];if(!c||!MODELS.proto[key])return;const m=instModel(key,null,c.fit,c.size);if(!m)return;m.position.set(x,0,z);m.rotation.y=rot||0;m.updateMatrix();const sk=!!m.getObjectByProperty('type','SkinnedMesh');m.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}if(!sk&&o!==m){o.updateMatrix();o.matrixAutoUpdate=false;}});/* props never move relative to their building: no per-frame matrix compose */parent.add(m);return m;}
 // DE-BLOCK slice 2: procedural PBR concrete/plaster/corrugated materials (canvas colour + normal map, no external art), roof clutter, parapets, compound wall with gate
@@ -2648,10 +2667,51 @@ function meRoofKit(o,m,e,T){const mk=e.kind+'|'+T.fac+'|'+(e.size|0)+'|'+T.color
     else if(t<.7){for(let k=0;k<2+(i%2);k++)B.cyl(1.25,1.25,.9,10,x+(k%2)*.4,.45+k*.9,z,'#1d1d1b');}
     else if(t<.9){B.box(5+R()*3,.3,.8,x,.2,z,'#6f5a3d',0,R()*3,.05);B.box(4,.3,.8,x+1,.5,z+.6,'#7a6446',0,R()*3,-.04);}
     else{B.box(2.6,1.6,2.2,x,.8,z,'#6b6343',0,R()*3,0);B.box(2.4,.3,2,x+1.2,1.9,z,'#6b6343',0,R()*3,.5);}}
+  if(e.kind==='factory'&&typeof FACTIONS!=='undefined'&&FACTIONS[fac]&&FACTIONS[fac].noAir){
+    let rx=-h*.2,rz=-h*.15,ry=bb.max.y*.65;
+    for(const [tx,tz] of [[-h*.22,-h*.18],[0,-h*.2],[h*.22,-h*.18],[-h*.22,h*.1],[0,0]]){
+      rc.set(pt.set(tx,bb.max.y+4,tz),dn);const hit=rc.intersectObject(m,true)[0];
+      if(hit&&hit.face&&hit.point.y>=bb.max.y*.4&&hit.face.normal.clone().transformDirection(hit.object.matrixWorld).y>.85){rx=tx;rz=tz;ry=hit.point.y;break;}}
+    B.box(9.5,1.2,7.5,rx,ry+.6,rz,'#4a4e46');
+    for(const sg of [-1,1]){const z=rz+sg*2.1;
+      B.box(1.4,1.5,1.0,rx-2.8,ry+1.8,z,'#3a3d36');
+      B.box(8.8,.45,.9,rx+.6,ry+3.2,z,'#6d7169',0,0,.38);
+      B.cyl(.26,.26,3.2,6,rx+1.6,ry+2.2,z,'#2b2d28',0,0,-.35);
+      B.cone(1.8,4.6,3,rx+1.0,ry+3.9,z,'#6e746a',0,0,-Math.PI/2+.38);
+      B.box(1.1,.22,4.4,rx-.2,ry+3.45,z,acc,0,0,.38);}
+    B.cyl(.22,.26,5.5,6,rx-3.8,ry+3.8,rz-2.6,'#2c2e29');B.sph(.55,rx-3.8,ry+6.6,rz-2.6,'#d8dcd4');
+  }
   geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);MEROOF_C.set(mk,geo);
   const g=mesh(geo);g.castShadow=true;o.add(g);}
-function bldModel(e,o,T){let cfg=MODELS.ready&&BMOD[e.kind];if(cfg&&MEFAC.has(T.fac)&&BME[e.kind]&&MODELS.proto[BME[e.kind].m])cfg=Object.assign({},cfg,{list:cfg.list.map((q,i)=>i?q:Object.assign({},q,{m:BME[e.kind].m,size:BME[e.kind].size,ys:1}))});if(cfg&&e.kind==='shipyard'&&MEFAC.has(T.fac))cfg={list:cfg.list.filter(q=>q.part).map(q=>Object.assign({},q,{y:4}))};// ME naval base: code-built quay (04-gfx meGeo), keep the crane model
-  if(!cfg||!cfg.list.every(q=>MODELS.proto[q.m]))return false;const P=o.userData.parts;
+let FX_GLOWT=null;
+function fxGlowTex(){if(FX_GLOWT)return FX_GLOWT;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);
+  g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.45,'rgba(255,220,160,.65)');g.addColorStop(1,'rgba(255,180,100,0)');x.fillStyle=g;x.fillRect(0,0,64,64);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return FX_GLOWT=t;}
+function siloGlowGroup(o,P){if(P.siloGlow)return;const pitY=(P.hy||0)+27.5+.55,tx=fxGlowTex(),sg=new THREE.Group();sg.renderOrder=2;sg.visible=false;sg.userData.noRig=1;
+  const m1=new THREE.MeshBasicMaterial({map:tx,color:0xff5a22,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3});
+  const m2=new THREE.MeshBasicMaterial({color:0xff4418,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const pg1=rotG('silo_glow_p',()=>new THREE.PlaneGeometry(34,34).rotateX(-Math.PI/2));
+  const pg2=rotG('silo_glow_c',()=>new THREE.CylinderGeometry(9.5,14,9,16,1,true));
+  const q1=new THREE.Mesh(pg1,m1);q1.position.set(0,pitY,0);q1.renderOrder=2;q1.userData.noRig=1;sg.add(q1);
+  const q2=new THREE.Mesh(pg2,m2);q2.position.set(0,pitY+4.5,0);q2.renderOrder=2;q2.userData.noRig=1;sg.add(q2);
+  sg.userData.mats=[m1,m2];o.add(sg);P.siloGlow=sg;}
+function bayGlowGroup(o,P,dz){if(P.bayGlow)return;const tx=fxGlowTex(),bg=new THREE.Group();bg.renderOrder=2;bg.visible=false;bg.userData.noRig=1;
+  const m1=new THREE.MeshBasicMaterial({map:tx,color:0xffad42,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
+  const m2=new THREE.MeshBasicMaterial({map:tx,color:0xff9c30,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2});
+  const m3=new THREE.MeshBasicMaterial({color:0xffcb68,blending:THREE.AdditiveBlending,transparent:true,opacity:0,depthWrite:false});
+  const g1=rotG('bay_door_q',()=>new THREE.PlaneGeometry(24,14));
+  const g2=rotG('bay_floor_q',()=>new THREE.PlaneGeometry(28,22).rotateX(-Math.PI/2));
+  const g3=rotG('bay_beacon_b',()=>new THREE.BoxGeometry(20,1.1,.9));
+  const q1=new THREE.Mesh(g1,m1);q1.position.set(0,9.2,dz);q1.renderOrder=2;q1.userData.noRig=1;bg.add(q1);
+  const q2=new THREE.Mesh(g2,m2);q2.position.set(0,2.65,dz+10.5);q2.renderOrder=2;q2.userData.noRig=1;bg.add(q2);
+  const q3=new THREE.Mesh(g3,m3);q3.position.set(0,17.5,dz+.2);q3.renderOrder=2;q3.userData.noRig=1;bg.add(q3);
+  bg.userData.mats=[m1,m2,m3];o.add(bg);P.bayGlow=bg;}
+function bldModel(e,o,T){const P=o.userData.parts;
+  if(e.kind==='airfield'&&typeof DRONE_HUB_FAC!=='undefined'&&DRONE_HUB_FAC.has(T.fac))baseDroneHub(e,o,T);
+  if(e.kind==='uplink')siloGlowGroup(o,P);
+  let cfg=MODELS.ready&&BMOD[e.kind];if(cfg&&MEFAC.has(T.fac)&&BME[e.kind]&&MODELS.proto[BME[e.kind].m])cfg=Object.assign({},cfg,{list:cfg.list.map((q,i)=>i?q:Object.assign({},q,{m:BME[e.kind].m,size:BME[e.kind].size,ys:1}))});if(cfg&&e.kind==='shipyard'&&MEFAC.has(T.fac))cfg={list:cfg.list.filter(q=>q.part).map(q=>Object.assign({},q,{y:4}))};// ME naval base: code-built quay (04-gfx meGeo), keep the crane model
+  if(cfg&&e.kind==='airfield'&&typeof DRONE_HUB_FAC!=='undefined'&&DRONE_HUB_FAC.has(T.fac))cfg=Object.assign({},cfg,{list:cfg.list.filter(q=>q.m!=='b_pad')});
+  if(!cfg||!cfg.list.every(q=>MODELS.proto[q.m])){if(e.kind==='factory')bayGlowGroup(o,P,28.5);return false;}
   if(!['turret','sam'].includes(e.kind)){const fg=new THREE.Group(),h2=e.size/2;fg.position.set(-h2+4,0,h2-4);
     const pg=BLD_POLE_G||(BLD_POLE_G=gcKeep(new THREE.CylinderGeometry(.35,.45,30,6))),pm=BLD_POLE_M||(BLD_POLE_M=new THREE.MeshStandardMaterial({color:0x8a8d90,metalness:.6,roughness:.4}));
     const pole=new THREE.Mesh(pg,pm);pole.position.y=15;pole.castShadow=true;fg.add(pole);
@@ -2672,8 +2732,10 @@ function bldModel(e,o,T){let cfg=MODELS.ready&&BMOD[e.kind];if(cfg&&MEFAC.has(T.
       sg=B.geo();if(typeof gcKeep==='function')gcKeep(sg);BLD_SLAB_C.set(sk,sg);}
     const m=mesh(sg);o.add(m);P.main=m;}
   let RT={...NATX_RT,US:'#c0c4c8',EU:'#b5b2a6',FR:'#b5b2a6',DE:'#b5b2a6',KR:'#b2b0a0',IR:'#cbb48c',SA:'#e4d4b0',AE:'#d6c49c',EG:'#cdb68a',IQ:'#cbb68a',GB:'#b3ae98',AU:'#c3b48c',CA:'#a9ad96',SY:'#c3ae86',PK:'#9e9772',IN:'#cfa97a',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492',IM:'#a69a80',TR:'#c7bba4',IL:'#dcd3be',RU:'#8f9688',CN:'#aeb2ad',KP:'#7c8178',CU:'#a8a07e',UA:'#9ba096'}[T.fac];RT=baseTint(T.fac,RT);
-  for(const q of cfg.list){const rc=q.col?{color:q.col}:(RT?{color:RT}:null);let m;if(q.proc){const pg=PROCB[q.proc](),bm=mesh(pg[0]);bm.position.y=cfg.slab?2.4:0;o.add(bm);m=mesh(pg[1]);if(q.ps){m.scale.setScalar(q.ps);bm.scale.setScalar(q.ps);}}else m=instModel(q.m,rc,q.fit,q.size,q.ys,q.col?q.k:(RT?.42:undefined));if(!m)continue;m.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
-    if(q.part){const g=new THREE.Group();g.position.set(q.x||0,q.y??(cfg.slab?2.4:0),q.z||0);g.add(m);o.add(g);P[q.part]=g;}else{m.position.set(q.x||0,q.y??(cfg.slab?2.4:0),q.z||0);if(MEFAC.has(T.fac)&&BME[e.kind]&&q===cfg.list[0])try{o.userData.meWall=1;o.userData.rings=1;meRoofKit(o,m,e,T);}catch(er){o.userData.meWall=0;o.userData.rings=0;}o.add(m);}}
+  let factDz=28.5;
+  for(const q of cfg.list){const rc=q.col?{color:q.col}:(RT?{color:RT}:null);let m;if(q.proc){const pg=PROCB[q.proc](),bm=mesh(pg[0]);bm.position.y=cfg.slab?2.4:0;o.add(bm);m=mesh(pg[1]);if(q.proc==='samSite'&&pg[2]){const rg=new THREE.Group(),rm=mesh(pg[2]);rg.position.set(.6,6.4,0);rg.rotation.z=.62;rg.userData={r0:.62,r1:.88,noRig:1};rm.userData.noRig=1;rg.add(rm);m.add(rg);P.rail=rg;}if(q.ps){m.scale.setScalar(q.ps);bm.scale.setScalar(q.ps);}}else m=instModel(q.m,rc,q.fit,q.size,q.ys,q.col?q.k:(RT?.42:undefined));if(!m)continue;m.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+    if(q.part){const g=new THREE.Group();g.position.set(q.x||0,q.y??(cfg.slab?2.4:0),q.z||0);g.add(m);o.add(g);P[q.part]=g;}else{m.position.set(q.x||0,q.y??(cfg.slab?2.4:0),q.z||0);if(e.kind==='factory'&&q===cfg.list[0]){m.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(m);if(isFinite(bb.max.z))factDz=Math.max(25,Math.min(35,bb.max.z+.35));}if(MEFAC.has(T.fac)&&BME[e.kind]&&q===cfg.list[0])try{o.userData.meWall=1;o.userData.rings=1;meRoofKit(o,m,e,T);}catch(er){o.userData.meWall=0;o.userData.rings=0;}o.add(m);}}
+  if(e.kind==='factory')bayGlowGroup(o,P,factDz);
   if(e.kind==='coast'){// emplacement: sandbag walls round the launcher and a small radar / command truck beside the pad (visual only)
     const h=e.size/2;for(let i=-2;i<=2;i++){const sb=propObj('sandbag',-h*.92,i*h*.36,Math.PI/2,o);if(sb)sb.position.y=2.4;}
     for(const sd of [-1,1])for(let i=0;i<3;i++){const sb=propObj('sandbag',-h*.5+i*h*.42,sd*h*.97,0,o);if(sb)sb.position.y=2.4;}

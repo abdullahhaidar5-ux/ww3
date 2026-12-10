@@ -3,7 +3,7 @@
    they stay readable from high up), damaged buildings only emit a few smoke / flame puffs a second while on screen, the dam is
    a handful of meshes built once, the flood is ONE translucent mesh rebuilt a few times a second while water is up. No cubes:
    bodies and rocks are blobs, the dam is an arch. */
-const BFX={wb:null,wh:null,wp:null,wtex:null,wg:null,wT:0,wIds:[],wVis:[],wLen:-1,wNp:-1,wBk:-1,civ:new Set(),civG:null,dam:[],damG:null,fl:null,flG:null,flT:0,wt:0,brk:[]};
+const BFX={wb:null,wh:null,wp:null,wtex:null,wg:null,wT:0,wIds:[],wVis:[],wLen:-1,wNp:-1,wBk:-1,civ:new Set(),civG:null,dam:[],damG:null,fl:null,flG:null,flT:0,wt:0,brk:[],ramps:new Map(),rolls:new Map(),_rg:null};
 function bfIconTex(){if(BFX.wtex)return BFX.wtex;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');
   x.fillStyle='rgba(0,0,0,.55)';x.beginPath();x.arc(32,32,30,0,6.283);x.fill();x.fillStyle='#f4f4f0';x.beginPath();x.arc(32,32,26,0,6.283);x.fill();
   x.fillStyle='#d62a22';x.fillRect(27,13,10,38);x.fillRect(13,27,38,10);
@@ -96,11 +96,34 @@ function bfFloodTick(dt){const D=G.dams;let active=false;if(D)for(const d of D)i
         const al=Math.min(.82,f*1.1);for(let v=0;v<4;v++){const vx=x+(v===1||v===2?S:0),vy=y+(v>=2?S:0),h=Math.max(groundH(vx,vy),WL)+1.2+f*1.6+Math.sin(tm*2.1+vx*.05+vy*.04)*.35*f;P.setXYZ(q*4+v,vx,h,vy);
           C.setXYZW(q*4+v,.06+.02*Math.sin(vx*.03+tm),.11,.115,al);}q++;}}}
   BFX.fl.geometry.setDrawRange(0,q*6);P.needsUpdate=true;C.needsUpdate=true;BFX.fl.visible=q>0;}
-function bfFxTick(dt){if(!G||!SCN||!G.terrain)return;try{bfWoundTick(dt);}catch(e){}try{bfCivTick(dt);}catch(e){}try{bfDamTick(dt);bfFloodTick(dt);}catch(e){}try{bfView(dt);}catch(e){}}
+function bfWeldTick(e,gh,dt){if(!e||e.built>=1||e.stall||!inView(e.x,e.y,.25))return;
+  const rim=gh+Math.max(4,(BH[e.kind]||20)*e.built),r=(e.size||40)*.44,t=G.t*1.4+e.id*1.7;
+  for(let s=0;s<2;s++){const u=(t+s*.48)%4,sd=u|0,f=(u%1)*2-1;
+    const wx=e.x+(sd===0?r:sd===1?-r:f*r),wy=e.y+(sd===2?r:sd===3?-r:f*r);
+    if(Math.random()<dt*14){
+      part({x:wx,y:wy,h:rim,add:true,c:[2.8,3.4,4.0],s:rnd(3.0,5.2),d:rnd(.06,.11),a:.95});
+      const n=3+(Math.random()*3|0);for(let q=0;q<n;q++)part({x:wx+rnd(-1.5,1.5),y:wy+rnd(-1.5,1.5),h:rim,vx:rnd(-56,56),vy:rnd(-56,56),vh:rnd(18,74),f:.55,grav:1,bounce:1,add:true,c:C_SPARK,s:rnd(1.3,2.1),d:rnd(.28,.68),a:.92});
+      if(Math.random()<.5&&typeof mlight==='function')mlight(wx,wy,rim,1.45,105);}
+    if(Math.random()<dt*3.2)part({x:wx+rnd(-3,3),y:wy+rnd(-3,3),h:rim+1,vx:rnd(-7,7),vy:rnd(-7,7),rise:rnd(10,18),c:C_DUST,s:rnd(4,7),g:8,d:rnd(.6,1.1),a:.34});}}
+function bfFxTick(dt){if(!G||!SCN||!G.terrain)return;if(BFX._rg!==G){BFX._rg=G;BFX.ramps.clear();BFX.rolls.clear();}try{bfWoundTick(dt);}catch(e){}try{bfCivTick(dt);}catch(e){}try{bfDamTick(dt);bfFloodTick(dt);}catch(e){}try{bfView(dt);}catch(e){}}
 // effect handlers (host and clients both run these; the state itself comes from the sim / the snapshot)
 (function(){const civd0=FXH.civd;
   FXH.civd=function(i,q){civd0(i,q);const c=G.civ&&G.civ[i];if(!c)return;BFX.civ.delete(c);try{bfDust(c.x,c.y,c.h,true);}catch(_){}};
   FXH.civs=function(i,s){const c=G.civ&&G.civ[i];if(!c)return;c.stg=s;c._ft=G.t;BFX.civ.add(c);try{bfDust(c.x,c.y,c.h,false);if(typeof chunks==='function')chunks(c.x,c.y,26,'#cfc6b2',10);}catch(_){}};
   FXH.rubc=function(i){const c=G.civ&&G.civ[i];if(!c)return;if(MODE==='client'){c.clr=1;rubSync();}G.civDirty=true;try{bfDust(c.x,c.y,20,false);}catch(_){}};
   FXH.dam=function(i,x,y){const d=G.dams&&G.dams[i];if(MODE==='client'&&d&&!d.dead){d.dead=true;d.t0=G.t;}try{FXH.boom(x|0,y|0,64,1);if(typeof chunks==='function')chunks(x,y,60,'#a8a59b',24);}catch(_){}};
+  FXH.ramp=function(id,x,y){BFX.ramps.set(id,performance.now()+4800);
+    if(!inView(x,y,.2))return;const e=G&&G.byId&&G.byId.get(id),a=e?(e.va??e.ang??0):0,bx=x+Math.cos(a)*26,by=y+Math.sin(a)*26,gh=Math.max(typeof WL==='number'?WL:0,groundH(bx,by));
+    for(let i=0;i<10;i++){const pa=a+rnd(-1.1,1.1),v=rnd(14,42);part({x:bx+rnd(-5,5),y:by+rnd(-5,5),h:gh+1.5,vx:Math.cos(pa)*v,vy:Math.sin(pa)*v,vh:rnd(8,26),f:.7,grav:1,c:[.9,.95,1],s:rnd(2.2,4.2),d:rnd(.35,.7),a:.62});}
+    for(let i=0;i<4;i++)part({x:bx+rnd(-6,6),y:by+rnd(-6,6),h:gh+2,vx:rnd(-10,10),vy:rnd(-10,10),rise:rnd(6,12),c:C_DUST,s:rnd(5,8),g:8,d:rnd(.55,.95),a:.36});};
+  FXH.roll=function(bid,uid,bx,by,ux,uy){BFX.rolls.set(bid,performance.now()+3400);
+    const b=G&&G.byId&&G.byId.get(bid),bs=b?b.size:80,sx=bx,sy=by+bs*.36,gh=groundH(sx,sy);
+    if(inView(bx,by,.25)){if(typeof mlight==='function')mlight(sx,sy,gh+12,2.2,130);
+      for(let i=0;i<6;i++)part({x:sx+rnd(-8,8),y:sy+rnd(-3,4),h:gh+rnd(4,12),vx:rnd(-8,8),vy:rnd(12,28),rise:rnd(8,16),c:[.82,.78,.72],s:rnd(5,9),g:10,d:rnd(.7,1.2),a:.34});}
+    if(typeof track==='function'){const dx=ux-sx,dy=uy-sy,dist=Math.hypot(dx,dy),around=uy<by+bs*.30;
+      const ex=dist<10?sx:ux,ey=dist<10?sy+44:uy,mx=bx+(ux>=bx?bs*.56:-bs*.56),my=by+bs*.54;
+      for(let i=0;i<6;i++){const t=i/5;let px,py,ang;
+        if(around){const mt=1-t;px=mt*mt*sx+2*mt*t*mx+t*t*ex;py=mt*mt*sy+2*mt*t*my+t*t*ey;const tx=2*mt*(mx-sx)+2*t*(ex-mx),ty=2*mt*(my-sy)+2*t*(ey-my);ang=Math.atan2(ty,tx);}
+        else{px=sx+(ex-sx)*t;py=sy+(ey-sy)*t;ang=dist<10?Math.PI/2:Math.atan2(ey-sy,ex-sx);}
+        const ca=Math.cos(ang),sa=Math.sin(ang),w=8.5;track(px-sa*w,py+ca*w,ang);track(px+sa*w,py-ca*w,ang);}}};
 })();

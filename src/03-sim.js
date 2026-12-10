@@ -224,6 +224,7 @@ function spawnFrom(T,b,kind){const s=stats(T.fac,kind);let a=Math.atan2(MAPH/2-b
   if(kind==='jet'){u.state='park';u.landed=true;const p=padPos(b,u);u.x=p.x;u.y=p.y;u.ang=u.va=-1.57;}
   else if(s.dom==='naval'){const dp=G.map.deeper(x,y,120);const rl=b.rally||T.rally,R=rl&&passXY('naval',rl.x,rl.y)?rl:{x:dp[0],y:dp[1]};setMove(u,R.x+rnd(-30,30),R.y+rnd(-30,30),'move');}
   else if(kind!=='harv'){const R=b.rally||T.rally||{x:b.x+Math.cos(a)*(b.size/2+70),y:b.y+Math.sin(a)*(b.size/2+70)};setMove(u,R.x+rnd(-35,35),R.y+rnd(-35,35),'move');}
+  if(b.kind==='factory'&&s.dom==='ground')FXE('roll',[b.id,u.id,b.x|0,b.y|0,x|0,y|0]);
   log(T.id,`${s.name} ready.`,'',b.x,b.y);}
 function padPos(b,u){const o=[[-26,-22],[26,-22],[-26,22],[26,22]][u.id%4];return{x:b.x+o[0],y:b.y+o[1]};}
 function startResearch(team,key){const T=G.teams[team],U=UPG[key];if(!U||T.upg[key]||(U.fac&&U.fac!==T.fac)||(U.bloc&&U.bloc!==blocOf(T.fac))||(U.req&&!T.upg[U.req]))return false;if(T.rq[U.at]||!done(team,U.at)||T.credits<U.cost)return false;
@@ -1530,7 +1531,7 @@ function unloadTransport(tr){const C=tr.cargo||[];if(!C.length)return;const dom=
   let placed=0;
   for(let i=0;i<C.length;i++){const u=C[i];let p=null;for(const rr of rads){for(let k=0;k<12&&!p;k++){const a=(i*1.7+k*.63);const x=tr.x+Math.cos(a)*rr,y=tr.y+Math.sin(a)*rr;if(passXY(dom,x,y))p=[x,y];}if(p)break;}
     if(!p)continue;u.x=p[0];u.y=p[1];u.inTun=false;u.trn=0;u.mv=G.t;u.order=null;u.target=null;if(u.kind==='dozer'){u.building=null;u.bq=[];}else if(u.kind==='harv'){u.state='idle';u.field=null;u.drop=null;}G.ents.push(u);G.byId.set(u.id,u);C[i]=null;placed++;}
-  tr.cargo=C.filter(Boolean);if(placed)log(tr.team,`${placed} unit${placed>1?'s':''} unloaded.`,'g');if(tr.cargo.length)log(tr.team,'Move closer to land to unload the rest.','w');}
+  tr.cargo=C.filter(Boolean);if(placed){log(tr.team,`${placed} unit${placed>1?'s':''} unloaded.`,'g');if(tr.kind==='lander')FXE('ramp',[tr.id,tr.x|0,tr.y|0]);}if(tr.cargo.length)log(tr.team,'Move closer to land to unload the rest.','w');}
 function fortUnits(b){return b.gar||(b.gar=[]);}
 // The Mountain Fortress is standalone: it keeps its own garrison (FORT_CAP), apart from the shared tunnel network
 function enterTunnel(u,b){const f=b&&b.kind==='fort',p=!!b&&isPost(b);if(p&&!isInf(u.s)){u.order=null;log(u.team,'Only infantry fit inside a firing post.','w');return;}const T=G.teams[u.team],L=(f||p)?fortUnits(b):T.tun,cap=f?FORT_CAP:p?POST_CAP:tunCap(u.team);if(L.length>=cap){u.order=null;log(u.team,f?`The Mountain Fortress is full (${cap} units).`:p?`The firing post is full (${cap} soldiers).`:`The tunnel network is full (${cap} units).`,'w');return;}u.order=null;u.target=null;u.inTun=true;G.byId.delete(u.id);L.push(u);if(b&&!(b.gprE>G.t)){b.gprE=G.t+4;gprHears(b,[u],false);}}

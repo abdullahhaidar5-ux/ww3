@@ -176,3 +176,36 @@ function baseSlabKit(B,e,T,s){const st=baseStyle(T.fac),fac=T.fac||'';if(st==='m
     else if(isIN)for(const [cx,cz] of [[-r,-r],[r,-r]]){B.box(2.0,.8,2.0,cx,5.4,cz,'#ef7e1c');B.box(2.0,.8,2.0,cx,4.6,cz,'#f4f2ec');B.box(2.0,.8,2.0,cx,3.8,cz,'#1e8238');}
     else if(isPK)for(const [cx,cz] of [[-r,-r],[r,-r]])B.box(2.2,4.4,2.2,cx,4.6,cz,'#146e34');
   }}
+// Iconic Airfield Multi-Pad Drone Hub (Phase 4): circular raised rotary platform, 4 yellow-ringed launch/recovery pads,
+// pneumatic drone catapult rails with parked UAVs, central telemetry blockhouse + satcom radome + spinning comms dish.
+const DRONE_HUB_FAC=new Set(['IR','TR','UA','CN','IL','PK']),DHUB_C=new Map();
+function baseDroneHub(e,o,T){const BP=basePal(e),fac=BP.fac||'',dk=fac+'|'+BP.col;let cached=DHUB_C.get(dk);
+  if(!cached){const B=Bld(),D=Bld(),acc={IR:'#1b8c94',TR:'#c81428',UA:'#1c64c8',CN:'#2f523a',IL:'#dfd6c0',PK:'#146e34'}[fac]||BP.col;
+    B.cyl(15.4,15.6,.35,24,0,.18,0,'#363934');B.cyl(14.6,15.2,1.8,24,0,1.0,0,BP.rf);
+    B.cyl(14.85,14.85,.55,24,0,1.65,0,acc);
+    if(fac==='CN')B.cyl(14.95,14.95,.25,24,0,1.98,0,'#d9b038');
+    else if(fac==='TR')B.cyl(15.0,15.0,.45,24,0,.95,0,'#4a4e52');
+    else if(fac==='UA')B.cyl(14.95,14.95,.28,24,0,1.98,0,'#f2c618');
+    else if(fac==='IL')B.cyl(15.1,15.1,.4,24,0,1.95,0,'#1e5cb3');
+    for(let i=0;i<4;i++){const a=(i+.5)*Math.PI/2,px=Math.cos(a)*8.8,pz=Math.sin(a)*8.8;
+      B.cyl(4.6,4.6,.3,16,px,2.0,pz,'#2d302d');B.tor(4.2,.24,px,2.15,pz,'#d9a826');
+      B.box(3.0,.14,.42,px,2.2,pz,'#e8e3cf',0,-a,0);B.box(.42,.14,3.0,px,2.2,pz,'#e8e3cf',0,-a,0);
+      for(const ba of [-.7,.7]){const bx=px+Math.cos(a+ba)*4.7,bz=pz+Math.sin(a+ba)*4.7;B.cyl(.22,.26,.9,6,bx,2.35,bz,'#2c2e29');B.sph(.28,bx,2.85,bz,i%2?'#e03528':'#f2c618');}
+      if(i===0||i===2){const ca=Math.cos(a),sa=Math.sin(a);
+        B.box(1.8,1.5,1.2,px-ca*1.6,2.85,pz-sa*1.6,'#4b4f46',0,-a,0);
+        B.box(6.8,.42,.9,px+ca*.4,3.8,pz+sa*.4,'#6d7169',0,-a,.34);
+        B.cyl(.26,.26,2.8,6,px+ca*1.4,3.1,pz+sa*1.4,'#2b2d28',0,-a,-.35);
+        B.cone(1.9,4.8,3,px+ca*.7,4.55,pz+sa*.7,'#6e746a',0,-a,-Math.PI/2+.34);
+        B.box(1.2,.2,4.6,px-ca*.4,4.1,pz-sa*.4,'#5a6056',0,-a,.34);
+        B.box(.9,.25,3.2,px-ca*.4,4.25,pz-sa*.4,BP.col,0,-a,.34);}}
+    B.cyl(3.8,4.3,4.2,8,0,4.0,0,BP.pl,0,Math.PI/8,0);B.cyl(4.1,4.1,.6,8,0,6.2,0,fac==='IL'?'#dfd6c0':'#444842',0,Math.PI/8,0);
+    for(const [wx,wz,ry] of [[0,3.95,0],[0,-3.95,0],[3.95,0,Math.PI/2],[-3.95,0,Math.PI/2]])B.box(2.6,1.2,.3,wx,4.4,wz,'#1a2930',0,ry,0);
+    B.sph(fac==='IL'?2.5:1.85,-1.5,7.2,0,'#f2f3ef',1,.85,1);
+    if(fac==='UA'){B.box(8.8,.28,8.8,0,9.8,0,'#3b3e3a');for(const [cx,cz] of [[-3.8,-3.8],[3.8,-3.8],[-3.8,3.8],[3.8,3.8]])B.cyl(.2,.2,3.4,5,cx,8.0,cz,'#3b3e3a');}
+    D.cyl(.28,.32,2.6,6,0,1.3,0,'#3a3d37');D.cyl(2.2,.35,.85,12,0,2.8,0,'#d8dcd4',.8,0,0);D.cyl(.12,.12,1.6,4,0,3.3,.5,'#2b2d28',.8,0,0);
+    const bg=B.geo(),dg=D.geo();if(typeof gcKeep==='function'){gcKeep(bg);gcKeep(dg);}cached=[bg,dg];DHUB_C.set(dk,cached);}
+  const hg=new THREE.Group();hg.position.set(7,2.2,-17);
+  const bm=mesh(cached[0]);bm.castShadow=true;bm.receiveShadow=true;hg.add(bm);
+  const dm=mesh(cached[1]);dm.position.set(1.6,6.4,0);dm.userData.noRig=1;hg.add(dm);
+  o.add(hg);o.userData.parts.dish=dm;}
+

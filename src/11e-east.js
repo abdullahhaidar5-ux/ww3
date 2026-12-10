@@ -30,7 +30,7 @@ function cargoGeo(kind){const K='cargo|'+kind;if(EASTGEO[K])return EASTGEO[K];co
   }
   const g=B.geo();if(typeof gcKeep==='function')gcKeep(g);return EASTGEO[K]=g;}
 function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];const P=EASTPAL[fac]||EASTPAL.RU,r=[];
-  const S=Bld(),H=Bld();   // S = static parts, H = turning head (+x forward)
+  const S=Bld(),H=Bld(),R=Bld();   // S = static parts, H = turning head (+x forward), R = hinged bow ramp (0,0,0 = hinge)
   if(kind==='aa'){ // Pantsir-style gun/missile system: gun turret with twin 30 mm, 6 missile canisters each side, radar and optics
     S.box(15,1.2,12.6,-6.5,18.5,0,P.d);for(const sg of [-1,1])for(const x of [-12,-1.5]){S.box(1.1,5,1.1,x,16.2,sg*7.6,P.d);S.box(2.6,.5,2.6,x,13.6,sg*7.6,'#2a2b26');}
     S.cyl(4.8,5.4,1.6,14,-7,19.8,0,P.d);S.box(3,2,3,-14,20,0,P.o);
@@ -97,12 +97,17 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
     const L=kind==='lander'?52:kind==='minel'?50:46,Wd=kind==='lander'?22:18,hl=L/2;
     // hull body, waterline stripe, stepped bow, transom
     S.box(L*.66,5.2,Wd,-L*.17,2.6,0,HU);S.box(L*.66,1.4,Wd+.1,-L*.17,.9,0,BT);
-    const bw=[[.9,.8],[.72,.62],[.5,.5],[.28,.4]];let bx=L*.16;for(const [f,ln] of bw){const l=L*.16*ln*1.4;S.box(l,5.2,Wd*f,bx+l/2,2.6,0,HU);S.box(l,1.4,Wd*f+.1,bx+l/2,.9,0,BT);bx+=l*.82;}
+    if(kind==='lander'){
+      S.box(L*.34,4.4,Wd*.78,L*.33,2.2,0,HU);S.box(L*.34,1.4,Wd*.78+.1,L*.33,.9,0,BT);S.box(L*.34,.5,Wd*.72,L*.33,4.6,0,DK);
+    }else{const bw=[[.9,.8],[.72,.62],[.5,.5],[.28,.4]];let bx=L*.16;for(const [f,ln] of bw){const l=L*.16*ln*1.4;S.box(l,5.2,Wd*f,bx+l/2,2.6,0,HU);S.box(l,1.4,Wd*f+.1,bx+l/2,.9,0,BT);bx+=l*.82;}}
     S.box(.8,5.2,Wd*.96,-L*.5,2.6,0,HD);S.box(L*.66,.5,Wd-1,-L*.17,5.3,0,DK);
-    for(const sg of [-1,1]){S.box(L*.66,2.2,.7,-L*.17,6.4,sg*(Wd/2-.4),HU);S.box(L*.18,2.2,.7,L*.22,6.4,sg*(Wd/2*.8),HU,0,sg*.35,0);}
+    for(const sg of [-1,1]){S.box(L*.66,2.2,.7,-L*.17,6.4,sg*(Wd/2-.4),HU);S.box(L*.18,2.2,.7,L*.22,6.4,sg*(Wd/2*(kind==='lander'?.84:.8)),HU,0,sg*(kind==='lander'?.15:.35),0);}
     for(let i=0;i<7;i++)S.box(.5,.45,Wd-3,-L*.46+i*L*.09,5.75,0,Ds);   // deck plate seams
-    if(kind==='lander'){ // landing craft: raised bow ramp, open well deck, bridge aft, twin machine guns
-      S.box(L*.24,.8,Wd*.62,L*.4,7.2,0,HD,0,0,-.5);S.box(2,3.8,Wd*.62,L*.31,6.6,0,HU);for(const sg of [-1,1])S.box(.6,3,.6,L*.44,8.4,sg*Wd*.28,DK,0,0,-.5);
+    if(kind==='lander'){ // landing craft: hinged bow ramp in R (P.ramp), open well deck, bridge aft, twin machine guns
+      S.box(4.2,3.4,Wd*.68,hl-2.2,4.4,0,DK);
+      R.box(1.1,8.8,Wd*.62,0,4.4,0,HD);for(let i=0;i<5;i++)R.box(.45,.5,Wd*.56,.6,1.2+i*1.7,0,Ds);
+      for(const sg of [-1,1])R.box(1.5,9.2,.8,0,4.5,sg*Wd*.29,DK);
+      for(let i=0;i<6;i++)R.box(1.25,.85,Wd*.62/6,0,8.9,-Wd*.31+(i+.5)*(Wd*.62/6),i%2?'#d9a826':'#1d1e1b');
       S.box(9,6.4,Wd*.55,-L*.33,9,0,HU);S.box(9.2,.5,Wd*.58,-L*.33,12.4,0,HD);S.box(.5,2,Wd*.5,-L*.29,10.4,0,'#1f2b31');S.box(7.8,1.8,.5,-L*.33,11,Wd*.28,'#1f2b31');S.box(7.8,1.8,.5,-L*.33,11,-Wd*.28,'#1f2b31');
       S.cyl(.4,.4,9,6,-L*.35,17,0,Ds);S.box(2.4,1.6,.2,-L*.35,20.5,1,'#b03028');
       for(const sg of [-1,1]){S.cyl(.7,.7,2,8,L*.1,7.6,sg*Wd*.3,Ds);S.cyl(.22,.22,3.2,6,L*.1+1.8,8.2,sg*Wd*.3,Ds,0,0,Math.PI/2);}
@@ -120,10 +125,11 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
       S.cyl(1.1,1.3,1.5,10,L*.3,6.8,0,HD);S.cyl(.28,.28,4.5,6,L*.3+2.3,7.8,0,Ds,0,0,Math.PI/2+.1);
     }
   }
-  const gs=S.geo(),gh=H._p.length?H.geo():null;if(typeof gcKeep==='function'){gcKeep(gs);if(gh)gcKeep(gh);}
-  return EASTGEO[K]=[gs,gh];}
+  const gs=S.geo(),gh=H._p.length?H.geo():null,gr=R._p.length?R.geo():null;if(typeof gcKeep==='function'){gcKeep(gs);if(gh)gcKeep(gh);if(gr)gcKeep(gr);}
+  return EASTGEO[K]=[gs,gh,gr];}
 function eastKit(e,c,o,yaw,T){if(!c||!c.extra||c.extra.slice(0,5)!=='east_'||!T||!EASTSET[T.fac])return;const kind=c.extra.slice(5),g=eastGeo(T.fac,kind);
   if((kind==='dozer'||kind==='lander'||kind==='minel'||kind==='sweep')&&yaw.children[0])yaw.children[0].visible=false;
   const ref=kind==='dozer'?39:kind==='lander'?52:kind==='minel'?76:kind==='sweep'?68:36,sf=(c.size||ref)/ref;
   const m0=mesh(g[0]);m0.scale.setScalar(sf);o.add(m0);
-  if(g[1]){const h=new THREE.Group(),m=mesh(g[1]);h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.scale.setScalar(sf);h.position.set(px*sf,py*sf,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}}
+  if(g[1]){const h=new THREE.Group(),m=mesh(g[1]);h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.scale.setScalar(sf);h.position.set(px*sf,py*sf,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}
+  if(g[2]){const rm=new THREE.Group(),m=mesh(g[2]);m.userData.noRig=1;rm.add(m);rm.scale.setScalar(sf);rm.position.set(26*sf,3.0*sf,0);rm.userData.noRig=1;o.add(rm);o.userData.parts.ramp=rm;}}
