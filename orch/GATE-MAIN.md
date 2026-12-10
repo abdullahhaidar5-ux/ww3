@@ -37,3 +37,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-06 19:21Z 63648975 **RED** (28 gates) failing: cfclient,check,controls,decisions,save,servertest,tutorial — fix(sim,audio): cancel builds silently without destruction, alert, or 
 - 2026-12-06 21:36Z 5787025a **RED** (28 gates) failing: cfclient,check,controls,decisions,mapsweep,save,servertest,tutorial — feat(ui,models,maps): clearer income HUD, uniform infantry heights, 5 
 - 2026-12-06 22:44Z 4fd6170d **RED** (28 gates) failing: art-smoke,cfclient,check,controls,decisions,mapsweep,save,servertest,smoke4,tutorial — feat(sim,gfx,ui,audio): dozer mines, superweapon rebalance, bunkers, h
+- 2026-12-10 19:19Z 91b619f9 **GREEN** (28 gates) — fix(gate): resolve all 15 Main gate CI failures across sim, maps, view
