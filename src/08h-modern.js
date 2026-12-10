@@ -2,7 +2,7 @@
    Effects for Cyber Attack / EMP, the minimap static, the GPS-jam ring (owner only), the "breaking news" picture-in-picture
    (a 3 s corner camera cut to the event, rendered by the main renderer with a scissor, never takes input) and the
    spectators' scoreboard. All view-only: nothing here touches the simulation. The News toggle in Settings covers the PiP too. */
-const MWV={pip:null,pipAt:0,hk:[],mm:0,cam:null,vp:null};
+const MWV={pip:null,pipAt:0,hk:[],dj:[],mm:0,cam:null,vp:null};
 /* Cyber attack / EMP keys removed: Battle does not offer those powers (UI audit 2026-11-14) */
 (()=>{const st=document.createElement('style');st.textContent='#mwPip{position:fixed;left:14px;top:62px;width:240px;height:135px;z-index:40;border:2px solid #e23b33;box-shadow:0 4px 16px #000a;pointer-events:none;display:none}#mwPip .t{position:absolute;left:-2px;top:-20px;background:#e23b33;color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.08em;padding:2px 8px}#mwPip .x{position:absolute;left:0;right:0;bottom:0;background:rgba(8,10,12,.82);color:#fff;font:600 12px system-ui,sans-serif;padding:3px 7px}#mwFlash{position:fixed;inset:0;z-index:39;pointer-events:none;background:#7fd0ff;opacity:0;transition:opacity .5s}#mwScore{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:59;background:rgba(10,14,12,.82);border:1px solid #4a5a48;border-radius:8px;padding:5px 10px;color:#e8eadf;font:600 13px system-ui,sans-serif;display:none}#mwScore div{display:flex;gap:10px;align-items:center;white-space:nowrap}#mwScore i{width:10px;height:10px;border-radius:50%;display:inline-block}#mwScore span{min-width:46px;text-align:right}';document.head.appendChild(st);})();
 function mwPipEl(show,label){let el=document.getElementById('mwPip');if(!el){el=document.createElement('div');el.id='mwPip';el.innerHTML='<div class="t">BREAKING NEWS</div><div class="x"></div>';document.body.appendChild(el);}
@@ -69,6 +69,20 @@ function dashPoly(c,pts,d,g,ph,x0,y0,x1,y1){const P=d+g;let pos=((ph%P)+P)%P,n=p
   const T=G&&G.teams[ME];if(T)for(const e of G.ents){if(e.dead||!e.s||!e.s.jam||e.team!==ME)continue;const pts=[];let ok=true;
     for(let i=0;i<=40;i++){const a=i/40*6.2832,q=toScreen(e.x+Math.cos(a)*e.s.jam,2,e.y+Math.sin(a)*e.s.jam);if(q.z>1){ok=false;break;}pts.push(q);}
     if(!ok)continue;c.save();c.strokeStyle='rgba(120,220,255,.55)';c.fillStyle='rgba(120,220,255,.05)';c.lineWidth=1.5;const cp=clipPolyRect(pts,-20,-20,VW+20,VH+20);if(cp.length>2){c.beginPath();cp.forEach((q,i)=>i?c.lineTo(q.x,q.y):c.moveTo(q.x,q.y));c.closePath();c.fill();}c.beginPath();dashPoly(c,pts,8,6,-now/60,-20,-20,VW+20,VH+20);c.stroke();c.restore();}
+  MWV.dj=MWV.dj.filter(d=>d.until>now);
+  for(const d of MWV.dj){const e=G&&G.byId&&G.byId.get(d.id);if(e&&(e.dead||!vis(e)))continue;
+    const x=e?e.x:d.x,y=e?e.y:d.y,h=e&&typeof unitH==='function'?unitH(e):((typeof groundH==='function'?groundH(x,y):0)+42);
+    const p=toScreen(x,h,y);if(p.z>1||p.x<-60||p.y<-60||p.x>VW+60||p.y>VH+60)continue;
+    const s=Math.max(18,Math.min(44,20*PPU/2)),col=d.ew?'#4ce8ff':'#ffba3a';
+    c.save();c.strokeStyle=col;c.fillStyle=col;c.lineWidth=1.8;c.globalAlpha=.68+.3*Math.sin(now/65+d.id);
+    const jx=(Math.random()-.5)*4,jy=(Math.random()-.5)*2,x0=p.x-s+jx,x1=p.x+s+jx,y0=p.y-s*.72+jy,y1=p.y+s*.72+jy,k=7;
+    c.beginPath();c.moveTo(x0,y0+k);c.lineTo(x0,y0);c.lineTo(x0+k,y0);c.moveTo(x1-k,y0);c.lineTo(x1,y0);c.lineTo(x1,y0+k);
+    c.moveTo(x0,y1-k);c.lineTo(x0,y1);c.lineTo(x0+k,y1);c.moveTo(x1-k,y1);c.lineTo(x1,y1);c.lineTo(x1,y1-k);
+    for(let i=0;i<3;i++){const sy=y0+(i+.5)*(y1-y0)/3,ox=(Math.random()-.5)*8;c.moveTo(x0+ox,sy);c.lineTo(x1+ox,sy);}
+    c.stroke();c.font='bold 10px monospace';c.textAlign='center';
+    const lbl=(d.ew?'EW JAM ':'NO LINK ')+Math.min(100,Math.max(0,d.pct|0))+'%';
+    c.fillStyle='rgba(4,10,14,.78)';const tw=c.measureText(lbl).width+8;c.fillRect(p.x-tw/2,y0-15,tw,13);
+    c.fillStyle=col;c.fillText(lbl,p.x,y0-5);c.restore();}
   }catch(e){}};}
 // minimap static while our radio tower / Strike Center is hacked
 {const _dm=drawMini;drawMini=function(){_dm();const now=performance.now();if(MWV.mm>now){try{mx.save();mx.setTransform(1,0,0,1,0,0);const W=mm.width,H=mm.height;for(let i=0;i<220;i++){const g=(Math.random()*200)|0;mx.fillStyle='rgba('+g+','+g+','+g+',.55)';mx.fillRect(Math.random()*W,Math.random()*H,2+Math.random()*10,1+Math.random()*2);}

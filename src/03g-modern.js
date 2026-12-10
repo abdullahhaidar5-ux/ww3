@@ -42,6 +42,32 @@ function aiModern(id,T,mine,en){if(G.t<240)return;
     if(s.mass){let n=0;for(const v of G.ents)if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass&&Math.hypot(v.x-e.x,v.y-e.y)<SIG.massR&&++n>=SIG.massN)break;if(n>=SIG.massN)m*=SIG.massK;}}
   return m;};}
 
+/* ---- Drone Link Counterplay (Phase 3): comms loss + EW jamming degrade drones/UAVs/FPVs ---- */
+const DRONE_LINK_MAX=12;
+function isDroneUnit(u){return !!u&&!u.isB&&(u.kind==='drone'||u.kind==='uav'||u.kind==='tb2'||u.kind==='fpvt'||!!(u.s&&u.s.uav));}
+function hasDroneComms(team){const T=G&&G.teams&&G.teams[team];if(!T||T.out||(G.battle&&T.blk))return false;
+  if(T.F&&T.F.noAir)return working(team,'hq')||working(team,'factory')||working(team,'radio');
+  return working(team,'airfield')||working(team,'radio');}
+function ewJamming(u){if(!u||!G||!G.aur||!G.aur.jam||!G.aur.jam.length)return null;
+  for(const a of G.aur.jam){if(ally(a.team,u.team))continue;const dx=a.x-u.x,dy=a.y-u.y;if(dx*dx+dy*dy<=a.r*a.r)return a;}return null;}
+function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return{spd:1,rof:1,vis:1};
+  const k=Math.max(0,Math.min(1,u.dlk/DRONE_LINK_MAX));return{spd:1-.4*k,rof:1+.6*k,vis:1-.45*k};}
+function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
+  const ew=ewJamming(u),comms=hasDroneComms(u.team);
+  if(ew||!comms){u.jammed=ew?2:1;u.dlk=Math.min(DRONE_LINK_MAX,(u.dlk||0)+dt*(ew?2.2:1));
+    if(ew){
+      if(u.s&&u.s.dom==='air'){u.x=Math.max(10,Math.min(MAPW-10,u.x+srnd(-55,55)*dt));u.y=Math.max(10,Math.min(MAPH-10,u.y+srnd(-55,55)*dt));const j=srnd(-1.8,1.8)*dt;if(u.hd!=null)u.hd+=j;u.ang=(u.ang||0)+j;}
+      if(u.kind==='drone'){applyDmg(u,22*dt,'flak',ew.team,null);if(u.dead)return true;}
+    }
+    if(G.t>=(u.djT||0)){u.djT=G.t+.45;FXE('dj',[u.x|0,u.y|0,u.id,ew?1:0,Math.round(u.dlk/DRONE_LINK_MAX*100)]);}
+    if(u.dlk>=DRONE_LINK_MAX){
+      if(u.kind==='fpvt'){u.cd=Math.max(u.cd||0,.5);return false;}
+      FXE('txt',[u.x|0,u.y|0,ew?'JAMMED DOWN':'LINK LOST',u.team,ew?ew.team:-1]);kill(u,ew?ew.team:null,null);return true;
+    }
+  }else{u.jammed=0;if((u.dlk||0)>0)u.dlk=Math.max(0,u.dlk-dt*2.5);}
+  return false;}
+
 /* ---- AI buys the signature units on purpose (L1/polishD; pure sim state, no RNG) ---- */
-const AI_SIG=[['krb','factory',2,10],['tb2','airfield',2,8],['fpvt','barracks',3,6]];
+const AI_SIG=[['krb','factory',2,10],['tb2','airfield',2,8],['uav','airfield',1,8],['fpvt','barracks',3,6]];
 function aiSigWant(T,id,cat,armyN){const o=[];for(const [k,c,mx,ma] of AI_SIG){if(c!==cat||armyN<ma||!allUnits(T.fac).includes(k))continue;if(SIGU[k]&&T.rank<SPEC_RANK)continue;if(unitCount(id,k)>=mx)continue;o.push(k,k,k);}return o;}
+

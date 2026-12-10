@@ -269,7 +269,7 @@ const FXH={
     if(cal==='sniper')for(let q=1;q<=4;q++){const k=q*.2;part({x:x1+(x2-x1)*k,y:y1+(y2-y1)*k,h:h1+(h2-h1)*k,c:[.86,.87,.89],s:1.8,g:2.5,d:rnd(.45,.75),a:.22,fxk:1});}
     if(!flak&&G&&G.todM&&todLvl()===2&&Math.random()<.5)fxLater(()=>part({x:x2,y:y2,h:h2,add:true,c:C_SPARK,s:3.2,d:.1,a:.8}),90);
     if(flak||(cal==='auto'&&h2>14)){part({x:x2,y:y2,h:h2,s:7,d:.12,add:true,c:C_FIRE});part({x:x2,y:y2,h:h2,c:C_DARK,s:6.5,g:8,d:.9,a:.65,fxk:1});}
-    else if(h2<10){if(ricoHit(x2,y2))ricochet(x1,y1,x2,y2);else if(Math.random()<.4)part({x:x2,y:y2,h:groundH(x2,y2)+1,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(10,30),c:C_DUST,s:3,g:6,d:.4,a:.6});}},
+    else if(h2<14){if(ricoHit(x2,y2))ricochet(x1,y1,x2,y2);else if(Math.random()<.4)part({x:x2,y:y2,h:groundH(x2,y2)+1,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(10,30),c:C_DUST,s:3,g:6,d:.4,a:.6});}},
   salvo(x,y,h,tx,ty,ang){const sx=Math.cos(ang),sy=Math.sin(ang),px=-sy,py=sx,AC=TR_CAL.auto.c;
     for(let i=0;i<3;i++){const side=i%2?1:-1,ox=x+px*side*5,oy=y+py*side*5,ix=tx+rnd(-18,18)+sx*rnd(-10,20),iy=ty+rnd(-18,18)+sy*rnd(-10,20);const len=Math.max(1,Math.hypot(ix-ox,iy-oy));addVProj(ox,oy,h,ox,oy,h,ix,iy,groundH(ix,iy)+1,520,'missile',1,len,-i*55,1);}
     for(let i=0;i<6;i++){const k=i/5,gx=tx-sx*40+sx*80*k+rnd(-8,8),gy=ty-sy*40+sy*80*k+rnd(-8,8);fxLater(()=>{addTracer(x,h-3,y,gx,groundH(gx,gy)+1,gy,TR_CAL.auto.d,AC[0],AC[1],AC[2],1.08,50);part({x:gx,y:gy,h:groundH(gx,gy)+2,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(20,50),c:C_DUST,s:rnd(3,5),g:8,d:rnd(.5,.9),a:.55});part({x:gx,y:gy,h:groundH(gx,gy)+2,add:true,c:C_SPARK,s:2.2,d:.08});},80+i*55);}},
@@ -324,6 +324,9 @@ const FXH={
     if(sup&&!arc){mslFallStart(MK,'cruise');}else if(!sup&&r>=68){mslFallStart(MK,'bomb');}
     MARKERS.push(MK);},
   hack(x,y){for(let i=0;i<24;i++)part({x:x+rnd(-30,30),y:y+rnd(-30,30),h:groundH(x,y)+rnd(5,40),vh:rnd(10,30),add:true,c:[.3,1,.5],s:rnd(2,4),d:rnd(.6,1.2)});},
+  dj(x,y,id,ew,pct){if(inView(x,y,.1)){const e=G&&G.byId&&G.byId.get(id),o=OBJ.get(id),h=o?o.position.y:(e&&typeof unitH==='function'?unitH(e):groundH(x,y)+45),col=ew?[.35,.95,1]:[1,.78,.22];for(let i=0;i<(ew?10:6);i++){const a=rnd(0,6.28),v=rnd(18,52);part({x:x+rnd(-7,7),y:y+rnd(-7,7),h:h+rnd(-5,6),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(-16,24),add:true,c:col,s:rnd(1.5,3.2),d:rnd(.16,.38)});}}
+    if(typeof MWV!=='undefined'&&MWV.dj){const now=performance.now(),item=MWV.dj.find(d=>d.id===id);if(item){item.x=x;item.y=y;item.ew=ew;item.pct=pct;item.until=now+650;}else{MWV.dj.push({id,x,y,ew,pct,until:now+650});if(MWV.dj.length>24)MWV.dj.shift();}}},
+  rico(x1,y1,x2,y2){ricochet(x1,y1,x2,y2);},
   rank(id,r,x,y){if(typeof RKV!=='undefined')RKV.set(id,{r,t:performance.now()});try{if(typeof vetCue==='function')vetCue(id,r);}catch(e){}if(inView(x,y,.1)){const g=groundH(x,y);for(let i=0;i<10;i++){const a=rnd(0,6.28);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+2,vx:Math.cos(a)*14,vy:Math.sin(a)*14,vh:rnd(10,24),add:true,c:[1,.85,.4],s:rnd(2,4),d:.6,a:.8});}}},
   chf(x,y,h,jet){for(let i=0;i<(jet?7:5);i++){const b=rnd(0,6.28),v=rnd(25,60);part({x,y,h,vx:Math.cos(b)*v,vy:Math.sin(b)*v,vh:rnd(-8,6),g:18,add:true,c:jet?[2.6,2.6,3.2]:[3.4,2.2,.8],s:rnd(2.5,4),d:rnd(.7,1.2)});part({x,y,h,vx:Math.cos(b)*v*.6,vy:Math.sin(b)*v*.6,vh:rnd(-6,2),g:14,c:C_SMOKE,s:rnd(3,5),d:rnd(.8,1.3),a:.4});}mlight(x,y,h,2,120);},
   flare(x,y,r,d){FLARES.push({x,y,r,d:d||30,t:0,acc:0});if(FLARES.length>6)FLARES.shift();},
@@ -351,7 +354,7 @@ const FXH={
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting
 // them. Effects that change game state (civd, oilDry, log, end, ...) are never noted or replayed.
 const FXH_RAW={};
-for(const k of ['muz','tr','salvo','pj','boom','icpt','toss','bmis','msplit','die','strike','smoke','heal','hack','plane','gone']){const f=FXH[k];if(!f)continue;FXH_RAW[k]=f;
+for(const k of ['muz','tr','salvo','pj','boom','icpt','toss','bmis','msplit','die','strike','smoke','heal','hack','plane','gone','dj','rico']){const f=FXH[k];if(!f)continue;FXH_RAW[k]=f;
   FXH[k]=function(...a){try{if(typeof kcFx==='function')kcFx(k,a);}catch(_){}return f.apply(FXH,a);};}
 // Martyrdom banner (Shia factions): a crimson cloth on a wooden pole planted where a soldier fell. It rises out of the
 // ground, waves, and sinks away when the sim's banner runs out (the sim re-sends 'flag' to renew it). All banners share
@@ -629,10 +632,10 @@ function dustTrail(e,o,dt){if(!o||!o.visible||!(dt>0)||!e.s||!G||!G.map)return;c
    the impact point IS the real target: sparks only when that unit is an armoured vehicle, never for a soldier who
    happens to stand beside a tank. */
 const RICO_NB=[];
-function ricoHit(x,y){if(!G||!G.ents||!inView(x,y,.05))return false;let best=null,bd=64;try{nearby(x,y,16,RICO_NB);for(let i=0;i<RICO_NB.length;i++){const e=RICO_NB[i];if(e.dead||e.isB||!e.s||e.s.dom!=='ground')continue;const d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<bd){bd=d;best=e;}}}catch(err){}RICO_NB.length=0;return !!best&&best.s.armor==='heavy';}
-const C_RICO=[3,2.5,1.5];
-function ricochet(x1,y1,x,y){const h=groundH(x,y)+rnd(5,10),b=Math.atan2(y1-y,x1-x);part({x,y,h,s:2.4,d:.045,add:true,c:C_RICO});
-  const n=3+(Math.random()*3|0);for(let i=0;i<n;i++){const a=b+rnd(-1.4,1.4),v=rnd(60,150);part({x,y,h,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(15,80),add:true,c:i&1?C_SPARK:C_RICO,s:rnd(.7,1.2),f:.5,grav:1,d:rnd(.1,.26)});}}
+function ricoHit(x,y){if(!G||!G.ents||!inView(x,y,.05))return false;let best=null,bd=1e9;try{nearby(x,y,28,RICO_NB);for(let i=0;i<RICO_NB.length;i++){const e=RICO_NB[i];if(e.dead||e.isB||!e.s||e.s.dom!=='ground')continue;const lim=Math.max(10,(e.r||12)+8),d=(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y);if(d<lim*lim&&d<bd){bd=d;best=e;}}}catch(err){}RICO_NB.length=0;return !!best&&best.s.armor==='heavy';}
+const C_RICO=[3.4,2.7,1.4];
+function ricochet(x1,y1,x,y){if(!inView(x,y,.05))return;const h=groundH(x,y)+rnd(6,11),b=Math.atan2(y1-y,x1-x);part({x,y,h,s:3.2,d:.06,add:true,c:C_RICO});
+  const n=5+(Math.random()*4|0);for(let i=0;i<n;i++){const a=b+rnd(-1.35,1.35),v=rnd(75,180);part({x,y,h,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(22,95),add:true,c:i&1?C_SPARK:C_RICO,s:rnd(.95,1.65),f:.5,grav:1,d:rnd(.14,.32)});}}
 /* ---------- Naval wakes ----------
    A moving boat or ship leaves a white V of foam on the water that spreads out and fades behind it, a churned
    white trail straight behind the stern and a curl of bow wave at the front. Faster boats throw a wider, brighter

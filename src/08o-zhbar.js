@@ -71,6 +71,7 @@ html body #info .orddock.zhin button>i svg{display:block!important;width:100%!im
 html body #info .orddock.zhin button:hover{border-color:#ffd36a!important;box-shadow:inset 0 0 0 1px #ffd36a,inset 0 1px 0 rgba(255,255,255,.25)!important;transform:none!important}
 html body #info .orddock.zhin button:active{transform:translateY(1px);box-shadow:inset 0 2px 8px rgba(0,0,0,.8)!important}
 html body #info .orddock.zhin button.on{border-color:#74d08f!important;box-shadow:inset 0 0 12px rgba(116,208,143,.45),0 0 8px rgba(116,208,143,.5)!important}
+html body #info .orddock.zhin button:disabled{opacity:.45!important;filter:grayscale(.75)!important;cursor:default!important}
 html body #info .orddock:not(.zhin){right:12px!important;width:auto!important;min-width:0!important}
 /* portrait / emblem + rank */
 html body #side #info{grid-column:4!important;grid-row:1!important;padding:4px!important;overflow:hidden!important;font-size:12px!important;border-radius:4px!important;background:linear-gradient(180deg,#0e1820,#060b10)!important;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #39434c,0 0 0 2px #cfd7de!important}
@@ -343,7 +344,7 @@ function zhHolo(){const im=document.querySelector('#side #info .ukU>img');if(!im
   let h=im.parentElement.querySelector('.zhHolo');if(!h){h=document.createElement('div');h.className='zhHolo';h.innerHTML='<div class="zhHoloG"><div class="zhHoloF"></div><div class="zhHoloD"></div></div><div class="zhHoloC"></div>';im.after(h);
     const t=performance.now();h.style.setProperty('--ad',-(t%2600)+'ms');h.style.setProperty('--fd',-(t%4000)+'ms');}
   const foe=!!e&&e.team!==ME&&!(typeof ally==='function'&&ally(e.team,ME));
-  const cl=e&&e.s?String(e.s.cls||e.s.dom||'unit').toUpperCase():'',hp=e&&e.s?Math.round(100*Math.max(0,e.hp)/(e.max||1))+'%':'';
+  const cl=e&&e.s?String((e.s.uav?'uav':e.s.cls)||e.s.dom||'unit').toUpperCase():'',hp=e&&e.s?Math.round(100*Math.max(0,e.hp)/(e.max||1))+'%':'';
   const sig=im.src+'|'+(foe?1:0)+'|'+cl+'|'+hp;if(h._sig===sig)return;h._sig=sig;
   const m='url("'+im.src+'")';if(h.dataset.src!==im.src){h.dataset.src=im.src;h.style.setProperty('--m',m);}
   if(h.classList.contains('foe')!==foe)h.classList.toggle('foe',foe);

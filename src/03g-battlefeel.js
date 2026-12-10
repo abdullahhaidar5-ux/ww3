@@ -24,9 +24,14 @@ function bfInit(){if(G.bfD&&G.bfD.g===G)return;G.bfW=Math.ceil(MAPW/BF_SC);G.bfH
   G.bfFire=G.bfFire||[];G.bfScorch=G.bfScorch||[];G.bfHulk=G.bfHulk||[];G.bfT=G.bfT||0;G.bfFN=G.bfFire.length;}
 // ---------- smoke grid ----------
 function bfSmokeAt(x,y){const D=G.bfD;if(!D)return 0;const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);return i>=0&&j>=0&&i<G.bfW&&j<G.bfH?D[j*G.bfW+i]:0;}
+function inSmoke(x,y){if(G.smokes&&G.smokes.length)for(const S of G.smokes)if(S.t>G.t){const r=S.r*.96,dx=x-S.x,dy=y-S.y;if(dx*dx+dy*dy<=r*r)return true;}return !!(G.bfN&&bfSmokeAt(x,y)>=.48);}
 // optical depth along a segment; true when a spotter cannot see through it (close targets are always visible)
-function smokeBlock(x0,y0,x1,y1){if(!G.bfN)return false;const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<100)return false;const n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
-  for(let i=1;i<n;i++){sum+=bfSmokeAt(x0+dx*i/n,y0+dy*i/n)*st;if(sum>=.55)return true;}return false;}
+function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<65)return false;
+  if(G.smokes&&G.smokes.length){const L2=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
+    const u=Math.max(0,Math.min(1,((S.x-x0)*dx+(S.y-y0)*dy)/L2)),cx=x0+dx*u-S.x,cy=y0+dy*u-S.y;if(cx*cx+cy*cy<=r2)return true;}}
+  if(!G.bfN)return false;if(bfSmokeAt(x0,y0)>=.55||bfSmokeAt(x1,y1)>=.55)return true;
+  const n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
+  for(let i=0;i<=n;i++){sum+=bfSmokeAt(x0+dx*i/n,y0+dy*i/n)*st;if(sum>=.52)return true;}return false;}
 function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2,ax=w.x*dt/BF_SC,ay=w.y*dt/BF_SC,wk=(G.wx&&G.wx.k)||'clear',dec=Math.pow(wk==='rain'?.38:wk==='sandstorm'?.55:.46,dt);let n=0;const S=[];
   const g=(x,y)=>x<0||y<0||x>=W||y>=H?0:A[y*W+x];
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const sx=i-ax,sy=j-ay,x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
