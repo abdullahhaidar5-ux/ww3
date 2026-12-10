@@ -33,6 +33,7 @@ console.log('lobby');
 connect('owner1', 'ownerkey123'); hi('owner1', 'US', 'TOKowner0000001');
 connect('friend1'); hi('friend1', 'RU', 'TOKfriend000001');
 connect('spec1'); shi('spec1');
+await Promise.resolve();
 check(h.order.length === 2 && !h.order.includes('spec1'), `the spectator holds no seat (${h.order.length} seats)`);
 check(h.specs.has('spec1'), 'the server lists the spectator');
 check(emits('spec1', 'lobby').some(d => d.spec === 1), "the spectator is told it's watching (lobby spec:1)");

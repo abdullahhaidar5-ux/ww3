@@ -83,7 +83,7 @@ try {
   // ---- part A: Skip step, Exit tutorial, restart
   console.log('-- skip / exit / restart'); SHOTS = false;
   await startTut(); await waitStep(0);
-  ok(await ev(() => TUT === TUTB && TUT.length === 7 && TUT.map(s => s.k).join() === 'gen,dep,bar,fac,sup,veh,atk'), 'the one tutorial is the Battle tutorial with a supply-lines step');
+  ok(await ev(() => TUT === TUTB && TUT.length === 6 && TUT.map(s => s.k).join() === 'gen,dep,bar,fac,veh,atk'), 'the one tutorial is the Battle tutorial');
   for (let k = 0; k < 3; k++) { await page.click('#tutSkip'); await wait(250); }
   ok(await ev(() => TUTS.i === 3), 'Skip step moves to the next step (3 clicks -> step 4)');
   await page.click('#tutExit'); await wait(500);
@@ -104,18 +104,14 @@ try {
   ok(await builtUp('barracks'), 'the Dozer finishes the Barracks');
   // 3 War Factory
   await waitStep(3); ok(await placeNear('factory', SPOTS), 'War Factory placed'); await done(3); await shotAfter(4, 'fac');
-  // 4 supply lines: L shows them (green roads out of the Command Center)
-  await waitStep(4); { await page.keyboard.press('l'); await wait(800); ok(await ev(() => LGU.on), 'L key shows supply lines');
-    const cov = await ev(() => { const C = G.lg && G.lg.cov && G.lg.cov[ME]; return C ? Object.keys(C).length : 0; }); ok(cov > 0, 'your supply lines cover at least one road (' + cov + ')'); await shot('04b-supply-lines'); }
-  await done(4); await shotAfter(5, 'sup');
-  // 5 train a vehicle
-  await waitStep(5); { ok(await builtUp('factory'), 'the Dozer finishes the War Factory'); const b = await ev(() => { const e = tutBld('factory'); return { x: e.x, y: e.y }; }); await ev(([x, y]) => centerOn(x, y, true), [b.x, b.y]); await wait(600); const p = await scr(b.x, b.y, 10); await click(p.x, p.y); await wait(500);
+  // 4 train a vehicle
+  await waitStep(4); { ok(await builtUp('factory'), 'the Dozer finishes the War Factory'); const b = await ev(() => { const e = tutBld('factory'); return { x: e.x, y: e.y }; }); await ev(([x, y]) => centerOn(x, y, true), [b.x, b.y]); await wait(600); const p = await scr(b.x, b.y, 10); await click(p.x, p.y); await wait(500);
     ok(await ev(() => G.sel.some(e => e.kind === 'factory')), 'left-click selects the War Factory');
     const id = await ev(() => '#u_' + roster(G.teams[ME].fac).factory.find(k => document.getElementById('u_' + k) && !document.getElementById('u_' + k).disabled)); await page.click(id); await wait(300);
-    for (let n = 0; n < 60 && !(await ev(() => TUTS.i > 5 || TUTS.wait)); n++) await ff(3); }
-  await done(5); await shotAfter(6, 'veh');
-  // 6 win: a real player trains an army; to keep the test short a strike force is added, then ordered with a right-click
-  await waitStep(6); { await ev(() => { const e = tutFoeHQ(), h = tutHQ(), a = Math.atan2(h.y - e.y, h.x - e.x); for (let i = 0; i < 20; i++) { const p = nearestPassXY('ground', e.x + Math.cos(a) * 500 + (i % 5) * 24, e.y + Math.sin(a) * 500 + Math.floor(i / 5) * 24); if (p) addUnit(ME, i % 3 ? 'inf' : 'tank', p[0], p[1]); } });
+    for (let n = 0; n < 60 && !(await ev(() => TUTS.i > 4 || TUTS.wait)); n++) await ff(3); }
+  await done(4); await shotAfter(5, 'veh');
+  // 5 win: a real player trains an army; to keep the test short a strike force is added, then ordered with a right-click
+  await waitStep(5); { await ev(() => { const e = tutFoeHQ(), h = tutHQ(), a = Math.atan2(h.y - e.y, h.x - e.x); for (let i = 0; i < 20; i++) { const p = nearestPassXY('ground', e.x + Math.cos(a) * 500 + (i % 5) * 24, e.y + Math.sin(a) * 500 + Math.floor(i / 5) * 24); if (p) addUnit(ME, i % 3 ? 'inf' : 'tank', p[0], p[1]); } });
     const en = await ev(() => { const q = tutFoeHQ(); return { x: q.x, y: q.y }; }); await shot('06b-enemy-base');
     if (await ev(() => LGU.on)) await page.keyboard.press('l');
     const tEnd = Date.now() + 10 * 60 * 1000;
@@ -126,7 +122,7 @@ try {
       await ff(12); await wait(200); if (k === 1) await shot('06c-attack'); } }
   await page.waitForFunction(() => document.getElementById('tutReady'), null, { timeout: 300000 }).catch(() => bad('no "You are ready" screen after the win'));
   await wait(800); await shot('07-ready-screen');
-  ok(await ev(() => !!document.getElementById('tutReady') && /3|Three/.test(document.getElementById('tutReady').innerText) && document.querySelectorAll('#tutReady li').length === 3 && /supply lines/i.test(document.getElementById('tutReady').innerText)), 'ready screen shows 3 tips (supply lines among them)');
+  ok(await ev(() => !!document.getElementById('tutReady') && /3|Three/.test(document.getElementById('tutReady').innerText) && document.querySelectorAll('#tutReady li').length === 3 && /Supply Trucks|Supply Depot/i.test(document.getElementById('tutReady').innerText)), 'ready screen shows 3 tips');
   ok(await ev(() => { try { return localStorage.getItem('ww3_tutdone') === '1'; } catch (e) { return false; } }), 'completion remembered');
   await page.click('#tutGo'); await page.waitForFunction(() => !window.LOADING && G && !G.tut && G.battle, null, { timeout: 900000, polling: 500 }).catch(() => bad('Start a real match did not start a Battle'));
   ok(await ev(() => G.teams[ME].fac === setup.p && G.teams.some(T => T.ai)), 'real match starts with the same nation and an AI opponent');

@@ -109,6 +109,7 @@ try {
     o.fog = f0 < c0 && s0 < c0; G.wx = { k: 'storm', t: 30, next: 1e9 }; o.stormSpd = WEATHER.storm.spd < 1; o.wxv = JSON.stringify(G.wxv());
     // a storm grounds drones and helicopters: they head home and stop there
     const hq = G.ents.find(e => e.isB && e.team === me && e.kind === 'hq');
+    if (!G.ents.some(e => e.isB && e.team === me && e.kind === 'airfield' && !e.dead && e.built >= 1)) addBld(me, 'airfield', hq.x + 150, hq.y - 150, true);
     const dk = 'drone';
     const dr = addUnit(me, dk, hq.x + 900, hq.y + 700); dr.max = dr.hp = 1e7; setMove(dr, hq.x + 1500, hq.y + 1500, 'move');
     const d0 = Math.hypot(dr.x - hq.x, dr.y - hq.y); for (let i = 0; i < 600; i++) simUpdate(0.1); o.drone = [Math.round(d0), Math.round(Math.hypot(dr.x - hq.x, dr.y - hq.y))]; o.droneHome = o.drone[1] < 150;

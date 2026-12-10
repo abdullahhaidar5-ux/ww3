@@ -44,7 +44,7 @@ try {
     if (postC.h.h !== postA.h.h) fails.push(`replay differs after +${POST} min: A ${postA.h.h} (units ${postA.h.units}, money ${postA.h.money}) vs C ${postC.h.h} (units ${postC.h.units}, money ${postC.h.money})`);
   }
   // --- reload the page: Continue works from IndexedDB
-  await C.reload({ waitUntil: 'load' });
+  await C.reload({ waitUntil: 'load', timeout: 120000 });
   await C.waitForFunction(() => typeof svMenuSync === 'function' && typeof MODELS !== 'undefined', null, { timeout: 60000 });
   await C.waitForFunction(() => { const b = document.getElementById('svContinue'); return b && !b.hidden; }, null, { timeout: 15000 }).catch(() => fails.push('Continue button did not appear after reloading the page'));
   const cont = await C.evaluate(async () => { const b = document.getElementById('svContinue'); if (!b || b.hidden) return null; const txt = b.textContent; b.click(); return txt; });

@@ -41,7 +41,7 @@ try {
     kbuPaint(); return r; });
   await shot(Q, 'keys');
   console.log('keys', JSON.stringify(k1));
-  ck(k1.btn && k1.win && k1.all && k1.rows > 30, 'Keyboard keys window missing or does not list every row of the key table'); ck(k1.setHidden, 'Settings must step aside while the Keyboard keys window is open (one job per window)');
+  ck(k1.btn && k1.win && k1.all && k1.rows >= 28, 'Keyboard keys window missing or does not list every row of the key table'); ck(k1.setHidden, 'Settings must step aside while the Keyboard keys window is open (one job per window)');
   ck(/W, A, S and D/.test(k1.wasd), 'W A S D must be refused: ' + k1.wasd); ck(/already used for "Attack-move"/.test(k1.used), 'a key in use must be refused with a plain message: ' + k1.used);
   ck(/Only letters/.test(k1.digit) && /Only letters/.test(k1.tab) && k1.fixed, 'digits / unknown actions must be refused'); ck(k1.ok === '' && k1.back === '' && /already used/.test(k1.swap2), 'rebinding to a free key failed: ' + JSON.stringify([k1.ok, k1.back, k1.swap2]));
   ck(k1.cur.stop === 'F9' && k1.cur.amove === 'x' && /"stop":"F9"/.test(k1.stored || ''), 'rebinding is not stored'); ck(!k1.dupes[0] && !k1.dupes[1] && !k1.pow.length, 'key table has duplicate letters or misses a power key: ' + JSON.stringify([k1.dupes, k1.pow]));

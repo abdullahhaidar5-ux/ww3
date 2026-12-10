@@ -118,7 +118,7 @@ const HELPERS = () => {
       for (let j = -rr; j <= rr; j++) for (let q = -rr; q <= rr; q++) { const X = cx + q, Y = cy + j; if ((q * q + j * j) * CELL * CELL > 200 * 200) continue; tot++;
         if (X >= 0 && Y >= 0 && X < GW && Y < GH && g[Y * GW + X] === 0) ok++; else if (X >= 0 && Y >= 0 && X < GW && Y < GH && g[Y * GW + X] === 1) wat++; }
       if (ok / tot < .85) out.issues.push(`base ${i + 1} cramped (${Math.round(100 * ok / tot)}% open ground within 200, ${Math.round(100 * wat / tot)}% water)`);
-      if (breg[i] !== breg[0]) out.issues.push(`base ${i + 1} cannot reach base 1 by land`);
+      if (!M.amphib && breg[i] !== breg[0]) out.issues.push(`base ${i + 1} cannot reach base 1 by land`);
       // a river passing so close that the dry ground kept around every base would cut straight across it (a free
       // land crossing next to the base, and a river split in two for boats)
       M.rivers.forEach((rv, ri) => { let bd = 1e9, bh = 0; const P = rv.pts; for (let q = 0; q < P.length - 1; q++) { const [d, t] = segDist(bx, by, P[q][0], P[q][1], P[q + 1][0], P[q + 1][1]); if (d < bd) { bd = d; bh = rv.hw((rv.acc[q] + (rv.acc[q + 1] - rv.acc[q]) * t) / rv.len, P[q][0] + (P[q + 1][0] - P[q][0]) * t); } }
@@ -129,8 +129,10 @@ const HELPERS = () => {
       for (let j = i + 1; j < BASES.length; j++) { const d = Math.hypot(BASES[j][0] - bx, BASES[j][1] - by); if (d < 650) out.issues.push(`bases ${i + 1} & ${j + 1} only ${d | 0} apart`); }
     });
     const reachable = new Set(breg);
-    M.fields.forEach((f, i) => { if (!reachable.has(SW.regAt(R, g, f.x, f.y))) out.issues.push(`supply field ${i} unreachable by land`); });
-    M.oil.forEach((o, i) => { if (!o.sea && !reachable.has(SW.regAt(R, g, o.x, o.y))) out.issues.push(`oil derrick ${i} unreachable by land`); });
+    if (!M.amphib) {
+      M.fields.forEach((f, i) => { if (!reachable.has(SW.regAt(R, g, f.x, f.y))) out.issues.push(`supply field ${i} unreachable by land`); });
+      M.oil.forEach((o, i) => { if (!o.sea && !reachable.has(SW.regAt(R, g, o.x, o.y))) out.issues.push(`oil derrick ${i} unreachable by land`); });
+    }
     if (M.fields.length < n + 2) out.issues.push(`only ${M.fields.length} supply fields for ${n} players`);
     if (M.oil.length < 2) out.issues.push(`only ${M.oil.length} oil derricks`);
     if (SW.wantImg) { // layout picture: land, water, bridges, rock/city, base slots, supply (yellow), oil (orange)

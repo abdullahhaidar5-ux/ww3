@@ -99,7 +99,7 @@ async function shot(page, name, opts = {}) { try { fs.mkdirSync(OUT, { recursive
 async function hitSpot(page, sel, k, n, touch) {
   // (the lobby redraws itself whenever the server's lobby arrives: find the canvas, bring it into view and read where the
   // spot is in one step; the redrawn canvas sits in the same place)
-  const p = await page.evaluate(([s, k, n]) => { const cv = document.querySelector(s); { const q = cv.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight) cv.scrollIntoView({ block: 'center' }); } const r = cv.getBoundingClientRect(), mk = s === '#mapCv' ? setup.map : lobMap(), [fx, fy] = startSpots(mk, n)[k]; return [r.left + fx * r.width, r.top + fy * r.height]; }, [sel, k, n]);
+  const p = await page.evaluate(([s, k, n]) => { const cv = document.querySelector(s); { const q = cv.getBoundingClientRect(); if (q.top < 0 || q.bottom > innerHeight) cv.scrollIntoView({ block: 'center' }); } const r = cv.getBoundingClientRect(), mk = (s === '#mapCv' || s === '#skSpots') ? setup.map : lobMap(), [fx, fy] = startSpots(mk, n)[k]; return [r.left + fx * r.width, r.top + fy * r.height]; }, [sel, k, n]);
   if (touch) await page.touchscreen.tap(p[0], p[1]); else await page.mouse.click(p[0], p[1]);
   await page.waitForTimeout(120);
 }
@@ -129,34 +129,35 @@ async function mpBases(page, mode, tag, want, snap) {
 }
 const inBattle = (page, mode) => waitFor(page, m => typeof G !== 'undefined' && G && MODE === m && !window.LOADING && G.ents.some(e => e.isB), mode, 240000, `the ${mode} battle to load`);
 
-// the skirmish picks (strait, You + 3 AIs, so 8 spots): You on 1, AI 1 on 4, AI 2 Random, AI 3 on 2
+// the skirmish picks (You + 3 AIs, so 4 spots): You on 1, AI 1 on 4, AI 2 Random, AI 3 on 2
 async function skirmishPicks(page, touch) {
-  await page.evaluate(m => { initAudio(); setup.p = 'IR'; setup.a = 'US'; setup.others = ['RU', 'CN']; const s = document.getElementById('mapSel'); s.value = m; s.onchange(); }, MAP);
+  await page.evaluate(m => { initAudio(); setup.p = 'IR'; setup.a = 'US'; setup.n = 1; setup.others = []; setup.slot = -1; setup.st = []; setup.stK = null; const s = document.getElementById('mapSel'); s.value = m; s.onchange(); }, MAP);
   await waitFor(page, m => !!PREV[m], MAP, 30000, 'the map preview');
-  await page.evaluate(() => { if (typeof menuGo === 'function') menuGo('c-players'); });   // the new menu keeps the player count on its Players screen
-  await page.evaluate(() => document.querySelector('#aiN button[data-n="3"]').click());   // the numbered buttons are hidden behind the Add/Remove computer buttons
-  await page.waitForTimeout(200);
+  await page.evaluate(() => { if (typeof menuGo === 'function') menuGo('c-players'); });
+  await waitFor(page, () => !!document.getElementById('skSpots') && !!document.querySelector('#mpl'), null, 20000, 'the skirmish lobby');
+  while (await page.evaluate(() => skSides().length) < 4) {
+    await page.evaluate(() => { const s = document.querySelector('#mpl tr.open select'); s.value = '0'; s.onchange(); });
+    await page.waitForTimeout(150);
+  }
   const n = await page.evaluate(() => skSides().length);
-  if (n !== 4) throw new Error('expected 4 sides after choosing 3 AIs, got ' + n);
-  // AI 3's Start menu: spot 2
-  await page.locator('#teamList .trow').nth(3).locator('select.stsel').selectOption('1');
-  await hitSpot(page, '#mapCv', 2, n, touch);   // You -> spot 3 (a Battle map has exactly one spot per side)
-  await hitSpot(page, '#mapCv', 3, n, touch);   // You moves to spot 4
-  await hitSpot(page, '#mapCv', 3, n, touch);   // tapped again: spot 4 goes to AI 1, You back to Random
-  await hitSpot(page, '#mapCv', 0, n, touch);   // You -> spot 1
+  if (n !== 4) throw new Error('expected 4 sides after adding 3 AIs in #mpl, got ' + n);
+  for (let i = 0; i < 4; i++) await hitSpot(page, '#skSpots', 1, n, touch);   // spot 2 -> AI 3
+  await hitSpot(page, '#skSpots', 2, n, touch);   // You -> spot 3
+  await hitSpot(page, '#skSpots', 3, n, touch);   // You moves to spot 4
+  await hitSpot(page, '#skSpots', 3, n, touch);   // tapped again: spot 4 goes to AI 1, You back to Random
+  await hitSpot(page, '#skSpots', 0, n, touch);   // You -> spot 1
   const st = await page.evaluate(() => skSt(skSides().length));
   if (JSON.stringify(st) !== JSON.stringify([0, 3, -1, 1])) fail(`skirmish${touch ? ' (touch)' : ''}: picks are ${JSON.stringify(st)}, expected [0,3,-1,1]`);
-  // the menus show the picks
-  const sel = await page.evaluate(() => [...document.querySelectorAll('#teamList select.stsel')].map(s => +s.value));
-  if (JSON.stringify(sel) !== JSON.stringify([0, 3, -1, 1])) fail(`skirmish Start menus show ${JSON.stringify(sel)}`);
+  const note = await page.evaluate(() => document.getElementById('mpl')?.innerText || '');
+  if (!/3 of 4 start spots picked/.test(note)) fail(`skirmish${touch ? ' (touch)' : ''}: #mpl spot note missing 3 of 4 picked`);
   return st;
 }
-// region of the page from the map picker to the team rows (the screenshot of the picker)
+// region of the page covering the skirmish lobby frame
 async function pickerClip(page) {
-  await page.evaluate(() => { if (typeof menuGo === 'function') menuGo('c-players'); });   // map preview + team rows share the Players screen now
-  await page.locator('#mapCv').scrollIntoViewIfNeeded();
-  return page.evaluate(() => { const a = document.getElementById('mapCv').getBoundingClientRect(), b = document.getElementById('teamList').getBoundingClientRect(), x = Math.max(0, Math.min(a.left, b.left) - 8);
-    return { x, y: Math.max(0, a.top + scrollY - 30), width: Math.min(innerWidth - x, Math.max(a.right, b.right) - x + 8), height: b.bottom - a.top + 40 }; });
+  await page.evaluate(() => { if (typeof menuGo === 'function') menuGo('c-players'); });
+  await page.locator('#skSpots').scrollIntoViewIfNeeded();
+  return page.evaluate(() => { const r = document.querySelector('#mpl .mfr').getBoundingClientRect(), x = Math.max(0, r.left), y = Math.max(0, r.top);
+    return { x, y, width: Math.min(innerWidth - x, r.width), height: Math.min(innerHeight - y, r.height) }; });
 }
 
 // the leader's lobby picks (3 seats on a 4-spot map: leader, friend, computer): leader on 3, friend on 1, computer on 4.
@@ -187,8 +188,8 @@ async function skirmishSteps() {
   // ---- 1. skirmish with the mouse ----
   const st1 = await skirmishPicks(A, false);
   await shot(A, 'startpick-desktop.png', { clip: await pickerClip(A), fullPage: true });
-  const pv = await A.evaluate(() => { const cv = document.getElementById('mapCv'); return cv.toDataURL().length; });
-  await A.evaluate(() => document.getElementById('start').click());   // the click starts the battle (a long first step)
+  const pv = await A.evaluate(() => { const cv = document.getElementById('skSpots'); return cv.toDataURL().length; });
+  await A.evaluate(() => document.getElementById('mplPlay').click());   // the click starts the battle (a long first step)
   await inBattle(A, 'single');
   const b1 = await expectBases(A, '1. skirmish', st1);
   // the side left on Random is where the preview showed it (slotOrder with the same picks)
@@ -204,7 +205,7 @@ async function skirmishSteps() {
   await shot(P, 'startpick-phone.png', { clip: await pickerClip(P), fullPage: true });
   await P.setViewportSize({ width: 844, height: 390 });
   await P.waitForTimeout(300);
-  const land = await P.evaluate(() => { const r = document.getElementById('mapCv').getBoundingClientRect(), rows = [...document.querySelectorAll('#teamList .trow')].map(x => x.getBoundingClientRect());
+  const land = await P.evaluate(() => { const r = document.getElementById('skSpots').getBoundingClientRect(), rows = [...document.querySelectorAll('#mplTable tbody tr')].map(x => x.getBoundingClientRect());
     return { cv: r.width, over: document.documentElement.scrollWidth - innerWidth, rows: rows.every(q => q.right <= innerWidth + 1) }; });
   if (land.over > 1 || !land.rows || land.cv < 150) fail(`2. phone landscape: picker does not fit (${JSON.stringify(land)})`);
   await shot(P, 'startpick-phone-landscape.png', { clip: await pickerClip(P), fullPage: true });

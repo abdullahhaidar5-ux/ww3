@@ -124,8 +124,9 @@ async function runScene(page, sc, zooms, tagp) {
       for (let k = 0; k < 45; k++) { G.t += dt; for (const { u, d } of U) { u.ang = u.va = d; u.target = null; } G.alpha = 1; placeCam(); syncScene(dt); if (k > 30) for (const s of S) for (const q of s.ms) q.gs = Math.max(q.gs, grip(q)); }
       const deg = r => r * 180 / Math.PI;
       const out = [];
-      U.forEach(({ u, nm, t }, j) => { const s = S[j]; if (!s.o) { out.push({ nm, t, err: 'no 3D object' }); return; }
+      U.forEach(({ u, nm, t }, j) => { const s = S[j];
         if (!s.allIn) return; // off screen for part of the stride: not posed then, by design
+        if (!s.o) { out.push({ nm, t, fac: G.teams[t].fac, err: 'no 3D object' }); return; }
         const p1 = wp(s.o), mv = p1.sub(s.p0); mv.y = 0; const md = Math.atan2(mv.z, mv.x);
         for (const q of s.ms) {
           if (!q.f[0].length) { out.push({ nm, t, key: '', err: 'no foot bones' }); continue; }

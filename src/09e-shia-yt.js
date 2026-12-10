@@ -617,10 +617,8 @@ function ytOnLogHeat(m,k){
   else if(k==='v5'||/troops are under fire/i.test(m))ytAddHeat(0.24);
   else if(k==='r:lost'||/^Unit lost\.| was destroyed\b/i.test(m))ytAddHeat(0.14);
   else if(/^Enemy .*destroyed/i.test(m))ytAddHeat(0.18);
-  else if(/nuclear|superweapon|bunker buster|cruise missile|ballistic|salvo|barrage|strike/i.test(m))ytAddHeat(0.25);}
-if(typeof pushLog==='function'){
-  const _pl0=pushLog;
-  pushLog=function(m,k){try{ytOnLogHeat(m,k);}catch(e){}return _pl0.apply(this,arguments);};}
+  else if(/superweapon|bunker buster|cruise missile|ballistic|salvo|barrage|strike/i.test(m))ytAddHeat(0.25);}
+/* ytOnLogHeat is called directly from pushLog in src/08-ui.js */
 
 function ytHeatTick(){
   if(typeof G==='undefined'||!G||G.over||G.paused||(typeof onMenu==='function'&&onMenu())||!Array.isArray(G.ents))return;

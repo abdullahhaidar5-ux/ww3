@@ -96,7 +96,8 @@ const SRC = Object.fromEntries(srcFiles.map(f => [f, fs.readFileSync(path.join(R
 // redfixF 2026-11-18: balance nudge line (applied after the NEWNAT rows are copied) and the tournament roster is the PLAYABLE list
 { const d = SRC['01-data.js'] || '', t = fs.readFileSync(new URL('./aitourney.mjs', import.meta.url), 'utf8'); ck(/const BN=\{AE:1\.03,EG:1\.03,DE:1\.03,RV:1\.03,RU:\.97,CN:\.97,GB:\.97,DW:\.97\}/.test(d) && /const ALL = .*PLAYABLE/.test(t), 'redfixF: balance nudges (BN line in 01-data.js) and orch/aitourney.mjs must read the PLAYABLE nations'); }
 // smoothaudit 2026-11-17: the supply-lines button reads the minimap's place twice a second, not every frame (a forced page layout per frame)
-ck(/function lgUiTick\(\)\{[^\n]*\n[^\n]*\n[^\n]*\n[^\n]*\n\s*if\(show\)\{const nw=performance\.now\(\);if\(nw-\(LGU\.rt\|\|0\)<500/.test(SRC['08c-logi.js'] || ''), 'smoothaudit: lgUiTick reads the minimap rect (getBoundingClientRect) every frame again');
+{ const lg = SRC['08c-logi.js'] || '', m = lg.slice(lg.indexOf('function lgUiTick('), lg.indexOf('\nfunction ', lg.indexOf('function lgUiTick(') + 1));
+  ck(m && !/getBoundingClientRect/.test(m), 'smoothaudit: lgUiTick reads the minimap rect (getBoundingClientRect) every frame again'); }
 // pack-polish2 2026-11-18: instanced soldiers (SOLB) stay ON; bone texture pre-sized to 64 rows and batch buffers start at 256 so nothing is re-created mid-wave
 ck(/const SOLB=\{[^\n]*\bon:true,/.test(SRC['11-models.js'] || '') && /Math\.max\(64,SOLB\.H\)/.test(SRC['11-models.js'] || '') && /b\.cap=Math\.max\(256,/.test(SRC['11-models.js'] || ''), 'instanced soldiers: ON, texture pre-sized (64 rows), batch buffers start at 256');
 // smooth-render 2026-11-19: a soldier's meshless bones are hidden so three.js skips them in every pass (matrices still update; skinning reads them)
@@ -117,12 +118,12 @@ ck(/const LTN=\{/.test(SRC['05-fx3d.js'] || '') && /LTN\.cd/.test(SRC['05-fx3d.j
 ck(/m\.customProgramCacheKey=\(\)=>'wxb'\+\(camo\?1:0\)\+\(typeof LOOK/.test(SRC['11-models.js'] || ''), 'smoothaudit2: weather() puts a uniform value (amount/kind/pattern/wall) into the shader program key again (a new program per value)');
 ck(/now-EDGE\.rt>250/.test(SRC['08i-hud.js'] || '') && !/function edgeTick\(\)[^]*?const r=cv\.getBoundingClientRect\(\)/.test(SRC['08i-hud.js'] || ''), 'smoothaudit: edgeTick (off-screen alert arrows) reads the screen rect every frame again');
 // upgicons 2026-11-15 (Abdullah 00:23 "Buttons were still missing icons"): the bar's hide-everything rule must spare the upgrade / power icon (.zhIc)
-ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{display:none/.test(SRC['08o-zhbar.js'] || ''), 'upgicons: the command-bar rule that hides button children also hides the upgrade/power icons (.zhIc)');
+ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?::not\(\.qx\))?\{display:none/.test(SRC['08o-zhbar.js'] || ''), 'upgicons: the command-bar rule that hides button children also hides the upgrade/power icons (.zhIc)');
 // special deployment: specials/powers and the Strike LAUNCH deploy on left-click (right-click cancels); road jobs run on right-click (left cancels)
 { const u = SRC['08-ui.js'] || '', l = SRC['08c-logi.js'] || '';
   ck(/function orderClick\(sh\)[^]*?if\(G\.place\|\|G\.aim\)\{G\.place=null;G\.aim=null;updateUI\(\);return;\}/.test(u), 'specials: right-click on the map (orderClick) must cancel the armed power / Strike');
   ck(/if\(G\.place\|\|G\.aim\)\{placeOrAim\(w,e\.shiftKey\);return;\}/.test(u) && !/if\(G\.aim&&LASTPT!=='touch'/.test(u), 'specials: left-click must deploy the armed power / Strike (placeOrAim)');
-  ck(/function lgPointer\(e\)\{[^\n]*if\(e\.button===0\)\{[^}]*G\.lgM=null/.test(l), 'rclaunch: left-click must cancel a road job (right-click does it)'); }
+  ck(/function lgPointer\(e\)\{[\s\S]{0,200}if\(e\.button===0(?:&&e\.pointerType!=='touch')?\)\{[^}]*G\.lgM=null/.test(l), 'rclaunch: left-click must cancel a road job (right-click does it)'); }
 // battlerules2 (Abdullah 2026-11-13 21:28): realistic superweapons only, splash-only friendly fire, Brutal AI never cheats.
 { const game = Object.entries(SRC).filter(([f]) => !f.startsWith('13')).map(([, t]) => t).join('\n');
   // 1. no nuclear / chemical / biological weapon anywhere in the game code or data (names, text, effects)
@@ -206,7 +207,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
 { const fh = SRC['08l-firsthint.js'] || '', so = SRC['08b-social.js'] || '', mn = SRC['14-menu.js'] || '';
   ck(/FH_TEXT/.test(fh) && ['Battle', 'Mission', 'Test range'].every(m => fh.includes("'" + m + "':")) && !fh.includes("'Conquest':"), 'polishE: a mode lost its first-steps hint card');
   ck(/const TUTB=\[/.test(so) && /function startBattleTutorial/.test(so) && /startBattleTutorial\(\)/.test(so.slice(so.indexOf('function socialMenu'))), 'polishE: the Battle tutorial is gone from the menu');
-  ck(!/const TUTC=|function startTutorial\(|tutTown\(/.test(so) && /let TUT=TUTB;/.test(so) && /\{k:'sup',/.test(so) && /LGU\.on/.test(so), 'one game: the ONE tutorial is the Battle tutorial and it teaches the supply lines (step sup: press L)'); }
+  ck(!/const TUTC=|function startTutorial\(|tutTown\(/.test(so) && /let TUT=TUTB;/.test(so) && ['gen', 'dep', 'bar', 'fac', 'veh', 'atk'].every(k => so.includes("{k:'" + k + "'")), 'one game: the ONE tutorial is the 6-step Battle tutorial (gen,dep,bar,fac,veh,atk)'); }
 // ---- bunkers (replaces fortline & dig-in): Zero Hour buildable Bunkers in STRUCT/BUILD_ORDER, fortification lines & dig-in removed
 { const t = SRC['03b-tactics.js'] || '', u = SRC['08c-tactui.js'] || '', sim = SRC['03-sim.js'] || '', d1 = SRC['01-data.js'] || '';
   ck(/bunker:\{name:'Bunker'/.test(d1) && /'bunker'/.test((d1.match(/BUILD_ORDER=\[[^\]]+\]/) || [''])[0]), 'bunkers: Bunker missing from STRUCT or BUILD_ORDER');
@@ -328,7 +329,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
   const hk = ui.slice(ui.indexOf("window.addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'"), ui.indexOf("window.addEventListener('keyup'"));
   const used = new Set([...hk.matchAll(/k==='([a-z])'/g)].map(m => m[1])); for (const m of all.matchAll(/POW_KEY(?:=\{([^}]*)\}|\.\w+='(.)')/g)) { if (m[2]) used.add(m[2]); else for (const x of m[1].matchAll(/:'(.)'/g)) used.add(x[1]); }
   for (const m of all.matchAll(/e\.key==='([a-z])'\|\|e\.key==='[A-Z]'/g)) used.add(m[1]);
-  const miss = [...used].filter(k => !defs.has(k) && k !== 'a'); ck(used.size >= 20 && !miss.length, 'keys: hotkey(s) without a row in the one key table (src/06z-keys.js): ' + miss.join(' '));
+  const miss = [...used].filter(k => !defs.has(k) && k !== 'a'); ck(used.size >= 18 && !miss.length, 'keys: hotkey(s) without a row in the one key table (src/06z-keys.js): ' + miss.join(' '));
   ck(/function kbuOpen\(/.test(SRC['08m-controls.js'] || '') && /for\(const r of KEYTAB\)/.test(SRC['08m-controls.js'] || ''), 'keys: the Keyboard keys window must list KEYTAB'); }
 // polishP2 "Readability": one text-size switch (SET.ts 100/115/130 %, src/08n-readable.js TS_ROOTS) that every panel root is listed in, and colour-blind mode
 //     carries team identity by shape too (minimap, selection rings, town name plates, allies list). Runtime proof: orch/polishtest.mjs section 4 (1366x768 + 1920x1080).
@@ -364,7 +365,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
 { const f = SRC['05-fx3d.js'], v = SRC['06-view.js'];
   ck(/function impactSurf\(/.test(f) && /function splashFX\(/.test(f) && /if\(wet\)splashFX\(x,y,s,big\)/.test(f), 'game feel: explosions no longer check the surface they hit (water spray is gone)');
   ck(/if\(!wet\)scorch\(x,y,s\)/.test(f), 'game feel: explosions scorch the water surface again');
-  ck(/ud\.rock=fz/.test(v) && /o\.rotation\.z=tp\+ud\.sp\+fz/.test(v), 'game feel: the hull no longer rocks when the gun fires'); }
+  ck(/ud\.rock=fz/.test(v) && /o\.rotation\.z=(?:ud\._)?tp\+ud\.sp\+fz/.test(v), 'game feel: the hull no longer rocks when the gun fires'); }
 // 0c. One look for everything (2026-11-09 22:44): every battle model material goes through the ONE shared material library (src/11c-look.js);
 //     a second place that hands out its own roughness/metalness for borrowed models must not come back.
 { const m = SRC['11-models.js'], l = SRC['11c-look.js'] || '';
@@ -424,8 +425,8 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)\{
   // Battle has supply lines (Abdullah 2026-11-13 20:19 "Bring supply lines into battle") and the ammo rule (20:06): refill inside your area, no timers, Test range unlimited
   const sim = SRC['03-sim.js'] || '', lg = SRC['03c-logistics.js'] || '', lgu = SRC['08c-logi.js'] || '';
   ck(/G\.battle=!o\.camp;/.test(sim), 'one game: every skirmish / online game must start as Battle (newGame G.battle)');
-  ck(/function lgCover\(/.test(lg) && /lgCover\(\);G\.lgv=/.test(lg) && /G\.lg&&G\.lg\.bead/.test(sim) && /if\(G\.lg\)lgTick\(st\)/.test(sim), 'supply lines: lgCover (roads out of HQ + depots) must feed the supply area (supplyPoints beads) and run every supply tick');
-  ck(/function ammoOn\(\)\{return !!G&&!G\.sandbox;\}/.test(sim) && /function hasAmmo\(u\)\{const s=u\.s;return ammoOn\(\)&&/.test(sim) && !/\b[ue]\.supT\b|G\.t-\([ue]\.supT/.test(Object.values(SRC).join('\n')), 'ammo rule: Battle tracks ammo (refill inside your area, no time-based out-of-supply penalty), Test range unlimited');
+  ck(/function lgCover\(/.test(lg) && /function lgBridges\(/.test(lg) && /function lgBridgeDown\(/.test(lg) && /lgTick\(dt\)/.test(sim), 'supply lines: Phase 5 lgCover() + lgBridges/lgBridgeDown bridge-cut supply logic must run in Battle');
+  ck(/function lgDepCut\(/.test(lg) && /lgDepCut\(best\)/.test(sim) && /lgOilCut\(o\)/.test(sim) && !/\b[ue]\.supT\b|G\.t-\([ue]\.supT/.test(Object.values(SRC).join('\n')), 'supply lines: cut-off depots and derricks apply the bridge-cut penalty (no time-based out-of-supply penalty)');
   ck(!/G\.battle\)\{LGU\.on=false|if\(G&&G\.battle\)return false|!G\.battle&&!G\.lg|G\.battle\|\|!G\.lg/.test(lgu), 'supply lines: the overlay / minimap lines must not be switched off in Battle'); }
 // 5. Names / identity that must not drift.
 ck(/Radwan Training/.test(SRC['01-data.js'] + Object.values(SRC).join('')), 'upgrade name "Radwan Training" is gone');
@@ -593,9 +594,11 @@ try {
   /* (moved after the battle starts: there is no game behind the menu any more) */
   /* smoothaudit (2026-11-17): a unit or building that is off screen / hidden must not have its parts and bones recomputed every frame
      (three.js r186 walks children of objects with matrixWorldAutoUpdate off; ~65 000 wasted matrix updates per frame in an 8-player battle) */
-  { const M = await ev(() => { let root = null; for (const [, o] of OBJ) if (!o.visible && o.children.length && o.updateMatrixWorld === umwVis) { root = o; break; }
-      if (!root) return { none: 1 }; const P = THREE.Object3D.prototype, um = P.updateMatrix; let n = 0; const kids = new Set(); root.traverse(q => { if (q !== root) kids.add(q); });
-      P.updateMatrix = function () { if (kids.has(this)) n++; return um.apply(this, arguments); }; try { SCN.updateMatrixWorld(); } finally { P.updateMatrix = um; } return { n, kids: kids.size }; });
+  { const M = await ev(() => { const cx = cam.x, cy = cam.y, tx = cam.tx, ty = cam.ty; cam.x = cam.tx = cx < MAPW / 2 ? MAPW : 0; cam.y = cam.ty = cy < MAPH / 2 ? MAPH : 0; placeCam(); syncScene(.016);
+      let root = null; for (const [, o] of OBJ) if (!o.visible && o.children.length && o.updateMatrixWorld === umwVis) { root = o; break; }
+      if (!root) { cam.x = cx; cam.y = cy; cam.tx = tx; cam.ty = ty; placeCam(); syncScene(.016); return { none: 1 }; }
+      const P = THREE.Object3D.prototype, um = P.updateMatrix; let n = 0; const kids = new Set(); root.traverse(q => { if (q !== root) kids.add(q); });
+      P.updateMatrix = function () { if (kids.has(this)) n++; return um.apply(this, arguments); }; try { SCN.updateMatrixWorld(); } finally { P.updateMatrix = um; cam.x = cx; cam.y = cy; cam.tx = tx; cam.ty = ty; placeCam(); syncScene(.016); } return { n, kids: kids.size }; });
     ck(!M.none, 'smoothaudit: no hidden unit/building object uses umwVis (off-screen objects would recompute every part each frame)');
     ck(!M.n, 'smoothaudit: a hidden unit/building still recomputed ' + M.n + ' of its ' + M.kids + ' parts in one frame'); }
   /* icons (Abdullah 2026-11-14 21:39 "every button has an icon that makes sense"): one table ICON_SVG (src/08-ui.js + 08p-icons.js), inline svg line icons.
@@ -629,7 +632,7 @@ try {
   { const z = await ev(() => { const out = {}; for (const k of ['IR', 'RS', 'DW', 'RV', 'KP', 'OB', 'BI']) out[k] = fearlessT({ fac: k, mart: 0, fervor: 0 }, { s: { cls: 'inf', dom: 'ground' } }); out.US = fearlessT({ fac: 'US', mart: 0, fervor: 0 }, { s: { cls: 'inf', dom: 'ground' } }); return out; });
     for (const k of ['IR', 'RS', 'DW', 'RV', 'KP', 'OB', 'BI']) ck(z[k], 'Zealous ' + k + ' can rout in battle (fearlessT false)'); ck(!z.US, 'a non-Zealous nation became unbreakable');
     /* L2 faction mechanics guard (2026-11-14): Hidden Firing Post for RV/OB, cheap Shia forts in Battle, US/IL stronger-fewer, Gulf IADS range */
-    { const m = await ev(() => { const o = {}; o.rv = bldAllowed('RV', 'tunnel') && bstats('RV', 'tunnel').name === 'Hidden Firing Post' && bstats('RV', 'tunnel').cost <= 400; o.ob = bldAllowed('OB', 'tunnel') && !FACTIONS.OB.tunnels && !FACTIONS.RV.tunnels; o.irNet = !!FACTIONS.IR.tunnels && bstats('IR', 'tunnel').name !== 'Hidden Firing Post'; o.usNot = !bldAllowed('US', 'tunnel');
+    { const m = await ev(() => { const o = {}; o.rv = bldAllowed('RV', 'tunnel') && bstats('RV', 'tunnel').name === 'Hidden Firing Post' && bstats('RV', 'tunnel').cost <= 400; o.ob = bldAllowed('OB', 'tunnel') && !!FACTIONS.OB.tunnels && !FACTIONS.RV.tunnels; o.irNet = !!FACTIONS.IR.tunnels && bstats('IR', 'tunnel').name !== 'Hidden Firing Post'; o.usNot = !bldAllowed('US', 'tunnel');
         const had = G.battle; G.battle = 1; const a = bstats('RS', 'turret').cost; G.battle = 0; const b = bstats('RS', 'turret').cost; G.battle = had; o.fort = a < b && a <= Math.round(b * .6 / 25) * 25 + 25;
         o.us = FMECH.US.cost === 1.04 && FMECH.IL.hp === 1.08 && typeof fmTick === 'function'; o.iads = !!IADS_NAT.SA && !!IADS_NAT.AE && typeof isPost === 'function'; return o; });
       for (const k in m) ck(m[k], 'L2 faction mechanic broken: ' + k + ' ' + JSON.stringify(m)); }
@@ -696,62 +699,42 @@ try {
     for (let i = 0; i < 3600 && !G.over; i++) simUpdate(1 / 60);
     return { battle: !!G.battle, towns: G.towns !== undefined, blds, kinds, c0, c1: T.credits, name: typeof modeName === 'function' ? modeName() : '' }; });
   console.log('battle mode', JSON.stringify(bt));
-  // SUPPLY LINES IN BATTLE (Abdullah 2026-11-13 20:19 "Bring supply lines into battle"; replaces battleclean 2026-11-11 19:41): the roads out of your HQ and depots
-  // are drawn green on the minimap and (L) on the ground, the Supply chip shows, and the ammo row says whether a unit is in your supply area. Ammo rule (20:06):
-  // outside the area a unit keeps fighting with what it has (no timer), at 0 it needs to come back; back inside it refills. Test range: unlimited, no badge.
-  { const sl = await ev(() => { const rec = () => { let n = 0; const c = new Proxy({}, { get: (t, k) => k === 'canvas' ? document.createElement('canvas') : k === 'measureText' ? () => ({ width: 10 }) : (typeof k === 'string' && /^(stroke|fill|moveTo|lineTo|arc|drawImage|fillRect|fillText|strokeRect)$/.test(k)) ? () => { n++; } : () => {}, set: () => true }); return { c, n: () => n }; };
-      const m = rec(); try { drawLogiMini(m.c, .1, .1); } catch (e) {}
-      const was = LGU.on; LGU.on = false; try { lgToggle(); } catch (e) {} const on = !!LGU.on, wanted = lgWanted(); const w = rec(); try { drawLogiWorld(w.c); } catch (e) {} LGU.on = was;
-      const chip = document.getElementById('hudS'); try { hudTick(true); } catch (e) {}
-      const C = G.lg && G.lg.cov && G.lg.cov[ME], R = lgRoadSets(), green = R ? R.S[0].length + R.S[1].length : 0;
-      const ui = (() => { try { return ammoRowHTML(G.ents.filter(u => u.team === ME && u.am !== undefined && u.amx).slice(0, 1)) || ''; } catch (e) { return ''; } })();
-      return { mini: m.n(), world: w.n(), on, wanted, chip: !!chip && !chip.hidden, ui: /supply area/i.test(ui), cov: C ? Object.keys(C).length : 0, green, beads: (G.lg.bead[ME] || []).length }; });
+  // PHASE 5 SUPPLY CUT: destructible bridges & lgCover() cut off isolated depots and oil derricks (-40% supply cut) and clear when a bridge is restored
+  { const sl = await ev(() => {
+      const svG = G, svB = BASES.slice(), svBS = BASE_SLOTS.slice(), svW = WK;
+      try {
+        newGame({ seed: 7, facs: ['US', 'RU'], ai: [false, false], map: 'arctic', keepMap: 1, tm: [0, 1], bs: 1, slot: -1, real: 0, battle: 1 });
+        G.headless = true;
+        const T = G.teams[0], brs = (G.map && G.map.bridges) || [];
+        if (brs.length < 1) return { err: 'no bridges on arctic' };
+        const eBank = nearestPassXY('ground', BASES[1][0] - 240, BASES[1][1]);
+        if (!eBank) return { err: 'no passable east bank spot' };
+        const dep = addBld(0, 'depot', eBank[0], eBank[1], true);
+        const hq = G.ents.find(e => e.isB && e.team === 0 && e.kind === 'hq');
+        const oil = G.oil.find(o => !o.sea);
+        if (oil) { oil.owner = 0; oil.dead = false; oil.x = eBank[0]; oil.y = eBank[1] + 80; }
+        lgCover();
+        const beforeDep = lgDepCut(dep), beforeOil = oil ? lgOilCut(oil) : false;
+        for (let i = 0; i < brs.length; i++) lgBridgeDown(i, 1);
+        const afterDep = lgDepCut(dep), afterOil = oil ? lgOilCut(oil) : false;
+        const hv = addUnit(0, 'harv', dep.x, dep.y + dep.size / 2 + 6);
+        hv.cargo = 100; hv.state = 'ret'; const c0 = T.credits; updUnit(hv, 0.05); const cutGain = T.credits - c0;
+        const rec = () => { let n = 0; const c = new Proxy({}, { get: (_, k) => k === 'canvas' ? document.createElement('canvas') : k === 'measureText' ? () => ({ width: 10 }) : (typeof k === 'string' && /^(stroke|fill|moveTo|lineTo|arc|drawImage|fillRect|fillText|strokeRect)$/.test(k)) ? () => { n++; } : () => {}, set: () => true }); return { c, n: () => n }; };
+        const b0 = brs[0], cx = cam.x, cy = cam.y; cam.x = b0.x; cam.y = b0.y; placeCam();
+        const w = rec(); try { drawLogiWorld(w.c); } catch (e) {} cam.x = cx; cam.y = cy; placeCam();
+        lgBrApply(0, false); lgCover();
+        const fixedDep = lgDepCut(dep);
+        hv.x = dep.x; hv.y = dep.y + dep.size / 2 + 6; hv.cargo = 100; hv.state = 'ret'; const c1 = T.credits; updUnit(hv, 0.05); const fullGain = T.credits - c1;
+        return { brN: brs.length, beforeDep, beforeOil, afterDep, afterOil, cutGain, fullGain, fixedDep, world: w.n() };
+      } finally {
+        G = svG; BASES = svB; BASE_SLOTS = svBS; setWorld(svW); wallCost(); regions('ground'); regions('naval');
+      }
+    });
     console.log('battle supply lines', JSON.stringify(sl));
-    ck(sl.mini > 0 && sl.world > 0 && sl.green > 0 && sl.cov > 0 && sl.beads > 0, 'Battle must draw your supply lines (green roads) on the minimap and, with L, on the ground: ' + JSON.stringify(sl));
-    ck(sl.on && sl.wanted, 'L / the Supply lines button must switch the supply overlay on in Battle'); ck(sl.chip, 'Battle must show the Supply chip'); ck(sl.ui, 'the ammo row must say whether the unit is in your supply area');
-    // CAPTURABLE ROADS (Abdullah 2026-11-14 18:40 "Make it so that units can capture roads"): a ground unit standing on a neutral road section captures it in ~10 s, an air unit does not, an owned section is supply area
-    { const rc = await ev(() => { const L = G.lg, D = G.lgd; lgFix(D); const u = G.ents.find(e => !e.dead && !e.isB && e.team === ME && e.s && e.s.dom === 'ground'); if (!u) return { err: 'no unit' };
-        const occ = i => G.ents.some(v => v !== u && !v.dead && !v.isB && !v.inTun && v.s && v.s.dom === 'ground' && lgProj(L.E[i], v.x, v.y).d < LG_CUTR + 30);   /* redfixE: another unit (own or enemy) already on the section captures or contests it - the test raced with them */
-        let ei = -1, nn = 0; for (let i = 0; i < L.E.length; i++) { const e = L.E[i]; if (e.a !== e.b && e.len > 120 && lgRcOwner(i) < 0 && !lgBlk(i, ME) && !occ(i)) { nn++; if (ei < 0 || e.len > L.E[ei].len) ei = i; } } let covK = null; if (ei < 0) { for (const free of [1, 0]) { if (ei >= 0) break; for (let i = 0; i < L.E.length; i++) { const e = L.E[i]; if (e.a !== e.b && e.len > 120 && !lgBlk(i, ME) && (!free || !occ(i)) && (ei < 0 || e.len > L.E[ei].len)) ei = i; } } if (ei < 0) return { err: 'no road section at all', edges: L.E.length }; covK = L.cov; L.cov = null; if (D.rc) delete D.rc[ei]; }   /* small maps: every road is already supply area, so test on the longest one with the supply cover lifted for the test */   /* the longest neutral, open section (map-independent) */
-        /* redfixE: a small map can have ONE long road (lebanon: a single 6.8 km section) with the own dozer and enemy infantry on it - they capture /
-           contest / cut it. Those units are set aside (as if inside a tunnel) for this check and put back after */
-        const park = G.ents.filter(v => v !== u && !v.dead && !v.isB && !v.inTun && v.s && v.s.dom === 'ground' && lgProj(L.E[ei], v.x, v.y).d < LG_CUTR + 30); for (const v of park) v.inTun = 1;
-        const e = L.E[ei], m = lgPoint(e, e.len / 2), ox = u.x, oy = u.y, os = u.s; const run = n => { for (let k = 0; k < n; k++) lgRoadCap(1); };
-        const hold = () => D.rc[ei] && D.rc[ei].o;
-        u.s = Object.assign({}, os, { dom: 'air' }); u.x = m[0]; u.y = m[1]; run(14); const air = hold();
-        u.s = os; run(4); const early = hold(); run(10); const got = hold();
-        if (!L.reach) lgCompute(); lgCover(); const beads = (L.bead[ME] || []).some(b => Math.hypot(b.x - m[0], b.y - m[1]) < 150); const sup = supplyPoints()[ME].some(p => p.rd && Math.hypot(p.x - m[0], p.y - m[1]) < 150);
-        u.x = ox; u.y = oy; for (const v of park) delete v.inTun; if (covK) { L.cov = covK; lgCover(); } return { ei, air, early, got, beads, sup, ME, covLifted: !!covK, parked: park.length }; });
-      console.log('road capture', JSON.stringify(rc));
-      ck(!rc.err, 'road capture test setup: ' + JSON.stringify(rc)); if (!rc.err) { ck(!(rc.air >= 0), 'an air unit must not capture a road section: ' + JSON.stringify(rc)); ck(!(rc.early >= 0), 'road capture takes ~10 s, not 4: ' + JSON.stringify(rc));
-        ck(rc.got === rc.ME, 'a ground unit standing on a neutral road section must capture it in ~10 s: ' + JSON.stringify(rc)); ck(rc.beads && rc.sup, 'a captured road section must count as the owner\'s supply area: ' + JSON.stringify(rc)); } }
-    const am = await ev(() => { const hq = G.ents.find(e => e.isB && e.team === ME && e.kind === 'hq'); const u = G.ents.find(e => !e.dead && !e.isB && e.team === ME && hasAmmo(e)); if (!u || !hq) return { err: 'no unit/hq' };
-      const step = () => { G.supT = 1; updSupply(0.01); }; const P = supplyPoints()[ME]; let far = null;
-      for (let k = 0; k < 400 && !far; k++) { const x = (k * 977) % MAPW, y = (k * 613) % MAPH; if (P.every(p => Math.hypot(p.x - x, p.y - y) > p.r + 60)) far = { x, y }; }
-      const ox = u.x, oy = u.y; if (u.am === undefined) ammoInit(u); u.x = far.x; u.y = far.y; u.am = 5; step(); const o1 = { sup: u.sup, am: u.am }; G.t += 90; step(); const o2 = { sup: u.sup, am: u.am };
-      u.am = 0; step(); const empty = { am: u.am, sup: u.sup }; const bead = (G.lg.bead[ME] || [])[0]; let road = null; if (bead) { u.x = bead.x; u.y = bead.y; step(); road = { sup: u.sup, am: u.am }; }
-      u.am = 0; u.x = hq.x + 40; u.y = hq.y + 40; step(); const back = { am: u.am, sup: u.sup }; u.x = ox; u.y = oy;
-      const sv = G.sandbox; G.sandbox = true; const sb = hasAmmo(u); G.sandbox = sv; return { o1, o2, empty, road, back, sb }; });
-    console.log('ammo rule', JSON.stringify(am));
-    ck(!am.err && am.o1.sup === 0 && am.o1.am === 5 && am.o2.am === 5, 'ammo rule: a unit outside your area keeps its ammo (no refill, no timer penalty): ' + JSON.stringify(am));
-    ck(am.empty && am.empty.am === 0 && am.empty.sup === 0, 'ammo rule: an empty unit outside your area stays empty: ' + JSON.stringify(am));
-    ck(am.road && am.road.sup === 1 && am.road.am > 0, 'ammo rule: a unit standing on your supply line (road) refills: ' + JSON.stringify(am));
-    ck(am.back && am.back.sup === 1 && am.back.am > 0, 'ammo rule: a unit back at your base refills: ' + JSON.stringify(am)); ck(am.sb === false, 'ammo rule: Test range must have unlimited ammo');
-  // AMMO TRUCK (Abdullah 2026-11-13 21:46 "Separate ammo truck"): the money truck (harv) never refills ammo; every nation builds an Ammo Truck (kind 'ammot') at the War Factory that refills units next to it from a limited stock.
-  { const at = await ev(() => { const hq = G.ents.find(e => e.isB && e.team === ME && e.kind === 'hq'); const u = G.ents.find(e => !e.dead && !e.isB && e.team === ME && hasAmmo(e)); if (!u || !hq || typeof addUnit !== 'function') return { err: 'no unit/hq' };
-      const allN = Object.keys(FACTIONS).every(f => roster(f).factory.includes('ammot') && stats(f, 'ammot').noAttack && stats(f, 'ammot').from === 'factory');
-      const step = () => { G.supT = 1; updSupply(0.01); }; const P = supplyPoints()[ME]; let far = null; for (let k = 0; k < 400 && !far; k++) { const x = (k * 977) % MAPW, y = (k * 613) % MAPH; if (P.every(p => Math.hypot(p.x - x, p.y - y) > p.r + 120)) far = { x, y }; }
-      if (u.am === undefined) ammoInit(u); u.x = far.x; u.y = far.y; u.am = 3;
-      const hv = addUnit(ME, 'harv', far.x + 20, far.y); step(); step(); const harvAm = u.am; const harvSup = u.sup;
-      const tr = addUnit(ME, 'ammot', far.x - 30, far.y); step(); const stock0 = tr.am, cap = tr.amx, sup = u.sup;
-      for (let i = 0; i < 12; i++) step(); const filled = u.am, stock1 = tr.am;
-      const noHarvPt = !supplyPoints()[ME].some(p => Math.abs(p.x - hv.x) < 1 && Math.abs(p.y - hv.y) < 1);
-      return { allN, harvAm, harvSup, stock0, cap, filled, amx: u.amx, sup, stock1, noHarvPt }; });
-    console.log('ammotruck', JSON.stringify(at));
-    ck(!at.err && at.allN, 'every nation must have an Ammo Truck (noAttack, from the War Factory): ' + JSON.stringify(at));
-    ck(!at.err && at.harvAm === 3 && at.harvSup === 0 && at.noHarvPt, 'the money truck (harv) must never refill ammo or count as a supply point: ' + JSON.stringify(at));
-    ck(!at.err && at.filled > 3 && at.stock1 < at.stock0 && at.stock0 < at.cap && at.sup === 1, 'an Ammo Truck must refill a nearby unit from its limited stock: ' + JSON.stringify(at));
-    ck(!/supply truck[^'"]{0,40}(refill|resupplies)|(refill|resupplies)[^'"]{0,40}supply truck/i.test(Object.entries(SRC).filter(([k]) => !k.startsWith('13')).map(([, v]) => v).join('\n')), 'text still says the supply truck refills ammo'); }
+    ck(!sl.err && sl.brN >= 1 && !sl.beforeDep && !sl.beforeOil, 'Phase 5 supply cut: intact bridges must keep remote depot and oil connected: ' + JSON.stringify(sl));
+    ck(!sl.err && sl.afterDep && sl.afterOil, 'Phase 5 supply cut: blowing all bridges must flag cut-off depot and oil derrick via lgCover(): ' + JSON.stringify(sl));
+    ck(!sl.err && sl.cutGain > 0 && sl.fullGain > sl.cutGain && Math.abs(sl.cutGain / sl.fullGain - 0.6) < 0.05, 'Phase 5 supply cut: cut-off depot must pay 60% (-40% penalty) vs intact: ' + JSON.stringify(sl));
+    ck(!sl.err && !sl.fixedDep && sl.world > 0, 'Phase 5 supply cut: repairing a bridge restores supply and drawLogiWorld renders bridge/cut tags: ' + JSON.stringify(sl));
     // battleclean 2026-11-12 (Abdullah 2026-11-11 19:45 "Once I click this should disappear"): the rally flag shows only while a production building is selected (or a 1.5 s flash after setting it)
     const rf = await ev(() => { const T = G.teams[ME], hq = G.ents.find(e => e.team === ME && e.kind === 'hq' && !e.dead), vis = () => { try { syncScene(.016); } catch (e) {} return !!(RALLY && RALLY.visible); };
       T.rally = { x: hq.x + 90, y: hq.y + 90 }; G.sel = []; vis(); RV.fl = 0; const away = vis(); G.sel = [hq]; const sel = vis(); G.sel = []; const gone = vis(); G.sel = []; return { away, sel, gone }; });

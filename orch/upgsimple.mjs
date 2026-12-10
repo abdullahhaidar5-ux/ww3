@@ -10,9 +10,10 @@ try { vm.runInContext(src + '\n' + fs.readFileSync(path.join(ROOT, 'src/01c-jp.j
 const X = ctx.__X;
 if (X) {
   for (const f of X.PLAYABLE.filter(f => X.FACTIONS[f])) {
-    const L = X.upgList(f), per = {};
-    for (const k of L) { const U = X.UPG[k]; if (!U) { fails.push(`${f}: upgrade ${k} has no row`); continue; } ck(!!U.at && !!X.UPG[k].name, `${f}/${k}: upgrade without a building`); per[U.at] = (per[U.at] || 0) + 1; }
-    for (const b in per) ck(per[b] <= 4, `${f}: ${per[b]} upgrades at ${b} (max 4)`);
+    const L = X.upgList(f), per = {}; let blocN = 0;
+    for (const k of L) { const U = X.UPG[k]; if (!U) { fails.push(`${f}: upgrade ${k} has no row`); continue; } ck(!!U.at && !!X.UPG[k].name, `${f}/${k}: upgrade without a building`); if (U.bloc) { ck(U.at === 'hq', `${f}/${k}: bloc upgrade must be at hq`); blocN++; } else per[U.at] = (per[U.at] || 0) + 1; }
+    for (const b in per) ck(per[b] <= 4, `${f}: ${per[b]} faction upgrades at ${b} (max 4)`);
+    ck(blocN <= 3, `${f}: ${blocN} bloc upgrades at hq (max 3)`);
     const act = Object.keys(X.POWERS).filter(k => !X.sigBan(f, k) && !X.POWERS[k].passive);
     ck(act.length <= 8, `${f}: ${act.length} active powers (${act}) - max 8 (5-6 core + Proxy Militia + Smuggling Route, Abdullah 2026-11-17 18:45 "General's powers")`);
   }

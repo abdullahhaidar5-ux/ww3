@@ -38,9 +38,9 @@ let srand=Math.random;const srnd=(a,b)=>a+srand()*(b-a);
 
 // dom: ground | naval | air ; alt: low | high (air only); aa: 0 none, 1 low air, 2 all air
 const BASE={
-  harv:{name:'Supply Truck',cls:'harv',hp:450,spd:90,rng:0,dmg:0,rof:1,cost:600,time:8,from:'hq',armor:'heavy',r:15,dom:'ground',noAttack:true},
+  harv:{name:'Supply Truck',cls:'harv',hp:450,spd:90,rng:0,dmg:0,rof:1,cost:600,time:8,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
   ammot:{name:'Ammo Truck',cls:'ammot',hp:380,spd:94,rng:0,dmg:0,rof:1,cost:450,time:9,from:'factory',armor:'light',r:15,dom:'ground',noAttack:true},
-  dozer:{name:'Construction Vehicle',cls:'dozer',hp:420,spd:86,rng:0,dmg:0,rof:1,cost:800,time:10,from:'hq',armor:'heavy',r:15,dom:'ground',noAttack:true},
+  dozer:{name:'Construction Vehicle',cls:'dozer',hp:420,spd:86,rng:0,dmg:0,rof:1,cost:800,time:10,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
   // Shia factions only: while their Ayatollah lives, none of their soldiers ever break. If he falls, his martyrdom
   // inspires them: no fear and +10% damage for 30 seconds. One at a time; unarmed, so keep him safe.
   cleric:{name:'Ayatollah',cls:'inf',hp:320,spd:40,rng:0,dmg:0,rof:1,cost:1500,time:24,from:'barracks',armor:'light',r:8,dom:'ground',noAttack:true,vis:300,lead:1,limit:1},
@@ -695,8 +695,8 @@ function upgList(fac){return (UPGL[fac]||[]).concat(FACTIONS[fac]&&FACTIONS[fac]
 // and a passive that only works between allies of the same bloc on the same team (03k-factionmech: blocMask). Other nations have no bloc. ----------
 const BLOCS={RES:{name:'Axis of Resistance',tree:'Unity of Fronts',f:['IR','RS','DW','RV','OB'],pas:'Linked tunnels: go into an allied tunnel and come out of any allied bloc tunnel or hidden firing post.'},
   EUR:{name:'Eurasian Partners',tree:'Mass and Depth',f:['RU','CN','KP'],pas:'Shared artillery spotting: targets an ally\'s drone or recon team can see are marked for your artillery (+25% range, +15% damage).'},
-  WST:{name:'Western Coalition',tree:'Precision and Networks',f:['US','IL','UA','IN'],pas:'Shared radar picture: enemy aircraft near any bloc air defence, airfield or HQ show for the whole bloc, and your interceptors cover 35% further.'},
-  MEC:{name:'Mecca Alliance',tree:'Joint Command',f:['TR','SA','PK'],pas:'Joint air defence: SAM sites and AA vehicles near an ally\'s get +10% range.'}};
+  WST:{name:'Western Coalition',tree:'Precision and Networks',f:['US','IL','UA','IN'],pas:'Shared radar picture: enemy aircraft near any bloc air defense, airfield or HQ show for the whole bloc, and your interceptors cover 35% further.'},
+  MEC:{name:'Mecca Alliance',tree:'Joint Command',f:['TR','SA','PK'],pas:'Joint air defense: SAM sites and AA vehicles near an ally\'s get +10% range.'}};
 const BLOC_OF={};for(const b in BLOCS)for(const f of BLOCS[b].f)BLOC_OF[f]=b;
 function blocOf(f){return BLOC_OF[f]||null;}
 const BLOC_UPG={};
@@ -704,9 +704,9 @@ const BLOC_UPG={};
   RES:[['Ambush Cells',[['dmg','atinf',1.15],['courage','inf',1.1]],'Anti-tank infantry +15% damage; Infantry are 10% harder to break'],
        ['Deep Tunnel Works',[['hp','b:tunnel',1.3],['taken','b:tunnel',.85]],'Tunnels and firing posts +30% hit points and take 15% less damage'],
        ['Rocket Coordination',[['dmg','arty',1.15],['rng','arty',1.1],['splash','arty',1.1]],'Artillery and rockets +15% damage, +10% range, +10% blast area']],
-  EUR:[['Mass Mobilisation',[['hp','inf',1.1],['courage','inf',1.15]],'Infantry +10% hit points; Infantry are 15% harder to break'],
+  EUR:[['Mass Mobilization',[['hp','inf',1.1],['courage','inf',1.15]],'Infantry +10% hit points; Infantry are 15% harder to break'],
        ['Deep Battle Fires',[['rng','arty',1.15],['splash','arty',1.15]],'Artillery +15% range, +15% blast area'],
-       ['Armoured Fist',[['hp','tank',1.12],['dmg','tank',1.1]],'Tanks +12% hit points, +10% damage']],
+       ['Armored Fist',[['hp','tank',1.12],['dmg','tank',1.1]],'Tanks +12% hit points, +10% damage']],
   WST:[['ISR Network',[['detect','all',1.5],['rng','drone',1.15]],'Detect stealth units at 1.5x the distance; Drones +15% range'],
        ['Guided Munitions',[['dmg','arty',1.12],['dmg','atinf',1.1]],'Artillery +12% damage; Anti-tank infantry +10% damage'],
        ['Network-Centric Air',[['dmg','air',1.1],['rng','aa',1.12],['rng','b:sam',1.1]],'Aircraft +10% damage; AA vehicles +12% range; SAM sites +10% range']],
