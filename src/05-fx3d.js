@@ -220,7 +220,7 @@ function splashFX(x,y,s,big){const g=(typeof WL==='number'?WL:groundH(x,y))+.5,W
   // under the column the sea boils: a dark churned patch swells and fades, and a ring of foam runs outward along the surface
   if(s>=8){const nb=fxPH()?2:4;for(let i=0;i<nb;i++){const a=rnd(0,6.28),r=rnd(0,s*.25);part({k:'boil',x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+.2,f:.9,c:[.1,.15,.19],c2:[.3,.4,.46],ck:.7,s:rnd(s*.7,s*1.05),g:s*.8,d:rnd(1.6,2.6),a:.42});}
     const nr=fxPH()?8:14;for(let i=0;i<nr;i++){const a=i/nr*6.2832+rnd(-.12,.12),v=rnd(s*1.5,s*2.1);part({k:'foam',x:x+Math.cos(a)*s*.3,y:y+Math.sin(a)*s*.3,h:g+.4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,f:.12,c:W,c2:W2,ck:.5,s:rnd(s*.2,s*.34),g:s*.25,d:rnd(1.3,2),a:.55});}}}
-function boomFX(x,y,s,big,h=0){sfxBoom(x,y,s,big);const gr=h<4,SF=gr?impactSurf(x,y):'air',wet=SF==='water',grd=gr&&!wet,SC=SOILC[SF]||SOILC.desert,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y)+h,n=Math.min(18,4+(s/5|0)),wk=wet?.45:1;if(wet)splashFX(x,y,s,big);
+function boomFX(x,y,s,big,h=0,noSfx=false){if(!noSfx)sfxBoom(x,y,s,big);const gr=h<4,SF=gr?impactSurf(x,y):'air',wet=SF==='water',grd=gr&&!wet,SC=SOILC[SF]||SOILC.desert,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y)+h,n=Math.min(18,4+(s/5|0)),wk=wet?.45:1;if(wet)splashFX(x,y,s,big);
   if(s<=10&&!big){for(let i=0;i<9;i++){const a=rnd(0,6.28),v=rnd(80,200);part({x,y,h:g+rnd(4,9),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(60,180),add:true,c:i%3?C_SPARK:[3,2.4,1.4],s:rnd(1,1.8),f:.5,grav:1,bounce:1,d:rnd(.25,.6)});}part({x,y,h:g+6,s:s*2.2,d:.06,add:true,c:[3.2,2.4,1.4]});}
   // brief white-hot flash (a blink, not a lingering ball) then a lumpy fireball built of many small rolling puffs
   part({x,y,h:g+s*.3,s:s*.75*wk,d:big?.07:.05,add:true,c:[3.4,2.9,2.1],a:.7});
@@ -277,6 +277,7 @@ const FXH={
   boom(x,y,s,big,h){boomFX(x,y,s,big,h||0);},
   // missile-defence intercept: an interceptor streaks up along a curving white contrail arc to a mid-air flak burst
   icpt(sx,sy,tx,ty,ihOpt,midOpt,mtx,mty){if(icptG!==G){icptG=G;ICPTS.length=0;}
+    if(typeof sfxIcpt==='function')sfxIcpt(sx,sy,0);
     const dur=midOpt?Math.max(.25,Math.min(.46,.24+Math.hypot(tx-sx,ty-sy)/1400)):Math.max(.38,Math.min(.72,.36+Math.hypot(tx-sx,ty-sy)/1100));
     let ih=ihOpt>0?Math.max(90,Math.min(240,ihOpt)):(Math.hypot(tx-sx,ty-sy)<160?rnd(90,155):rnd(125,220));
     if(midOpt>0&&typeof BMIS!=='undefined'&&typeof bmPos2==='function'){const bm=BMIS.find(b=>b.mid===midOpt);
@@ -313,9 +314,9 @@ const FXH={
     if(!MK){const objs=[],mk=(g,col,op)=>{const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:op,depthWrite:false}));SCN.add(m);objs.push(m);return m;};
       const ring=mk(KG.ring,0xea3a2c,.8),inner=mk(KG.inner,0xff6a3a,.7),disc=mk(KG.disc,0xea3a2c,.1),bars=[];
       for(let q=0;q<6;q++)bars.push(mk(KG.bar,0xff5a3a,.8));
-      MK={x:0,y:0,t:0,t0:1,r:1,sup:0,ring,disc,inner,bars,objs,ws:0,fall:null,done:false};}
+      MK={x:0,y:0,t:0,t0:1,r:1,sup:0,hyp:0,ring,disc,inner,bars,objs,ws:0,fall:null,done:false};}
     else{for(const o of MK.objs){o.visible=true;if(o.parent!==SCN)SCN.add(o);}}
-    MK.x=x;MK.y=y;MK.t=t;MK.t0=Math.max(.5,t);MK.r=r;MK.sup=sup;MK.ws=0;MK.fall=null;MK.done=false;
+    MK.x=x;MK.y=y;MK.t=t;MK.t0=Math.max(.5,t);MK.r=r;MK.sup=sup;MK.hyp=0;MK.ws=0;MK.fall=null;MK.done=false;
     MK.ring.position.set(x,gy,y);MK.ring.scale.setScalar(r);MK.inner.position.set(x,gy,y);MK.inner.scale.setScalar(r);MK.disc.position.set(x,gy,y);MK.disc.scale.setScalar(r);
     const cl=Math.max(5,r*.16),bs=MK.bars;
     bs[0].position.set(x,gy,y);bs[0].scale.set(cl*2,1,1.2);bs[0].rotation.y=0;
@@ -462,7 +463,8 @@ function icptTick(dt){if(icptG!==G){icptG=G;ICPTS.length=0;}if(!ICPTS.length)ret
       for(let k=0;k<8;k++)part({x:ic.tx+rnd(-5,5),y:ic.ty+rnd(-5,5),h:ah+rnd(-5,5),vx:rnd(-32,32),vy:rnd(-32,32),vh:rnd(-28,28),f:.15,rise:rnd(3,8),c:[.96,.96,.98],c2:[.65,.67,.7],ck:.5,s:rnd(8,14),g:10,d:rnd(1.2,2.0),a:.58,fxk:1});
       for(let k=0;k<24;k++){const a=rnd(0,6.28),sp=rnd(70,220);part({x:ic.tx,y:ic.ty,h:ah,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-90,140),f:.65,grav:1,add:true,c:k&1?[3.5,2.8,1.4]:C_FIRE2,s:rnd(1.5,2.8),d:rnd(.6,1.4),a:.95});}
       for(let k=0;k<6;k++){const a=rnd(0,6.28),sp=rnd(30,110);part({x:ic.tx,y:ic.ty,h:ah,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-40,80),f:.8,grav:1,c:C_DARK,s:rnd(2.2,3.6),d:rnd(1.0,1.8),a:.85});}
-      boomFX(ic.tx,ic.ty,24,false,ic.ih);
+      if(typeof sfxIcpt==='function')sfxIcpt(ic.tx,ic.ty,1);
+      boomFX(ic.tx,ic.ty,24,false,ic.ih,true);
       if(ic.mid&&typeof mslCancel==='function')mslCancel(ic.mid);
       if(ic.mid&&typeof mslCancelMarker==='function')mslCancelMarker(ic.mtx,ic.mty);
       ICPTS[i]=ICPTS[ICPTS.length-1];ICPTS.pop();}}}
@@ -508,7 +510,7 @@ function fxUpdate(dt){
   const nowMs=performance.now();
   for(let i=MARKERS.length-1;i>=0;i--){const m=MARKERS[i];m.t-=dt;const fast=m.t<1.6,pu=.5+.5*Math.sin(nowMs/(fast?55:110));m.ring.material.opacity=.45+.4*pu;m.disc.material.opacity=.07+.1*pu;
     if(m.inner){const q=Math.max(0,Math.min(1,m.t/m.t0));m.inner.scale.setScalar(m.r*(.12+.88*q));m.inner.material.opacity=.35+.5*pu;}
-    if(m.t<1.8&&!m.ws){m.ws=1;if(m.sup||m.r>=68)sfxWhistle(m.x,m.y,Math.max(.8,m.t));}
+    if(m.t<1.8&&!m.ws){m.ws=1;if(m.sup||m.r>=68){const hyp=!!(m.hyp||(typeof BMIS!=='undefined'&&BMIS.some(b=>b.hyp&&Math.hypot(b.tx-m.x,b.ty-m.y)<26)));if(typeof sfxInbound==='function')sfxInbound(m.x,m.y,Math.max(.8,m.t),hyp);else sfxWhistle(m.x,m.y,Math.max(.8,m.t));}}
     if(m.fall)mslFallTick(m,dt);
     if(m.t<=-.05){if(m.fall)SCN.remove(m.fall.M.g);m.fall=null;for(const o of m.objs)o.visible=false;MARKERS[i]=MARKERS[MARKERS.length-1];MARKERS.pop();if(_MKPOOL.length<24)_MKPOOL.push(m);else for(const o of m.objs){SCN.remove(o);o.material.dispose();}}}
   for(let i=PLANES.length-1;i>=0;i--){const p=PLANES[i];p.t+=dt;const d=p.v*p.t;const x=p.sx+Math.cos(p.a)*d,y=p.sy+Math.sin(p.a)*d;p.o.position.set(x,groundH(Math.max(0,Math.min(MAPW,x)),Math.max(0,Math.min(MAPH,y)))+150,y);p.o.rotation.y=-p.a;

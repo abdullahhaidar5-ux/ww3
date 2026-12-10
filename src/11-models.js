@@ -2228,6 +2228,8 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   if(e.kind==='lander'&&!o.userData.parts.ramp){o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(yaw),bx=isFinite(bb.max.x)?bb.max.x-4.0:28.5,by=isFinite(bb.min.y)?Math.max(4.4,bb.min.y+4.8):4.8,rw=Math.max(10,Math.min(18,isFinite(bb.max.z)?(bb.max.z-bb.min.z)*.52:13));
     const rg=landerRampGeo(Math.round(rw)),rm=new THREE.Group(),m=mesh(rg);m.userData.noRig=1;rm.add(m);rm.position.set(bx,by,0);rm.userData.noRig=1;o.add(rm);o.userData.parts.ramp=rm;}
   try{factionKit(e,c,o,yaw,yaw.children[0],T);}catch(err){console.warn('factionKit',err);}
+  if(e.kind==='bmt'){const sf=(c.size||64)/36;padLightsGroup(o,o.userData.parts,[[-15.8*sf,11.2*sf,-4.3*sf],[-15.8*sf,11.2*sf,4.3*sf]],.85);}
+  else if(e.kind==='krb'){const sf=(c.size||56)/36,by=(9.2+(c.m==='m_ural'?4.6:0))*sf;padLightsGroup(o,o.userData.parts,[[-16.8*sf,by,-5.5*sf],[-16.8*sf,by,5.5*sf]],.85);}
   rigbAdopt(o);SCN.add(o);return o;}
 // polishlooks: rocket truck launcher = an open BM-21/Fajr-style tube pack (4 x 10 tubes with dark muzzles, side plates,
 // straps, cradle and elevating ram) on a turntable, instead of a closed grey slab. Built once and shared by every rocket truck.
@@ -2706,11 +2708,27 @@ function bayGlowGroup(o,P,dz){if(P.bayGlow)return;const tx=fxGlowTex(),bg=new TH
   const q2=new THREE.Mesh(g2,m2);q2.position.set(0,2.65,dz+10.5);q2.renderOrder=2;q2.userData.noRig=1;bg.add(q2);
   const q3=new THREE.Mesh(g3,m3);q3.position.set(0,17.5,dz+.2);q3.renderOrder=2;q3.userData.noRig=1;bg.add(q3);
   bg.userData.mats=[m1,m2,m3];o.add(bg);P.bayGlow=bg;}
+function padLightsGroup(o,P,pts,r=1.1){if(P.padLights||!pts||!pts.length)return;
+  const tx=fxGlowTex(),g=new THREE.Group();g.userData.noRig=1;g.renderOrder=3;
+  const bm=new THREE.MeshBasicMaterial({color:0xf2a830});
+  const hm=new THREE.MeshBasicMaterial({map:tx,color:0xf2a830,blending:THREE.AdditiveBlending,transparent:true,opacity:.4,depthWrite:false,side:THREE.DoubleSide});
+  const bg=rotG('pad_bulb',()=>new THREE.SphereGeometry(1,8,6));
+  const hg=rotG('pad_halo',()=>new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2));
+  const vg=rotG('pad_halo_v',()=>new THREE.PlaneGeometry(1,1));
+  const hs=r*4.6;
+  for(const [x,y,z] of pts){
+    const b=new THREE.Mesh(bg,bm);b.position.set(x,y,z);b.scale.setScalar(r);b.renderOrder=3;b.userData.noRig=1;g.add(b);
+    const h0=new THREE.Mesh(hg,hm);h0.position.set(x,y+.08,z);h0.scale.setScalar(hs);h0.renderOrder=3;h0.userData.noRig=1;g.add(h0);
+    for(const ry of [0,Math.PI/2]){const hv=new THREE.Mesh(vg,hm);hv.position.set(x,y,z);hv.rotation.y=ry;hv.scale.setScalar(hs);hv.renderOrder=3;hv.userData.noRig=1;g.add(hv);}}
+  o.add(g);P.padLights={g,bm,hm};}
 function bldModel(e,o,T){const P=o.userData.parts;
-  if(e.kind==='airfield'&&typeof DRONE_HUB_FAC!=='undefined'&&DRONE_HUB_FAC.has(T.fac))baseDroneHub(e,o,T);
-  if(e.kind==='uplink')siloGlowGroup(o,P);
+  const isDroneHub=e.kind==='airfield'&&typeof DRONE_HUB_FAC!=='undefined'&&DRONE_HUB_FAC.has(T.fac);
+  if(isDroneHub)baseDroneHub(e,o,T);
+  if(e.kind==='uplink'){siloGlowGroup(o,P);const hy=P.hy||0,st=(typeof UPLINK!=='undefined'&&UPLINK[T.fac]&&UPLINK[T.fac][1])||'silo';
+    padLightsGroup(o,P,(MEFAC.has(T.fac)||(st!=='air'&&st!=='rock'))?[[-21.6,hy+32.9,-21.6],[21.6,hy+32.9,-21.6],[21.6,hy+32.9,21.6],[-21.6,hy+32.9,21.6],[0,hy+28.0,-20.5],[0,hy+28.0,20.5]]:[[-20,hy+28.0,-20],[20,hy+28.0,-20],[20,hy+28.0,20],[-20,hy+28.0,20],[0,hy+28.0,-20.5],[0,hy+28.0,20.5]],1.35);}
+  if(e.kind==='airfield')padLightsGroup(o,P,isDroneHub?[[7+9.5,4.8,-17+9.5],[7-9.5,4.8,-17+9.5],[7+9.5,4.8,-17-9.5],[7-9.5,4.8,-17-9.5]]:[[-42,3.3,19.5],[42,3.3,19.5],[42,3.3,40.5],[-42,3.3,40.5]],1.15);
   let cfg=MODELS.ready&&BMOD[e.kind];if(cfg&&MEFAC.has(T.fac)&&BME[e.kind]&&MODELS.proto[BME[e.kind].m])cfg=Object.assign({},cfg,{list:cfg.list.map((q,i)=>i?q:Object.assign({},q,{m:BME[e.kind].m,size:BME[e.kind].size,ys:1}))});if(cfg&&e.kind==='shipyard'&&MEFAC.has(T.fac))cfg={list:cfg.list.filter(q=>q.part).map(q=>Object.assign({},q,{y:4}))};// ME naval base: code-built quay (04-gfx meGeo), keep the crane model
-  if(cfg&&e.kind==='airfield'&&typeof DRONE_HUB_FAC!=='undefined'&&DRONE_HUB_FAC.has(T.fac))cfg=Object.assign({},cfg,{list:cfg.list.filter(q=>q.m!=='b_pad')});
+  if(cfg&&isDroneHub)cfg=Object.assign({},cfg,{list:cfg.list.filter(q=>q.m!=='b_pad')});
   if(!cfg||!cfg.list.every(q=>MODELS.proto[q.m])){if(e.kind==='factory')bayGlowGroup(o,P,28.5);return false;}
   if(!['turret','sam'].includes(e.kind)){const fg=new THREE.Group(),h2=e.size/2;fg.position.set(-h2+4,0,h2-4);
     const pg=BLD_POLE_G||(BLD_POLE_G=gcKeep(new THREE.CylinderGeometry(.35,.45,30,6))),pm=BLD_POLE_M||(BLD_POLE_M=new THREE.MeshStandardMaterial({color:0x8a8d90,metalness:.6,roughness:.4}));

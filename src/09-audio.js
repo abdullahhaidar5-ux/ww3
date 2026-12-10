@@ -32,9 +32,7 @@ function silPlay(){if(!IOSLIKE)return;SIL.want=true;try{if(!SIL.el){const a=docu
     if(p&&typeof p.then==='function')p.then(()=>{SIL.ok=true;},e=>{SIL.ok=false;if(e&&e.name!=='NotAllowedError'){audioErr('silent loop',e);SIL.el=null;}});else SIL.ok=!a.paused;}catch(e){SIL.ok=false;SIL.el=null;audioErr('silent loop',e);}}
 function sessionOn(){try{const s=navigator.audioSession;if(s&&s.type!=='playback')s.type='playback';}catch(e){}silPlay();}
 // Device speech (used when a recorded voice can't load): iOS needs its first speak() inside a tap; retry until it takes.
-function speechUnlock(){try{const S=window.speechSynthesis;if(!S){AU.spOK=1;return;}if(!AU.voices.length)AU.voices=S.getVoices()||[];if(!AU.spHook){AU.spHook=1;S.onvoiceschanged=()=>{AU.voices=S.getVoices()||[];};}
-  if(!IOSLIKE){AU.spOK=1;return;}
-  if(AU.spOK||(AU.spTry||0)>=6)return;AU.spTry=(AU.spTry||0)+1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;AU._spU=u;u.onstart=u.onend=u.onerror=()=>{AU.spOK=1;AU._spU=null;};S.speak(u);}catch(e){AU.spOK=1;}}
+function speechUnlock(){AU.spOK=1;}
 function voWarmFac(f){if(!AU.ctx||!f)return;try{voLoad(f);}catch(_){}try{voRLoad(f);}catch(_){}try{if(typeof vohLoad==='function')vohLoad(f);}catch(_){}try{if(typeof vosLoad==='function')vosLoad(f);}catch(_){}try{if(typeof annWarm==='function')annWarm();}catch(_){}}
 // Called synchronously inside touchend / click / keydown / pointerup: create or resume the engine, start a tiny silent
 // buffer (what iOS needs to really open the audio path), start the playback session. Retried on every tap until running.
@@ -183,16 +181,41 @@ function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)re
   const wind=k==='blizzard'||k==='sandstorm'?.5:th==='snow'?.2:th==='green'?.08:.12;
   envLoop('wind',on?wind*.5:0);envLoop('rain',on&&k==='rain'?.45:0);envLoop('rumble',on?(.05+Math.min(.45,AU.heat*.45))*.5:0);if(typeof ambTick==='function')ambTick(on);}
 function sfxUI(f){AU.uiT=performance.now();if(!auOn()||!AU.sfxOn)return;AU.uiN=(AU.uiN||0)+1;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;osc(d,t,'sine',f||880,0,.07,.08);osc(d,t+.05,'sine',(f||880)*1.5,0,.08,.05);}
-// ---- missile strikes: motor roar at the launch site, incoming whistle at the target, deep blast thump ----
-function sfxLaunch(x,y,cruise){if(!auOn())return;auHeat(cruise?.2:.26);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mlaunch',3,.25))return;const t=AU.ctx.currentTime,b=bus(sp);
-  nz(b,t,.05,'highpass',1800,0,.8);nz(b,t,3,'lowpass',2600,260,.95,.7);nz(b,t+.05,3.4,'bandpass',cruise?900:520,140,.55,.9,AU.brown);osc(b,t,'sine',cruise?70:55,34,3.2,1.1,.02);
-  for(let i=0;i<10;i++)nz(b,t+.1+Math.random()*1.8,.04+Math.random()*.05,'bandpass',900+Math.random()*2600,0,.1*Math.random(),3);}
-function sfxWhistle(x,y,dur){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('whis',2,.5))return;const t=AU.ctx.currentTime,b=bus(sp),d=Math.max(.8,Math.min(2.2,dur));
+// ---- missile strikes: 4-stage layered audio (launch -> split -> inbound / SAM intercept -> mega blast) ----
+function sfxLaunch(x,y,cruise,hyp){if(!auOn())return;auHeat(hyp?.3:cruise?.2:.26);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mlaunch',3,.25))return;const t=AU.ctx.currentTime,b=bus(sp);
+  if(cruise){
+    nz(b,t,.06,'highpass',1400,0,.65,.8);osc(b,t,'triangle',145,52,.22,.65,.004);
+    nz(b,t+.08,2.6,'bandpass',600,1650,.48,2.2);osc(b,t+.1,'sawtooth',220,640,1.6,.12,.08);
+    nz(b,t+.06,2.8,'lowpass',2200,320,.7,.7);nz(b,t+.1,3.0,'bandpass',880,220,.45,.9,AU.brown);
+  }else{
+    nz(b,t,.07,'highpass',2200,0,.95,.7);nz(b,t+.02,.18,'bandpass',1600,650,.65,1.4);
+    osc(b,t,'sine',68,32,3.2,1.15,.01);osc(b,t,'triangle',110,42,.45,.45,.005);
+    nz(b,t+.04,3.1,'lowpass',2800,340,.95,.7);nz(b,t+.08,3.4,'bandpass',460,1550,.6,1.1);nz(b,t+.06,3.4,'bandpass',540,140,.6,.9,AU.brown);
+    for(let i=0;i<8;i++)nz(b,t+.12+Math.random()*1.7,.04+Math.random()*.05,'bandpass',1000+Math.random()*2600,0,.11*Math.random(),3);
+  }
+  if(hyp){osc(b,t+.12,'sawtooth',1200,3100,1.1,.14,.04);nz(b,t+.14,1.6,'bandpass',2200,4800,.34,2.8);}}
+function sfxWhistle(x,y,dur){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('whis',2,.5))return;const t=AU.ctx.currentTime,b=bus(sp),d=Math.max(.8,Math.min(2.2,dur||1.2));
   osc(b,t,'sine',2300,820,d,.2,.3);osc(b,t,'triangle',2330,850,d,.07,.3);nz(b,t,d,'bandpass',3300,1100,.26,7);}
+function sfxInbound(x,y,dur,hyp){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('inb',2,.45))return;const t=AU.ctx.currentTime,b=bus(sp);
+  osc(b,t,'sine',1920,1860,.065,.18,.003);osc(b,t+.095,'sine',2340,2260,.07,.2,.003);
+  sfxWhistle(x,y,dur);
+  if(hyp){nz(b,t+.05,.045,'highpass',2600,0,.55,.8);nz(b,t+.08,.45,'bandpass',4200,1850,.28,2.4);osc(b,t+.06,'sawtooth',3200,1150,.32,.12,.004);}}
+function sfxSplit(x,y,hyp){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('msplit',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp);
+  nz(b,t,.045,'highpass',1800,0,.62,.9);
+  nz(b,t+.02,.48,'bandpass',2800,1100,.36,1.6);
+  for(let i=0;i<3;i++){const ti=t+.05+i*.065;osc(b,ti,'triangle',920-i*110,240,.08,.24,.003);nz(b,ti,.04,'bandpass',2100+i*250,900,.22,1.8);}
+  if(hyp)nz(b,t+.03,.28,'bandpass',3800,1600,.24,2.5);}
+function sfxIcpt(x,y,stage){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02)return;const t=AU.ctx.currentTime;
+  if(stage===0){if(!limit('icpt0',4,.12))return;const b=bus(sp);
+    nz(b,t,.05,'highpass',1600,0,.68,.8);nz(b,t+.01,.42,'bandpass',1100,3400,.45,1.4);osc(b,t,'sine',220,90,.24,.5,.003);
+  }else{if(!limit('icpt1',4,.12))return;const b=bus(sp);
+    nz(b,t,.08,'highpass',900,0,.75,.8);nz(b,t+.01,.34,'bandpass',2400,700,.48,1.3);osc(b,t,'triangle',1450,620,.14,.22,.002);osc(b,t,'sine',140,48,.28,.58,.003);}}
 function sfxFallBomb(x,y){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('fallb',2,.5))return;const t=AU.ctx.currentTime,b=bus(sp);nz(b,t,1.4,'bandpass',700,2600,.3,1.2);osc(b,t,'sawtooth',180,70,1.4,.12,.3);}
-function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mboom',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp),k=Math.min(1.4,.5+S/60);
-  osc(b,t,'sine',52,18,2.6,1.5*k,.004);nz(b,t,.5,'lowpass',900,100,1.1*k,.7);nz(b,t+.12,4,'lowpass',260,45,.9*k,.6,AU.brown);
-  for(let i=0;i<8;i++)nz(b,t+.4+Math.random()*2.2,.05+Math.random()*.1,'lowpass',500+Math.random()*900,120,.18*k*Math.random(),1.5);}
+function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mboom',2,.35))return;const t=AU.ctx.currentTime,b=bus(sp),k=Math.min(1.4,.5+S/60),dd=sp.far*.18;
+  nz(b,t,.065,'highpass',1200,0,1.05*k,.7);
+  osc(b,t,'sine',58,18,2.6,1.45*k,.003);osc(b,t,'triangle',112,34,1.3,.65*k,.004);
+  nz(b,t,.55,'lowpass',1100,110,1.05*k,.7);nz(b,t+.1,4,'lowpass',280,45,.92*k,.6,AU.brown);
+  for(let i=0;i<9;i++)nz(b,t+Math.min(2.4,.35+dd+Math.random()*1.9),.05+Math.random()*.11,'lowpass',520+Math.random()*1100,120,.2*k*(.35+Math.random()*.65),1.4);}
 function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2))return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){if(SFX.sv>=24)break;const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};o.onended=rel;try{o.start(t+i*.6);o.stop(t+i*.6+.6);}catch(_){rel();}}}
 /* ---------- voices ---------- */
 const PHR={
@@ -376,19 +399,7 @@ function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf
   src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.src!==src)return;clearTimeout(VOQ.endT);VOQ.endT=null;VOQ.src=null;AU.voEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
   try{src.start(t0,o,safeD);}catch(_){clearTimeout(VOQ.endT);VOQ.endT=null;if(VOQ.src===src)VOQ.src=null;AU.voEnd=0;return false;}
   return true;}
-function voSpeakTTS(text,lang,voice,rate,pitch,vol){try{if(!window.speechSynthesis||!text)return false;
-  try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(_){}
-  if(speechSynthesis.paused)speechSynthesis.resume();
-  const u=new SpeechSynthesisUtterance(text);u.lang=lang||'en-US';if(voice)u.voice=voice;
-  u.rate=rate||1;pitch=pitch||.8;u.pitch=pitch;u.volume=Math.max(0,Math.min(1,vol!=null?vol:SET.vo/100*.65));
-  const estMs=Math.max(1200,Math.min(6000,700+text.length*75));
-  VOQ.u=u;VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;
-  clearTimeout(VOQ.spT);
-  const done=()=>{if(VOQ.u!==u)return;clearTimeout(VOQ.spT);VOQ.spT=null;VOQ.u=null;VOQ.sp=false;VOQ.spEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
-  VOQ.spT=setTimeout(()=>{if(VOQ.u===u){try{if(window.speechSynthesis&&speechSynthesis.speaking)speechSynthesis.cancel();}catch(_){}done();}},estMs+600);
-  u.onstart=()=>{if(VOQ.u!==u)return;VOQ.sp=true;VOQ.spEnd=performance.now()+estMs;duck(estMs/1000);};
-  u.onend=done;u.onerror=done;
-  speechSynthesis.speak(u);duck(estMs/1000);return true;}catch(_){VOQ.u=null;VOQ.sp=false;VOQ.spEnd=0;return false;}}
+function voSpeakTTS(text,lang,voice,rate,pitch,vol){return false;}
 function voRLoad(fac){if(!AU.ctx||!VOR[fac])return;if(VORB[fac]==='fail'&&(VORT[fac]||0)<3)delete VORB[fac];if(VORB[fac])return;VORB[fac]='loading';VORT[fac]=(VORT[fac]||0)+1;fetch('vo/'+(VO_SHEET[fac]||fac)+'_r.mp3?v=7').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.arrayBuffer();}).then(b=>decodeAB(AU.ctx,b)).then(buf=>{VORB[fac]=buf;}).catch(e=>{VORB[fac]='fail';audioErr('voice role '+fac,e);});}
 function voRPlay(fac,kind){const buf=VORB[fac],M=VOR[fac];if(!buf||typeof buf==='string'||!M||kind>2||!G||!G.sel)return false;const susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());if(!auOn()&&!susp)return false;if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead);if(!us.length)return false;
   const role=VO_ROLE[us[Math.floor(Math.random()*us.length)].kind]||'inf',set=(M[role]||[])[kind];if(!set||!set.length)return false;
@@ -403,16 +414,11 @@ function voPlay(fac,kind){const buf=VOB[fac],M=VO_MAP[fac];if(!buf||typeof buf==
   return voEnqueue({prio,tag:'vo:'+kind,ttl:prio>=2?4800:2500,waitReady:susp,play});}
 function speak(kind){if(!AU.voiceOn||!G)return;const now=performance.now();if(kind<3&&now-AU.lastVoice<950)return;AU.lastVoice=now;
   const fac=G.teams[ME].fac,susp=!!(AU.ctx&&AU.ctx.state==='suspended'&&!audioHeld());
-  if(VO_MAP[fac]){if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
-    if((VOB[fac]==='loading'||susp)&&VOP[fac]&&!AU._voWait){AU._voWait=1;VOP[fac].then(b=>{AU._voWait=0;if(b&&G&&AU.voiceOn&&G.teams[ME]&&G.teams[ME].fac===fac)voPlay(fac,kind);}).catch(()=>{AU._voWait=0;});}
-    return;}
-  if(!window.speechSynthesis)return;
-  const L=G.teams[ME].F.lang,base=L.split('-')[0],lines=PHR_FAC[fac]||PHR[base];if(!lines)return;
-  const vs=AU.voices.length?AU.voices:speechSynthesis.getVoices(),voice=pickVoice(vs,L);if(!voice)return;
-  let set=lines[kind]||lines[0];if(kind>4){const X=PHR_X[fac];if(!X||!X[kind-5])return;set=X[kind-5];}else{const C=FCRY[fac];if(C&&C[kind]&&Math.random()<(kind===2?.5:.38))set=C[kind];}
-  if(!set||!set.length)return;
-  const phrase=set[Math.floor(Math.random()*set.length)],rate=kind===2||kind===4?1.1:1.03,pitch=(voice&&voiceMale(voice)>0?.78:voice&&voiceMale(voice)<0?.6:.7)+Math.random()*.04,vol=Math.max(0,Math.min(1,SET.vo/100*.65)),prio=kind===4?3:kind>=3?2:1;
-  voEnqueue({prio,tag:'tts:'+kind,ttl:prio>=2?4800:2500,play:()=>voSpeakTTS(phrase,voice.lang||L,voice,rate,pitch,vol)});}
+  if(!VO_MAP[fac]||VOB[fac]==='fail')return;
+  if(susp){try{AU.ctx.resume().catch(()=>{});}catch(_){}}voLoad(fac);voRLoad(fac);vohLoad(fac);
+  if(VOB[fac]==='fail')return;
+  if((kind<3&&heroSpeak(fac,kind))||voRPlay(fac,kind)||voPlay(fac,kind))return;
+  if((VOB[fac]==='loading'||susp)&&VOP[fac]&&!AU._voWait){AU._voWait=1;VOP[fac].then(b=>{AU._voWait=0;if(b&&G&&AU.voiceOn&&G.teams[ME]&&G.teams[ME].fac===fac)voPlay(fac,kind);}).catch(()=>{AU._voWait=0;});}}
 
 /* ---------- anthems ---------- */
 // the national anthem excerpts (one small file per nation, fetched only for that nation)
@@ -485,7 +491,10 @@ function menuMusic(){if(!AU.ctx||AU.ctx.state==='suspended'&&G&&G.paused)return;
 // A broken sound call must never break the battle or the interface: every sound entry point used by other modules
 // swallows its own errors (the last one is shown in Settings > Sound check).
 {const safe=(f,n)=>function(){try{return f.apply(this,arguments);}catch(e){audioErr(n,e);}};
-  sfxShot=safe(sfxShot,'shot');sfxBoom=safe(sfxBoom,'boom');sfxUI=safe(sfxUI,'ui');sfxAlarm=safe(sfxAlarm,'alarm');speak=safe(speak,'voice');droneAudio=safe(droneAudio,'drones');{const d0=droneAudio;droneAudio=safe(function(dt){d0(dt);envAudio(dt);},'env');}}
+  sfxShot=safe(sfxShot,'shot');sfxBoom=safe(sfxBoom,'boom');sfxUI=safe(sfxUI,'ui');sfxAlarm=safe(sfxAlarm,'alarm');
+  sfxLaunch=safe(sfxLaunch,'launch');sfxWhistle=safe(sfxWhistle,'whistle');sfxFallBomb=safe(sfxFallBomb,'fallbomb');
+  sfxInbound=safe(sfxInbound,'inbound');sfxSplit=safe(sfxSplit,'split');sfxIcpt=safe(sfxIcpt,'icpt');sfxMega=safe(sfxMega,'mega');
+  speak=safe(speak,'voice');droneAudio=safe(droneAudio,'drones');{const d0=droneAudio;droneAudio=safe(function(dt){d0(dt);envAudio(dt);},'env');}}
 
 // ===== Sound check (Settings) =====
 // One button that plays a radio beep and one voice line, and a status line saying exactly what this device reports,
@@ -503,10 +512,9 @@ function testSound(){audioUnlock();const c=AU.ctx;if(!c){sndShow();return;}
   try{const t=c.currentTime+.06;// radio beep straight to the speakers (plays even with Sound switched off, so the test is honest)
     osc(AU.master,t,'sine',1000,0,.11,.22);osc(AU.master,t+.15,'sine',1400,0,.11,.22);nz(AU.master,t+.29,.16,'bandpass',2200,0,.1,2);}catch(e){audioErr('test beep',e);}
   const f=(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||(typeof setup!=='undefined'&&setup&&setup.p&&VO_MAP[setup.p]?setup.p:'US');
-  const say=buf=>{try{const M=VO_MAP[f];if(!buf||!M||!AU.ctx)return;const k=AU.ctx,[o,d]=M.l[0][0],s=k.createBufferSource(),g=k.createGain(),t0=Math.max(k.currentTime+.05,(AU.testT||0));
+  const say=buf=>{try{const M=VO_MAP[f];if(!buf||typeof buf==='string'||!M||!AU.ctx)return;const k=AU.ctx,[o,d]=M.l[0][0],s=k.createBufferSource(),g=k.createGain(),t0=Math.max(k.currentTime+.05,(AU.testT||0));
       g.gain.value=1;s.buffer=buf;s.connect(g);g.connect(AU.vox||k.destination);s.start(t0,o,d);}catch(e){audioErr('test voice',e);}setTimeout(sndShow,200);};
-  const sayDevice=()=>{try{if(!window.speechSynthesis||VO_MAP[f])return;const u=new SpeechSynthesisUtterance('Radio check. Sound is working.');u.lang='en-US';speechSynthesis.speak(u);}catch(e){}};
-  AU.testT=c.currentTime+.55;const vb=VOB[f];if(vb&&typeof vb!=='string')say(vb);else{const pr=voLoad(f);if(pr)pr.then(say);else sayDevice();}
+  AU.testT=c.currentTime+.55;const vb=VOB[f];if(vb&&typeof vb!=='string')say(vb);else if(VO_MAP[f]&&vb!=='fail'){const pr=voLoad(f);if(pr)pr.then(say);}
   sndShow();setTimeout(sndShow,800);setTimeout(sndShow,2500);}
 (function sndCheckUI(){try{const vo=$('sVo');if(!vo||$('sndChk'))return;const w=document.createElement('div');w.id='sndChk';
   w.innerHTML='<div class="label">Sound check</div>'+
