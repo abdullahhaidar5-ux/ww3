@@ -86,22 +86,8 @@ function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
     _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
   if(n>0){fxUpd(MSHAD.im.instanceMatrix,n*16);fxUpd(MSHAD.al,n);}
   MSHAD.im.count=n;MSHAD.im.visible=n>0;}
-// ---- physical salvage crates (ONE pre-warmed InstancedMesh) + beam cylinder pool (dbeam & mw) ----
-const CRATE={geo:null,mat:null,im:null,dummy:null},BEAM={geo:null,mdb:null,mmw:null,pool:[],active:[]};
-function crateGeo(){const p=typeof _gcG!=='undefined'?_gcG:[];const g=new THREE.BoxGeometry(10,6.5,10);return gcKeep(g);}
-function crateInit(){if(CRATE.im)return CRATE;CRATE.geo=crateGeo();
-  CRATE.mat=new THREE.MeshStandardMaterial({color:0xf2c94c,emissive:0x523206,metalness:.55,roughness:.32});
-  CRATE.dummy=new THREE.Object3D();CRATE.im=new THREE.InstancedMesh(CRATE.geo,CRATE.mat,48);
-  CRATE.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);CRATE.im.frustumCulled=false;CRATE.im.count=0;CRATE.im.visible=false;CRATE.im.renderOrder=1;
-  if(SCN)SCN.add(CRATE.im);return CRATE;}
-function crateTick(){if(typeof G==='undefined'||!G||G.headless||!G.crates||!G.crates.length){if(CRATE.im){CRATE.im.count=0;CRATE.im.visible=false;}return;}
-  if(!CRATE.im)crateInit();if(CRATE.im.parent!==SCN&&SCN)SCN.add(CRATE.im);
-  const L=G.crates,t=performance.now()*.0028,d=CRATE.dummy;let n=0;
-  for(let i=0;i<L.length&&n<48;i++){const c=L[i];if(!inView(c.x,c.y,.2))continue;
-    const h=c.nav&&typeof WL==='number'?WL+2.5:groundH(c.x,c.y)+3.5;
-    d.position.set(c.x,h+Math.sin(t+c.id)*.9,c.y);d.rotation.set(0,t*.6+c.id,0);d.scale.set(1,1,1);d.updateMatrix();
-    CRATE.im.setMatrixAt(n++,d.matrix);}
-  if(n>0)fxUpd(CRATE.im.instanceMatrix,n*16);CRATE.im.count=n;CRATE.im.visible=n>0;}
+// ---- beam cylinder pool (dbeam & mw) ----
+const BEAM={geo:null,mdb:null,mmw:null,pool:[],active:[]};
 function beamInit(){if(BEAM.geo)return BEAM;
   BEAM.geo=gcKeep(new THREE.CylinderGeometry(1,1,1,10,1,true));
   BEAM.mdb=new THREE.MeshBasicMaterial({color:0x5ce8ff,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
@@ -129,7 +115,6 @@ function beamTick(dt){if(!BEAM.active.length)return;
 // shader warm-up: one of each missile kind (with motor flame) drawn once at load so the first strike doesn't compile them mid-battle
 function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
   if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}
-  crateInit();{const cm=new THREE.InstancedMesh(CRATE.geo,CRATE.mat,1);cm.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));cm.frustumCulled=false;cm.renderOrder=1;grp.add(cm);}
   beamInit();for(const mat of [BEAM.mdb,BEAM.mmw]){const m=new THREE.Mesh(BEAM.geo,mat);m.scale.set(.01,.01,.01);m.frustumCulled=false;m.renderOrder=3;grp.add(m);}}
 // ---- missile spawn / tick (replaces the old box missile) ----
 function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
@@ -151,7 +136,7 @@ function mslSplit(mid,mx,my,mh,subs,hyp){
     BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(16,44),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null});}}
 function mslCancel(mid){if(!mid)return;for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){SCN.remove(BMIS[i].g);BMIS.splice(i,1);}}
 function mslCancelMarker(tx,ty){let best=null,bd=24.001;for(let i=0;i<MARKERS.length;i++){const m=MARKERS[i];if(m.t>0){const d=Math.hypot(m.x-tx,m.y-ty);if(d<=24&&d<bd){bd=d;best=m;}}}if(best)best.t=-1;}
-function bmTick(dt){mshadTick();crateTick();beamTick(dt);if(!BMIS.length)return;let w=0;
+function bmTick(dt){mshadTick();beamTick(dt);if(!BMIS.length)return;let w=0;
   for(const m of BMIS){m.t+=dt;if(m.t<0){BMIS[w++]=m;continue;}const u=m.t/m.T;
     if(u>=1||(m.killAt!=null&&m.t>=m.killAt)){SCN.remove(m.g);continue;}
     m.g.visible=true;bmPosT(m,u);
