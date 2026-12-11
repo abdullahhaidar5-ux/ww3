@@ -1,0 +1,29 @@
+  page: shader warm-up 8643 ms, 63 models, 122 objects in 628 steps (longest 838 ms), 121 programs, textures 148 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 29 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=200 normal=29ms (quiet max 61) longest=236ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":2,"bufKB":9,"vao":3,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 236ms@0.1s {} ; 160ms@3.4s {"buf":1,"bufKB":3,"vao":2} ; 122ms@3.5s {} ; 120ms@2.8s {} ; 117ms@3.0s {}
+  frames that made the GPU work (3):
+    2.33s 63ms {"buf":1,"bufKB":6,"vao":1} three geo/tex 419/646
+    3.30s 68ms {"aud":1} three geo/tex 419/646
+    3.45s 160ms {"buf":1,"bufKB":3,"vao":2} three geo/tex 419/646
+IR worst JS call (not drawing): simUpdate 52ms; FAIL: longest frame 236 ms is 176 ms over the longest quiet frame 61 ms (max 150)
+  page: shader warm-up 5091 ms, 66 models, 127 objects in 637 steps (longest 299 ms), 119 programs, textures 157 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 27 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=216 normal=27ms (quiet max 57) longest=179ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":2,"bufKB":9,"vao":3,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 179ms@1.9s {"buf":1,"bufKB":3,"vao":1} ; 127ms@2.3s {} ; 105ms@2.0s {"vao":1,"aud":1} ; 93ms@0.0s {} ; 90ms@7.6s {}
+  frames that made the GPU work (3):
+    1.50s 31ms {"buf":1,"bufKB":6,"vao":1} three geo/tex 507/718
+    1.92s 179ms {"buf":1,"bufKB":3,"vao":1} three geo/tex 507/718
+    2.02s 105ms {"vao":1,"aud":1} three geo/tex 507/718
+RU worst JS call (not drawing): simUpdate 127ms; ok
+  page: shader warm-up 3980 ms, 60 models, 116 objects in 622 steps (longest 54 ms), 108 programs, textures 81 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 24 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=263 normal=24ms (quiet max 78) longest=107ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":3,"vao":2,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 107ms@0.2s {} ; 96ms@1.6s {} ; 89ms@4.2s {} ; 78ms@0.0s {} ; 77ms@3.5s {}
+  frames that made the GPU work (1):
+    2.03s 73ms {"buf":1,"bufKB":3,"vao":1} three geo/tex 378/616
+US worst JS call (not drawing): simUpdate 66ms; ok
+SUPERFREEZE FAIL
