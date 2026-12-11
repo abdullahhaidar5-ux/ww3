@@ -93,20 +93,21 @@ function lgHint(){const h=typeof wallHintEl==='function'?wallHintEl():null;if(!h
   else h.textContent=`Lay anti-tank mine ($${LGC.mine}): ${TOUCHUI?'tap':'right-click'} passable ground · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;}
 function lgRow(el,s){if(!G)return;const own=s.filter(u=>u.team===ME&&!u.dead);
   const dep=own.length===1&&own[0].isB&&own[0].kind==='depot'&&!(own[0].built<1)?own[0]:null;
-  const doz=own.filter(u=>!u.isB&&u.kind==='dozer'),eng=own.filter(u=>!u.isB&&(u.kind==='dozer'||u.kind==='sapper'));
+  const doz=own.filter(u=>!u.isB&&u.kind==='dozer'),sap=own.filter(u=>!u.isB&&u.kind==='sapper'),eng=own.filter(u=>!u.isB&&(u.kind==='dozer'||u.kind==='sapper'));
   const ch=(G.lgd&&G.lgd.ch||[]).filter(c=>c.team===ME);
   if(G.lgM==='mine'&&!doz.length)G.lgM=null;
-  else if((G.lgM==='fixb'||G.lgM==='demo')&&!eng.length)G.lgM=null;
+  else if(G.lgM==='fixb'&&!eng.length)G.lgM=null;
+  else if(G.lgM==='demo'&&!sap.length)G.lgM=null;
   else if(G.lgM&&G.lgM!=='mine'&&G.lgM!=='fixb'&&G.lgM!=='demo')G.lgM=null;
   lgHint();
   const hasBr=!!(G.map&&G.map.bridges&&G.map.bridges.length);
-  if(!dep&&!doz.length&&!eng.length&&!ch.length)return;
+  if(!dep&&!doz.length&&!sap.length&&!(eng.length&&hasBr)&&!ch.length)return;
   const r=document.createElement('div');r.className='cmdrow lgr';el.append(r);
   if(dep){const b=document.createElement('button');b.textContent='⚑ Rally here';b.title='New units from your barracks and factories gather at this depot.';
     b.onclick=()=>{doAct({t:'rally',x:dep.x,y:dep.y});try{mark({x:dep.x,y:dep.y,r:22,t:0,d:.8,c:0x7ee88f});sfxUI(560);}catch(e){}};r.append(b);}
   if(doz.length){const b=document.createElement('button');b.textContent='✹ Lay mine';b.title=`Lay an anti-tank landmine ($${LGC.mine}, max ${LG_MINE_CAP} per team): right-click passable ground. Triggers on enemy ground vehicles for 260 anti-tank damage.`;
     if(G.lgM==='mine')b.classList.add('on');b.onclick=()=>lgMode('mine');r.append(b);}
-  if(eng.length){const b=document.createElement('button');b.textContent=`💣 Rig charge ($${LGC.demo})`;b.title=`Rig a remote demolition charge ($${LGC.demo}, max 4 per team): right-click a bridge, building or chokepoint, then detonate on demand [E].`;
+  if(sap.length){const b=document.createElement('button');b.textContent=`💣 Rig charge ($${LGC.demo})`;b.title=`Rig a remote demolition charge ($${LGC.demo}, max 4 per team): right-click a bridge, building or chokepoint, then detonate on demand [E].`;
     if(G.lgM==='demo')b.classList.add('on');b.onclick=()=>lgMode('demo');r.append(b);}
   if(ch.length){const b=document.createElement('button');b.textContent=`💥 Detonate (${ch.length})`;b.className='on';
     b.style.cssText='border-color:rgba(245,176,65,.95);box-shadow:0 0 10px rgba(234,90,64,.6);color:#ffe4a8';

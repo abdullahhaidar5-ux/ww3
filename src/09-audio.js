@@ -165,7 +165,7 @@ function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=
 // voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
 function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(.7,Math.min(6,durSec!=null?durSec+.18:Math.max(.9,(AU.voEnd||0)-t+.2)));
   try{AU.musD.gain.setTargetAtTime(.84,t,.06);AU.sfxD.gain.setTargetAtTime(.78-.16*Math.min(1,AU.heat||0),t,.06);if(typeof ytDuck==='function')ytDuck(hold);clearTimeout(SFX.dk);
-    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.length))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.22);AU.sfxD.gain.setTargetAtTime(1,u,.22);}catch(e){}},hold*1000);}catch(e){}}
+    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.some(x=>!x.waitReady)))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.22);AU.sfxD.gain.setTargetAtTime(1,u,.22);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
     sfxGet('sfx/'+k+'.mp3').then(ab=>decodeAB(c,ab)).then(b=>{if(AU.ctx!==c)return;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.loop=true;gn.gain.value=0;s.connect(gn);gn.connect(AU.sfx);s.start(0,Math.random()*b.duration);SFX.loops[k]={gn};}).catch(e=>{SFX.loops['_'+k]=0;audioErr('sfx '+k,e);});return;}

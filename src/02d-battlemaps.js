@@ -189,7 +189,7 @@ const BMAPS={
   bushehrport:{nm:'Bushehr Port',z:1,th:'desert',tg:'coastal port · urban & sea',cs:'gulfcity',sym:'r',
     ds:'A deep gulf harbor splits two coastal port cities. Sail warships and aircraft carriers into the channel, rig the harbor bridges, and fight block-to-block for the waterfront.',
     sl:[[480,440]],
-    fl:[[360,590,120],[650,310,90],[1050,480,90]],
+    fl:[[400,540,120],[650,310,90],[1050,480,90]],
     oil:[[480,760],[1260,300]],
     tb:[[650,760,'plant'],[1460,420,'hosp'],[1050,320,'mine']],
     ct:[[880,760,110],[1220,720,115]],
