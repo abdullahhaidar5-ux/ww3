@@ -988,7 +988,7 @@ function gprTick(dt){G.gprT=(G.gprT||0)-dt;if(G.gprT>0)return;G.gprT=.5;let any=
 // your HQ / Strike Center, you get a warning ping and the units that come out stay revealed for 8 s. Pure function of game state; host-side only like gprTick.
 function gprHears(b,units,out){if(!b||!units||!units.length)return;for(const T of G.teams){if(!T.upg||!T.upg.gpr||T.id===b.team||ally(T.id,b.team))continue;let ok=false;for(const r of G.ents){if(r.dead||!r.isB||r.team!==T.id||r.built<1||(r.kind!=='hq'&&r.kind!=='uplink')||r.dis>G.t)continue;if(Math.hypot(r.x-b.x,r.y-b.y)<=GPR_R){ok=true;break;}}if(!ok)continue;
   if(out)for(const u of units)u.detT=Math.max(u.detT||0,G.t+8);b.detT=Math.max(b.detT||0,G.t+8);log(T.id,out?'Ground radar: enemy troops coming out of a tunnel!':'Ground radar: enemy troops moving underground.','w');try{FXE('tping',[T.id,b.x|0,b.y|0,2]);}catch(_){}}}
-const BAFFLE_R=440,BAFFLE_BAN=new Set(['barrage','para','recon','bb','nat','hack','emp']);
+const BAFFLE_R=440,BAFFLE_BAN=new Set(['barrage','para','recon','nat','hack','emp']);
 function baffleAt(team,x,y){const T=G.teams&&G.teams[team];if(T&&T.upg&&T.upg.pierce)return null;if(!G||!G.ents)return null;
   for(const e of G.ents){if(e.dead||!e.isB||e.kind!=='hq'||e.built<1||e.dis>G.t||ally(e.team,team)||e.team<0)continue;if((e.x-x)**2+(e.y-y)**2<=BAFFLE_R*BAFFLE_R)return e;}return null;}
 function usePower(team,key,x,y,x2,y2){const ok=usePower0(team,key,x,y,x2,y2);if(ok&&G.teams[team]){const s=stOf(G.teams[team]);s.pw[key]=(s.pw[key]||0)+1;}return ok;}
