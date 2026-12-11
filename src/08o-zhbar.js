@@ -177,6 +177,7 @@ html body #side #panel .btn.zhL{background-image:radial-gradient(circle at 50% 3
 html body #side #panel .btn.zhSR{background-color:#1b2a22!important;background-size:auto!important;background-position:center!important;background-repeat:no-repeat!important}
 html body #side #panel .btn.zhSR.zhSell{background-image:radial-gradient(circle at 50% 38%,#2a4d34,#122218 75%)!important}
 html body #side #panel .btn.zhSR.zhRep{background-image:radial-gradient(circle at 50% 38%,#24425c,#101d28 75%)!important}
+html body #side #panel .btn.zhSR.zhSurge{background-image:radial-gradient(circle at 50% 38%,#284a36,#112018 75%)!important}
 html body #side #panel .btn.zhSR.zhCnl{background-image:radial-gradient(circle at 50% 38%,#74241c,#2a0b08 75%)!important;border-color:#ff7a6a!important}
 html body #side #panel .btn.zhSR.on{box-shadow:inset 0 0 0 2px #8fd0ff,0 0 10px #8fd0ff!important}
 html body #side #panel .btn.zhSR:disabled{filter:grayscale(.9) brightness(.5)!important}
@@ -259,13 +260,17 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
   if(w==='units')zhFilterUnits();
   else{const pf=$('panel');if(pf&&pf.dataset.capSig){delete pf.dataset.capSig;pf.querySelectorAll(':scope>.capu').forEach(x=>x.remove());}}
   /* Sell + Repair: shown while one of your finished buildings is selected (sim: act 'sell' / 'rep' in 03-sim.js; keys V / O) */
-  {const pnS=$('panel');if(pnS){const bl=zhSelB();let sl=$('zhSell'),rp=$('zhRep');
+  {const pnS=$('panel');if(pnS){const bl=zhSelB();let sl=$('zhSell'),rp=$('zhRep'),sg=$('zhSurge');
     if(!sl||sl.parentNode!==pnS){sl=document.createElement('button');sl.id='zhSell';sl.type='button';sl.className='btn hasic zhSR zhSell';sl.innerHTML='<span class="n"></span>';try{icoPut(sl,'sell');}catch(_){}sl.onclick=()=>sellSel();try{sl.style.setProperty('cursor',curCss('sell'),'important');}catch(e){}pnS.append(sl);
-      rp=document.createElement('button');rp.id='zhRep';rp.type='button';rp.className='btn hasic zhSR zhRep';rp.innerHTML='<span class="n"></span>';try{icoPut(rp,'wrench');}catch(_){}rp.onclick=()=>repairSel();try{rp.style.setProperty('cursor',curCss('repair'),'important');}catch(e){}pnS.append(rp);}
+      rp=document.createElement('button');rp.id='zhRep';rp.type='button';rp.className='btn hasic zhSR zhRep';rp.innerHTML='<span class="n"></span>';try{icoPut(rp,'wrench');}catch(_){}rp.onclick=()=>repairSel();try{rp.style.setProperty('cursor',curCss('repair'),'important');}catch(e){}pnS.append(rp);
+      sg=document.createElement('button');sg.id='zhSurge';sg.type='button';sg.className='btn hasic zhSR zhSurge';sg.innerHTML='<span class="n"></span>';try{icoPut(sg,'bolt');}catch(_){}sg.onclick=()=>{if(typeof surgeSel==='function')surgeSel();};pnS.append(sg);}
     const T=G.teams[ME];let ref=0,hurt=0,rep=0;for(const b of bl){ref+=Math.floor(bstats(b.ofac||T.fac,b.kind).cost*SELL_PCT);if(b.hp<b.max)hurt++;if(zhIsRep(b))rep++;}
     const k=bl.length+'|'+ref+'|'+hurt+'|'+rep;if(sl.dataset.k!==k){sl.dataset.k=k;sl.hidden=rp.hidden=!bl.length;
       sl.querySelector('.n').textContent='Sell $'+ref;sl.dataset.nm='Sell';sl.dataset.desc='Sell the selected building'+(bl.length>1?'s':'')+' for half its price after a 3 second sell-off ['+kbShow((KB.cur.sell||'v'))+'].';
       rp.querySelector('.n').textContent=rep?'Repairing':'Repair';rp.dataset.nm='Repair';rp.dataset.desc='Repair the selected building'+(bl.length>1?'s':'')+' over time. It costs a quarter of its price for a full repair, paid as it heals. Press again to stop ['+kbShow((KB.cur.rep||'o'))+'].';rp.disabled=!hurt&&!rep;rp.classList.toggle('on',!!rep);}
+    {const pl=bl.filter(b=>CATS.includes(b.kind)&&!(b.dis>G.t)&&!b.disv);let act=0,cd=0,rdy=0;for(const b of pl){if(b.surgeT>G.t)act=Math.max(act,Math.ceil(b.surgeT-G.t));else if(b.surgeCd>G.t)cd=cd?Math.min(cd,Math.ceil(b.surgeCd-G.t)):Math.ceil(b.surgeCd-G.t);else rdy++;}
+      const afford=(T.credits||0)>=200||(G.sandbox&&ME===0),sk=pl.length+'|'+act+'|'+cd+'|'+rdy+'|'+(afford?1:0);
+      if(sg.dataset.k!==sk){sg.dataset.k=sk;sg.hidden=!pl.length;if(pl.length){sg.querySelector('.n').textContent=act?`Surge ${act}s`:rdy?'On the Double $200':`Wait ${cd}s`;sg.dataset.nm='On the Double';sg.dataset.desc='Boost production and training speed by +50% for 20s ($200, 45s cooldown) [hotkey E].';sg.disabled=!rdy||!afford;sg.classList.toggle('on',act>0);}}}
     {let cn=$('zhCancel');if(!cn||cn.parentNode!==pnS){cn=document.createElement('button');cn.id='zhCancel';cn.type='button';cn.className='btn hasic zhSR zhCnl';cn.innerHTML='<span class="n"></span>';try{icoPut(cn,'cnl');}catch(_){}cn.onclick=e=>doCancel(e.shiftKey);pnS.append(cn);}
       const ci=typeof cancelInfo==='function'?cancelInfo():null;const ck=ci?ci.k:'';if(cn.dataset.k!==ck){cn.dataset.k=ck;cn.hidden=!ci;if(ci){const lb=ci.k==='bld'?'Cancel Build':ci.k==='q'?'Cancel Unit':'Cancel Place';cn.querySelector('.n').textContent=lb;cn.dataset.nm=lb;cn.dataset.desc=ci.tip||'';}}}}}
   /* the strike building gets its own LAUNCH button (Abdullah 18:26 "Missile city ... there is no way to use it") */

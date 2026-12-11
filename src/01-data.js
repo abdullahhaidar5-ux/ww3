@@ -66,6 +66,7 @@ const BASE={
   hero:{cls:'hero',hp:420,spd:62,rng:230,dmg:70,rof:1.1,wpn:'snipe',cost:1500,time:20,from:'barracks',armor:'light',r:8,dom:'ground',stealth:true,limit:1},
   champ:{name:'Hero Squad',cls:'hero',hp:560,spd:58,rng:215,dmg:40,rof:.85,wpn:'gun',aa:1,cost:1800,time:24,from:'barracks',armor:'light',r:8,dom:'ground',limit:1,champ:1},
   aa:{cls:'aa',hp:360,spd:92,rng:310,dmg:22,rof:.32,wpn:'flak',aa:2,ground:false,cost:700,time:9,from:'factory',armor:'heavy',r:16,dom:'ground'},
+  apc:{name:'Armored Personnel Carrier',cls:'apc',hp:420,spd:106,rng:195,dmg:13,rof:.35,wpn:'gun',aa:1,cost:600,time:8,from:'factory',armor:'heavy',r:15,dom:'ground',cap:4,firePorts:1},
   tank:{cls:'tank',hp:600,spd:86,rng:200,dmg:55,rof:1.6,wpn:'cannon',cost:800,time:10,from:'factory',armor:'heavy',r:17,dom:'ground'},
   arty:{cls:'arty',hp:280,spd:74,rng:420,dmg:72,rof:4,wpn:'shell',splash:55,minr:90,cost:1000,time:12,from:'factory',armor:'heavy',r:17,dom:'ground'},
   drone:{cls:'drone',hp:80,spd:125,rng:24,dmg:240,rof:1,wpn:'boom',splash:65,cost:350,time:5,from:'airfield',armor:'air',r:8,dom:'air',alt:'low'},
@@ -642,6 +643,7 @@ function natFix(f){if(FKEYS.includes(f))return f;if(NATFALL[f])return NATFALL[f]
    UNOTE keeps only the tactical notes that are not a counter list. View/UI only: the simulation never reads these. */
 const UNOTE={inf:'Takes 35% less damage in woods or beside buildings; gets suppressed under heavy fire',hacker:'Disables buildings',hero:'Picks off infantry from long range',
   champ:'Elite squad: tough, accurate, one special ability (see the button when selected) · Only one at a time',harv:'Gathers supply (money)',dozer:'Builds and repairs',
+  apc:'Fast 8x8 armored carrier with 4 firing ports: infantry inside shoot out on the move. Press E to deploy a Field Repair Station that heals nearby vehicles.',
   tank:'Thickest armor in front: side hits do 20% more damage, rear hits 60% more',drone:'Explodes on groups of vehicles and infantry',uav:'Armed recon drone: detects stealth and hidden positions, laser-marks enemies (+25% damage taken), and fires light AT missiles; vulnerable to AA and EW jamming',ship:'Shells coasts and boats from long range',carrier:'Capital flagship: launches real combat strike aircraft sorties over sea and shore; vulnerable to submarines and fast boat swarms'};
 const MATCH_K=['inf','at','tank','aa','arty','heli','jet','drone'],MATCH_SEA=['boat','ship','sub'],MATCH_B=['turret','sam'],MATCH_WIN=1.5,matchC={};
 function matchS(fac,k){return STRUCT[k]?Object.assign({},bstats(fac,k),{armor:'bld',dom:'ground',spd:0}):stats(fac,k);}
@@ -672,7 +674,7 @@ function powBan(k){return !!POWERS[k]&&POW_KEEP.indexOf(k)<0;}
 function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&!FORT_NAT[fac]);}
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
-function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift','uav',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship','carrier','minel','sweep','lander'])};}
+function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','apc','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift','uav',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship','carrier','minel','sweep','lander'])};}
 function allUnits(fac){const r=roster(fac);return CATS.flatMap(c=>r[c]);}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}
@@ -690,8 +692,9 @@ function upgName(fac,k){return (UPG[k]&&UPG[k].name)||k;}
 UPG.smug={name:'Smuggling Routes',at:'hq',cost:1500,time:30,desc:'Back-channel trade: while you are under Sanctions your income loss drops from 20% to 8%, and a small trickle of cash keeps coming in.'};
 // Ground-Penetrating Radar: HQ upgrade for nations WITHOUT tunnels - your HQ and Strike Centers reveal enemy tunnel entrances within 650 range
 UPG.gpr={name:'Ground-Penetrating Radar',at:'hq',cost:1200,time:25,desc:'Counter to tunnel warfare: enemy Tunnel Network entrances within 650 range of your HQ or Strike Center are revealed (and can be shot), you get a warning when troops move underground there, and troops coming out of a tunnel stay revealed for 8 seconds. Only for nations without tunnels.'};
+UPG.pierce={name:'Counter-Jam Uplink',at:'hq',cost:1400,time:26,desc:'Pierces enemy Command HQ Power-Jamming Domes (440m) so your General Powers can strike inside enemy HQ zones.'};
 const GPR_R=650;
-function upgList(fac){return (UPGL[fac]||[]).concat(FACTIONS[fac]&&FACTIONS[fac].tunnels?[]:['gpr'],BLOC_UPG[blocOf(fac)]||[]);}   /* upgsimple: Smuggling Routes only counters Sanctions, which Conquest/Battle no longer offer */
+function upgList(fac){return (UPGL[fac]||[]).concat(FACTIONS[fac]&&FACTIONS[fac].tunnels?['pierce']:['gpr','pierce'],BLOC_UPG[blocOf(fac)]||[]);}   /* upgsimple: Smuggling Routes only counters Sanctions, which Conquest/Battle no longer offer */
 // ---------- Blocs (Abdullah 2026-12-04): the 15 bloc nations in 4 blocs. Each bloc has a 3-step doctrine branch at the HQ (each step needs the one before)
 // and a passive that only works between allies of the same bloc on the same team (03k-factionmech: blocMask). Other nations have no bloc. ----------
 const BLOCS={RES:{name:'Axis of Resistance',tree:'Unity of Fronts',f:['IR','RS','DW','RV','OB'],pas:'Linked tunnels: go into an allied tunnel and come out of any allied bloc tunnel or hidden firing post.'},
@@ -777,7 +780,7 @@ const POWERS={
   bounty:{name:'Cash Bounty',desc:'Earn 15% of the cost of every enemy you destroy',passive:true},
   recon:{name:'Recon Sweep',desc:'Reveal an area for 25 seconds',cd:90,r:450},
   para:{name:'Paradrop',desc:'Drop 5 infantry anywhere on land',cd:150},
-  barrage:{name:'Artillery Barrage',desc:'10 shells over a wide area',cd:170,r:180},
+  barrage:{name:'Artillery Barrage',desc:'10 shells over a wide area (click) or along a dragged firing corridor',cd:170,r:180},
   repair:{name:'Emergency Repair',desc:'Restore 60% health to your forces in an area',cd:120,r:230},
   flare:{name:'Illumination Flares',desc:'Light up an area for about 30 seconds so everybody can see in it, friend and foe. Made for night battles',cd:60,r:300},
   mil:{name:'Proxy Militia',desc:'Call in local fighters at a spot you pick, near your base: riflemen and an RPG team (plus an armed technical at higher levels) arrive under your command',cd:240,r:110},

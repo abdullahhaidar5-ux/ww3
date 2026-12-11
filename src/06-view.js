@@ -120,6 +120,7 @@ function syncEnt(e,o,dt,d2C,on){
       else if((ud.dmg||0)>lv&&f>.95){for(const m of ud.debris||[])o.remove(m);ud.debris=[];ud.dmg=0;}}
     if(e.isB){const k=e.built<1,bs=e.kind==='garrison'?1:BSC;o.scale.set(bs,(k?Math.max(.12,e.built):1)*bs,bs);P.scaf.visible=k;P.scaf.scale.y=bs/o.scale.y;P.scaf.position.y=0;if(k&&!e.stall&&typeof bfWeldTick==='function')bfWeldTick(e,gh,dt);{const dl=o.userData.dmg|0;if(dl>=2&&!k){o.scale.y*=.94;o.rotation.z=((e.id%5)-2)*.007;o.rotation.x=((e.id%3)-1)*.006;}else if(o.rotation.z||o.rotation.x){o.rotation.z=0;o.rotation.x=0;}}   // stage 3: the roof sags and the walls lean
       if(P.gun)P.gun.rotation.y=-e.ang;if(e.kind==='sam'&&(P.rail||P.gun)){const sf=(G.t-(e.lastFire||-9)<3||!!e.lastV||((e.icCd||0)>G.t))?1:0,sk=o.userData.samP=(o.userData.samP||0)+(sf-(o.userData.samP||0))*Math.min(1,dt*4.5);if(P.rail){const r0=P.rail.userData.r0??.62,r1=P.rail.userData.r1??.88;P.rail.rotation.z=r0+(r1-r0)*sk;}else P.gun.rotation.z=.22*sk;}if(P.dish)P.dish.rotation.y+=dt*(o.userData.parts.dish.isGroup?.5:1.6);if(P.crane)P.crane.rotation.y=Math.sin(G.t*.2+e.id)*1.1;
+      if(e.surgeT>G.t&&!k&&inView(e.x,e.y,.25)&&Math.random()<dt*10)part({x:e.x+rnd(-e.size*.3,e.size*.3),y:e.y+rnd(-e.size*.3,e.size*.3),h:gh+22,vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(14,28),add:true,c:[.45,1.4,2.8],s:rnd(2,3.5),d:.45,a:.8});
       if(P.da){const T=G.teams[e.team],f=e.chg!=null?e.chg:(T.charge/T.sup.charge);P.da.position.x=-9-f*16;P.db.position.x=9+f*16;P.missile.position.y=-20+f*24+(P.hy||0);
         if(P.siloGlow){const sg=Math.max(0,Math.min(1,(f-.35)/.55))*(.85+.15*Math.sin(G.t*4.2+e.id));P.siloGlow.visible=sg>.01&&!k;if(P.siloGlow.visible&&P.siloGlow.userData.mats){const ms=P.siloGlow.userData.mats;ms[0].opacity=sg*.92;if(ms[1])ms[1].opacity=sg*.52;}}
         if(f>.72&&!k&&inView(e.x,e.y,.25)&&Math.random()<dt*16){const sy=gh+((P.hy||0)+28.5)*bs;part({x:e.x+rnd(-10,10),y:e.y+rnd(-10,10),h:sy,vx:rnd(-6,6),vy:rnd(-6,6),vh:rnd(8,16),rise:rnd(16,26),c:[.92,.95,.99],c2:[.80,.84,.90],ck:.4,s:rnd(5.5,10.5),g:10,d:rnd(1.2,1.9),a:.46*Math.min(1,(f-.72)/.28),fxk:1});}}
@@ -161,17 +162,20 @@ function syncEnt(e,o,dt,d2C,on){
           if(d0<.85&&dep>=.85&&inView(e.x,e.y,.2))for(let q=0;q<6;q++){const a=q/6*6.283+rnd(-.3,.3),rr=(e.r||14)*.85;part({x:e.x+Math.cos(a)*rr,y:e.y+Math.sin(a)*rr,h:gh+1.5,vx:Math.cos(a)*rnd(12,26),vy:Math.sin(a)*rnd(12,26),rise:rnd(4,10),c:C_DUST,s:rnd(4,7),g:8,d:rnd(.5,.9),a:.38});}}}
       if(P.ramp){const onR=typeof BFX!=='undefined'&&BFX.ramps&&(BFX.ramps.get(e.id)||0)>performance.now(),rmp=o.userData.rmp=(o.userData.rmp||0)+((onR?1:0)-(o.userData.rmp||0))*Math.min(1,dt*(onR?6:2.5));P.ramp.rotation.z=-1.32*rmp;if(!onR&&rmp<.01&&typeof BFX!=='undefined'&&BFX.ramps&&BFX.ramps.has(e.id))BFX.ramps.delete(e.id);}
       // ground vehicles: follow the terrain slope, squat under acceleration, dip when braking and lean into turns
-      if(s.dom==='ground'&&s.armor==='heavy'&&o.userData.model){const ud=o.userData,v=e.v||0,ft=G.t-(e.lastFire||-9);
+      if(s.dom==='ground'&&!['inf','at','hero','hacker'].includes(s.cls)&&o.userData.model){const ud=o.userData,v=e.v||0,ft=G.t-(e.lastFire||-9),lv=typeof isLightVeh==='function'&&isLightVeh(e);
         const needSl=!ud._slOk||((v>=1||Math.abs(ud.sp||0)>1e-3||Math.abs(ud.sr||0)>1e-3||ud.rock||(ft>=0&&ft<.8))&&(d2C<450*450||((e.id^_syncFr)&1)===0));
         if(needSl){const ca=Math.cos(e.va),sa=Math.sin(e.va),L=Math.max(10,e.r*1.1);
           const fr=viewH(e.x+ca*L,e.y+sa*L),bk=viewH(e.x-ca*L,e.y-sa*L),lf=viewH(e.x-sa*L*.7,e.y+ca*L*.7),rt=viewH(e.x+sa*L*.7,e.y-ca*L*.7);
           ud._tp=Math.atan2(fr-bk,2*L);ud._tr=Math.atan2(lf-rt,1.4*L);ud._slOk=1;
           const acc=(v-(ud.pv??v))/Math.max(dt,1e-3);ud.pv=v;
           const yr=angDiff(ud.pyaw2??ud.yaw,ud.yaw)/Math.max(dt,1e-3);ud.pyaw2=ud.yaw;
-          ud.sp=(ud.sp||0)+((Math.max(-.05,Math.min(.05,acc*.0011)))-(ud.sp||0))*Math.min(1,dt*6);ud.sr=(ud.sr||0)+((Math.max(-.05,Math.min(.05,yr*v*.0009)))-(ud.sr||0))*Math.min(1,dt*5);
-          /* GAME FEEL (q-feel): the hull rocks on its suspension when the gun fires - nose kicks up and settles in two swings (a cannon rocks the whole tank, a machine gun barely moves it), sideways when the turret points off to one side. View only. */let fz=0,fx=0;if(ft>=0&&ft<.75){const kw=s.wpn==='cannon'?1:(s.rof||0)>=1?.6:.18,rk=Math.exp(-ft*6.5)*Math.sin(ft*17)*.05*kw,da=(e.tang??e.va)-e.va;fz=rk*Math.cos(da);fx=rk*Math.sin(da);}ud.rock=fz;
+          const pm=lv?.08:.055,rm=lv?.075:.055,pk=lv?.0014:.00095,rk=lv?.0013:.00085;
+          ud.sp=(ud.sp||0)+((Math.max(-pm,Math.min(pm,acc*pk)))-(ud.sp||0))*Math.min(1,dt*(lv?7.5:5));ud.sr=(ud.sr||0)+((Math.max(-rm,Math.min(rm,yr*v*rk)))-(ud.sr||0))*Math.min(1,dt*(lv?6.5:4.5));
+          /* GAME FEEL (q-feel): the hull rocks on its suspension when the gun fires - nose kicks up and settles in two swings (a cannon rocks the whole tank, a machine gun barely moves it), sideways when the turret points off to one side. View only. */let fz=0,fx=0;if(ft>=0&&ft<.75){const kw=s.wpn==='cannon'?1:(s.rof||0)>=1?.6:.18,rk2=Math.exp(-ft*6.5)*Math.sin(ft*17)*.05*kw,da=(e.tang??e.va)-e.va;fz=rk2*Math.cos(da);fx=rk2*Math.sin(da);}ud.rock=fz;
           o.rotation.order="YZX";o.rotation.z=ud._tp+ud.sp+fz;o.rotation.x=-ud._tr+ud.sr+fx;}
-        if(v>2)o.position.y+=Math.sin(G.t*23+e.id)*.12*Math.min(1,v/40);}
+        if(v>2)o.position.y+=Math.sin(G.t*(lv?28:20)+e.id)*(lv?.22:.11)*Math.min(1,v/40);}
+      if(P.mods){const md=e.mod|0;for(let mi=0;mi<3;mi++)P.mods[mi].visible=(md===mi+1);}
+      if(e.jamSlow>G.t&&inView(e.x,e.y,.25)&&Math.random()<dt*7)part({x:e.x+rnd(-7,7),y:e.y+rnd(-7,7),h:gh+rnd(6,12),vh:rnd(8,18),add:true,c:[.4,1.2,2.8],s:rnd(2,3.4),d:.4,a:.75});
       if(s.cls==='heli'){const ud=o.userData;o.rotation.order='YXZ';const mv=(G.t-(e.mv||-9)<.25)||(e.mvC>0);const prev=ud.pyaw??ud.yaw;let tr=ud.yaw-prev;tr=Math.atan2(Math.sin(tr),Math.cos(tr))/Math.max(dt,1e-3);ud.pyaw=ud.yaw;
         const hv=e.v||0,ha=(hv-(ud.phv??hv))/Math.max(dt,1e-3);ud.phv=hv;ud.pt=(ud.pt||0)+((e.landed?0:Math.max(-.22,Math.min(.3,.04+hv/Math.max(60,e.s.spd)*.24-ha*.003)))-(ud.pt||0))*Math.min(1,dt*1.8);ud.rl=(ud.rl||0)+((e.landed?0:Math.max(-.32,Math.min(.32,tr*.35)))-(ud.rl||0))*Math.min(1,dt*2.5);
         o.rotation.z=-ud.pt;o.rotation.x=ud.rl;if(!e.landed){o.position.y+=Math.sin(G.t*1.3+e.id)*1.2;}}
@@ -464,12 +468,21 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
     c.beginPath();c.arc(p.x,p.y,own?5:6,0,7);c.stroke();c.setLineDash([]);
     if(!own&&cam.dist<900){c.font='700 9.5px Saira Condensed, sans-serif';c.fillStyle=col;c.textAlign='center';c.fillText('MINE',p.x,p.y-9);}
     c.restore();}
-  if(G.aim==='sup'&&G._supDrag){const D=G._supDrag,dx=D.x2-D.x,dy=D.y2-D.y,dd=Math.hypot(dx,dy),cl=dd>=20?Math.min(420,dd):360;
-    const ex=dd>=20?D.x+dx/dd*cl:D.x+cl,ey=dd>=20?D.y+dy/dd*cl:D.y;
-    const p1=toScreen(D.x,groundH(D.x,D.y)+6,D.y),p2=toScreen(ex,groundH(ex,ey)+6,ey);
-    if(p1.z<=1&&p2.z<=1){c.save();c.strokeStyle='rgba(92,232,255,.88)';c.lineWidth=4;c.setLineDash([8,6]);c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.stroke();c.setLineDash([]);
-      c.fillStyle='rgba(92,232,255,.95)';c.beginPath();c.arc(p1.x,p1.y,5,0,7);c.arc(p2.x,p2.y,5,0,7);c.fill();
-      c.font='700 11px Saira Condensed, sans-serif';c.textAlign='center';c.fillStyle='#8ef2ff';c.fillText('BEAM CORRIDOR '+Math.round(cl)+'m',(p1.x+p2.x)*.5,Math.min(p1.y,p2.y)-10);c.restore();}}
+  if((G.aim==='sup'||G.aim==='barrage')&&G._supDrag){const D=G._supDrag,dx=D.x2-D.x,dy=D.y2-D.y,dd=Math.hypot(dx,dy),bar=G.aim==='barrage';
+    if(!bar||dd>=30){const cl=dd>=(bar?30:20)?Math.min(420,dd):(bar?180:360),ex=dd>=(bar?30:20)?D.x+dx/dd*cl:D.x+cl,ey=dd>=(bar?30:20)?D.y+dy/dd*cl:D.y;
+      const p1=toScreen(D.x,groundH(D.x,D.y)+6,D.y),p2=toScreen(ex,groundH(ex,ey)+6,ey);
+      if(p1.z<=1&&p2.z<=1){c.save();c.strokeStyle=bar?'rgba(255,192,72,.92)':'rgba(92,232,255,.88)';c.lineWidth=4;c.setLineDash([8,6]);c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.stroke();c.setLineDash([]);
+        c.fillStyle=bar?'rgba(255,192,72,.95)':'rgba(92,232,255,.95)';c.beginPath();c.arc(p1.x,p1.y,5,0,7);c.arc(p2.x,p2.y,5,0,7);c.fill();
+        c.font='700 11px Saira Condensed, sans-serif';c.textAlign='center';c.fillStyle=bar?'#ffd478':'#8ef2ff';c.fillText((bar?'ARTILLERY CORRIDOR ':'BEAM CORRIDOR ')+Math.round(cl)+'m',(p1.x+p2.x)*.5,Math.min(p1.y,p2.y)-10);c.restore();}}}
+  {const wRing=(wx,wy,r,col,lbl,dash)=>{c.save();c.strokeStyle=col;c.lineWidth=1.7;if(dash)c.setLineDash(dash);c.beginPath();let ok=false;
+    for(let i=0;i<=32;i++){const a=i/32*6.283,qx=wx+Math.cos(a)*r,qy=wy+Math.sin(a)*r,p=toScreen(qx,groundH(qx,qy)+3,qy);if(p.z<=1)ok=true;i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);}
+    if(ok){c.stroke();c.setLineDash([]);if(lbl){const pc=toScreen(wx,groundH(wx,wy)+24,wy);if(pc.z<=1){c.font='700 10px Saira Condensed, sans-serif';c.fillStyle=col;c.textAlign='center';c.fillText(lbl,pc.x,pc.y);}}}c.restore();};
+    if(G.repSt)for(const R of G.repSt)if(!R.dead&&!(R.t<=G.t)&&inView(R.x,R.y,.6))wRing(R.x,R.y,R.r,'rgba(116,208,143,.78)',ally(R.team,ME)?`REPAIR ${Math.max(1,Math.ceil(R.t-G.t))}s`:'',[6,5]);
+    const aimBaf=G.aim&&typeof BAFFLE_BAN!=='undefined'&&BAFFLE_BAN.has(G.aim)&&!(G.teams[ME]&&G.teams[ME].upg&&G.teams[ME].upg.pierce);
+    const bR=typeof BAFFLE_R==='number'?BAFFLE_R:440;
+    for(const e of G.ents){if(e.dead||!e.isB||e.kind!=='hq'||e.built<1||e.disv||e.dis>G.t)continue;
+      if(e.team===ME&&_selSet.has(e))wRing(e.x,e.y,bR,'rgba(116,198,255,.55)','JAMMING DOME 440m',[8,6]);
+      else if(aimBaf&&!ally(e.team,ME)&&(vis(e)||e.mem))wRing(e.x,e.y,bR,'rgba(244,104,78,.72)','JAMMED BY ENEMY HQ',[8,6]);}}
   try{drawNavy2(c);}catch(e){}
   {const now=performance.now();c.textAlign='center';c.font='700 13px Saira Condensed, sans-serif';for(let i=FLOATS.length-1;i>=0;i--){const f=FLOATS[i],k=(now-f.t0)/1100;if(k>=1){FLOATS.splice(i,1);continue;}const p=toScreen(f.x,groundH(f.x,f.y)+26+k*26,f.y);if(p.z>1)continue;c.globalAlpha=1-k*k;c.fillStyle='rgba(0,0,0,.6)';c.fillText(f.s,p.x+1,p.y+1);c.fillStyle=f.c;c.fillText(f.s,p.x,p.y);}c.globalAlpha=1;}
   if(G.fields&&cam.dist<=1650){

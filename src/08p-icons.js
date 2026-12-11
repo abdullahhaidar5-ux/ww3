@@ -86,4 +86,4 @@
 button.hasico>i.ic,.menuitem>i.ic{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.2em}
 button.hasico.ico1>i.ic,#aMenu>i.ic,#barGrip>i.ic,#mmBtn>i.ic,#zhStar>i.ic{width:1.25em;height:1.25em;margin:0}
 #sbx button>i.ic{width:20px!important;height:20px!important;margin:0 6px 0 0!important;flex:none}#sbCond button>i.ic{display:block;margin:0 auto 2px!important}
-.zp>i.ic{position:static;width:22px;height:22px;float:left;margin:0 8px 0 0}#zhSell>i.ic,#zhRep>i.ic,#zhLaunch>i.ic{width:1.3em;height:1.3em;margin-right:6px}.zsw button>i.ic{width:1.2em;height:1.2em;margin-right:5px;vertical-align:-.25em}`;document.head.append(st);}
+.zp>i.ic{position:static;width:22px;height:22px;float:left;margin:0 8px 0 0}#zhSell>i.ic,#zhRep>i.ic,#zhSurge>i.ic,#zhLaunch>i.ic{width:1.3em;height:1.3em;margin-right:6px}.zsw button>i.ic{width:1.2em;height:1.2em;margin-right:5px;vertical-align:-.25em}`;document.head.append(st);}

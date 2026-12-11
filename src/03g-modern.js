@@ -28,10 +28,16 @@ function mwJam(p,t){if(!G.aur||!G.aur.jam.length||!(p.wpn==='missile'||p.wpn==='
   if(srand()>=MW.JAM_MISS)return;const a=srand()*6.283,d=MW.JAM_D[0]+srand()*(MW.JAM_D[1]-MW.JAM_D[0]);p.tx+=Math.cos(a)*d;p.ty+=Math.sin(a)*d;p.jm=1;
   if(G.t-(t.jmT||-9)>3){t.jmT=G.t;FXE('txt',[p.x|0,p.y|0,'JAMMED',p.team,t.team]);}}
 // AI: buys these only after its core powers, then uses them sensibly (hack a SAM/turret/radio near its army, EMP a vehicle cluster)
-function aiModern(id,T,mine,en){if(G.t<240)return;
+function aiModern(id,T,mine,en){if(G.t<180)return;
   if(T.rank-T.spent>0&&T.pw.nat&&T.pw.barrage&&T.pw.recon&&T.ai.d>=1){if(!T.pw.hack)buyPower(id,'hack');else if(!T.pw.emp)buyPower(id,'emp');}
   if(!T.upg.fw&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.fw.cost+600&&T.mwHit)startResearch(id,'fw');
+  if(!T.upg.pierce&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.pierce.cost+500&&T._baffHit)startResearch(id,'pierce');
+  if(T.ai.d>=1&&T.credits>=950&&T.ai.t%5===2){const tk=mine.find(e=>!e.dead&&!e.isB&&e.kind==='tank'&&!e.mod&&!(e.s&&/Technical/i.test(e.s.name||'')));if(tk)buyTankMod(id,[tk.id],1+(T.ai.t%3));}
   const army=mine.filter(e=>!e.isB&&e.s.dom==='ground'&&!e.s.noAttack);if(army.length<4)return;
+  if(T.ai.d>=1&&T.ai.t%4===0){for(const u of mine)if(!u.dead&&!u.isB&&u.kind==='ew'&&!(u.jamT>G.t)){let n=0;for(const e of G.ents)if(!e.dead&&!e.isB&&e.team>=0&&!ally(e.team,id)&&isVeh(e.s)&&(e.x-u.x)**2+(e.y-u.y)**2<=270*270)n++;if(n>=2){doEwJam(u);break;}}}
+  if(T.ai.d>=1&&T.ai.t%6===4){for(const u of mine)if(!u.dead&&!u.isB&&u.kind==='arty'&&!(u.wpT>G.t)){const tg=u.target&&!u.target.dead?u.target:null;if(tg&&Math.hypot(tg.x-u.x,tg.y-u.y)<=rngOf(u)*1.2){doWpShell(id,[u.id],tg.x,tg.y);break;}}}
+  if(T.ai.d>=1&&T.ai.t%4===2){for(const u of mine)if(!u.dead&&!u.isB&&u.kind==='heli'&&!u.landed&&!(u.swarmT>G.t)){const tg=u.target&&!u.target.dead?u.target:G.ents.find(e=>!e.dead&&!ally(e.team,id)&&e.team>=0&&seenBy(id,e)&&Math.hypot(e.x-u.x,e.y-u.y)<=460);if(tg&&Math.hypot(tg.x-u.x,tg.y-u.y)<=520){doRocketSwarm(id,[u.id],tg.x,tg.y);break;}}}
+  if(G.t<240)return;
   if(T.pw.hack&&T.pw.hack.cd<=0&&T.ai.t%5===1){let tg=null,bd=700;for(const e of G.ents){if(!e.isB||e.dead||ally(e.team,id)||e.team<0||e.built<1||!MW.HACKABLE.includes(e.kind)||!seenBy(id,e))continue;const d=Math.min(...army.slice(0,6).map(u=>Math.hypot(u.x-e.x,u.y-e.y)));if(d<bd){bd=d;tg=e;}}if(tg)usePower(id,'hack',tg.x,tg.y);}
   if(T.pw.emp&&T.pw.emp.cd<=0&&T.ai.t%5===3){const V=G.ents.filter(e=>!e.dead&&!e.isB&&e.team>=0&&!ally(e.team,id)&&isVeh(e.s)&&seenBy(id,e));let best=null,bn=4;for(const v of V.slice(0,24)){let n=0;for(const w of V)if(Math.hypot(w.x-v.x,w.y-v.y)<190)n++;if(n>bn){bn=n;best=v;}}if(best)usePower(id,'emp',best.x,best.y);}}
 /* ---- signature unit hooks (lane L1; data rows in 01d-signatures.js) ---- */
@@ -39,6 +45,7 @@ function aiModern(id,T,mine,en){if(G.t<240)return;
   if(src&&src.s&&src.s.tunAmb&&src.ambT>G.t)m*=SIG.tunAmbK;                       // RS Kornet team: first shots out of a tunnel hit double
   const s=e.s;if(!e.isB&&s){
     if(s.aps&&wpn==='at'&&!(src&&src.s&&src.s.dom==='air')&&G.t>=(e.apsT||0)){e.apsT=G.t+s.aps;m*=.05;FXE('boom',[e.x|0,e.y|0,8,0]);}   // APS soaks one anti-tank hit per 8 s
+    else if(e.mod===2&&(wpn==='at'||wpn==='missile')&&G.t>=(e.apsT||0)){e.apsT=G.t+10;m*=.15;FXE('boom',[e.x|0,e.y|0,8,0]);FXE('txt',[e.x|0,e.y|0,'APS',e.team,-2]);}
     if(s.mass){let n=0;for(const v of G.ents)if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass&&Math.hypot(v.x-e.x,v.y-e.y)<SIG.massR&&++n>=SIG.massN)break;if(n>=SIG.massN)m*=SIG.massK;}}
   return m;};}
 
