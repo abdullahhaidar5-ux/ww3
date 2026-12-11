@@ -36,6 +36,8 @@ function navMineBlast(m){for(const e of nearby(m.x,m.y,MINE_TRIG+40,N2B)){if(e.d
 // swarm bonus (fast boats hit harder with sister boats close by) and the counters: ship CIWS and helicopters shred small boats
 function navalMult(e,src){let m=1;if(!src||src.isB||!src.s)return m;
   if(src.s.swarm){let n=0;for(const o of nearby(src.x,src.y,130,N2B))if(o!==src&&!o.dead&&o.team===src.team&&o.s&&o.s.swarm)n++;m*=1+Math.min(.45,n*.07);}
+  if(!e.isB&&(e.kind==='ship'||e.kind==='carrier')&&(src.kind==='fast'||src.kind==='boat'))m*=1.35;
+  if(e.isB&&src.kind==='ship')m*=1.25;
   if(!e.isB&&e.s&&e.s.swarm){if(src.s.cls==='ship')m*=1.3;else if(src.s.cls==='heli')m*=1.6;else if(src.s.aa&&src.s.dom==='naval')m*=1.15;}
   return m;}
 // ---- AI: builds fast boats, one minelayer and one sweeper; sends them where they matter ----
@@ -43,6 +45,7 @@ function aiNavy2Pick(T,mine,opts,fleet){const has=k=>mine.some(e=>!e.dead&&!e.is
   const foeLay=G.ents.some(e=>!e.dead&&!e.isB&&e.kind==='minel'&&!ally(e.team,T.id)),known=G.mines.some(m=>m.nav&&!ally(m.team,T.id)&&m.dt&&m.dt[T.id]>G.t);
   if(opts.includes('sweep')&&fleet.length>=2&&!has('sweep')&&(known||(foeLay&&G.t>420)))return['sweep'];
   if(opts.includes('minel')&&fleet.length>=2&&!has('minel')&&G.t>300&&navMines(T.id)<MINE_CAP-4)return['minel'];
+  if(opts.includes('carrier')&&fleet.length>=2&&!has('carrier')&&T.credits>=3600)return['carrier'];
   const nf=fleet.filter(e=>e.kind==='fast').length+qItems(T,'shipyard').filter(i=>i.kind==='fast').length;
   if(opts.includes('fast')&&fleet.length>=1&&nf<Math.max(1,Math.floor(fleet.length*.4)))return['fast'];return null;}
 function aiNavy2(T,mine){const id=T.id,yd=mine.find(e=>e.isB&&e.kind==='shipyard'&&e.built>=1&&!e.dead);

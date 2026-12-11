@@ -24,7 +24,7 @@ Method: `node orch/battlemapfair.mjs --battles --list orch/maptrim-list.json` on
 | `euphrates` | Euphrates Crossing | 2 | 2 players | 120 (101 / 16 / 3 / 0) | 53% / 47% | PASS |
 | `tihama` | Yemen: Tihama and Highlands | 2 | 2 players | 120 (109 / 11 / 0 / 0) | 46% / 54% | PASS |
 | `zagros` | Zagros: Mountain Fortress | 2 | 2 players | 120 (108 / 10 / 2 / 0) | 60% / 40% | PASS |
-| `caribbean` | Caribbean Island | 2 | 2 players | 120 (110 / 10 / 0 / 0) | 42% / 57% | PASS |
+| `bm_bushehrport` | Bushehr Port | 2 | 2 players | 12 (3 / 7 / 2 / 0) | 50% / 50% | PASS |
 | `hormuzgate` | Strait of Hormuz: Island Gate | 2 | 2 players | 120 (110 / 10 / 0 / 0) | 55% / 45% | PASS |
 | `taiwan` | Taiwan Strait | 2 | 2 players | 120 (111 / 8 / 1 / 0) | 47% / 53% | PASS |
 | `arctic` | Arctic Front: Frozen Armies | 2 | 2 players | 120 (109 / 9 / 2 / 0) | 60% / 40% | PASS |

@@ -112,11 +112,11 @@ function iconClass(k,s){s=s||{};const nm=String(s.name||''),cl=s.cls||'';k=Strin
   if(k==='drone'||/drone|uav|shahed|lancet|loiter|fpv|quad|mq|tb2|delta/.test(k)){if(/mq-|reaper|tb2|bayraktar|heron|wing loong|predator|mohajer|akinci|orion|hermes|male/i.test(nm))return'male';if(/quad|fpv|loiter|lancet|switchblade|mavic|matrice/i.test(nm+' '+k))return'quad';return'delta';}
   if(k==='sub'||cl==='sub')return'sub';
   if(k==='fast')return'fast';
+  if(k==='carrier')return'carrier';
   if(k==='ship'||cl==='ship')return'ship';
   if(k==='lander'||/hovercraft/i.test(nm))return'hover';
   if(k==='minel')return'minel';
   if(k==='sweep')return'sweep';
-  if(k==='carrier')return'carrier';
   if(/boat/.test(k)||cl==='boat')return'boat';
   if(/harv|truck|supply/.test(k))return'truck';
   if(k==='dozer')return'dozer';

@@ -46,6 +46,8 @@ html body #side #panel{grid-column:3!important;grid-row:1!important;display:grid
 html body #side #panel .btn{position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;border-radius:1px!important;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--tc) 75%,#fff)!important;background-color:#1b2a22!important;background-size:auto 60%!important;background-repeat:no-repeat!important;background-position:center 14%!important;box-shadow:inset 0 0 0 1px #000!important;transform:none!important}
 html body #side #panel .btn>*:not(.q):not(.p):not(.n):not(.ic):not(.zhIc):not(.qx){display:none!important}
+html body #side #panel .btn>.capf{display:block!important}
+html body #side #panel .btn .capf{position:absolute!important;left:2px;bottom:22px;padding:1px 4px;font:800 9px/1.15 system-ui,sans-serif;background:rgba(10,20,14,.92);color:#ffe27a;border:1px solid rgba(242,201,76,.65);border-radius:2px;z-index:3;pointer-events:none}
 html body #side #panel .btn .qx{display:none!important;position:absolute!important;left:2px;top:2px;width:20px;height:20px;align-items:center;justify-content:center;border-radius:3px;background:rgba(130,22,22,.92);border:1px solid rgba(255,150,140,.55);color:#fff;font:800 12px/1 system-ui,sans-serif;z-index:4;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.7)}
 html body #side #panel .btn.hasq .qx{display:inline-flex!important}
 html body #side #panel .btn.hasq .qx:hover{background:#dc3226;border-color:#fff;box-shadow:0 0 8px rgba(255,90,72,.85)}
@@ -188,6 +190,42 @@ function zhWant(){if(!G)return null;const s=(G.sel||[]).filter(e=>e&&!e.dead&&e.
   if(s.some(u=>u.kind==='dozer'))return 'build';const b=s.find(e=>e.isB);if(b){if(typeof CATS!=='undefined'&&CATS.includes(b.kind))return 'units';return 'upg';}return 'none';}
 function zhFilterUnits(){if(typeof G==='undefined'||!G||!G.teams)return;const pnF=$('panel'),sb=(G.sel||[]).find(e=>e&&!e.dead&&e.isB&&e.team===ME),T=G.teams[ME];
   if(!pnF||!sb||!T||typeof CATS==='undefined'||!CATS.includes(sb.kind))return;
+  if(sb.ofac&&sb.ofac!==T.fac){
+    for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]:not(.capu)'))if(!u.hidden)u.hidden=true;
+    const list=(roster(sb.ofac)[sb.kind]||[]);
+    const capSig=sb.id+'|'+sb.ofac+'|'+sb.kind+'|'+T.color;
+    if(pnF.dataset.capSig!==capSig){
+      pnF.dataset.capSig=capSig;
+      pnF.querySelectorAll(':scope>.capu').forEach(x=>x.remove());
+      const sl=$('zhSell');
+      for(const k of list){const s=stats(sb.ofac,k);if(!s)continue;
+        const b=document.createElement('button');b.type='button';b.className='btn hasic capu';b.dataset.tab='units';b.dataset.k=k;
+        b.innerHTML='<span class="n"></span><span class="c"></span><span class="capf"></span><span class="q"></span><span class="p"></span><span class="qx" title="Left-click: cancel one (full refund) · Shift+click: cancel 5">✕</span>';
+        b.querySelector('.n').textContent=s.fake?'Decoy '+s.name:s.name;
+        b.querySelector('.c').textContent='$'+s.cost;
+        b.querySelector('.capf').textContent=sb.ofac;
+        b.dataset.nm='['+sb.ofac+'] '+s.name;
+        b.dataset.desc=(typeof UNOTE!=='undefined'&&(UNOTE[k]||UNOTE[s.cls]))||'';
+        const cv=document.createElement('canvas');cv.className='uic';cv.width=144;cv.height=112;
+        try{const x=cv.getContext('2d');UK.drawUnit(x,k,144,112,T.color||'#7a8a6a',s,sb.ofac,true);}catch(_){}
+        b.prepend(cv);
+        b.onclick=ev=>{pqAdd(k,ev&&ev.shiftKey?5:1,sb);};
+        b.oncontextmenu=ev=>{ev.preventDefault();pqCancelKind(k,1,sb);};
+        b.querySelector('.qx').onclick=ev=>{ev.stopPropagation();ev.preventDefault();pqCancelKind(k,ev.shiftKey?5:1,sb);};
+        if(sl&&sl.parentNode===pnF)pnF.insertBefore(b,sl);else pnF.append(b);}
+    }
+    const q=sb.q||[],p0=q.length&&typeof pqProg==='function'?pqProg(sb):0;
+    for(const b of pnF.querySelectorAll(':scope>.capu')){
+      const k=b.dataset.k,s=stats(sb.ofac,k);
+      let n=0;for(const it of q)if(it.kind===k)n++;
+      const dis=!!(specLock(T,k)||(T.credits<s.cost&&!n));
+      b.hidden=false;b.disabled=dis;b.classList.toggle('dis',dis);b.classList.toggle('hasq',n>0);
+      const qEl=b.querySelector('.q');if(qEl)qEl.textContent=n?'×'+n:'';
+      const pEl=b.querySelector('.p');if(pEl)pEl.style.width=(q[0]&&q[0].kind===k?Math.round(p0*100):0)+'%';
+    }
+    return;
+  }
+  if(pnF.dataset.capSig){delete pnF.dataset.capSig;pnF.querySelectorAll(':scope>.capu').forEach(x=>x.remove());}
   for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]')){if(u.classList.contains('sub')){if(!u.hidden)u.hidden=true;continue;}const k=u.id.slice(2);let ok=false;try{ok=stats(T.fac,k).from===sb.kind;}catch(e){}if(u.hidden===ok)u.hidden=!ok;}}
 function zhSelB(){return(G.sel||[]).filter(e=>e&&!e.dead&&e.isB&&e.team===ME&&e.built>=1&&!e.civ&&e.kind!=='garrison'&&!e.sell);}
 function zhIsRep(b){return !!b.rep;}
@@ -196,7 +234,7 @@ function sellSel(){if(!G||G.over)return;const ids=zhSelB().map(e=>e.id);if(!ids.
   if(!ZH.sellArm||ZH.sellArm.k!==k||now>ZH.sellArm.t){ZH.sellArm={k,t:now+3000};if(sl){sl.classList.add('arm');const n=sl.querySelector('.n');if(n){ZH.sellLab=n.textContent;n.textContent='Confirm?';}}try{sfxUI(520);}catch(_){}
     setTimeout(()=>{if(ZH.sellArm&&ZH.sellArm.k===k&&performance.now()>=ZH.sellArm.t){ZH.sellArm=null;const b=$('zhSell');if(b){b.classList.remove('arm');const n=b.querySelector('.n');if(n)n.textContent=ZH.sellLab||'Sell';}}},3050);return;}
   ZH.sellArm=null;if(sl){sl.classList.remove('arm');const n=sl.querySelector('.n');if(n)n.textContent=ZH.sellLab||'Sell';}doAct({t:'sell',ids});try{sfxUI(300);}catch(_){}ZH.sig='';}
-{const st=document.createElement('style');st.textContent='#zhSell.arm{box-shadow:inset 0 0 0 2px #ff5a48,0 0 12px rgba(255,90,72,.7)!important;animation:zhArm .5s ease-in-out infinite alternate}#zhSell.arm .n{color:#ff8a78!important}@keyframes zhArm{to{filter:brightness(1.35)}}';document.head.appendChild(st);}
+{const st=document.createElement('style');st.textContent='#zhSell.arm{box-shadow:inset 0 0 0 2px #ff5a48,0 0 12px rgba(255,90,72,.7)!important;animation:zhArm .5s ease-in-out infinite alternate}#zhSell.arm .n{color:#ff8a78!important}@keyframes zhArm{to{filter:brightness(1.35)}}';document.head.append(st);}
 function repairSel(){if(!G||G.over)return;const bl=zhSelB();if(!bl.length)return;const on=!bl.every(b=>zhIsRep(b));doAct({t:'rep',ids:bl.map(e=>e.id),on});try{sfxUI(520);}catch(_){}}
 const ZH_R={pn:null,sd:null,zb:90,zbOk:false,z:1,odKey:'',odNode:null,tc:'',ro:null,obsPn:null,obsSd:null};
 function zhObs(){const pn=$('panel'),sd=$('side');
@@ -219,11 +257,12 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
   const w=zhWant();if(w&&TAB!==w)showTab(w);
   /* a production building shows ONLY the units it makes (War Factory = vehicles, Barracks = infantry, ...) */
   if(w==='units')zhFilterUnits();
+  else{const pf=$('panel');if(pf&&pf.dataset.capSig){delete pf.dataset.capSig;pf.querySelectorAll(':scope>.capu').forEach(x=>x.remove());}}
   /* Sell + Repair: shown while one of your finished buildings is selected (sim: act 'sell' / 'rep' in 03-sim.js; keys V / O) */
   {const pnS=$('panel');if(pnS){const bl=zhSelB();let sl=$('zhSell'),rp=$('zhRep');
     if(!sl||sl.parentNode!==pnS){sl=document.createElement('button');sl.id='zhSell';sl.type='button';sl.className='btn hasic zhSR zhSell';sl.innerHTML='<span class="n"></span>';try{icoPut(sl,'sell');}catch(_){}sl.onclick=()=>sellSel();try{sl.style.setProperty('cursor',curCss('sell'),'important');}catch(e){}pnS.append(sl);
       rp=document.createElement('button');rp.id='zhRep';rp.type='button';rp.className='btn hasic zhSR zhRep';rp.innerHTML='<span class="n"></span>';try{icoPut(rp,'wrench');}catch(_){}rp.onclick=()=>repairSel();try{rp.style.setProperty('cursor',curCss('repair'),'important');}catch(e){}pnS.append(rp);}
-    const T=G.teams[ME];let ref=0,hurt=0,rep=0;for(const b of bl){ref+=Math.floor(bstats(T.fac,b.kind).cost*SELL_PCT);if(b.hp<b.max)hurt++;if(zhIsRep(b))rep++;}
+    const T=G.teams[ME];let ref=0,hurt=0,rep=0;for(const b of bl){ref+=Math.floor(bstats(b.ofac||T.fac,b.kind).cost*SELL_PCT);if(b.hp<b.max)hurt++;if(zhIsRep(b))rep++;}
     const k=bl.length+'|'+ref+'|'+hurt+'|'+rep;if(sl.dataset.k!==k){sl.dataset.k=k;sl.hidden=rp.hidden=!bl.length;
       sl.querySelector('.n').textContent='Sell $'+ref;sl.dataset.nm='Sell';sl.dataset.desc='Sell the selected building'+(bl.length>1?'s':'')+' for half its price after a 3 second sell-off ['+kbShow((KB.cur.sell||'v'))+'].';
       rp.querySelector('.n').textContent=rep?'Repairing':'Repair';rp.dataset.nm='Repair';rp.dataset.desc='Repair the selected building'+(bl.length>1?'s':'')+' over time. It costs a quarter of its price for a full repair, paid as it heals. Press again to stop ['+kbShow((KB.cur.rep||'o'))+'].';rp.disabled=!hurt&&!rep;rp.classList.toggle('on',!!rep);}
@@ -231,7 +270,8 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
       const ci=typeof cancelInfo==='function'?cancelInfo():null;const ck=ci?ci.k:'';if(cn.dataset.k!==ck){cn.dataset.k=ck;cn.hidden=!ci;if(ci){const lb=ci.k==='bld'?'Cancel Build':ci.k==='q'?'Cancel Unit':'Cancel Place';cn.querySelector('.n').textContent=lb;cn.dataset.nm=lb;cn.dataset.desc=ci.tip||'';}}}}}
   /* the strike building gets its own LAUNCH button (Abdullah 18:26 "Missile city ... there is no way to use it") */
   {const pnL=$('panel');if(pnL){let lb=$('zhLaunch');if(!lb||lb.parentNode!==pnL){lb=document.createElement('button');lb.id='zhLaunch';lb.type='button';lb.className='btn zhL';lb.dataset.tab='upg';lb.dataset.from='uplink';lb.innerHTML='<span class="n"></span>';try{icoPut(lb,'rocket');}catch(_){}lb.onclick=()=>{const sb=$('supbtn');if(sb&&!sb.disabled)sb.click();};pnL.prepend(lb);}
-    const sb=$('supbtn'),nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),dis=!sb||sb.disabled,lbl='LAUNCH '+nm+(st?' · '+st:'');if(lb.dataset.k!==lbl+dis){lb.dataset.k=lbl+dis;lb.querySelector('.n').textContent=dis?nm+(st?' · '+st:''):'LAUNCH '+nm;lb.dataset.nm=lb.querySelector('.n').textContent;lb.dataset.desc='Fire your strike: click LAUNCH, then click the target on the map.';lb.disabled=dis;lb.classList.toggle('rdy',!dis);}}}
+    const sb=$('supbtn'),T0=G.teams[ME],upB=G.ents.find(e=>e.isB&&e.team===ME&&e.kind==='uplink'&&!e.dead&&e.built>=1&&!(e.dis>G.t)),swF=(upB&&upB.ofac)||(T0&&T0.fac)||'US',swDesc=(typeof swKindOf==='function'&&typeof SW_DESC!=='undefined'&&SW_DESC[swKindOf(swF)])||'Fire your strike: click LAUNCH, then click the target on the map.';
+    const nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),dis=!sb||sb.disabled,lbl='LAUNCH '+nm+(st?' · '+st:'');if(lb.dataset.k!==lbl+dis+swF){lb.dataset.k=lbl+dis+swF;lb.querySelector('.n').textContent=dis?nm+(st?' · '+st:''):'LAUNCH '+nm;lb.dataset.nm=lb.querySelector('.n').textContent;lb.dataset.desc=swDesc;lb.disabled=dis;lb.classList.toggle('rdy',!dis);}}}
   /* a selected building shows its own upgrades next to its units (upgrades are researched at their building: Abdullah 14:37) */
   {const pnU=$('panel'),sb=(G.sel||[]).find(e=>e&&!e.dead&&e.isB&&e.team===ME);if(pnU)for(const u of pnU.querySelectorAll(':scope>[data-tab="upg"]')){const want=!!sb&&u.dataset.from===sb.kind&&(w==='units'||w==='upg');if(u.classList.contains('sub')){if(!u.hidden)u.hidden=true;continue;}if(u.hidden===want)u.hidden=!want;}}
   if(sd.classList.contains('zhpow')!==(w==='pow'))sd.classList.toggle('zhpow',w==='pow');

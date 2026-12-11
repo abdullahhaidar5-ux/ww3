@@ -363,6 +363,9 @@ const FXH={
   gone(id,x,y,ki){const o=OBJ.get(id);if(o){SCN.remove(o);OBJ.delete(id);}const k=KINDS[ki];if(k&&STRUCT[k])try{rubble(x,y,STRUCT[k].size);}catch(_){}},
   flag(x,y,team,dur){flagFX(x,y,team,dur);if(typeof martyrSwell==='function')martyrSwell(team);},
   txt(x,y,str,team,vic){if(!SET.txt||(vic===-3?team!==ME:team!==ME&&vic!==ME&&vic!==-2))return;FLOATS.push({x,y,s:str,t0:performance.now(),c:vic===-3?'#ffe27a':vic===-2?(ally(team,ME)?(str==='RALLIED'?'#74d08f':'#ea5a40'):'#f2c94c'):team===ME?'#f2c94c':'#ea5a40'});if(FLOATS.length>14)FLOATS.shift();},
+  dbeam(x1,y1,x2,y2,team){if(typeof sfxAlarm==='function')sfxAlarm();if(typeof spawnDBeam==='function')spawnDBeam(x1,y1,x2,y2,team);},
+  mw(x1,y1,x2,y2){if(typeof spawnMWBeam==='function')spawnMWBeam(x1,y1,x2,y2);},
+  taunt(aiId,tgtTeam,key,txt,x,y){if(typeof radPortrait==='function')radPortrait(aiId,tgtTeam,key,txt,x,y);},
 };
 // Kill-cam (08-ui.js): the visual-only effects are also noted for the end-of-match replay, on the host (via fxPlay) and
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting

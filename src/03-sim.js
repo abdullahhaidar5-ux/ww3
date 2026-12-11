@@ -55,7 +55,8 @@ const PERS=[{k:'bal',name:'Balanced',d:'Even mix, attacks when ready'},
   {k:'tank',name:'Tank Rush',d:'Early armor pushes',ord:['barracks','factory','factory','turret'],first:.8,wave:.85,mix:{veh:3,inf:.6,arty:.7}},
   {k:'guer',name:'Guerrilla',d:'Raids trucks, ambushes, hides in cover',ord:['barracks','tunnel','factory'],first:.85,wave:.95,mix:{inf:1.3,veh:1,arty:.8},amb:1,raid:1},
   {k:'arty',name:'Artillery Turtle',d:'Defenses and long-range fire, late push',ord:['barracks','factory','turret','sam'],first:1.05,wave:1,mix:{arty:2.5,veh:1.5,inf:1}},
-  {k:'air',name:'Air Power',d:'Early airfield, helicopters and jets',ord:['barracks','factory','airfield','sam','airfield'],first:.95,wave:.95,mix:{air:3.5,veh:1,inf:.9}}];
+  {k:'air',name:'Air Power',d:'Early airfield, helicopters and jets',ord:['barracks','factory','airfield','sam','airfield'],first:.95,wave:.95,mix:{air:3.5,veh:1,inf:.9}},
+  {k:'nav',name:'Naval & Coastal',d:'Early shipyard, fast gunboats and shore firepower',ord:['barracks','shipyard','factory','coast','shipyard'],first:.9,wave:.95,mix:{veh:1.2,inf:1,arty:1.2}}];
 function aiPers(T){return PERS[T.ai&&T.ai.p|0]||PERS[0];}
 function aiFirst(T){return DIFF[T.ai.d??1].first*(aiPers(T).first||1);}
 function aiCls(s){return s.dom==='air'?'air':isInf(s)?'inf':s.dom==='ground'&&(s.rng>=450||s.kind==='arty')?'arty':isVeh(s)?'veh':'inf';}
@@ -75,8 +76,8 @@ function pcApply(pc){const P=pcClean(pc,G.teams.length)||G.teams.map(()=>-1);G.p
 function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.keepMap&&typeof battleMapFix==='function'&&MAPS[o.map]&&!MAPS[o.map].custom)o.map=battleMapFix(o.map,N);const mk=MAPS[o.map]&&(N<=(MAPS[o.map].maxFull||MAPS[o.map].max)||o.camp)?o.map:'strait';setWorld(worldScaleFor(N,mk));setBases(N,mk,mk===o.map?(Array.isArray(o.st)?o.st:o.slot):-1);if(o.camp)while(BASES.length<N)BASES.push(BASES[BASES.length-1]);
   const ssn=wxSsn(o.w)||seasonOf(mk),wB=condFit(wxBase(o.w),condTheme(mk,o.w),o.seed);if(o.sandbox)o.battle=1;/* Test range = a Battle game with test tools on top (Abdullah 2026-11-14 13:51) */NO_TOWNS=!!o.battle&&!o.camp&&!o.grand;let M;try{M=mkMap(o.seed,mk,ssn);}finally{NO_TOWNS=false;}
   G={t:0,ssn,ents:[],byId:new Map(),proj:[],strikes:[],timers:[],planes:[],nid:1,sel:[],place:null,aim:null,amove:false,msgs:[],aiT:2,visT:0,endT:3,over:false,uiT:0,out:[],
-     map:M,mapKey:mk,grid:M.grid,fields:M.fields.map(f=>({...f})),oil:M.oil.map(f=>({...f,cp:new Array(N).fill(0)})),seed:o.seed,N,gridV:0};for(const k of G_LATE)G[k]=undefined;G.rubV=0;G.supBv=0;ffcClear();initCiv();initDams();initRoads();G.oil.forEach((o,i)=>{o.i=i;o.hp=o.max=OIL_HP;o.dead=false;o.burn=0;o.rep=0;o.tg=oilTarget(o);});G.battle=!o.camp;if(G.battle)tbAdd(M,N);
-  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
+     map:M,mapKey:mk,grid:M.grid,fields:M.fields.map(f=>({...f})),oil:M.oil.map(f=>({...f,cp:new Array(N).fill(0)})),seed:o.seed,N,gridV:0};for(const k of G_LATE)G[k]=undefined;G.crates=[];G.crateId=1;G.rubV=0;G.supBv=0;ffcClear();initCiv();initDams();initRoads();G.oil.forEach((o,i)=>{o.i=i;o.hp=o.max=OIL_HP;o.dead=false;o.burn=0;o.rep=0;o.tg=oilTarget(o);});G.battle=!o.camp;if(G.battle)tbAdd(M,N);
+  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
   {const ALT=['#e8e8e8','#d98c3a','#36c2c9','#d94fa0','#a3d13a','#8b6cf6','#f2d14a','#e2483d','#4a80e8','#3fae5c','#c97b4a'];const cd=(p,q)=>{const a=hexRGB(p),b=hexRGB(q);return Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);};
    /* a picked player colour (G.pcP) is never changed; the other teams move away from it (and from earlier teams) when too close */
    for(let i=0;i<N;i++){if(G.pcP[i]>=0)continue;const T=G.teams[i],pv=G.teams.filter((_,k)=>k!==i&&(G.pcP[k]>=0||k<i));if(pv.some(P=>cd(P.color,T.color)<.45)){const c=ALT.find(c=>pv.every(P=>cd(P.color,c)>=.45))||ALT[i%ALT.length];T.color=c;T.dark=shade(c,.45);}}}
@@ -94,7 +95,7 @@ function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.
 }
 // Fields the battle adds to G as it runs. Declaring them all up front keeps G one fixed shape, so the engine's compiled
 // code for the hot loops (which reads G everywhere) is not thrown away and rebuilt each time a new field appears.
-const G_LATE=['battle','camp','pfTok','pfMs','pfN','wx','hash','bmaxH','rmax','mines','mineV','nextSid','nextMid','curSid','aur','mban','mbanN','cbrTeams','mT','prT','bg','bgSig','sg','ecT','aiTT','vsT','vsN','vsB','vsD','hqC','bocc','boccV','boccU','boccS','dug','dugN','dugV','dugId','dugBd','lg','lgd','lgv','rubV','supBv','_supC'];
+const G_LATE=['battle','camp','pfTok','pfMs','pfN','wx','hash','bmaxH','rmax','mines','mineV','nextSid','nextMid','curSid','aur','mban','mbanN','cbrTeams','mT','prT','bg','bgSig','sg','ecT','aiTT','vsT','vsN','vsB','vsD','hqC','bocc','boccV','boccU','boccS','dug','dugN','dugV','dugId','dugBd','lg','lgd','lgv','rubV','supBv','_supC','crates','crateId','_mwT','_tauntT','_crT'];
 // Conquest start base (Abdullah 2026-11-04 "same full base + money for all"; 2026-11-11 19:46 "I started conquest without a full base"):
 // at second 0 every team already has HQ + Barracks + War Factory + Supply Depot + Airfield (+ Shipyard when water is near), built, free,
 // identical for all nations. Spots come from a fixed search (no random numbers), so every machine and every seed places them the same way.
@@ -102,10 +103,10 @@ function baseFacing(t){const b=BASES[t]||BASES[0];return Math.atan2(MAPH/2-b[1],
 // Fields units and buildings pick up as the battle runs, declared (as undefined: same meaning as missing) when each is
 // made, so every unit has the same shape. Units growing fields in different orders gave the engine dozens of shapes,
 // and each new one threw away the compiled code of the hot loops (~80 times a game-minute): 10-30 ms hitches.
-const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,icCd,smk,smkCd,dlk,jammed,djT,ricoT,dead'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,icCd,dead'.split(',');
-function addUnit(team,kind,x,y){const T=G.teams[team],s0=stats(T.fac,kind),sm=kind===T.F.special?specMult(T):1,s=sm>1?Object.assign({},s0,{hp:Math.round(s0.hp*sm),dmg:s0.dmg*sm,name:s0.name+(sm>=1.4?' (Elite)':' (Veteran)')}):s0;const a=baseFacing(team);
+const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,icCd,smk,smkCd,dlk,jammed,djT,ricoT,dead,ofac,salv,capP,popFree,_carr,_sortieEnd,_sorties'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,icCd,dead,ofac,cap,_mwT'.split(',');
+function addUnit(team,kind,x,y,ofac){const T=G.teams[team],fac=(ofac&&FACTIONS[ofac])?ofac:T.fac,s0=stats(fac,kind),sm=kind===T.F.special&&fac===T.fac?specMult(T):1,s=sm>1?Object.assign({},s0,{hp:Math.round(s0.hp*sm),dmg:s0.dmg*sm,name:s0.name+(sm>=1.4?' (Elite)':' (Veteran)')}):s0;const a=baseFacing(team);
   const u={id:G.nid++,isB:false,team,kind,s,x,y,ang:a,va:a,tang:a,hp:s.hp,max:s.hp,r:s.r,cd:0,order:null,target:null,lastHit:-99,lastFire:-99,state:'go',cargo:0,xp:0,rank:0,ammo:s.ammo||0,vs:new Array(G.teams.length).fill(false)};
-  for(const k of U_LATE)u[k]=undefined;
+  for(const k of U_LATE)u[k]=undefined;if(fac!==T.fac)u.ofac=fac;
   u.max=Math.round(s.hp*hpMult(team,kind));u.hp=u.max;if(s.cls==='inf'&&G.oil&&tbHeld(team,'hosp')){u.rank=1;u.xp=Math.max(300,s.cost||0);}if(hasSmoke(u))u.smk=SMK_MAX;G.ents.push(u);G.byId.set(u.id,u);if(kind==='champ')heroSpawned(u);return u;}
 function addBld(team,kind,x,y,built){const T=G.teams[team],s=bstats(T.fac,kind);G.bdirty=true;
   const b={id:G.nid++,isB:true,team,kind,s,x,y,size:s.size,r:s.size/2,max:s.hp,hp:built?s.hp:s.hp*.1,built:built?1:0,cd:0,target:null,ang:baseFacing(team),lastHit:-99,dis:0,vs:new Array(G.teams.length).fill(false)};
@@ -139,10 +140,11 @@ function dmgOut(src){if(src.isB)return wxNow().acc;const T=G.teams[src.team],c=s
     if(D.homeland){if(G.t-(src.hlT||-9)>2){src.hlT=G.t;src.hl=false;for(const b of nearby(src.x,src.y,700,MOR_H))if(b.isB&&b.team===src.team&&!b.dead){src.hl=true;break;}}if(src.hl)m*=1.15;}}}
   if(T.gdoc&&((src.s.cls==='tank'&&gdHas(T,'a3'))||(isInf(src.s)&&gdHas(T,'g2')))&&(G.t-(src.mv||-9)>3||coverAt(src.x,src.y)))m*=1.25;
   if(c==='arty'&&src.target&&blocSpot(src))m*=1.15;/* Eurasian bloc: target marked by an ally's drone / recon team */
+  if((src.salv||0)>=2)m*=1.2;
   m*=upgK(T,src.kind,'dmg');return m;}
 function dmgIn(e,wpn){if(e.isB){const TB=G.teams[e.team];return TB?upgK(TB,e.kind,'taken')*(e.s&&e.s.dugout&&TB.F.mods.dugIn?TB.F.mods.dugIn:1):1;}const T=G.teams[e.team],s=e.s;let m=e.retreat?.7:1;if(e.hambT>G.t)m*=.67;/* martyr bonus also hardens them: -10% damage taken under a martyrdom banner, and after the Ayatollah / Dear Leader falls */if(isInf(s)&&auraNear(e,'mart'))m*=.9;if((T.mart||0)>G.t)m*=.9;if(G.shields&&G.shields.length)for(const S of G.shields)if(S.t>G.t&&S.team===e.team&&Math.hypot(e.x-S.x,e.y-S.y)<S.r){m*=S.k||.4;break;}if(e.rout>G.t)m*=1.25;m*=upgK(T,e.kind,'taken')*(msOf(T.fac).taken||1);
   if(wpn==='at'||wpn==='missile')m*=upgK(T,e.kind,'mis');return m;}
-function rofMult(u){return (u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*upgK(G.teams[u.team],u.kind,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.6:1)*(isInf(u.s)&&auraNear(u,'rof')?.8:1)*(isInf(u.s)&&auraNear(u,'mart')?.91:1)*ldRof(u)*(isInf(u.s)&&u.s.wpn==='gun'&&u.am!==undefined&&u.am<=0?1.5:1)*(typeof droneLinkK==='function'?droneLinkK(u).rof:1);}
+function rofMult(u){return ((u.salv||0)>=2?.85:1)*(u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*upgK(G.teams[u.team],u.kind,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.6:1)*(isInf(u.s)&&auraNear(u,'rof')?.8:1)*(isInf(u.s)&&auraNear(u,'mart')?.91:1)*ldRof(u)*(isInf(u.s)&&u.s.wpn==='gun'&&u.am!==undefined&&u.am<=0?1.5:1)*(typeof droneLinkK==='function'?droneLinkK(u).rof:1);}
 function rngOf(e){return e.s.rng*(e.iadsT>G.t?1.1:1)*(e.ordT>G.t?1.15:1)*upgK(G.teams[e.team],e.kind,'rng')*(e.s.droneSpot&&e.target&&droneSees(e.team,e.target)?1.4:1)*(e.s.cls==='arty'&&e.target&&blocSpot(e)?1.25:1);}
 const DS_N=[];function droneSees(team,t){if(t._dsT===G.t+team*.001)return t._dsV;let v=false;for(const o of nearby(t.x,t.y,360,DS_N)){if(!o.dead&&o.team===team&&(o.kind==='drone'||o.kind==='uav'||o.kind==='tb2'||o.kind==='recon')&&Math.hypot(o.x-t.x,o.y-t.y)<360){v=true;break;}}t._dsT=G.t+team*.001;t._dsV=v;return v;}
 function saSpotted(team,t){for(const o of nearby(t.x,t.y,500,DS_N)){if(!o.dead&&o.team===team&&o.s&&o.s.airSpot&&Math.hypot(o.x-t.x,o.y-t.y)<(o.s.vis||480))return true;}return false;}
@@ -192,8 +194,8 @@ function unitCount(team,kind){let n=0;for(const e of G.ents)if(!e.isB&&e.team===
 const POP_CAP=300,POP_CAP_SMALL=500;   /* Abdullah 2026-11-14 14:38 "Raise unit cap to 300"; 2026-11-19 05:58 500 per player in battles of up to 4 players (8 players at 500 not smooth yet) */
 function popOf(s){if(!s||s.cls==='harv'||s.cls==='dozer')return 0;if(s.dom==='air')return s.uav?2:s.cls==='drone'?1:3;if(s.dom==='naval')return s.cls==='boat'?2:3;if(isInf(s))return 1;return(s.cls==='tank'||s.cls==='arty'||s.cost>=800)?3:2;}
 function popCap(){if(!G||!G.battle)return Infinity;let n=0;for(const T of G.teams)if(!T.reb)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
-function popUsed(team,noQ){const T=G.teams[team];let n=0;for(const e of G.ents)if(!e.isB&&!e.dead&&e.team===team)n+=popOf(e.s);if(!noQ)for(const c of CATS)for(const i of qItems(T,c))n+=popOf(stats(T.fac,i.kind));return n;}
-function popFull(T,kind,noQ){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(T.fac,kind))>c;}
+function popUsed(team,noQ){const T=G.teams[team];let n=0;for(const e of G.ents)if(!e.isB&&!e.dead&&e.team===team&&!e.popFree)n+=popOf(e.s);if(!noQ)for(const c of CATS)for(const b of prodBlds(team,c))if(b.q)for(const i of b.q)n+=popOf(stats(b.ofac||T.fac,i.kind));return n;}
+function popFull(T,kind,noQ,fac){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(fac||T.fac,kind))>c;}
 function popWarn(T){if(T.ai)return;if((T._popMsg||-99)>G.t-8)return;T._popMsg=G.t;log(T.id,'Unit limit reached ('+popCap()+').','w');}
 function rebuyFmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0');}
 /* Per-building production (Abdullah 2026-11-13 20:15 "make units que and must be built in their home building for instance infantry in barracks like generals"):
@@ -201,12 +203,14 @@ function rebuyFmt(s){s=Math.ceil(s);return Math.floor(s/60)+':'+String(s%60).pad
    comes out of that building's door and walks to that building's rally point (b.rally, else the army's T.rally). Two Barracks = two queues in parallel. */
 function prodBlds(team,cat){const r=[];for(const e of G.ents)if(e.isB&&e.team===team&&e.kind===cat&&e.built>=1&&!e.dead)r.push(e);return r;}
 function qItems(T,cat){const r=[];for(const e of prodBlds(T.id,cat))if(e.q)for(const i of e.q)r.push(i);return r;}
-function qPick(team,cat){let best=null,bs=1e9;for(const e of prodBlds(team,cat)){const n=(e.q?e.q.length:0)+(e.dis>G.t?50:0);if(n<bs){bs=n;best=e;}}return best;}
+function qPick(team,cat,kind){let best=null,bs=1e9;const nf=G.teams[team].fac;for(const e of prodBlds(team,cat)){const bf=e.ofac||nf;if(kind&&!allUnits(bf).includes(kind))continue;const n=(e.q?e.q.length:0)+(e.dis>G.t?50:0)+(kind&&bf!==nf?.5:0);if(n<bs){bs=n;best=e;}}return best;}
 function bldName(b){const L=G.ents.filter(e=>e.isB&&e.team===b.team&&e.kind===b.kind&&e.built>=1&&!e.dead).sort((x,y)=>x.id-y.id);const nm=STRUCT[b.kind].name;return L.length>1?nm+' '+(L.indexOf(b)+1):nm;}
 function qRefund(b){if(!b.q||!b.q.length)return;const T=G.teams[b.team];let sum=0;for(const i of b.q)sum+=i.c||0;b.q=[];if(!T||!sum)return;T.credits+=sum;stSp(T,-sum);if(!T.ai)log(T.id,`${STRUCT[b.kind].name} lost - its queue was refunded ($${sum}).`,'w',b.x,b.y);}
-function enqueue(team,kind,bid){const T=G.teams[team],s=stats(T.fac,kind);if(kind==='champ'&&!heroOk(team,s))return false;if(kind==='cleric'&&(T.rebuy||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be chosen in ${rebuyFmt(T.rebuy-G.t)}.`,'w');return false;}if(!allUnits(T.fac).includes(kind))return false;if(kind===T.F.special&&T.rank<SPEC_RANK){if(!T.ai)log(team,`${s.name} unlocks at general rank ${SPEC_RANK}.`,'w');return false;}const gcm=gdCostK(T,s,false),cst=Math.round(s.cost*gcm*(G.ec?ecCostMul(team,s.from):1)*ldCost(T,s));if(T.credits<cst||!done(team,s.from)){if(!T.ai&&T.credits<cst&&done(team,s.from))log(team,'','ann:funds');return false;}
+function enqueue(team,kind,bid){if(!BASE[kind])return false;const T=G.teams[team];let b=null;if(bid){const o=G.byId.get(bid);if(o&&o.isB&&o.team===team&&o.kind===BASE[kind].from&&o.built>=1&&!o.dead)b=o;}
+  if(!b)b=qPick(team,BASE[kind].from,kind);if(!b)return false;const fac=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,s=stats(fac,kind);
+  if(kind==='champ'&&!heroOk(team,s))return false;if(kind==='cleric'&&(T.rebuy||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be chosen in ${rebuyFmt(T.rebuy-G.t)}.`,'w');return false;}if(!allUnits(fac).includes(kind))return false;if(kind===T.F.special&&fac===T.fac&&T.rank<SPEC_RANK){if(!T.ai)log(team,`${s.name} unlocks at general rank ${SPEC_RANK}.`,'w');return false;}const gcm=gdCostK(T,s,false),cst=Math.round(s.cost*gcm*(G.ec?ecCostMul(team,s.from):1)*ldCost(T,s));if(T.credits<cst){if(!T.ai)log(team,'','ann:funds');return false;}
   if(s.limit&&unitCount(team,kind)>=s.limit){log(team,`Only one ${s.name} at a time.`,'w');return false;}
-  let b=null;if(bid){const o=G.byId.get(bid);if(o&&o.isB&&o.team===team&&o.kind===s.from&&o.built>=1&&!o.dead)b=o;}if(!b)b=qPick(team,s.from);if(!b)return false;if(popFull(T,kind)){popWarn(T);return false;}
+  if(popFull(T,kind,false,fac)){popWarn(T);return false;}
   const q=b.q||(b.q=[]);T.credits-=cst;stSp(T,cst);q.push({kind,t:0,c:cst});return true;}
 // cancel one queued item with a full refund: by building + slot (right-click on the queued icon), else the newest item of that kind anywhere
 function dequeue(team,kind,bid,idx){const T=G.teams[team];let b=bid?G.byId.get(bid):null,i=-1;if(b&&b.isB&&b.team===team&&b.q&&b.q.length){i=idx!=null&&b.q[idx]&&(!kind||b.q[idx].kind===kind)?idx:-1;if(i<0&&kind)for(let j=b.q.length-1;j>=0;j--)if(b.q[j].kind===kind){i=j;break;}}
@@ -214,13 +218,13 @@ function dequeue(team,kind,bid,idx){const T=G.teams[team];let b=bid?G.byId.get(b
   if(!b||i<0)return;const it=b.q.splice(i,1)[0];T.credits+=it.c||0;stSp(T,-(it.c||0));}
 function prodTime(T,s){let t=s.time/(1+((G&&G.bs)||1)*.6-.6);if(s.from!=='hq')t*=econBT(T.fac);t*=upgK(T,s.kind,'build');return t;}   /* L3 light economy: rich nations train slower, poorer ones faster */
 function production(dt){for(const b of G.ents){if(!b.isB||!b.q||!b.q.length)continue;if(b.dead){qRefund(b);continue;}if(b.built<1||b.dis>G.t||b.sell)continue;const T=G.teams[b.team];if(!T)continue;
-    const it=b.q[0],s=stats(T.fac,it.kind);it.t+=dt*(G.ec?ecSpeedMul(T.id,[b]):1)*ldProd(T,[b],s);if(it.t>=prodTime(T,s)){if(popFull(T,it.kind,1)){it.t=prodTime(T,s);popWarn(T);continue;}b.q.shift();spawnFrom(T,b,it.kind);}}
+    const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,it=b.q[0],s=stats(bf,it.kind);it.t+=dt*(G.ec?ecSpeedMul(T.id,[b]):1)*ldProd(T,[b],s);if(it.t>=prodTime(T,s)){if(popFull(T,it.kind,1,bf)){it.t=prodTime(T,s);popWarn(T);continue;}b.q.shift();spawnFrom(T,b,it.kind,bf);}}
   for(const T of G.teams){
   for(const cat in T.rq){const r=T.rq[cat];if(!r)continue;if(!working(T.id,cat))continue;r.t+=dt;if(r.t>=UPG[r.key].time){T.rq[cat]=null;applyUpgrade(T,r.key);}}}}
-function spawnFrom(T,b,kind){const s=stats(T.fac,kind);let a=Math.atan2(MAPH/2-b.y,MAPW/2-b.x),x=b.x+Math.cos(a)*(b.size/2+16),y=b.y+Math.sin(a)*(b.size/2+16);
+function spawnFrom(T,b,kind,bf){const fac=(bf&&FACTIONS[bf])?bf:(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,s=stats(fac,kind);let a=Math.atan2(MAPH/2-b.y,MAPW/2-b.x),x=b.x+Math.cos(a)*(b.size/2+16),y=b.y+Math.sin(a)*(b.size/2+16);
   if(s.dom==='naval'){const w=nearestPassXY('naval',b.x,b.y);if(!w)return;x=w[0];y=w[1];}
   else if(s.dom==='ground'){const p=nearestPassXY('ground',x,y);if(p){x=p[0];y=p[1];}}
-  const u=addUnit(T.id,kind,x,y);T.built++;(T.made=T.made||{})[kind]=(T.made[kind]||0)+1;
+  const u=addUnit(T.id,kind,x,y,fac);T.built++;(T.made=T.made||{})[kind]=(T.made[kind]||0)+1;
   if(kind==='jet'){u.state='park';u.landed=true;const p=padPos(b,u);u.x=p.x;u.y=p.y;u.ang=u.va=-1.57;}
   else if(s.dom==='naval'){const dp=G.map.deeper(x,y,120);const rl=b.rally||T.rally,R=rl&&passXY('naval',rl.x,rl.y)?rl:{x:dp[0],y:dp[1]};setMove(u,R.x+rnd(-30,30),R.y+rnd(-30,30),'move');}
   else if(kind!=='harv'){const R=b.rally||T.rally||{x:b.x+Math.cos(a)*(b.size/2+70),y:b.y+Math.sin(a)*(b.size/2+70)};setMove(u,R.x+rnd(-35,35),R.y+rnd(-35,35),'move');}
@@ -516,7 +520,10 @@ function nearestEnemy(src,range,s,minEff,foc){s=s||src.s;let best=null,bd=1e9;fo
   if(src.kind==='drone'&&G.t-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;   /* swarm: each drone dives on its own target */
   if(sc<bd){bd=sc;best=e;}}
   if(best&&src.kind==='drone'&&src._dvTg!==best){src._dvTg=best;if(G.t-(best._dvT??-9)>=3)best._dv=0;best._dv=(best._dv||0)+1;best._dvT=G.t;}return best;}
-function fire(src,t,dmg,wpn,splash){if(src.s&&src.s.missile&&!src.isB){bmLaunch(src,t,dmg,splash);return;}if(!src.isB)try{bfShoutFire(src,t,wpn,splash);}catch(_){}if(!src.isB&&!src._rip&&splash&&src.s.cls==='arty'&&wpn==='shell'){const gap=G.t-(src._arT??-99);src._arT=G.t;if(gap>25){dmg*=.3;if(t.team!=null&&t.team>=0&&G.teams[t.team]&&G.t-(G.teams[t.team].spotWarn??-99)>12){G.teams[t.team].spotWarn=G.t;log(t.team,'Spotting round! Artillery is zeroing in - move out before the salvo.','r');}}}  /* RF3: a new fire mission opens with a weak spotting round; the full salvo follows after the shells' flight time, so the target can run */
+function fire(src,t,dmg,wpn,splash){if(!src.isB&&src.s&&src.s.carrier&&wpn==='bomb'){let act=0;for(const e of G.ents)if(!e.isB&&!e.dead&&e._carr===src.id)act++;
+    const n=Math.min(2,4-act);for(let i=0;i<n;i++){const p=addUnit(src.team,'drone',src.x+srnd(-18,18),src.y+srnd(-18,18));if(p){p._carr=src.id;p._sortieEnd=G.t+22;p.popFree=1;p.s=Object.assign({},p.s,{name:'Carrier Strike Craft',dmg:Math.round(dmg*.65),spd:190,hp:115,splash:splash||60});p.max=p.hp=115;setMove(p,t.x+srnd(-20,20),t.y+srnd(-20,20),'amove');p.target=t;}}
+    if(n>0)FXE('muz',[src.x|0,src.y|0,18,+src.ang.toFixed(2),10]);src.lastFire=G.t;return;}
+  if(src.s&&src.s.missile&&!src.isB){bmLaunch(src,t,dmg,splash);return;}if(!src.isB)try{bfShoutFire(src,t,wpn,splash);}catch(_){}if(!src.isB&&!src._rip&&splash&&src.s.cls==='arty'&&wpn==='shell'){const gap=G.t-(src._arT??-99);src._arT=G.t;if(gap>25){dmg*=.3;if(t.team!=null&&t.team>=0&&G.teams[t.team]&&G.t-(G.teams[t.team].spotWarn??-99)>12){G.teams[t.team].spotWarn=G.t;log(t.team,'Spotting round! Artillery is zeroing in - move out before the salvo.','r');}}}  /* RF3: a new fire mission opens with a weak spotting round; the full salvo follows after the shells' flight time, so the target can run */
   if(!src.isB&&!src._rip&&hasAmmo(src)){if(src.am===undefined)ammoInit(src);if(src.am<=0){if(!isInf(src.s)){if(G.t-(src._dryT??-99)>10){src._dryT=G.t;FXE('txt',[src.x|0,src.y|0,'OUT OF AMMO',src.team,-1]);}return;}dmg*=src.s.wpn==='gun'?.6:.2;}else src.am--;}if(!src.isB){const ss=src.s;if(ss.finisher&&!t.isB&&t.s&&isVeh(t.s)&&t.hp<t.max*.5)dmg*=1.4;if(ss.dom==='air'&&!t.isB&&saSpotted(src.team,t))dmg*=1.3;
   if(ss.ripple&&!src._rip&&G.timers.length<600){for(let k=1;k<ss.ripple;k++)G.timers.push({t:.16*k,fn:()=>{if(!src.dead&&!t.dead){src._rip=1;try{fire(src,t,dmg,wpn,splash);}finally{src._rip=0;}}}});}}
   if(!src.isB&&src.s.ambush&&hiddenNow(src)){dmg*=2;FXE('txt',[t.x|0,t.y|0,'AMBUSH',src.team,t.team]);}else if(!src.isB&&src.s.camo&&(DOCT[G.teams[src.team].fac]||{}).covert&&hiddenNow(src)){dmg*=1.5;FXE('txt',[t.x|0,t.y|0,'AMBUSH',src.team,t.team]);}src.lastFire=G.t;if(!src.isB&&(wpn==='shell'&&src.s.dom==='ground'||src.s.cls==='arty')){src.cbrT=G.t+10;if(G.cbrTeams&&G.t-(src.cbpT??-99)>8&&src.s.cls==='arty'){src.cbpT=G.t;for(const O of G.teams)if(G.cbrTeams&(1<<O.id)&&!ally(O.id,src.team))FXE('ping',[src.x|0,src.y|0,70],O.id);}}
@@ -570,19 +577,35 @@ function specialMult(e,wpn,src){let m=1;if(src&&src.ambT>G.t)m*=1.5;if(src&&src.
   if(!e.isB&&e.low&&e.s.dom==='air'&&(wpn==='gun'||wpn==='flak'))m*=1.35;   /* low flyers are exposed to guns and MANPADS */
   if(src&&!src.isB&&(src.s.dom==='air'||src.kind==='drone'||wpn==='missile')&&auraProtect(e,'jam'))m*=.5;m*=navalMult(e,src);m*=ldTaken(e,wpn,src);return m;}
 function isSmallArmsBounce(e,wpn){return !!e&&!e.isB&&e.kind==='tank'&&e.s&&e.s.armor==='heavy'&&!/Technical/.test(e.s.name||'')&&(wpn==='gun'||wpn==='snipe');}
-function applyDmg(e,d,wpn,team,src,splash){if(e.dead)return;if(e.kind==='fort'){if(wpn!=='bb')return;e.hp-=e.max*.55;e.lastHit=G.t;if(e.hp<=0)kill(e,team,src);return;}if(e.civ&&e.kind==='civb'){const m=VS[wpn]&&VS[wpn].bld;if(m)damageCiv(e.civ,d*m,team);return;}if(e.oil){const m=VS[wpn]&&VS[wpn].bld;if(m)damageOil(e.oil,d*m,team);return;}if(e.dam&&e.kind==='dam'){const m=VS[wpn]&&VS[wpn].bld;if(m)damDamage(e.dam,d*m,team);return;}if(isSmallArmsBounce(e,wpn)){if(G.t>=(e.ricoT||0)){e.ricoT=G.t+.14;FXE('rico',[src?src.x|0:(e.x-20)|0,src?src.y|0:e.y|0,e.x|0,e.y|0]);}return;}if(e.isB&&team!=null&&!ally(team,e.team)){const V=G.teams[e.team];if(G.t-(V.atkWarn??-99)>25){V.atkWarn=G.t;log(e.team,'Our base is under attack!','r:base',e.x,e.y);}}else if(!e.isB&&e.s&&!e.civ&&team!=null&&e.team!=null&&!ally(team,e.team)&&G.teams[e.team]){const V=G.teams[e.team];if(G.t-(V.fireWarn??-99)>14){V.fireWarn=G.t;log(e.team,'Our troops are under fire!','v5',e.x,e.y);}}const ar=e.isB?'bld':(e.landed?'heavy':e.s.armor);const m=VS[wpn][ar];if(!m)return;const tc=tactic(e,wpn,src,splash);let dd=d*m*dmgIn(e,wpn)*tc.m*specialMult(e,wpn,src)*(e.cv&&e.cv.esc?.55:1);if(wpn==='super'&&G.curSid>0&&e.isB&&e.kind==='hq'){if(e._sSid!==G.curSid){e._sSid=G.curSid;e._sDmg=0;}const room=Math.max(0,.65*e.max-(e._sDmg||0));dd=Math.min(dd,room);e._sDmg=(e._sDmg||0)+dd;}if(src&&!src.isB&&src.s.mark&&!e.isB)e.mark=G.t+6;e.hp-=dd;e.lastHit=G.t;if(!e.isB&&e.hp>0&&e.s&&e.s.armor==='heavy'&&e.s.dom==='ground')critRoll(e,dd,wpn,src,splash);
+function applyDmg(e,d,wpn,team,src,splash){if(e.dead)return;if(e.kind==='fort'){if(wpn!=='bb')return;e.hp-=e.max*.55;e.lastHit=G.t;if(e.hp<=0)kill(e,team,src);return;}if(e.civ&&e.kind==='civb'){const m=VS[wpn]&&VS[wpn].bld;if(m)damageCiv(e.civ,d*m,team);return;}if(e.oil){const m=VS[wpn]&&VS[wpn].bld;if(m)damageOil(e.oil,d*m,team);return;}if(e.dam&&e.kind==='dam'){const m=VS[wpn]&&VS[wpn].bld;if(m)damDamage(e.dam,d*m,team);return;}if(isSmallArmsBounce(e,wpn)){if(G.t>=(e.ricoT||0)){e.ricoT=G.t+.14;FXE('rico',[src?src.x|0:(e.x-20)|0,src?src.y|0:e.y|0,e.x|0,e.y|0]);}return;}if(e.isB&&team!=null&&!ally(team,e.team)){const V=G.teams[e.team];if(G.t-(V.atkWarn??-99)>25){V.atkWarn=G.t;log(e.team,'Our base is under attack!','r:base',e.x,e.y);}}else if(!e.isB&&e.s&&!e.civ&&team!=null&&e.team!=null&&!ally(team,e.team)&&G.teams[e.team]){const V=G.teams[e.team];if(G.t-(V.fireWarn??-99)>14){V.fireWarn=G.t;log(e.team,'Our troops are under fire!','v5',e.x,e.y);}}const ar=e.isB?'bld':(e.landed?'heavy':e.s.armor);const m=VS[wpn][ar];if(!m)return;const tc=tactic(e,wpn,src,splash);let dd=d*m*dmgIn(e,wpn)*tc.m*specialMult(e,wpn,src)*(e.cv&&e.cv.esc?.55:1);if(wpn==='super'&&G.curSid>0&&e.isB&&e.kind==='hq'){if(e._sSid!==G.curSid){e._sSid=G.curSid;e._sDmg=0;}const room=Math.max(0,.65*e.max-(e._sDmg||0));dd=Math.min(dd,room);e._sDmg=(e._sDmg||0)+dd;}
+  if(e.isB&&(e.kind==='garrison'||e.kind==='bunker')){const clr=(src&&!src.isB&&src.s&&(src.s.clearGar||(src.kind==='arty'&&src.s.rocket)))||wpn==='demo'||wpn==='bb';
+    if(clr){dd*=2.1;const occ=e.kind==='garrison'&&e.civ?e.civ.occ:e.gar;if(occ&&occ.length)for(let oi=occ.length-1;oi>=0;oi--){const o=occ[oi];o.hp-=dd*.18;if(o.hp<=0){occ.splice(oi,1);o.dead=true;if(G.teams[o.team]){G.teams[o.team].lost++;stLost(o);}}}}}
+  if(src&&!src.isB&&src.s.mark&&!e.isB)e.mark=G.t+6;e.hp-=dd;e.lastHit=G.t;if(!e.isB&&e.hp>0&&e.s&&e.s.armor==='heavy'&&e.s.dom==='ground')critRoll(e,dd,wpn,src,splash);
   if(!e.isB&&canRout(e)){e.fear=(e.fear||0)+dd/e.max*(isInf(e.s)?1.25:.7)*(coverAt(e.x,e.y)&&isInf(e.s)?.7:1)*(auraNear(e,'morale')?.5:1)+(splash?.05:.02);}
   if(!e.isB&&isInf(e.s)&&!auraNear(e,'morale')&&!auraNear(e,'rof')&&!(e.insT>G.t)){const bk=team!=null&&G.teams[team]&&(DOCT[G.teams[team].fac]||{}).barrage&&(wpn==='shell'||wpn==='rocket'||splash)?1.5:1;e.supp=Math.min(1,(e.supp||0)+(dd/e.max*1.4+(wpn==='gun'||wpn==='tower'?.06:.12))*bk*(G.rubN&&rubAt(e.x,e.y)?.6:1)*((wpn==='shell'||wpn==='rocket'||splash)?(msOf(G.teams[e.team].fac).art||1):1));if(bk>1&&canRout(e))e.fear=(e.fear||0)+.04;}
   if(tc.tag&&tc.m>1.05&&G.t-(e.tagT||-9)>1.6&&(tc.tag==='REAR HIT'||tc.tag==='SIDE HIT'||tc.tag==='HIGH GROUND')){e.tagT=G.t;FXE('txt',[e.x|0,e.y|0,tc.tag,team,e.team]);}
+  if(e.hp>0&&e.hp<e.max*.45&&e.isB&&(e.kind==='garrison'&&e.civ&&e.civ.occ&&e.civ.occ.length||e.kind==='bunker'&&e.gar&&e.gar.length)){const occ=e.kind==='garrison'?leaveGarrison(e.civ):unloadBunker(e);
+    if(occ&&occ.length){for(const u of occ){u.hp=Math.max(1,u.hp*.85);u.fear=Math.min(1,(u.fear||0)+.45);}FXE('txt',[e.x|0,e.y|0,'GARRISON FLUSHED!',team==null?e.team:team,e.team]);if(e.kind==='garrison')return;}}
   if(e.hp<=0){const wd=wndMake(e,wpn,splash);if(wd){e.wndF=1;kill(e,team,src);wndAdd(wd);}else kill(e,team,src);}}
 const MOURN_T=40,REBUY_T=180;/* mourning buff 40 s < rebuy wait 180 s */
 function kill(e,team,src){if(e.dead)return;if(e.kind==='garrison'&&e.civ){collapseCiv(e.civ,team);return;}e.dead=true;try{if(!e.sold)hulkAdd(e);bfShoutDown(e);}catch(_){}if(e.s&&e.s.fake&&!e.sold)polKill(e,team);if(e.kind==='bunker'&&e.gar&&e.gar.length){if(e.sold){try{unloadBunker(e);}catch(_){}}else{const n=e.gar.length;for(const c of e.gar){c.dead=true;G.teams[c.team].lost++;stLost(c);}e.gar=[];log(e.team,`Bunker destroyed - ${n} soldier${n>1?'s':''} inside were lost.`,'bad');}}if((e.kind==='fort'||e.kind==='tunnel')&&e.gar&&e.gar.length){try{unloadTunnel(e);log(e.team,e.kind==='fort'?'The Mountain Fortress fell - its garrison came out alive.':'The firing post fell - its soldiers got out alive.','w');}catch(_){}}if(!e.isB&&!e.civ&&e.s&&e.team!=null&&G.teams[e.team]&&G.t-(G.teams[e.team].lostWarn??-99)>7){G.teams[e.team].lostWarn=G.t;log(e.team,'Unit lost.','r:lost',e.x,e.y);}if(!e.isB&&e.s&&isInf(e.s)&&!e.s.noAttack&&(e.s.cost||0)<=600&&!e.crew&&!e.wndF&&Math.random()<.35){let md=null;for(const o of nearby(e.x,e.y,170,DS_N))if(!o.dead&&o.team===e.team&&o.s&&o.s.revive&&Math.hypot(o.x-e.x,o.y-e.y)<170){md=o;break;}if(md){const kd=e.kind,tm=e.team;G.timers.push({t:8,fn:()=>{if(md.dead||G.teams[tm].out)return;const p=nearestPassXY('ground',md.x+rnd(-14,14),md.y+rnd(-14,14));if(!p)return;const n=addUnit(tm,kd,p[0],p[1]);if(n){n.hp=n.max*.3;FXE('txt',[n.x|0,n.y|0,'BACK IN ACTION',tm,-2]);}}});}}if(e.kind==='champ'&&!e.isB)heroFell(e);if(e.kind==='cleric'){const T=G.teams[e.team];ldLeaderDied(e);T.mart=G.t+MOURN_T;T.rebuy=G.t+REBUY_T;T.clr=false;for(const O of G.teams)log(O.id,O.id===e.team||ally(O.id,e.team)?(T.fac==='KP'?'Our Dear Leader has fallen! Grief turns to fury: MOURNING: no fear, +15% damage, 10% less damage taken for 40 seconds. A new leader can be chosen in 3:00.':'Our Ayatollah has been martyred! MOURNING: no fear, +15% damage, 10% less damage taken for 40 seconds. A new Ayatollah can be chosen in 3:00.'):`The enemy ${T.fac==='KP'?'Dear Leader':'Ayatollah'} has fallen - expect his followers to fight without fear and harder for 40 seconds (mourning).`,O.id===e.team?'bad':'w');}if(!e.isB&&!e.civ&&e.s&&isInf(e.s)&&!e.s.noAttack&&!e.inTun&&e.team!=null&&G.teams[e.team]&&msOf(G.teams[e.team].fac).zeal)martyrBanner(e);if(!e.isB&&e.s&&isInf(e.s)&&!e.inTun&&e.team!=null&&G.teams[e.team])ldFell(e);if(!e.isB&&e.s.dom==='ground'){for(const o of nearby(e.x,e.y,240,MOR_K)){if(o.dead||o.isB||o===e||!canRout(o))continue;if(o.team===e.team){const mo=msOf(G.teams[o.team].fac);o.fear=Math.max(0,(o.fear||0)+(isInf(e.s)?.16:.26)*(mo.loss||1)-(mo.ferv||0));}else if(team!=null&&ally(o.team,team))o.fear=Math.max(0,(o.fear||0)-.08);}}if(e.cargo&&e.cargo.length){log(e.team,`The ${e.s.name} was destroyed with ${e.cargo.length} aboard.`,'bad');for(const c of e.cargo){c.dead=true;G.teams[c.team].lost++;stLost(c);}e.cargo=[];}if(e.isB){G.bdirty=true;qRefund(e);}G.byId.delete(e.id);if(e.sold)FXE('gone',[e.id,e.x|0,e.y|0,-1,1]);else{FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),e.isB?1:0,e.team]);G.teams[e.team].lost++;stLost(e);}
+  if(!e.isB&&!e.sold&&e.s&&!e.s.fake&&!e.popFree&&team!=null&&team>=0&&!ally(team,e.team)&&(isVeh(e.s)||e.s.dom==='naval')&&(e.s.cost||0)>=500){if(!G.crates)G.crates=[];if(G.crates.length<48)G.crates.push({id:G.crateId=(G.crateId||0)+1,x:e.x|0,y:e.y|0,nav:e.s.dom==='naval'?1:0,t:G.t+90});}
   if(!e.isB&&e.s){const V=G.teams[e.team];if(V&&V.pw&&V.pw.bounty&&((GPOW[V.fac]||{}).bounty||{}).fx==='salvage')V.credits+=Math.round((e.s.cost||0)*.15);}
   if(e.isB&&!e.sold)log(e.team,`${e.s.name} destroyed.`,'w');
   if(team!=null&&!ally(team,e.team)){const T=G.teams[team],val=e.isB?(e.kind==='hq'?2000:Math.max(400,e.s.cost)):e.s.cost;T.kills++;stKill(T,e,val,src);T.gxp+=val;promoteGeneral(T);
     if(T.pw.bounty){const gb=(GPOW[T.fac]||{}).bounty||{};const b=Math.round(val*[.15,.22,.3][(T.pw.bounty.lv||1)-1]*(gb.m||1)/(gb.fx?1.1:1));T.credits+=b;}{const sv=upgT(T,'salvage');if(sv&&!e.isB&&e.s.armor==='heavy')T.credits+=Math.round(val*sv);}
     if(e.isB&&e.vs[team])log(team,`Enemy ${e.s.name} destroyed.`,'g');
     if(src&&!src.isB&&!src.dead){src.xp+=val*upgT(T,'xp');const base=Math.max(300,src.s.cost),need=[1,2.5,5];let r=0;while(r<3&&src.xp>=base*need[r])r++;if(r>src.rank){src.rank=r;src.hp=src.max;log(src.team,`${src.s.name} promoted to ${VET[r]}.`,'g');FXE('rank',[src.id,r,src.x|0,src.y|0]);}}}}
+function updCrates(dt){const L=G.crates;if(!L||!L.length)return;if((G._crT||0)>G.t)return;G._crT=G.t+.35;let w=0;
+  for(let i=0;i<L.length;i++){const c=L[i];if(c.t<G.t)continue;let got=0;
+    for(const u of nearby(c.x,c.y,38+(G.rmax||40),_AI_N)){if(u.dead||u.isB||u.inTun||!u.s||u.s.fake||u.s.noAttack||u.kind==='harv'||u.kind==='dozer')continue;
+      if(c.nav?u.s.dom!=='naval':!isVeh(u.s))continue;if((u.x-c.x)**2+(u.y-c.y)**2>(u.r+18)**2)continue;
+      const T=G.teams[u.team];if(!T||T.reb)continue;const salv=u.salv||0;
+      if(salv===0){u.salv=1;u.max=Math.round(u.max*1.15);u.hp=Math.min(u.max,u.hp+u.max*.35);FXE('txt',[u.x|0,u.y|0,'SALVAGE I',u.team,-2]);FXE('halo',[u.x|0,u.y|0,28,0xf2c94c]);log(u.team,`${u.s.name} recovered Salvage I (+15% armor, repaired).`,'g',u.x,u.y);}
+      else if(salv===1){u.salv=2;u.hp=Math.min(u.max,u.hp+u.max*.25);FXE('txt',[u.x|0,u.y|0,'SALVAGE II',u.team,-2]);FXE('halo',[u.x|0,u.y|0,32,0xffa62b]);log(u.team,`${u.s.name} recovered Salvage II (+20% firepower, +15% fire rate).`,'g',u.x,u.y);}
+      else{T.credits+=250;stOf(T).sc=(stOf(T).sc|0)+250;FXE('txt',[u.x|0,u.y|0,'SALVAGE +$250',u.team,-3],u.team);log(u.team,`${u.s.name} recovered Salvage (+$250).`,'g',u.x,u.y);}
+      got=1;break;}
+    if(!got)L[w++]=c;}L.length=w;}
 function promoteGeneral(T){let r=1;while(r<RANKS.length&&T.gxp>=RANKS[r])r++;if(r>T.rank){T.rank=r;log(T.id,`General promoted to rank ${r}. Spend your new point in Powers.`,'g');}}
 /* Splash-only friendly fire (Abdullah 2026-11-13 21:28 "Splash only"): in Battle every explosion (shell, rocket, bomb, grenade, superweapon, general's power) also hurts your own and allied UNITS in its radius at half strength; bullets never hit friendlies, buildings are spared. */
 const FF_SPLASH=.5;
@@ -657,13 +680,14 @@ function physImpulse(e,nx,ny,J){if(e.isB||e.dead||!e.s||e.s.dom!=='ground')retur
   if(m<2&&kv>70){koSet(e,.8+Math.min(.8,kv/300),'crit');FXE('toss',[e.id,Math.min(110,kv*.55)|0]);}}
 function physTick(u,dt){if(!u.kx&&!u.ky)return;const d=u.s.dom==='ground'?(massOf(u)<2?5.5:7.5):6,k=Math.exp(-d*dt);const nx=u.x+u.kx*dt,ny=u.y+u.ky*dt;
   if(passXY(u.s.dom,nx,ny)){u.x=nx;u.y=ny;}else{u.kx*=-.3;u.ky*=-.3;}u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2){u.kx=u.ky=0;}}
-function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G.wx.k==='storm'||G.wx.k==='blizzard')&&!u.aband&&stormAir(u))return;if(u.crT&&G.t>u.crT&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}if(u.crit)critTick(u,dt);if(u.aband)return updAband(u,dt);if(G.dugN&&u.s.armor==='heavy'&&u.s.dom==='ground'&&G.t>(u.dgT||0)){u.dgT=G.t+.25;dugVeh(u);}if(u.dgDig)vposTick(u);if(u.hp<u.max*.2&&u.s.armor==='heavy'&&bailCheck(u))return;const s=u.s,T=G.teams[u.team],m=T.F.mods;if(u.stun>G.t){u.cd=Math.max(u.cd,.5);return;}if(typeof updDroneLink==='function'&&updDroneLink(u,dt))return;u.cd-=dt;if(T.dummy&&!T.fight){const o=u.order;u.target=null;if(o&&(o.type==='move'||o.type==='amove')&&u.kind!=='jet'){if(Math.hypot(o.x-u.x,o.y-u.y)<14)u.order=null;else navTo(u,o.x,o.y,dt,true);}return;}if(u.supp)u.supp=Math.max(0,u.supp-dt*(u.mz?.36:.22)*ldSupp(u));
+function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G.wx.k==='storm'||G.wx.k==='blizzard')&&!u.aband&&stormAir(u))return;if(u.crT&&G.t>u.crT&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}if(u._sortieEnd&&G.t>u._sortieEnd&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}if(u.crit)critTick(u,dt);if(u.aband)return updAband(u,dt);if(G.dugN&&u.s.armor==='heavy'&&u.s.dom==='ground'&&G.t>(u.dgT||0)){u.dgT=G.t+.25;dugVeh(u);}if(u.dgDig)vposTick(u);if(u.hp<u.max*.2&&u.s.armor==='heavy'&&bailCheck(u))return;const s=u.s,T=G.teams[u.team],m=T.F.mods;if(u.stun>G.t){u.cd=Math.max(u.cd,.5);return;}if(typeof updDroneLink==='function'&&updDroneLink(u,dt))return;u.cd-=dt;if(T.dummy&&!T.fight){const o=u.order;u.target=null;if(o&&(o.type==='move'||o.type==='amove')&&u.kind!=='jet'){if(Math.hypot(o.x-u.x,o.y-u.y)<14)u.order=null;else navTo(u,o.x,o.y,dt,true);}return;}if(u.supp)u.supp=Math.max(0,u.supp-dt*(u.mz?.36:.22)*ldSupp(u));
   if(G.t-u.lastHit>5&&u.hp<u.max){let rg=(m.regen||0)+(u.rank>=3?5:0)+upgK(T,u.kind,'regen');if(rg)u.hp=Math.min(u.max,u.hp+rg*dt);}
   if(canRout(u)&&moraleTick(u,dt))return;
   let o=u.order;
   if(o&&o.type==='board'){const tr=o.target;if(!tr||tr.dead){u.order=null;return;}if(u.kind==='dozer')u.building=false;if(u.kind==='hacker')u.hacking=false;const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?52:38);if(Math.hypot(tr.x-u.x,tr.y-u.y)<reach){boardTransport(u,tr);return;}navTo(u,tr.x,tr.y,dt);return;}
   if(u.kind==='harv')return u.cv?updConvoy(u,dt):updHarv(u,dt);if(u.kind==='dozer')return updDozer(u,dt);if(u.kind==='sapper'){u.building=false;if(o&&o.type==='lgj'&&lgDoze(u,dt))return;}if(u.kind==='jet')return updJet(u,dt);if(u.kind==='hacker')return updHacker(u,dt);
   if(o&&o.type==='demo')return updDemo(u,dt);
+  if(o&&o.type==='mw'){const tg=o.target;if(!tg||tg.dead||!tg.isB||ally(tg.team,u.team)){u.order=null;return;}const rng=(s.mwRng||250)-(tg.r||18)>0?(s.mwRng||250):250,d=Math.hypot(tg.x-u.x,tg.y-u.y)-(tg.r||18);if(d>rng-12)navTo(u,tg.x,tg.y,dt,false);else u.ang=Math.atan2(tg.y-u.y,tg.x-u.x);return;}
   // drive-then-unload (Alt+right-click with a transport): unload once the move ends; any other order cancels it
   if(u.ulO){if(!o)unloadTransport(u);if(!o||!o.ul)u.ulO=0;}
   // transport helicopters' door gunners fire at nearby infantry, light vehicles and low aircraft while the helicopter
@@ -828,22 +852,43 @@ function strikeAirPos(s){
   else if(s.cruise){mx=sx+(s.x-sx)*u;my=sy+(s.y-sy)*u;const A=Math.min(120,36+Math.hypot(s.x-sx,s.y-sy)*.014);mh=Math.max(90,gh(mx,my)+A*4*u*(1-u)*Math.sqrt(1-u)+30);}
   else{const e=u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2,pk=Math.max(380,Math.min(1100,Math.hypot(s.x-sx,s.y-sy)*.4));mx=sx+(s.x-sx)*e;my=sy+(s.y-sy)*e;mh=Math.max(95,gh(mx,my)+pk*4*u*(1-u));}
   return [mx,my,mh];}
-function launch(team,x,y){const T=G.teams[team],S=T.sup;if(T.charge<S.charge||!working(team,'uplink'))return false;
-  const sid=G.nextSid=(G.nextSid||0)+1,hvy=S.n<=2?1:0;
-  // missile nations: every missile visibly launches from the strike building and arcs through the sky onto its target
-  const up=G.ents.find(e=>e.team===team&&e.kind==='uplink'&&!e.dead&&e.built>=1),sty=(UPLINK[T.fac]||[])[1],arc=up&&sty&&sty!=='air';
-  const ft=S.hyp?2.4:(sty==='vls'?2.6:3.0);
-  for(let i=0;i<S.n;i++){const a=srnd(0,6.28),r=S.n>1?srnd(0,S.spread):0,tx=x+Math.cos(a)*r,ty=y+Math.sin(a)*r,t=ft+i*.35;
-    const mid=G.nextMid=(G.nextMid||0)+1,icAt=S.mirv?Math.max(ft*.30,srnd(.68,.92)):srnd(.50,.90);
-    G.strikes.push({x:tx,y:ty,t,ft,r:S.r,dmg:S.dmg,team,kind:'sup',sid,hvy,mid,sx:up?up.x:tx,sy:up?up.y:ty,cruise:sty==='vls'?1:0,hyp:S.hyp?1:0,cm:S.cm?1:0,mirv:S.mirv?{n:S.mirv.n,spread:S.mirv.spread,r:S.mirv.r,dmg:S.mirv.dmg}:null,splitDone:0,icRolled:0,icAt});
-    FXE('strike',[tx|0,ty|0,+t.toFixed(2),S.r|0,1,arc?1:0]);
-    if(arc)FXE('bmis',[(up.x+srnd(-14,14))|0,(up.y+srnd(-14,14))|0,tx|0,ty|0,+t.toFixed(2),i,mid,S.hyp?1:0]);}
+function launch(team,x,y,x2,y2){const T=G.teams[team];if(!working(team,'uplink'))return false;
+  const up=G.ents.find(e=>e.team===team&&e.kind==='uplink'&&!e.dead&&e.built>=1&&!(e.dis>G.t));
+  const fac=(up&&up.ofac&&FACTIONS[up.ofac])?up.ofac:T.fac,S=up&&up.ofac?swSup(up.ofac):T.sup;
+  if(T.charge<T.sup.charge)return false;
+  const sid=G.nextSid=(G.nextSid||0)+1,hvy=S.n<=2?1:0,sty=(UPLINK[fac]||[])[1],arc=up&&sty&&sty!=='air';
+  const swk=typeof swKindOf==='function'?swKindOf(fac):'';
+  const ft=swk==='eur'||S.hyp?1.9:(sty==='vls'?2.6:3.0);
+  if(swk==='wst'){
+    const a0=baseFacing(team)+Math.PI;let ex,ey;
+    if(x2==null||y2==null||Math.hypot(x2-x,y2-y)<20){ex=Math.max(40,Math.min(MAPW-40,x+Math.cos(a0)*360));ey=Math.max(40,Math.min(MAPH-40,y+Math.sin(a0)*360));}
+    else{const dd=Math.hypot(x2-x,y2-y),cl=Math.min(420,dd);ex=Math.max(40,Math.min(MAPW-40,x+(x2-x)/dd*cl));ey=Math.max(40,Math.min(MAPH-40,y+(y2-y)/dd*cl));}
+    for(let i=0;i<7;i++){const f=i/6,bx=x+(ex-x)*f,by=y+(ey-y)*f,t=1.6+i*.42,mid=G.nextMid=(G.nextMid||0)+1;
+      G.strikes.push({x:bx,y:by,t,ft:t,r:78,dmg:Math.round(S.dmg*.42),team,kind:'sup',sid,hvy:0,beam:1,mid});}
+    FXE('dbeam',[x|0,y|0,ex|0,ey|0,team]);FXE('strike',[x|0,y|0,1.6,90,1,1]);
+  }else{
+    for(let i=0;i<S.n;i++){const a=srnd(0,6.28),r=S.n>1?srnd(0,S.spread):0,tx=x+Math.cos(a)*r,ty=y+Math.sin(a)*r,t=ft+i*.35;
+      const mid=G.nextMid=(G.nextMid||0)+1,icAt=S.mirv?Math.max(ft*.30,srnd(.68,.92)):srnd(.50,.90);
+      G.strikes.push({x:tx,y:ty,t,ft,r:S.r,dmg:S.dmg,team,kind:'sup',sid,hvy,mid,sx:up?up.x:tx,sy:up?up.y:ty,cruise:sty==='vls'?1:0,hyp:(S.hyp||swk==='eur')?1:0,thermo:swk==='eur'?1:0,cm:S.cm?1:0,mirv:S.mirv?{n:S.mirv.n,spread:S.mirv.spread,r:S.mirv.r,dmg:S.mirv.dmg}:null,splitDone:0,icRolled:0,icAt});
+      FXE('strike',[tx|0,ty|0,+t.toFixed(2),S.r|0,1,arc?1:0]);
+      if(arc)FXE('bmis',[(up.x+srnd(-14,14))|0,(up.y+srnd(-14,14))|0,tx|0,ty|0,+t.toFixed(2),i,mid,(S.hyp||swk==='eur')?1:0]);}
+    if(swk==='res'){
+      const ox=up?up.x:(hqOf(team)?hqOf(team).x:x),oy=up?up.y:(hqOf(team)?hqOf(team).y:y);
+      for(let i=0;i<6;i++){const d=addUnit(team,'drone',ox+srnd(-35,35),oy+srnd(-35,35));if(d){d.popFree=1;d.s=Object.assign({},d.s,{name:'Salvo Drone',spd:165});setMove(d,x+srnd(-140,140),y+srnd(-140,140),'amove');}}
+    }else if(swk==='mec'){
+      for(let i=0;i<2;i++){const sx=x+(i===0?-75:75),sy=y+srnd(-60,60),t=Math.max(1.1,ft-1.2+i*.15),mid=G.nextMid=(G.nextMid||0)+1;
+        G.strikes.push({x:sx,y:sy,t,ft:t,r:Math.round(S.r*1.25),dmg:120,team,kind:'sup',sid,hvy:0,sead:1,hyp:1,cm:1,mid,sx:up?up.x:sx,sy:up?up.y:sy,cruise:1,icRolled:0,icAt:.5});
+        FXE('strike',[sx|0,sy|0,+t.toFixed(2),Math.round(S.r*1.25),1,arc?1:0]);
+        if(arc)FXE('bmis',[(up.x+srnd(-10,10))|0,(up.y+srnd(-10,10))|0,sx|0,sy|0,+t.toFixed(2),i,mid,1]);}}
+  }
   if(G.battle&&up)for(const O of G.teams)if(!O.reb&&!ally(O.id,team)){O.reveals.push({x:up.x,y:up.y,r:170,t:45});FXE('ping',[up.x|0,up.y|0,150,'s'],O.id);}   // the launch site is exposed on the enemy's map for 45 s
   FXE('ping',[x|0,y|0,120,'s'],team);
-  T.charge=0;log(team,`${S.name} launched.`,'g');for(const O of G.teams)if(O.id!==team)log(O.id,`Warning: enemy ${S.name} inbound. Move your units!`,'r:msl',x,y);return true;}
+  T.charge=0;log(team,`${S.name} launched.`,'g');for(const O of G.teams)if(O.id!==team)log(O.id,`Warning: enemy ${S.name} inbound. Move your units!`,'r:msl',x,y);
+  if(typeof aiTaunt==='function')for(const O of G.teams)if(O.ai&&!O.out&&!O.reb&&!ally(O.id,team))aiTaunt(O,team,'sup',x,y);
+  return true;}
 function addStrike(x,y,t,r,dmg,team,kind){G.strikes.push({x,y,t,r,dmg,team,kind});FXE('strike',[x|0,y|0,+t.toFixed(2),r|0,kind==='sup'?1:0],team);}
 function updStrikes(dt){const L=G.strikes,add=[];let w=0;for(let i=0;i<L.length;i++){const s=L[i];s.t-=dt;
-  if(G.battle&&(s.kind==='sup'||s.kind==='bm')&&s.t>0&&!s.icRolled&&s.t<=(s.icAt||.7)){s.icRolled=1;
+  if(G.battle&&(s.kind==='sup'||s.kind==='bm')&&!s.beam&&s.t>0&&!s.icRolled&&s.t<=(s.icAt||.7)){s.icRolled=1;
     let md=0,nb=null,nd=1e9,samMask=0;const list=G.hash?nearby(s.x,s.y,MD_R*1.35+60,_ST_N):G.ents;
     for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||ally(e.team,s.team)||e.dis>G.t||e.icCd>G.t)continue;
       if(e.isB&&e.kind==='sam'&&e.built>=1){const d=Math.hypot(e.x-s.x,e.y-s.y);if(d<MD_R*(e.nwT>G.t?1.35:1)){md++;samMask|=1<<e.team;if(d<nd){nd=d;nb=e;}}}
@@ -872,7 +917,12 @@ function updStrikes(dt){const L=G.strikes,add=[];let w=0;for(let i=0;i<L.length;
     FXE('msplit',[s.mid|0,mx|0,my|0,mh|0,subs,s.hyp?1:0]);
     continue;}
   if(s.t<=0){s.done=true;
-    G.curSid=s.kind==='sup'?(s.sid||0):0;try{explode(s.x,s.y,s.r,s.dmg,s.team,s.kind==='sup'?'super':s.kind==='bb'?'bb':'shell',s.kind);}finally{G.curSid=0;}}
+    G.curSid=s.kind==='sup'?(s.sid||0):0;try{explode(s.x,s.y,s.r,s.dmg,s.team,s.kind==='sup'?'super':s.kind==='bb'?'bb':'shell',s.kind);
+      if(s.thermo){for(const c of G.civ||[])if(!c.dead&&Math.hypot(c.x-s.x,c.y-s.y)<s.r*1.15)collapseCiv(c,s.team);
+        for(const e of nearby(s.x,s.y,s.r*1.2+(G.rmax||40),_ST_N))if(!e.dead&&!ally(e.team,s.team)&&(e.isB||isVeh(e.s)||e.s.dom==='naval')&&Math.hypot(e.x-s.x,e.y-s.y)<s.r*1.2)koSet(e,6,'emp');
+        FXE('emp',[s.x|0,s.y|0,Math.round(s.r*1.1)]);}
+      if(s.sead){for(const e of nearby(s.x,s.y,s.r+(G.rmax||40),_ST_N))if(!e.dead&&!ally(e.team,s.team)&&(e.kind==='sam'||e.kind==='idome'||e.kind==='uplink'||e.kind==='airfield'||e.kind==='coast')&&Math.hypot(e.x-s.x,e.y-s.y)<s.r)koSet(e,14,'emp');
+        FXE('emp',[s.x|0,s.y|0,Math.round(s.r*.85)]);}}finally{G.curSid=0;}}
   else L[w++]=s;}
   L.length=w;if(add.length)for(let i=0;i<add.length;i++)L.push(add[i]);}
 
@@ -975,6 +1025,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'atk':{const t=G.byId.get(a.tid);if(!t||ally(t.team,team))break;for(const u of own(a.ids)){
       if(u.kind==='hacker'){if(t.isB){u.order={type:'hack',target:t};u.hk=0;}continue;}
       if(u.s.demo&&t.isB){u.order={type:'demo',target:t};u.pt=0;continue;}
+      if(u.kind==='ew'&&t.isB){u.order={type:'mw',target:t};u.guard=null;u.path=null;continue;}
       if(u.kind==='harv'||u.kind==='dozer'||!canTarget(u.s,t))continue;u.order={type:'attack',target:t};u.guard=null;u.path=null;if(u.kind==='jet'){u.state='fly';u.landed=false;}}
       for(const i of a.ids||[]){const g=G.byId.get(i);if(g&&g.isB&&g.kind==='garrison'&&g.team===team&&g.civ){for(const u of g.civ.occ)if(canTarget(u.s,t))u.target=t;}else if(g&&g.isB&&g.kind==='bunker'&&g.team===team&&g.gar){for(const u of g.gar)if(canTarget(u.s,t))u.target=t;}}break;}
     case 'atkOil':{const o=G.oil[a.fi];if(!o||o.dead||ally(o.owner,team))break;for(const u of own(a.ids)){if(u.kind==='harv'||u.kind==='dozer'||u.kind==='hacker'||!canTarget(u.s,o.tg))continue;u.order={type:'attack',target:o.tg};u.guard=null;u.path=null;if(u.kind==='jet'){u.state='fly';u.landed=false;}}break;}
@@ -988,7 +1039,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'bld':placeBld(team,a.k,a.x,a.y,a.dz,a.q);break;
     case 'bldGo':{const b=G.byId.get(a.tid);if(!b||!b.isB||b.team!==team||b.built>=1)break;for(const u of own(a.ids))if(u.kind==='dozer'){if(a.q&&u.order&&u.order.type==='build'&&u.order.target&&!u.order.target.dead&&u.order.target.built<1&&u.order.target!==b)(u.bq||(u.bq=[])).push(b.id);else{u.bq=[];u.order={type:'build',target:b};u.path=null;}}break;}
     case 'up':startResearch(team,a.k);break;
-    case 'sup':launch(team,a.x,a.y);break;
+    case 'sup':launch(team,a.x,a.y,a.x2,a.y2);break;
     case 'buy':buyPower(team,a.k);break;
     case 'doc':gdPick(team,a.k);break;
     case 'dbuy':gdBuy(team,a.k);break;
@@ -1062,7 +1113,7 @@ function doSpoof(u){if(!u||u.dead||u.isB||!u.s||!u.s.jam||u.inTun||u.spfT>G.t)re
     g.push([Math.max(0,Math.min(MAPW,u.x+ux*ahead-uy*side)),Math.max(0,Math.min(MAPH,u.y+uy*ahead+ux*side)),ux*v,uy*v]);}
   (G.spoofs=G.spoofs||[]).push({team:u.team,t0:G.t,t1:G.t+SPOOF_T,g});u.spfT=G.t+SPOOF_CD;
   log(u.team,'Radar spoof active: fake contacts are moving on the enemy radar for 20 seconds.','');return true;}
-function ewTick(dt){if(G.spoofs&&G.spoofs.length)G.spoofs=G.spoofs.filter(p=>p.t1>G.t);
+function ewTick(dt){if(typeof mwActiveTick==='function')mwActiveTick(dt);if(G.spoofs&&G.spoofs.length)G.spoofs=G.spoofs.filter(p=>p.t1>G.t);
   // AI: now and then an EW truck near the enemy spoofs (roughly once a minute while in contact)
   if(G.aur&&G.aur.jam.length&&srand()<dt*G.aur.jam.length/25)for(const a of G.aur.jam){const T=G.teams[a.team];if(!T||!T.ai)continue;const u=G.byId.get(a.id);if(!u||u.spfT>G.t)continue;
     for(const e of G.ents)if(!e.dead&&!ally(e.team,a.team)&&e.team>=0&&Math.abs(e.x-u.x)<900&&Math.abs(e.y-u.y)<900){doSpoof(u);break;}}}
@@ -1087,7 +1138,7 @@ function updateVis(slice){if(slice===undefined||!G.hash)buildHash();const N=G.te
     let seen=_visAM[e.team]|(1<<e.team);
     if(seen!==ALL){const hid=hiddenNow(e);const near=nearby(e.x,e.y,VISMAX+e.r,NB2);
       for(let j=0;j<near.length;j++){const m=near[j],need=_visAM[m.team]&~seen;if(!need)continue;const dx=m.x-e.x,dy=m.y-e.y,d2=dx*dx+dy*dy;
-        if(!hid){const R=(m._vr||visR(m))+e.r;if(d2<R*R&&!((G.bfN||(G.smokes&&G.smokes.length))&&m.s&&m.s.dom!=='air'&&smokeBlock(m.x,m.y,e.x,e.y)))seen|=need;}else{for(let o=0;o<N;o++)if(need&(1<<o)){const R=(e.s.sub?(sonarOf(m)||detR(o,m)):detR(o,m))+e.r;if(d2<R*R)seen|=1<<o;}}
+        if(!hid){const R=(m._vr||visR(m))+e.r;if(d2<R*R&&!((G.bfN||(G.smokes&&G.smokes.length))&&m.s&&m.s.dom!=='air'&&smokeBlock(m.x,m.y,e.x,e.y)))seen|=need;}else{for(let o=0;o<N;o++)if(need&(1<<o)){const R=(e.s.sub?(sonarOf(m)||detR(o,m)):e.s.spy?(m.isB?0:m.s&&isInf(m.s)?POL.SPY_SPOT:m.s&&(m.s.recon||m.s.uav)?detR(o,m):0):detR(o,m))+e.r;if(R>e.r&&d2<R*R)seen|=1<<o;}}
         if(seen===ALL)break;}
       if(seen!==ALL)for(let o=0;o<N;o++){if(seen&(1<<o))continue;const rv=G.teams[o].reveals;for(let j=0;j<rv.length;j++){const r=rv[j],dx=r.x-e.x,dy=r.y-e.y;if(dx*dx+dy*dy<r.r*r.r){seen|=1<<o;break;}}
         if(!(seen&(1<<o))&&e.cbrT>G.t&&(G.cbrTeams&(1<<o)))seen|=1<<o;}}
@@ -1397,7 +1448,7 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
   // strike aircraft per 8 ground units (1 to 3, by battle size) - it buys the aircraft first and the other buildings
   // save for it, the same way it saves for vehicles. Same money as everyone: it only spends it in a different order.
   const airN=mine.filter(e=>!e.isB&&e.s.dom==='air'&&e.kind!=='drone'&&!e.s.noAttack).length,wantAir=!!DIFF[T.ai.d??1].air&&!thin&&G.t>300&&done(id,'airfield')&&armyN>=10&&airN<Math.max(1,Math.min(Math.round(3*(G.bs||1)),Math.floor(armyN/8)));let aSv=0;
-  for(const cat of wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield']){{const qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;}let opts=R[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||unitCount(id,'hacker')<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(T.fac,k).limit||unitCount(id,k)<1);
+  for(const cat of wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield']){const qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac);let opts=RQ[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||unitCount(id,'hacker')<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(qbFac,k).limit||unitCount(id,k)<1);
     if(cat==='factory'){opts=enemyAir>=2?['aa','aa',...opts]:opts.filter(k=>k!=='aa'||srand()<.2);
       // Heavy-barrage doctrine (RU, CN, KP): keep a real artillery park - about a fifth of the army, 2 to 8 guns
       if(DC.barrage&&opts.includes('arty')&&unitCount(id,'arty')<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts=['arty','arty','arty',...opts];
@@ -1405,14 +1456,14 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
         if(opts.includes('krb')&&T.rank>=SPEC_RANK&&unitCount(id,'krb')<2)opts=['krb','krb',...opts];}}
     if(cat==='airfield'&&srand()<(aiPers(T).mix&&aiPers(T).mix.air>1?.1:.5)&&!wantAir)continue;if(cat==='airfield'&&wantAir){const st=opts.filter(o=>o==='jet'||o==='heli');if(st.length)opts=st;}if(cat==='shipyard'){opts=aiNavyPick(T,mine,opts,anchor)||[];}
     if(cat==='factory'||cat==='airfield')opts=opts.filter(k=>k!=='drone'||srand()<.35);if(!opts.length)continue;
-{const SG=aiSigWant(T,id,cat,armyN);if(SG.length)opts=[...SG,...opts];}   /* signature units (L1): the AI buys KN-25, Shahed truck, Bayraktar, FPV team on purpose */
-    {const mx=aiPers(T).mix;if(mx&&opts.length>1)opts=opts.flatMap(o=>{const w=mx[aiCls(stats(T.fac,o))]??1,n=Math.max(1,Math.round(w*2));return Array(n).fill(o);});}
+{const SG=aiSigWant(T,id,cat,armyN);if(SG.length)opts=[...SG.filter(s=>opts.includes(s)),...opts];}   /* signature units (L1): the AI buys KN-25, Shahed truck, Bayraktar, FPV team on purpose */
+    {const mx=aiPers(T).mix;if(mx&&opts.length>1)opts=opts.flatMap(o=>{const w=mx[aiCls(stats(qbFac,o))]??1,n=Math.max(1,Math.round(w*2));return Array(n).fill(o);});}
     // Hard counter-builds: each option weighted by how well its weapon does against the enemy's current army
     // (AT teams and tanks against armour, guns against infantry, flak against aircraft), instead of a blind pick
     let k=opts[Math.floor(srand()*opts.length)];
-    if((DIFF[T.ai.d??1].pick||(cat==='barracks'&&(T.fac==='CN'||T.fac==='RU')))&&(cat==='barracks'||cat==='factory')&&opts.length>1){if(!T.ai.foeA||T.ai.foeA.t!==T.ai.t){const A=[];for(const e of G.ents)if(e.team===en&&!e.dead&&!e.isB&&!e.s.noAttack&&e.kind!=='harv'&&e.kind!=='dozer')A.push(e);T.ai.foeA={t:T.ai.t,A};}
-      const A=T.ai.foeA.A;if(A.length>=3){let tot=0;const w=opts.map(o=>{const S=stats(T.fac,o);let v=0,c=0;for(const e of A){const ec=e.s.cost||300;c+=ec;if(canTarget(S,e))v+=effOn(S,e)*ec;}const x=.25+v/Math.max(1,c);tot+=x*x;return x*x;});
-        let r=srand()*tot;for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0){k=opts[i];break;}}}}const sv=(cat!=='shipyard'&&T.ai.nvSv>G.t-25?stats(T.fac,'ship').cost*.7:0)+(cat==='barracks'||cat==='airfield'?vSv:0)+(cat!=='airfield'?aSv:0);if(k&&T.credits-reserve-sv>=stats(T.fac,k).cost){enqueue(id,k);if(wantAir&&cat==='airfield')aiStat(T.ai,'airBuy');}else if(k==='ship')T.ai.nvSv=G.t;else if(wantAir&&cat==='airfield'&&k){aSv=stats(T.fac,k).cost;}else if(wantVeh&&cat==='factory'&&isVeh(stats(T.fac,k))&&!stats(T.fac,k).noAttack)vSv=stats(T.fac,k).cost;}
+    if((DIFF[T.ai.d??1].pick||(cat==='barracks'&&(qbFac==='CN'||qbFac==='RU')))&&(cat==='barracks'||cat==='factory')&&opts.length>1){if(!T.ai.foeA||T.ai.foeA.t!==T.ai.t){const A=[];for(const e of G.ents)if(e.team===en&&!e.dead&&!e.isB&&!e.s.noAttack&&e.kind!=='harv'&&e.kind!=='dozer')A.push(e);T.ai.foeA={t:T.ai.t,A};}
+      const A=T.ai.foeA.A;if(A.length>=3){let tot=0;const w=opts.map(o=>{const S=stats(qbFac,o);let v=0,c=0;for(const e of A){const ec=e.s.cost||300;c+=ec;if(canTarget(S,e))v+=effOn(S,e)*ec;}const x=.25+v/Math.max(1,c);tot+=x*x;return x*x;});
+        let r=srand()*tot;for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0){k=opts[i];break;}}}}const sv=(cat!=='shipyard'&&T.ai.nvSv>G.t-25?stats(T.fac,'ship').cost*.7:0)+(cat==='barracks'||cat==='airfield'?vSv:0)+(cat!=='airfield'?aSv:0);if(k&&T.credits-reserve-sv>=stats(qbFac,k).cost){enqueue(id,k,qb.id);if(wantAir&&cat==='airfield')aiStat(T.ai,'airBuy');}else if(k==='ship')T.ai.nvSv=G.t;else if(wantAir&&cat==='airfield'&&k){aSv=stats(qbFac,k).cost;}else if(wantVeh&&cat==='factory'&&isVeh(stats(qbFac,k))&&!stats(qbFac,k).noAttack)vSv=stats(qbFac,k).cost;}
   if(T.credits>1700&&T.ai.t%5===0&&!DIFF[T.ai.d??1].hm){const ups=upgList(T.fac).filter(k=>k!=='smug'&&k!=='gpr'&&!T.upg[k]&&(!UPG[k].req||T.upg[UPG[k].req])&&done(id,UPG[k].at)&&!T.rq[UPG[k].at]);if(ups.length)startResearch(id,ups[Math.floor(srand()*ups.length)]);}
   if(!T.upg.gpr&&!FACTIONS[T.fac].tunnels&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.gpr.cost+300&&G.teams.some(O=>O.id!==id&&!ally(O.id,id)&&FACTIONS[O.fac].tunnels))startResearch(id,'gpr');  // enemy digs tunnels: buy the radar
   if(T.sancSeen&&!T.upg.smug&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.smug.cost+300)startResearch(id,'smug');  // sanctioned once: buy Smuggling Routes
@@ -1538,8 +1589,9 @@ function checkEnd(){if(G.sandbox||G.camp)return;const fall=[];
 function specialTick(u,dt,o){const s=u.s;u.spT=(u.spT||0)-dt;if(u.spT>0)return;u.spT=1.2;if(s.minelay||s.sweep)navy2Special(u,o);
   if(s.markAura){for(const e of G.ents)if(!e.dead&&!e.isB&&!ally(e.team,u.team)&&seenBy(u.team,e)&&Math.hypot(e.x-u.x,e.y-u.y)<s.markAura)e.mark=G.t+3;}
   if((s.mines||(isInf(s)&&gdHas(G.teams[u.team],'g3')))&&!o&&!u.target&&G.t-(u.mineT||-9)>5&&G.t-u.lastHit>3){const mine=G.mines.filter(m=>m.team===u.team&&!m.nav);if(mine.length<LG_MINE_CAP&&!G.mines.some(m=>Math.hypot(m.x-u.x,m.y-u.y)<30)){u.mineT=G.t;G.mines.push({x:u.x|0,y:u.y|0,team:u.team,arm:G.t+2,dt:{}});G.mineV=(G.mineV|0)+1;}}}
-function landMineDetect(){if(!G.mines||!G.mines.some(m=>!m.nav))return;for(const e of G.ents){if(e.dead||e.isB||!e.s)continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'?110:0);if(!R)continue;
-    for(const m of G.mines)if(!m.nav&&!ally(m.team,e.team)&&Math.hypot(m.x-e.x,m.y-e.y)<R)markMine(m,e.team);}}
+function landMineDetect(){const hm=G.mines&&G.mines.some(m=>!m.nav),hc=G.lgd&&G.lgd.ch&&G.lgd.ch.length;if(!hm&&!hc)return;for(const e of G.ents){if(e.dead||e.isB||!e.s)continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'||e.kind==='sapper'?120:0);if(!R)continue;
+    if(hm)for(const m of G.mines)if(!m.nav&&!ally(m.team,e.team)&&Math.hypot(m.x-e.x,m.y-e.y)<R)markMine(m,e.team);
+    if(hc)for(const c of G.lgd.ch)if(!c.dead&&!ally(c.team,e.team)&&Math.hypot(c.x-e.x,c.y-e.y)<R)(c.dt=c.dt||{})[e.team]=G.t+4;}}
 function updMines(){if(G.t>=(G.n2T||0)){G.n2T=G.t+.5;navy2Detect();landMineDetect();}for(const m of G.mines){if(m.arm>G.t)continue;if(m.nav){navMineBlast(m);continue;}for(const e of nearby(m.x,m.y,22+(G.rmax||40),MN_N)){if(e.dead||e.isB||ally(e.team,m.team)||e.s.dom!=='ground'||!isVeh(e.s))continue;if(Math.abs(e.x-m.x)<22&&Math.hypot(e.x-m.x,e.y-m.y)<22){m.done=true;explode(m.x,m.y,40,260,m.team,'at');FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);break;}}}if(G.mines.some(m=>m.done)){G.mines=G.mines.filter(m=>!m.done);G.mineV=(G.mineV|0)+1;}}
 const TUN_CAP=12,FORT_CAP=20;const BUNKER_CAP=5;function tunCap(id){return TUN_CAP;}
 // Mountain Fortress: infantry waiting in the tunnel network slowly heal (3 HP/s) while the team has a finished fortress
@@ -1590,7 +1642,7 @@ function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order al
   if(!G.aur)G.aur={morale:[],rof:[],heal:[],raid:[],dome:[],jam:[],mart:[]};for(const k in G.aur)G.aur[k].length=0;_aurPi=0;G.cbrTeams=0;for(const e of G.ents){if(e.dead||e.isB)continue;const s=e.s;if(e.fl<FL_MAX&&e.landed)e.fl=FL_MAX;if(s.aura)_aurPush(G.aur[s.aura.t],e.team,e.x,e.y,s.aura.r,s.aura.v,e.id);if(s.intercept)_aurPush(G.aur.dome,e.team,e.x,e.y,s.intercept,0,e.id);if(s.jam)_aurPush(G.aur.jam,e.team,e.x,e.y,s.jam,0,e.id);if(s.cbr||(s.cls==='arty'&&gdHas(G.teams[e.team],'r1')))G.cbrTeams|=1<<e.team;}martyrTick();
   {const up=G.upN;
   if(G.aur.heal.length)for(const a of G.aur.heal){const r2=a.r*a.r;for(const e of nearby(a.x,a.y,a.r,_AI_N)){if(e.dead||e.isB||e._hT===up||e.team!==a.team||e.hp>=e.max||e.s.dom==='air')continue;if((a.x-e.x)**2+(a.y-e.y)**2<r2){e._hT=up;e.hp=Math.min(e.max,e.hp+a.v*dt);}}}}
-  ewTick(dt);gprTick(dt);try{radioScan();}catch(_){}
+  ewTick(dt);gprTick(dt);try{radioScan();}catch(_){}updCrates(dt);if(typeof aiTauntCheck==='function')aiTauntCheck(dt);
   G.mT=(G.mT||0)-dt;if(G.mT<=0){G.mT=.2;updMines();}
   for(const T of G.teams){T._upl=false;T._tun=false;}for(const e of G.ents){if(!e.isB||e.dead||e.built<1)continue;const T=G.teams[e.team];if(!T)continue;if(e.kind==='tunnel'&&!isPost(e))T._tun=true;else if(e.kind==='uplink'&&!(e.dis>G.t))T._upl=true;}
   blocTunShare();
@@ -1776,3 +1828,28 @@ function battlePower(dt){if(!G.battle||MODE==='client')return;G.pwT=(G.pwT||0)+d
     if(low&&!T.pwLow){T.pwLow=1;if(G.t-(T.pwW??-999)>90){T.pwW=G.t;log(T.id,'Low power - build a Generator. Air defense, Strike Center, radio and Airfield are offline.','bad');for(const O of G.teams)if(O.id!==T.id&&!O.reb&&!ally(O.id,T.id)&&!O.ai&&G.t>60)log(O.id,`Enemy ${T.F.name} is on low power - its air defense and Strike Center are offline.`,'g');}}
     else if(!low&&T.pwLow){T.pwLow=0;if(T.pwW!=null)log(T.id,'Power is back - everything online.','g');}
     if(T.pwLow)for(const e of G.ents)if(e.isB&&e.team===T.id&&!e.dead&&POWER.use[e.kind]&&!(e.dis>G.t+1.2))koSet(e,1.2,'lowpower');}}
+const AI_TAUNTS={
+  cap:{tank:['Stealing my base won\'t stop my armor roll!','You captured empty concrete — tanks are inbound.'],guer:['My saboteurs were already inside yours, commander.','Enjoy the wiring while it still stands.'],arty:['Zeroing grid coordinates on my own lost facility.'],air:['My gunships will flatten that captured lot cleanly.'],nav:['Take that shed — the coast belongs to my fleet.'],def:['Enjoy the building while your crews last.']},
+  hijack:{tank:['My tank column is turning back to reclaim that chassis!'],guer:['Wait till you see what we rig on your flight deck!'],nav:['You seized one hull — watch the escorts close in!'],def:['That craft wasn\'t yours to drive, commander!']},
+  mine:{guer:['Watch every bridge and choke point — charges are everywhere.'],def:['Every crossing is rigged. Think twice before advancing!']},
+  sup:{tank:['Throws a long-range strike instead of meeting armor head-on?'],arty:['Oh, you built a Strike Center? Cute. Return salvo loading.'],air:['Clear the skies — heavy ordnance incoming!'],def:['A big strike won\'t win a ground war, commander!']},
+  air:{air:['Trying to out-fly me? My interceptors own this airspace.'],arty:['So many aircraft — let my SAM rings introduce themselves.'],def:['Swarming the sky? My anti-air crews needed target practice.']},
+  gar:{guer:['Hiding troops in city blocks? My rocket trucks love tall walls!'],arty:['Stay inside those apartments — my howitzers are dialing in.'],def:['Barricaded in civilian towers? We\'ll flush you out cleanly.']},
+  push:{tank:['You bring a spearhead to my front gate? Armor forward!'],nav:['My coastal batteries and fleet are locking onto your push.'],def:['Holding the perimeter! Push back every last vehicle!']}
+};
+function aiTaunt(aiT,tgtTeam,key,x,y){const T=typeof aiT==='number'?G.teams[aiT]:aiT;if(!T||!T.ai||T.out||T.reb||tgtTeam==null||ally(T.id,tgtTeam))return;
+  if(G.t-(T._tauntT||-99)<35)return;T._tauntT=G.t;
+  const pk=(PERS[T.ai.p|0]&&PERS[T.ai.p|0].k)||'bal',tbl=AI_TAUNTS[key]||AI_TAUNTS.push;
+  const lines=tbl[pk]||tbl.def;if(!lines||!lines.length)return;
+  const txt=lines[(G.upN+T.id)%lines.length];FXE('taunt',[T.id,tgtTeam,key,txt,x|0,y|0]);}
+function aiTauntCheck(dt){if((G._tauntT||0)>G.t)return;G._tauntT=G.t+8;if(G.t<45)return;
+  for(const T of G.teams){if(!T.ai||T.out||T.reb||G.t-(T._tauntT||-99)<35)continue;const hq=hqOf(T.id);if(!hq)continue;
+    for(const V of G.teams){if(V.id===T.id||V.out||V.reb||ally(T.id,V.id))continue;
+      let airN=0,garN=0,pushN=0;
+      for(const e of G.ents){if(e.dead||e.team!==V.id)continue;
+        if(!e.isB&&e.s&&e.s.dom==='air'&&!e.s.noAttack&&!e.popFree)airN++;
+        else if(e.isB&&e.kind==='garrison')garN++;
+        else if(!e.isB&&e.s&&(isVeh(e.s)||e.s.dom==='naval')&&Math.hypot(e.x-hq.x,e.y-hq.y)<1100)pushN++;}
+      if(pushN>=6){aiTaunt(T,V.id,'push',hq.x,hq.y);break;}
+      if(airN>=4){aiTaunt(T,V.id,'air',hq.x,hq.y);break;}
+      if(garN>=2){aiTaunt(T,V.id,'gar',hq.x,hq.y);break;}}}}

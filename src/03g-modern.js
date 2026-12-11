@@ -53,7 +53,7 @@ function ewJamming(u){if(!u||!G||!G.aur||!G.aur.jam||!G.aur.jam.length)return nu
 function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return{spd:1,rof:1,vis:1};
   const k=Math.max(0,Math.min(1,u.dlk/DRONE_LINK_MAX));return{spd:1-.4*k,rof:1+.6*k,vis:1-.45*k};}
 function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
-  const ew=ewJamming(u),comms=hasDroneComms(u.team);
+  const ew=ewJamming(u),comms=(u._carr&&G.byId.get(u._carr)&&!G.byId.get(u._carr).dead)||hasDroneComms(u.team);
   if(ew||!comms){u.jammed=ew?2:1;u.dlk=Math.min(DRONE_LINK_MAX,(u.dlk||0)+dt*(ew?2.2:1));
     if(ew){
       if(u.s&&u.s.dom==='air'){u.x=Math.max(10,Math.min(MAPW-10,u.x+srnd(-55,55)*dt));u.y=Math.max(10,Math.min(MAPH-10,u.y+srnd(-55,55)*dt));const j=srnd(-1.8,1.8)*dt;if(u.hd!=null)u.hd+=j;u.ang=(u.ang||0)+j;}
@@ -70,4 +70,31 @@ function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
 /* ---- AI buys the signature units on purpose (L1/polishD; pure sim state, no RNG) ---- */
 const AI_SIG=[['krb','factory',2,10],['tb2','airfield',2,8],['uav','airfield',1,8],['fpvt','barracks',3,6]];
 function aiSigWant(T,id,cat,armyN){const o=[];for(const [k,c,mx,ma] of AI_SIG){if(c!==cat||armyN<ma||!allUnits(T.fac).includes(k))continue;if(SIGU[k]&&T.rank<SPEC_RANK)continue;if(unitCount(id,k)>=mx)continue;o.push(k,k,k);}return o;}
+
+/* ---- Active Microwave Disruption on EW Trucks (03g-modern.js, called from ewTick) ---- */
+const MW_B={'turret':1,'sam':1,'coast':1,'garrison':1,'bunker':1,'uplink':1,'factory':1,'barracks':1,'airfield':1,'gen':1,'radio':1};
+function mwActiveTick(dt){if(!G||G.t<(G._mwT||0))return;G._mwT=G.t+0.5;
+  for(const u of G.ents){if(u.dead||u.isB||u.kind!=='ew'||u.inTun||u.stun>G.t||u.dis>G.t)continue;
+    const rng=(u.s&&u.s.mwRng)||250;let tg=null;
+    if(u.order&&u.order.type==='mw'&&u.order.target&&!u.order.target.dead&&u.order.target.isB&&!ally(u.order.target.team,u.team)&&Math.hypot(u.order.target.x-u.x,u.order.target.y-u.y)<=rng+(u.order.target.r||18))tg=u.order.target;
+    if(!tg){let bd=1e18;for(const b of nearby(u.x,u.y,rng+50,_AI_N)){if(!b.isB||b.dead||b.team<0||ally(b.team,u.team)||!MW_B[b.kind]||(b.built<1))continue;
+      const d=Math.hypot(b.x-u.x,b.y-u.y)-(b.r||18);if(d<=rng&&d<bd){bd=d;tg=b;}}}
+    if(!tg)continue;
+    koSet(tg,3.0,'emp');
+    if(tg.kind==='garrison'&&tg.civ&&tg.civ.occ&&tg.civ.occ.length){
+      tg._mwT=(tg._mwT||0)+0.5;
+      if(tg._mwT>=2.5){tg._mwT=0;const vt=tg.team,bx=tg.x|0,by=tg.y|0,out=leaveGarrison(tg.civ);
+        for(const s of out){s.hp=Math.max(1,s.hp*0.82);s.fear=(s.fear||0)+0.45;}
+        FXE('txt',[bx,by,'MICROWAVE FLUSH!',u.team,vt]);
+        log(u.team,'EW microwave beam flushed enemy garrison!','g',bx,by);
+        if(vt>=0)log(vt,'Enemy EW microwave beam forced our garrison to evacuate!','bad',bx,by);}
+    }else if(tg.kind==='bunker'&&tg.gar&&tg.gar.length){
+      tg._mwT=(tg._mwT||0)+0.5;
+      if(tg._mwT>=2.5){tg._mwT=0;const vt=tg.team,bx=tg.x|0,by=tg.y|0,out=unloadBunker(tg);
+        for(const s of out){s.hp=Math.max(1,s.hp*0.82);s.fear=(s.fear||0)+0.45;}
+        FXE('txt',[bx,by,'MICROWAVE FLUSH!',u.team,vt]);
+        log(u.team,'EW microwave beam flushed enemy bunker!','g',bx,by);
+        if(vt>=0)log(vt,'Enemy EW microwave beam forced our bunker to evacuate!','bad',bx,by);}
+    }
+    FXE('mw',[u.x|0,u.y|0,tg.x|0,tg.y|0]);}}
 

@@ -8,14 +8,19 @@
 const PQ={sig:'',el:null,map:null,mapEls:[],last:0,mmT:0,tabFor:''};
 function pqSel(){if(!G)return[];return G.sel.filter(e=>e.isB&&e.team===ME&&!e.dead&&e.built>=1&&CATS.includes(e.kind));}
 // the building a click on unit k should feed: least busy selected building of that type, else the least busy one of that type anywhere
-function pqTarget(k){const s=BASE[k]&&stats(G.teams[ME].fac,k);if(!s)return null;let best=null,bs=1e9;for(const e of pqSel())if(e.kind===s.from){const n=(e.q?e.q.length:0)+(e.dis>G.t?50:0);if(n<bs){bs=n;best=e;}}return best||qPick(ME,s.from);}
-function pqAdd(k,n){if(!G||G.over)return;const T=G.teams[ME],s=stats(T.fac,k),sel=pqSel().some(e=>e.kind===s.from);let ok=0,b=null;
-  for(let i=0;i<n;i++){b=pqTarget(k);if(!b){pushLog(`Requires ${STRUCT[s.from].name}.`,'w');return;}
+function pqTarget(k,prefB){const T=G.teams[ME];
+  if(prefB&&!prefB.dead&&prefB.isB&&prefB.team===ME&&prefB.built>=1){const pf=prefB.ofac||T.fac,s0=BASE[k]&&stats(pf,k);if(s0&&prefB.kind===s0.from&&allUnits(pf).includes(k))return prefB;}
+  const s=BASE[k]&&stats(T.fac,k);if(!s)return null;let best=null,bs=1e9;
+  for(const e of pqSel())if(e.kind===s.from&&allUnits(e.ofac||T.fac).includes(k)){const n=(e.q?e.q.length:0)+(e.dis>G.t?50:0);if(n<bs){bs=n;best=e;}}
+  return best||qPick(ME,s.from,k);}
+function pqAdd(k,n,prefB){if(!G||G.over)return;const T=G.teams[ME],bfac=(prefB&&prefB.ofac)||T.fac,s=stats(bfac,k),sel=(prefB&&prefB.team===ME)||pqSel().some(e=>e.kind===s.from&&allUnits(e.ofac||T.fac).includes(k));let ok=0,b=null;
+  for(let i=0;i<n;i++){b=pqTarget(k,prefB);if(!b){pushLog(`Requires ${STRUCT[s.from].name}.`,'w');return;}
     if(MODE==='client'?true:enqueue(ME,k,b.id)){if(MODE==='client')doAct({t:'q',k,tid:b.id});ok++;}else break;}
   if(!ok)pushLog('Not enough credits or missing building.','w');
   else if(!sel){const L=prodBlds(ME,s.from);if(L.length>1)pushLog(`${s.name}${ok>1?' ×'+ok:''} added to ${bldName(b)}.`);}
   try{sfxUI(420);}catch(_){}pqRender(true);}
-function pqCancelKind(k,n=1){if(!G)return;const s=BASE[k];if(!s)return;let b=null;for(const e of pqSel())if(e.kind===s.from&&e.q&&e.q.some(i=>i.kind===k)){b=e;break;}
+function pqCancelKind(k,n=1,prefB){if(!G)return;const s=BASE[k];if(!s)return;let b=(prefB&&prefB.team===ME&&prefB.q&&prefB.q.some(i=>i.kind===k))?prefB:null;
+  if(!b)for(const e of pqSel())if(e.q&&e.q.some(i=>i.kind===k)){b=e;break;}
   const cnt=Math.max(1,n|0);
   if(b){const idx=[];for(let i=b.q.length-1;i>=0&&idx.length<cnt;i--)if(b.q[i].kind===k)idx.push(i);for(const ti of idx)doAct({t:'dq',k,tid:b.id,ti});}
   else for(let c=0;c<cnt;c++)doAct({t:'dq',k});
@@ -23,7 +28,7 @@ function pqCancelKind(k,n=1){if(!G)return;const s=BASE[k];if(!s)return;let b=nul
 function pqCancelAt(b,i){if(!b||!b.q||!b.q[i])return;doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);}
 // Backspace/Delete (cancelInfo in 08-ui): the selected production building with a queue -> its last item
 function pqCancelLast(sh){const b=pqSel().find(e=>e.q&&e.q.length);if(!b)return false;for(let n=sh?5:1,i=b.q.length-1;n>0&&i>=0;n--,i--)doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);return true;}
-function pqProg(b){const it=b.q&&b.q[0];if(!it)return 0;const T=G.teams[b.team];return it.p!=null&&MODE==='client'?it.p:Math.min(1,it.t/prodTime(T,stats(T.fac,it.kind)));}
+function pqProg(b){const it=b.q&&b.q[0];if(!it)return 0;const T=G.teams[b.team];return it.p!=null&&MODE==='client'?it.p:Math.min(1,it.t/prodTime(T,stats(b.ofac||T.fac,it.kind)));}
 // runs of the same unit in a queue: [{kind,n,first,last}] so "x3" shows once and a click cancels the newest of the run
 function pqRuns(b){const r=[];(b.q||[]).forEach((it,i)=>{const l=r[r.length-1];if(l&&l.kind===it.kind)l.n++,l.last=i;else r.push({kind:it.kind,n:1,first:i,last:i});});return r;}
 function pqEnsure(){if(PQ.el)return;const d=document.createElement('div');d.id='pq';d.hidden=true;
@@ -32,16 +37,16 @@ function pqEnsure(){if(PQ.el)return;const d=document.createElement('div');d.id='
 function pqPlace(){const p=$('panel'),sd=$('side');if(!p||!PQ.el)return;const r0=p.getBoundingClientRect(),tb=document.querySelector('.tabs'),rt=tb?tb.getBoundingClientRect():null,rs=sd?sd.getBoundingClientRect():null;const desk=rs&&rs.height&&innerWidth>=900&&!(rt&&rt.height&&rt.top<r0.top);const top=(rt&&rt.height&&rt.top<r0.top)?rt.top:(desk?rs.top:r0.top);const r={left:r0.left,width:r0.width,height:r0.height,top};if(!r.width||!r.height){PQ.el.style.left='8px';PQ.el.style.bottom='150px';return;}PQ.el.style.left=Math.max(4,r.left)+'px';PQ.el.style.bottom=Math.max(4,innerHeight-r.top+(desk?26:6))+'px';}
 function pqRender(force){if(!G||G.over){if(PQ.el)PQ.el.hidden=true;return;}pqEnsure();const T=G.teams[ME],sel=pqSel().slice(0,4),qsel=sel.filter(b=>b.q&&b.q.length);
   if(T&&T.color&&PQ.el.dataset.tc!==T.color){PQ.el.dataset.tc=T.color;PQ.el.style.setProperty('--tc',T.color);}
-  let sig=qsel.map(b=>b.id+':'+pqRuns(b).map(r=>r.kind+r.n).join('.')).join('|');
+  let sig=qsel.map(b=>b.id+':'+(b.ofac||'')+':'+pqRuns(b).map(r=>r.kind+r.n).join('.')).join('|');
   const kinds=new Set(sel.map(b=>b.kind));
   // filter the UNITS tab to what the selected building(s) can make
-  const fk=[...kinds].sort().join(',');if(PQ.fk!==fk||force==='f'){PQ.fk=fk;for(const b of document.querySelectorAll('#panel .btn[data-tab="units"]')){const k=b.id.slice(2),s=BASE[k]&&stats(T.fac,k);b.classList.toggle('pqx',!!(kinds.size&&s&&!kinds.has(s.from)));}
+  const fk=[...kinds].sort().join(',');if(PQ.fk!==fk||force==='f'){PQ.fk=fk;for(const b of document.querySelectorAll('#panel .btn[data-tab="units"]')){if(b.classList.contains('capu'))continue;const k=b.id.slice(2),s=BASE[k]&&stats(T.fac,k);b.classList.toggle('pqx',!!(kinds.size&&s&&!kinds.has(s.from)));}
     for(const d of document.querySelectorAll('#panel .sub[data-tab="units"]')){const c=CATS.find(c=>STRUCT[c].name===d.textContent);d.classList.toggle('pqx',!!(kinds.size&&c&&!kinds.has(c)));}
     if(kinds.size&&typeof showTab==='function'&&PQ.tabFor!==fk){PQ.tabFor=fk;showTab('units');}if(!kinds.size)PQ.tabFor='';}
   const min=!!($('side')&&$('side').classList.contains('min'));
   if(sig!==PQ.sig||force){PQ.sig=sig;const el=PQ.el;el.innerHTML='';pqPlace();
-    for(const b of qsel){const row=document.createElement('div');row.className='pqr';const n=document.createElement('span');n.className='pqn';n.textContent=bldName(b);row.append(n);
-      const runs=pqRuns(b),SL=8;for(const r of runs.slice(0,SL)){const sl=document.createElement('div');sl.className='pqs';const im=UK.icon(r.kind,T.color);sl.append(im);const x0=document.createElement('span');x0.className='pqx0';x0.textContent='✕';sl.append(x0);if(r.n>1){const bd=document.createElement('span');bd.className='pqb';bd.textContent='×'+r.n;sl.append(bd);}if(r===runs[0]){const pb=document.createElement('div');pb.className='pqp';pb.dataset.b=b.id;sl.append(pb);}const s=stats(T.fac,r.kind);sl.title=s.name+(r.n>1?' ×'+r.n:'')+' — Left-click: cancel one (full refund) · Shift+click: cancel 5';sl.onclick=e=>{e.stopPropagation();const cnt=e.shiftKey?Math.min(5,r.n):1;for(let c=0;c<cnt;c++)pqCancelAt(b,r.last-c);};sl.oncontextmenu=e=>{e.preventDefault();pqCancelAt(b,r.last);};row.append(sl);}
+    for(const b of qsel){const bfac=b.ofac||T.fac;const row=document.createElement('div');row.className='pqr';const n=document.createElement('span');n.className='pqn';n.textContent=bldName(b);row.append(n);
+      const runs=pqRuns(b),SL=8;for(const r of runs.slice(0,SL)){const sl=document.createElement('div');sl.className='pqs';const s=stats(bfac,r.kind);const im=UK.icon(r.kind,T.color,0,s,bfac);sl.append(im);const x0=document.createElement('span');x0.className='pqx0';x0.textContent='✕';sl.append(x0);if(r.n>1){const bd=document.createElement('span');bd.className='pqb';bd.textContent='×'+r.n;sl.append(bd);}if(r===runs[0]){const pb=document.createElement('div');pb.className='pqp';pb.dataset.b=b.id;sl.append(pb);}sl.title=s.name+(r.n>1?' ×'+r.n:'')+' — Left-click: cancel one (full refund) · Shift+click: cancel 5';sl.onclick=e=>{e.stopPropagation();const cnt=e.shiftKey?Math.min(5,r.n):1;for(let c=0;c<cnt;c++)pqCancelAt(b,r.last-c);};sl.oncontextmenu=e=>{e.preventDefault();pqCancelAt(b,r.last);};row.append(sl);}
       const h=document.createElement('span');h.className='pqh';const nq=b.q?b.q.length:0,sh=runs.slice(0,SL).reduce((s,r)=>s+r.n,0);h.textContent=nq>sh?'+'+(nq-sh)+' more':nq+' queued';row.append(h);el.append(row);}
     el.hidden=!qsel.length||min;}else if(PQ.el&&PQ.el.hidden!==(!qsel.length||min)){PQ.el.hidden=!qsel.length||min;}
   if(PQ.el&&!PQ.el.hidden)for(const pb of PQ.el.querySelectorAll('.pqp')){const b=G.byId.get(+pb.dataset.b);if(b)pb.style.width=Math.round(pqProg(b)*100)+'%';}}

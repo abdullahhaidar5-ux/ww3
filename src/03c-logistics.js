@@ -108,12 +108,29 @@ function lgApply(d){if(!d||!G||!G.lgd||!G.map||!G.map.bridges)return;
       if(was!==dead){lgBrApply(i,dead);ch=true;}}}
   G.lgd.bv=d.bv|0;
   if(d.cut)G.lg.cut=d.cut;else if(ch)lgCover();}
-function lgTick(dt){if(MODE==='client'||!G||!G.map||!G.map.bridges||!G.map.bridges.length)return;
+function lgTick(dt){if(MODE==='client'||!G||!G.map)return;
   G.lgT=(G.lgT||0)-dt;if(G.lgT>0)return;G.lgT=0.5;
-  const bs=G.map.bridges,anyDead=bs.some(b=>b.dead);
+  const bs=G.map.bridges||[],anyDead=bs.some(b=>b.dead);
   if(!anyDead){if(G.lg&&G.lg.cSig)lgCover();}
   else{const sig=(G.lgd.bv|0)+':'+(G.boccV|0)+':'+(G.supBv|0)+':'+(G.gridV|0)+':'+(G.oil||[]).map(o=>o.dead?-1:o.owner).join(',');
     if(G.lg&&G.lg.cSig!==sig){lgCover();G.lg.cSig=sig;}}
+  // AI bridge/trap demolition charges: detonate when enemy ground armor crosses a rigged bridge
+  if(G.lgd&&G.lgd.ch&&G.lgd.ch.length){
+    for(const c of G.lgd.ch.slice()){if(c.arm>G.t)continue;const T=G.teams[c.team];if(!T||!T.ai||T.out||T.reb)continue;
+      if(c.bi>=0&&bs[c.bi]&&!bs[c.bi].dead){const b=bs[c.bi];let hit=0;
+        for(const e of G.ents){if(e.dead||e.isB||ally(e.team,T.id)||!e.s||e.s.dom!=='ground')continue;
+          const dx=e.x-b.x,dy=e.y-b.y,along=dx*b.t[0]+dy*b.t[1],acr=dx*b.n[0]+dy*b.n[1];
+          if(Math.abs(along)<38&&Math.abs(acr)<b.h+12){hit++;if(hit>=2)break;}}
+        if(hit>=2)lgCmd(T.id,{k:'det',tid:c.id});}}}
+  // AI Guerrilla / Hard+ occasionally rigs an intact bridge near the front with a remote charge
+  if(G.t>180&&bs.length&&G.lgd&&G.lgd.ch){
+    for(const T of G.teams){if(!T.ai||T.out||T.reb||T.ai.d<2||T.credits<LGC.demo+450)continue;
+      if((T.ai.t%19)!==5||(T.ai.p!==2&&(T.ai.d<3)))continue;
+      if(G.lgd.ch.filter(c=>c.team===T.id).length>=1)continue;
+      const eng=G.ents.find(u=>!u.dead&&!u.isB&&u.team===T.id&&u.kind==='sapper'&&!u.order&&!u.target&&!u.inTun);
+      if(!eng)continue;
+      const b=bs.find((q,i)=>!q.dead&&!G.lgd.ch.some(c=>c.team===T.id&&c.bi===i)&&Math.hypot(q.x-eng.x,q.y-eng.y)<950);
+      if(b)lgCmd(T.id,{k:'demo',bi:b.i,ids:[eng.id],x:b.x,y:b.y});}}
   if(!anyDead)return;
   const gr=regions('ground');
   for(const T of G.teams){if(!T.ai||T.out||T.reb||T.credits<LGC.fixb+200)continue;
@@ -165,6 +182,39 @@ function lgAirDrop(){}
 function lgRoadTo(){}
 function lgCost(o){return LGC[(o&&o.k)||o]||0;}
 function lgCmd(team,a){if(!G||!a)return;const T=G.teams[team];if(!T)return;
+  if(a.k==='det'){if(!G.lgd)lgInit();const ch=G.lgd.ch||(G.lgd.ch=[]);
+    const ready=ch.filter(c=>c.team===team&&c.arm<=G.t&&(!a.tid||c.id===a.tid));
+    if(!ready.length){if(!T.ai)log(team,'No armed demolition charges ready to detonate.','w');return;}
+    const bs=G.map&&G.map.bridges||[];let hitFoe=null;
+    for(const c of ready){const idx=ch.indexOf(c);if(idx>=0)ch.splice(idx,1);
+      if(c.bi>=0&&bs[c.bi]&&!bs[c.bi].dead){const b=bs[c.bi];lgBridgeDown(c.bi,team);explode(b.x,b.y,90,520,team,'demo');hitFoe=b;}
+      else if(c.ci>=0&&G.civ&&G.civ[c.ci]&&!G.civ[c.ci].dead){collapseCiv(G.civ[c.ci],team);explode(c.x,c.y,95,580,team,'demo');hitFoe=c;}
+      else{explode(c.x,c.y,95,620,team,'demo');hitFoe=c;}
+      FXE('txt',[c.x|0,c.y|0,'DETONATED!',team,-2]);G.lgd.bv=(G.lgd.bv|0)+1;}
+    if(!T.ai)log(team,`Detonated ${ready.length} demolition charge${ready.length>1?'s':''}!`,'g',ready[0].x,ready[0].y);
+    if(hitFoe&&typeof aiTaunt==='function')for(const O of G.teams)if(O.ai&&!O.out&&!O.reb&&!ally(O.id,team))aiTaunt(O,team,'mine',hitFoe.x,hitFoe.y);
+    return;}
+  if(a.k==='demo'){if(!G.lgd)lgInit();const ch=G.lgd.ch||(G.lgd.ch=[]);
+    const c=LGC.demo;if(!(G.sandbox&&team===0)&&T.credits<c){log(team,`Not enough supplies ($${c} needed).`,'w');return;}
+    let x=+a.x||0,y=+a.y||0;if(!Number.isFinite(x)||!Number.isFinite(y))return;
+    x=Math.max(30,Math.min(MAPW-30,x));y=Math.max(30,Math.min(MAPH-30,y));
+    const bs=G.map&&G.map.bridges||[];const bi=(a.bi!=null&&bs[a.bi|0]&&!bs[a.bi|0].dead)?(a.bi|0):lgNearBr(x,y,160);
+    let ci=-1,tx=x,ty=y,ax=x,ay=y;
+    if(bi>=0&&bs[bi]&&!bs[bi].dead){const b=bs[bi];tx=b.x;ty=b.y;
+      const eng0=(a.ids||[]).map(i=>G.byId.get(i)).filter(u=>u&&!u.dead&&u.team===team&&(u.kind==='sapper'||u.kind==='dozer'));
+      const pa=nearestPassXY('ground',b.a[0]-b.n[0]*18,b.a[1]-b.n[1]*18),pb=nearestPassXY('ground',b.b[0]+b.n[0]*18,b.b[1]+b.n[1]*18);
+      const ends=[pa,pb].filter(Boolean);if(!ends.length){log(team,'No reachable bridgehead to rig.','w');return;}
+      const ref=eng0[0]||b;const ep=ends.sort((p,q)=>Math.hypot(p[0]-ref.x,p[1]-ref.y)-Math.hypot(q[0]-ref.x,q[1]-ref.y))[0];ax=ep[0];ay=ep[1];}
+    else{if(G.civ){const cv=G.civ.find(q=>!q.dead&&!q.ruin&&Math.hypot(q.x-x,q.y-y)<44);if(cv){ci=cv.i;tx=cv.x;ty=cv.y;const p=nearestPassXY('ground',cv.x,cv.y);if(p){ax=p[0];ay=p[1];}}}
+      if(ci<0&&!passXY('ground',x,y)){const p=nearestPassXY('ground',x,y);if(!p||Math.hypot(p[0]-x,p[1]-y)>90){log(team,'Pick a bridge, building or passable chokepoint to rig.','w');return;}tx=ax=p[0];ty=ay=p[1];}}
+    let eng=(a.ids||[]).map(i=>G.byId.get(i)).filter(u=>u&&!u.dead&&u.team===team&&u.kind==='sapper');
+    if(!eng.length)eng=(a.ids||[]).map(i=>G.byId.get(i)).filter(u=>u&&!u.dead&&u.team===team&&u.kind==='dozer');
+    if(!eng.length){let best=null,bd=1e18;for(const u of G.ents)if(u.team===team&&(u.kind==='sapper'||u.kind==='dozer')&&!u.dead&&!(u.order&&u.order.type!=='move')){const d=Math.hypot(u.x-ax,u.y-ay);if(d<bd){bd=d;best=u;}}if(best)eng=[best];}
+    if(!eng.length){log(team,'No free Combat Engineers or Construction Vehicle to rig the charge.','w');return;}
+    const u=eng.sort((p,q)=>(p.kind==='sapper'?0:1)-(q.kind==='sapper'?0:1)||Math.hypot(p.x-ax,p.y-ay)-Math.hypot(q.x-ax,q.y-ay))[0];
+    if(u.kind==='dozer')u.bq=[];
+    u.order={type:'lgj',k:'demo',bi:bi>=0?bi:-1,ci,tx:Math.round(tx),ty:Math.round(ty),x:Math.round(ax),y:Math.round(ay),p:0,age:0};u.target=null;u.path=null;u.wl=null;
+    log(team,`${u.kind==='sapper'?'Combat Engineers':'Construction Vehicle'} moving to rig remote demolition charge ($${c}).`,'g');return;}
   if(a.k==='fixb'){
     const bs=G.map&&G.map.bridges;if(!bs||!bs.length)return;
     let x=+a.x||0,y=+a.y||0;
@@ -200,6 +250,14 @@ function lgCmd(team,a){if(!G||!a)return;const T=G.teams[team];if(!T)return;
   const u=dz[0];u.bq=[];u.order={type:'lgj',k:'mine',x:Math.round(x),y:Math.round(y),p:0,age:0};u.target=null;u.path=null;u.wl=null;
   log(team,`Construction Vehicle moving to lay an anti-tank mine ($${c}).`,'g');}
 function lgDoze(u,dt){const o=u.order;if(!o||o.type!=='lgj')return false;
+  if(o.k==='demo'){
+    o.age=(o.age||0)+dt;if(o.age>360){u.order=null;u.planting=false;return true;}
+    const d=Math.hypot(o.x-u.x,o.y-u.y);if(d>36){navTo(u,o.x,o.y,dt,true);return true;}
+    if(!o.paid){const T=G.teams[u.team],c=LGC.demo;if(!(G.sandbox&&u.team===0)&&T.credits<c){log(u.team,`Not enough supplies ($${c} needed).`,'w');u.order=null;u.planting=false;return true;}
+      if(T.credits>=c){T.credits-=c;stSp(T,c);}else if(G.sandbox&&u.team===0)T.credits=0;o.paid=1;}
+    o.p=(o.p||0)+dt*(u.kind==='sapper'?1.5:1);u.v=0;u.path=null;u.planting=true;u.hd=u.ang=Math.atan2((o.ty||o.y)-u.y,(o.tx||o.x)-u.x);u.lastFire=G.t;
+    if(o.p<LGT.demo)return true;
+    u.order=null;u.planting=false;lgDone(u,o);return true;}
   if(o.k==='fixb'){
     const b=G.map&&G.map.bridges&&G.map.bridges[o.bi],st=G.lgd&&G.lgd.bd&&G.lgd.bd[o.bi];
     if(!b||!st||(!st.dead&&st.hp>=b.max)){u.order=null;u.building=false;return true;}
@@ -227,7 +285,14 @@ function lgDoze(u,dt){const o=u.order;if(!o||o.type!=='lgj')return false;
   o.p=(o.p||0)+dt;u.v=0;u.path=null;u.building=true;u.hd=u.ang=Math.atan2(o.y-u.y,o.x-u.x);u.lastFire=G.t;
   if(o.p<LGT.mine)return true;
   u.order=null;lgDone(u,o);return true;}
-function lgDone(u,o){if(!o||o.k!=='mine')return;if(!G.mines)G.mines=[];
+function lgDone(u,o){if(!o)return;
+  if(o.k==='demo'){if(!G.lgd)lgInit();const ch=G.lgd.ch||(G.lgd.ch=[]);const my=ch.filter(c=>c.team===u.team);
+    while(my.length>=4){const old=my.shift(),idx=ch.indexOf(old);if(idx>=0)ch.splice(idx,1);}
+    const id=G.lgd.id=(G.lgd.id|0)+1,cx=Math.round(o.tx!=null?o.tx:o.x),cy=Math.round(o.ty!=null?o.ty:o.y);
+    ch.push({id,x:cx,y:cy,team:u.team,bi:o.bi>=0?o.bi:-1,ci:o.ci>=0?o.ci:-1,arm:G.t+1.5,dt:{}});G.lgd.bv=(G.lgd.bv|0)+1;
+    FXE('txt',[cx,cy,'CHARGE RIGGED',u.team,-2],u.team);
+    log(u.team,'Remote demolition charge rigged — click Detonate when the enemy crosses!','g',cx,cy);return;}
+  if(o.k!=='mine')return;if(!G.mines)G.mines=[];
   const my=G.mines.filter(m=>!m.nav&&m.team===u.team);
   while(my.length>=LG_MINE_CAP){const old=my.shift(),idx=G.mines.indexOf(old);if(idx>=0)G.mines.splice(idx,1);}
   G.mines.push({x:o.x|0,y:o.y|0,team:u.team,arm:G.t+2,dt:{}});G.mineV=(G.mineV|0)+1;

@@ -86,9 +86,51 @@ function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
     _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
   if(n>0){fxUpd(MSHAD.im.instanceMatrix,n*16);fxUpd(MSHAD.al,n);}
   MSHAD.im.count=n;MSHAD.im.visible=n>0;}
+// ---- physical salvage crates (ONE pre-warmed InstancedMesh) + beam cylinder pool (dbeam & mw) ----
+const CRATE={geo:null,mat:null,im:null,dummy:null},BEAM={geo:null,mdb:null,mmw:null,pool:[],active:[]};
+function crateGeo(){const p=typeof _gcG!=='undefined'?_gcG:[];const g=new THREE.BoxGeometry(10,6.5,10);return gcKeep(g);}
+function crateInit(){if(CRATE.im)return CRATE;CRATE.geo=crateGeo();
+  CRATE.mat=new THREE.MeshStandardMaterial({color:0xf2c94c,emissive:0x523206,metalness:.55,roughness:.32});
+  CRATE.dummy=new THREE.Object3D();CRATE.im=new THREE.InstancedMesh(CRATE.geo,CRATE.mat,48);
+  CRATE.im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);CRATE.im.frustumCulled=false;CRATE.im.count=0;CRATE.im.visible=false;CRATE.im.renderOrder=1;
+  if(SCN)SCN.add(CRATE.im);return CRATE;}
+function crateTick(){if(typeof G==='undefined'||!G||G.headless||!G.crates||!G.crates.length){if(CRATE.im){CRATE.im.count=0;CRATE.im.visible=false;}return;}
+  if(!CRATE.im)crateInit();if(CRATE.im.parent!==SCN&&SCN)SCN.add(CRATE.im);
+  const L=G.crates,t=performance.now()*.0028,d=CRATE.dummy;let n=0;
+  for(let i=0;i<L.length&&n<48;i++){const c=L[i];if(!inView(c.x,c.y,.2))continue;
+    const h=c.nav&&typeof WL==='number'?WL+2.5:groundH(c.x,c.y)+3.5;
+    d.position.set(c.x,h+Math.sin(t+c.id)*.9,c.y);d.rotation.set(0,t*.6+c.id,0);d.scale.set(1,1,1);d.updateMatrix();
+    CRATE.im.setMatrixAt(n++,d.matrix);}
+  if(n>0)fxUpd(CRATE.im.instanceMatrix,n*16);CRATE.im.count=n;CRATE.im.visible=n>0;}
+function beamInit(){if(BEAM.geo)return BEAM;
+  BEAM.geo=gcKeep(new THREE.CylinderGeometry(1,1,1,10,1,true));
+  BEAM.mdb=new THREE.MeshBasicMaterial({color:0x5ce8ff,transparent:true,opacity:.78,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  BEAM.mmw=new THREE.MeshBasicMaterial({color:0xff9c38,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+  for(let i=0;i<14;i++){const m=new THREE.Mesh(BEAM.geo,BEAM.mdb);m.visible=false;m.frustumCulled=false;m.renderOrder=3;BEAM.pool.push(m);}
+  return BEAM;}
+function spawnDBeam(x1,y1,x2,y2,team){beamInit();if(BEAM.active.length>=12)return;BEAM.active.push({kind:'dbeam',x1,y1,x2,y2,t:0,dur:4.2,m:null,G0:G});}
+function spawnMWBeam(x1,y1,x2,y2){beamInit();if(BEAM.active.length>=12)return;BEAM.active.push({kind:'mw',x1,y1,x2,y2,t:0,dur:.55,m:null,G0:G});}
+function beamTick(dt){if(!BEAM.active.length)return;
+  for(let i=BEAM.active.length-1;i>=0;i--){const b=BEAM.active[i];b.t+=dt;
+    if(b.t>=b.dur||b.G0!==G){if(b.m){b.m.visible=false;if(SCN)SCN.remove(b.m);BEAM.pool.push(b.m);b.m=null;}BEAM.active.splice(i,1);continue;}
+    if(!b.m){b.m=BEAM.pool.pop()||new THREE.Mesh(BEAM.geo,BEAM.mdb);b.m.material=b.kind==='mw'?BEAM.mmw:BEAM.mdb;if(SCN)SCN.add(b.m);}
+    b.m.visible=true;
+    if(b.kind==='dbeam'){
+      const sw=Math.max(0,Math.min(1,(b.t-1.6)/2.5)),gx=b.x1+(b.x2-b.x1)*sw,gy=b.y1+(b.y2-b.y1)*sw,gh=groundH(gx,gy);
+      const top=gh+950,r=b.t<1.6?3.5:(13+Math.sin(b.t*28)*3)*Math.min(1,(b.dur-b.t)*3);
+      b.m.position.set(gx,(gh+top)*.5,gy);b.m.quaternion.set(0,0,0,1);b.m.scale.set(r,top-gh,r);
+      if(b.t>=1.6&&!fxPH()&&Math.random()<.75&&inView(gx,gy,.4)){part({x:gx+rnd(-14,14),y:gy+rnd(-14,14),h:gh+4,vx:rnd(-60,60),vy:rnd(-60,60),vh:rnd(40,120),add:true,c:[.6,2.8,3.8],s:rnd(3,7),d:.35,a:.95});mlight(gx,gy,gh+14,2.8,240);}
+    }else{
+      const h1=groundH(b.x1,b.y1)+13,h2=groundH(b.x2,b.y2)+14;
+      _bmA.set(b.x1,h1,b.y1);_bmB.set(b.x2,h2,b.y2);_bmB.sub(_bmA);const len=_bmB.length();
+      if(len>1){_bmB.normalize();b.m.quaternion.setFromUnitVectors(_bmUp,_bmB);b.m.position.set((b.x1+b.x2)*.5,(h1+h2)*.5,(b.y1+b.y2)*.5);
+        const r=3.2+Math.sin(b.t*32)*1.1;b.m.scale.set(r,len,r);}
+      if(!fxPH()&&Math.random()<.35&&inView(b.x2,b.y2,.2))part({x:b.x2+rnd(-12,12),y:b.y2+rnd(-12,12),h:h2,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(15,45),add:true,c:[3.4,1.9,.4],s:rnd(2,4),d:.3,a:.85});}}}
 // shader warm-up: one of each missile kind (with motor flame) drawn once at load so the first strike doesn't compile them mid-battle
 function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
-  if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}}
+  if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}
+  crateInit();{const cm=new THREE.InstancedMesh(CRATE.geo,CRATE.mat,1);cm.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));cm.frustumCulled=false;cm.renderOrder=1;grp.add(cm);}
+  beamInit();for(const mat of [BEAM.mdb,BEAM.mmw]){const m=new THREE.Mesh(BEAM.geo,mat);m.scale.set(.01,.01,.01);m.frustumCulled=false;m.renderOrder=3;grp.add(m);}}
 // ---- missile spawn / tick (replaces the old box missile) ----
 function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
@@ -109,7 +151,7 @@ function mslSplit(mid,mx,my,mh,subs,hyp){
     BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(16,44),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null});}}
 function mslCancel(mid){if(!mid)return;for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){SCN.remove(BMIS[i].g);BMIS.splice(i,1);}}
 function mslCancelMarker(tx,ty){let best=null,bd=24.001;for(let i=0;i<MARKERS.length;i++){const m=MARKERS[i];if(m.t>0){const d=Math.hypot(m.x-tx,m.y-ty);if(d<=24&&d<bd){bd=d;best=m;}}}if(best)best.t=-1;}
-function bmTick(dt){mshadTick();if(!BMIS.length)return;let w=0;
+function bmTick(dt){mshadTick();crateTick();beamTick(dt);if(!BMIS.length)return;let w=0;
   for(const m of BMIS){m.t+=dt;if(m.t<0){BMIS[w++]=m;continue;}const u=m.t/m.T;
     if(u>=1||(m.killAt!=null&&m.t>=m.killAt)){SCN.remove(m.g);continue;}
     m.g.visible=true;bmPosT(m,u);

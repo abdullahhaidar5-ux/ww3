@@ -55,3 +55,33 @@ function heroSpeak(fac,kind){if(!G||!G.sel||!VOH[fac])return false;const h=G.sel
 const VETC={t:0};
 function vetCue(id,r){if(!G||!G.byId||!AU.ctx||!auOn())return;const u=G.byId.get(id);if(!u||u.team!==ME)return;try{if(typeof FLOATS!=='undefined'&&VET[r]&&FLOATS.length<40)FLOATS.push({x:u.x,y:u.y,s:'PROMOTED · '+VET[r].toUpperCase(),t0:performance.now(),c:'#ffd84a'});}catch(e){}const n=performance.now();if(n-VETC.t<350)return;VETC.t=n;
   try{sfxUI(560+r*160);}catch(e){}if(r>=2&&AU.voiceOn){const fac=G.teams[ME].fac;vohLoad(fac);try{vohPlay(fac,'hsel',false);}catch(e){}}}
+
+/* Top-right AI commander radio portrait strip (taunts on capture, hijack, trap, air wave, superweapon, or push) */
+function radPortrait(aiId,tgtTeam,key,txt,x,y){
+  if(!G||G.over||SET.radio===0||typeof document==='undefined')return;
+  if(tgtTeam!==ME&&!(typeof NET!=='undefined'&&NET.spec))return;
+  const T=G.teams[aiId];if(!T||!T.F)return;
+  if(!document.getElementById('radPortCss')){
+    const st=document.createElement('style');st.id='radPortCss';
+    st.textContent='#radPort{position:fixed;right:12px;top:66px;z-index:12;width:min(306px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:8px 11px;border-radius:6px;background:linear-gradient(180deg,rgba(16,22,26,.94),rgba(9,13,16,.96));border:1px solid rgba(195,212,224,.24);border-left:4px solid var(--rpc,#c9a227);box-shadow:0 8px 24px rgba(0,0,0,.6);color:#eef3ee;font:500 12px/1.32 system-ui,sans-serif;cursor:pointer;pointer-events:auto;transition:opacity .28s ease,transform .28s ease}'
+      +'#radPort[hidden]{display:none!important}#radPort.out{opacity:0;transform:translateX(14px)}#radPort:hover{border-color:rgba(242,201,76,.75);background:linear-gradient(180deg,rgba(24,33,38,.96),rgba(12,18,22,.98))}'
+      +'#radPort .rpAv{flex:none;width:38px;height:38px;border-radius:4px;background:rgba(0,0,0,.45);border:1px solid color-mix(in srgb,var(--rpc,#c9a227) 65%,#000);display:flex;align-items:center;justify-content:center;color:var(--rpc,#e3b341)}'
+      +'#radPort .rpBd{min-width:0;flex:1}#radPort .rpHd{font:800 11px/1.2 system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;color:#f4e6b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}'
+      +'#radPort .rpTx{margin-top:2px;font-style:italic;color:#dce6df}#radPort .rpGo{margin-top:2px;font:600 10px system-ui,sans-serif;color:#93a99c;letter-spacing:.02em}';
+    document.head.append(st);
+  }
+  let el=document.getElementById('radPort');
+  if(!el){
+    el=document.createElement('div');el.id='radPort';el.hidden=true;
+    el.innerHTML='<div class="rpAv"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/><path d="M18 19a4 4 0 0 1-4 3h-2"/><circle cx="12" cy="11" r="2.2"/></svg></div><div class="rpBd"><div class="rpHd"></div><div class="rpTx"></div><div class="rpGo">Click to inspect sector ▸</div></div>';
+    document.body.append(el);
+  }
+  const pNm=(typeof PERS!=='undefined'&&T.ai&&PERS[T.ai.p|0]&&PERS[T.ai.p|0].n)||'Commander';
+  el.style.setProperty('--rpc',T.color||'#c9a227');
+  el.querySelector('.rpHd').textContent=T.F.name+' · '+pNm;
+  el.querySelector('.rpTx').textContent='"'+txt+'"';
+  el.onclick=e=>{e.stopPropagation();if(Number.isFinite(x)&&Number.isFinite(y))radGo({x,y});el.hidden=true;};
+  el.classList.remove('out');el.hidden=false;
+  clearTimeout(radPortrait._t);clearTimeout(radPortrait._t2);
+  radPortrait._t=setTimeout(()=>{el.classList.add('out');radPortrait._t2=setTimeout(()=>{el.hidden=true;},300);},3800);
+}

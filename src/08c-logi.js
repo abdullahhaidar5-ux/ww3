@@ -36,7 +36,22 @@ function drawLogiWorld(c){if(!G||G.over)return;battleBanner();c=c||hx;if(!c)retu
       if(p.z>1||p.x<-110||p.y<-40||p.x>VW+110||p.y>VH+40)continue;
       c.save();c.font='700 10.5px system-ui,sans-serif';const txt='SUPPLY CUT -40%',tw=c.measureText(txt).width,bw=tw+14,bh=16,bx=p.x-bw/2,by=p.y-46;
       c.fillStyle='rgba(16,8,8,.88)';c.fillRect(bx,by,bw,bh);c.strokeStyle='rgba(234,90,64,.8)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh-1);
-      c.fillStyle='#ea5a40';c.fillRect(bx,by,4,bh);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffb090';c.fillText(txt,p.x+2,by+bh/2+0.5);c.restore();}}}
+      c.fillStyle='#ea5a40';c.fillRect(bx,by,4,bh);c.textAlign='center';c.textBaseline='middle';c.fillStyle='#ffb090';c.fillText(txt,p.x+2,by+bh/2+0.5);c.restore();}}
+  const chL=(MODE==='client'&&Array.isArray(G.dcg))?G.dcg:(G.lgd&&G.lgd.ch||[]);
+  if(chL&&chL.length){const now=performance.now();
+    for(const q of chL){const mine=ally(q.team,ME),det=q.dt&&q.dt[ME]>G.t;if(!mine&&!det)continue;
+      if(!inView(q.x,q.y,.18))continue;
+      const p=toScreen(q.x,8,q.y);if(p.z>1||p.x<-120||p.y<-50||p.x>VW+120||p.y>VH+50)continue;
+      const pr=toScreen(q.x+95,4,q.y),rad=Math.max(18,Math.min(180,Math.hypot(pr.x-p.x,pr.y-p.y)));
+      const armed=q.arm==null||q.arm<=G.t,pulse=.5+.5*Math.sin(now*.009);
+      c.save();c.strokeStyle=mine?(armed?`rgba(245,176,65,${(.32+.28*pulse).toFixed(2)})`:'rgba(160,185,170,.42)'):'rgba(234,90,64,.75)';
+      c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.ellipse(p.x,p.y,rad,rad*.58,0,0,Math.PI*2);c.stroke();c.setLineDash([]);
+      const txt=mine?(armed?'RIGGED · DET READY':'ARMING...'):'ENEMY CHARGE';
+      c.font='700 10.5px system-ui,sans-serif';const tw=c.measureText(txt).width,bw=tw+14,bh=16,bx=p.x-bw/2,by=p.y-22;
+      c.fillStyle='rgba(14,10,8,.9)';c.fillRect(bx,by,bw,bh);
+      c.strokeStyle=mine&&armed?'rgba(245,176,65,.85)':'rgba(234,90,64,.85)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+      c.fillStyle=mine&&armed?'#f5b041':'#ea5a40';c.fillRect(bx,by,4,bh);
+      c.textAlign='center';c.textBaseline='middle';c.fillStyle=mine&&armed?'#ffe29a':'#ffb090';c.fillText(txt,p.x+2,by+bh/2+0.5);c.restore();}}}
 function drawLogiMini(){}
 function lgDraw(){}
 function lgMinimap(){}
@@ -69,26 +84,34 @@ function lgTick3D(dt){if(!G||!G.map||!G.map.bridges||!G.map.bridges.length||G.he
         part({x:sx,y:sy,h:rnd(3,8),vx:rnd(-6,6),vy:rnd(-6,6),rise:rnd(16,30),c:C_DARK,c2:C_SOOT,ck:.65,s:rnd(7,13),g:8,d:rnd(.9,1.6),a:.65*fade,fxk:1});}}}}
 function lgMode(k){if(!G||G.over)return;G.lgM=G.lgM===k?null:k;G.amove=false;G.defm=false;G.place=null;G.aim=null;try{sfxUI(560);}catch(e){}updateUI();}
 function lgHint(){const h=typeof wallHintEl==='function'?wallHintEl():null;if(!h)return;
-  if(!G||G.over||(G.lgM!=='mine'&&G.lgM!=='fixb')){h.hidden=true;return;}
+  if(!G||G.over||(G.lgM!=='mine'&&G.lgM!=='fixb'&&G.lgM!=='demo')){h.hidden=true;return;}
   h.hidden=false;let y=typeof topHudBottom==='function'?topHudBottom()+6:104;
   const tt=document.getElementById('tut');if(tt&&!tt.hidden){const tr=tt.getBoundingClientRect();if(tr.height>0)y=Math.max(y,Math.ceil(tr.bottom+6));}
   h.style.top=y+'px';
   if(G.lgM==='fixb')h.textContent=`Repair bridge ($${LGC.fixb} collapsed / $${Math.round(LGC.fixb*.4)} damaged): ${TOUCHUI?'tap':'right-click'} a damaged or destroyed bridge · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;
+  else if(G.lgM==='demo')h.textContent=`Rig remote demolition charge ($${LGC.demo}): ${TOUCHUI?'tap':'right-click'} a bridge, building or chokepoint · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;
   else h.textContent=`Lay anti-tank mine ($${LGC.mine}): ${TOUCHUI?'tap':'right-click'} passable ground · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;}
 function lgRow(el,s){if(!G)return;const own=s.filter(u=>u.team===ME&&!u.dead);
   const dep=own.length===1&&own[0].isB&&own[0].kind==='depot'&&!(own[0].built<1)?own[0]:null;
   const doz=own.filter(u=>!u.isB&&u.kind==='dozer'),eng=own.filter(u=>!u.isB&&(u.kind==='dozer'||u.kind==='sapper'));
+  const ch=(G.lgd&&G.lgd.ch||[]).filter(c=>c.team===ME);
   if(G.lgM==='mine'&&!doz.length)G.lgM=null;
-  else if(G.lgM==='fixb'&&!eng.length)G.lgM=null;
-  else if(G.lgM&&G.lgM!=='mine'&&G.lgM!=='fixb')G.lgM=null;
+  else if((G.lgM==='fixb'||G.lgM==='demo')&&!eng.length)G.lgM=null;
+  else if(G.lgM&&G.lgM!=='mine'&&G.lgM!=='fixb'&&G.lgM!=='demo')G.lgM=null;
   lgHint();
   const hasBr=!!(G.map&&G.map.bridges&&G.map.bridges.length);
-  if(!dep&&!doz.length&&!(eng.length&&hasBr))return;
+  if(!dep&&!doz.length&&!eng.length&&!ch.length)return;
   const r=document.createElement('div');r.className='cmdrow lgr';el.append(r);
   if(dep){const b=document.createElement('button');b.textContent='⚑ Rally here';b.title='New units from your barracks and factories gather at this depot.';
     b.onclick=()=>{doAct({t:'rally',x:dep.x,y:dep.y});try{mark({x:dep.x,y:dep.y,r:22,t:0,d:.8,c:0x7ee88f});sfxUI(560);}catch(e){}};r.append(b);}
   if(doz.length){const b=document.createElement('button');b.textContent='✹ Lay mine';b.title=`Lay an anti-tank landmine ($${LGC.mine}, max ${LG_MINE_CAP} per team): right-click passable ground. Triggers on enemy ground vehicles for 260 anti-tank damage.`;
     if(G.lgM==='mine')b.classList.add('on');b.onclick=()=>lgMode('mine');r.append(b);}
+  if(eng.length){const b=document.createElement('button');b.textContent=`💣 Rig charge ($${LGC.demo})`;b.title=`Rig a remote demolition charge ($${LGC.demo}, max 4 per team): right-click a bridge, building or chokepoint, then detonate on demand [E].`;
+    if(G.lgM==='demo')b.classList.add('on');b.onclick=()=>lgMode('demo');r.append(b);}
+  if(ch.length){const b=document.createElement('button');b.textContent=`💥 Detonate (${ch.length})`;b.className='on';
+    b.style.cssText='border-color:rgba(245,176,65,.95);box-shadow:0 0 10px rgba(234,90,64,.6);color:#ffe4a8';
+    b.title='Detonate all armed remote demolition charges now (collapses rigged bridges & wrecks nearby units).';
+    b.onclick=()=>{doAct({t:'lg',k:'det'});try{sfxUI(420);}catch(e){}};r.append(b);}
   if(eng.length&&hasBr){const b=document.createElement('button');b.textContent='🌉 Repair bridge';b.title=`Repair a damaged ($${Math.round(LGC.fixb*.4)}) or destroyed ($${LGC.fixb}) bridge: click then right-click the bridge. Combat Engineers repair 45% faster.`;
     if(G.lgM==='fixb')b.classList.add('on');b.onclick=()=>lgMode('fixb');r.append(b);}}
 function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;
@@ -101,6 +124,12 @@ function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;
     const b=G.map.bridges[bi];
     doAct({t:'lg',k:'fixb',bi,ids,x:w.x,y:w.y});
     try{speak(1);mark({x:b.x,y:b.y,r:28,t:0,d:.8,c:0x74d08f});}catch(_){}
+    G.lgM=null;updateUI();return;}
+  if(G.lgM==='demo'){
+    const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&(u.kind==='sapper'||u.kind==='dozer')&&!u.dead).map(u=>u.id);
+    const bi=typeof lgNearBr==='function'?lgNearBr(w.x,w.y,160):-1;
+    doAct({t:'lg',k:'demo',bi:bi>=0?bi:undefined,ids,x:w.x,y:w.y});
+    try{speak(1);mark({x:w.x,y:w.y,r:20,t:0,d:.8,c:0xf5b041});}catch(_){}
     G.lgM=null;updateUI();return;}
   const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&u.kind==='dozer'&&!u.dead).map(u=>u.id);
   doAct({t:'lg',k:G.lgM,ids,x:w.x,y:w.y});try{speak(1);mark({x:w.x,y:w.y,r:14,t:0,d:.7,c:0xd9b97a});}catch(_){}G.lgM=null;updateUI();}

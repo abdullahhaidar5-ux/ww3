@@ -186,6 +186,19 @@ const BMAPS={
     wd:[[440,950,50],[1160,480,55]],
     rd:[[430,1100,525,1010],[430,1100,525,1190],[1040,410,1135,320],[1040,410,945,500]],
     c:{is:[[1600,1100,290,1.25,0]],fl:[[1460,1100,110],[1740,1100,110]],oil:[[1600,940],[1600,1260]],tb:[[1460,980,'mine'],[1740,1220,'hosp']],pk:[[1600,1100,50]]}},
+  bushehrport:{nm:'Bushehr Port',z:1,th:'desert',tg:'coastal port · urban & sea',cs:'gulfcity',sym:'r',
+    ds:'A deep gulf harbor splits two coastal port cities. Sail warships and aircraft carriers into the channel, rig the harbor bridges, and fight block-to-block for the waterfront.',
+    sl:[[480,440]],
+    fl:[[360,590,120],[650,310,90],[1050,480,90]],
+    oil:[[480,760],[1260,300]],
+    tb:[[650,760,'plant'],[1460,420,'hosp'],[1050,320,'mine']],
+    ct:[[880,760,110],[1220,720,115]],
+    lk:[[0,1100,380]],
+    br:[[880,1100,90]],
+    pk:[[1320,620,60]],
+    wd:[[1750,320,85]],
+    rd:[[480,440,880,760,880,1100],[880,760,1260,300],[1050,480,1460,420]],
+    c:{rv:[[220,-60,1100,800,1100,1600,1100,2400,1100,3260,1100]]}},
 };
 for(const id in BMAPS)bmRegister(id,BMAPS[id]);
 
@@ -199,7 +212,7 @@ const BATTLE_MAPS=[
   ['bm_splitridge',2,2],['bm_ferryquarter',2,2],['bm_breakwater',2,4],['bm_fourmills',2,4],['bm_sixroads',2,6],
   ['bm_coralstep',2,2],['bm_redreef',2,2],['bm_emeraldchain',2,4],['bm_frostfjords',2,4],['bm_pacificring',2,6],
   ['lebanon',2,4],['gulf',2,4],['euphrates',2,2],['tihama',2,2],['zagros',2,2],
-  ['caribbean',2,2],['hormuzgate',2,2],['taiwan',2,2],['arctic',2,2],['khyber',2,2],
+  ['bm_bushehrport',2,2],['hormuzgate',2,2],['taiwan',2,2],['arctic',2,2],['khyber',2,2],
   ['hajar',2,2],['marshes',2,2],['blacksea',2,2],['yemen',4,4],['hawizeh',4,4],
   ['islands',4,4],['donbas',4,4],['mesopotamia',4,4],['persia',4,4],['taiga',4,4],
   ['aegean',6,6],['dmziron',6,6],['rubalkhali',6,6],['oasis',6,8],['atoll',6,8],
