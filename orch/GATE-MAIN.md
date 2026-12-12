@@ -46,3 +46,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-12 03:56Z c64ab02e **RED** (28 gates) failing: superfreeze — Fix multiplayer lobby layout and remove Missions from Play menu
 - 2026-12-12 18:17Z 358cf436 **RED** (28 gates) failing: superfreeze — MW 0.6 combined-arms upgrades, separate build queues, factory drones &
 - 2026-12-12 18:54Z 7d906c8e **GREEN** (28 gates) — Remove yellow haze and dotted range rings on selected units
+- 2026-12-12 22:12Z 23dbf18c **GREEN** (28 gates) — Improve runtime smoothness across HUD, scene sync, models, and post-pr
