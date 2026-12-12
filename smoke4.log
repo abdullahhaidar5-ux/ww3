@@ -1,0 +1,23 @@
+3D models: 3 of 83 ready=true  (page open to models ready: 0.7s)
+main menu: top level Play|Multiplayer|Test range, no campaign, no war table
+battle: 2 players IR vs US on bm_splitridge
+loading screen finished after 47.5s
+building dressing: 64 building looks checked, nothing floats
+tactRow: {"infWl":false,"bad":false,"infBtns":[],"dzBtns":["🔧 Fix vehicles"]}
+3D models for this battle: 62 of 62
+after 4.0 game-min: 29 units, 22 structures, per team 20/31 (peak 20/31), last chunk 753 ms
+end screen: 2 sides, timeline 26 samples
+peak memory (node + browser, summed RSS): 3349 MB
+  warn: console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+SMOKE PASS (223s) — screenshots in orch/out/*.png (this run: orch/out/runs/20261212-215224-smoke/)
+live battle: IR vs US on bm_splitridge (loaded after 45 s)
+live end: t=180.05s, 36 units/buildings, hash 3b20ed68; replay file 43 KB (14 KB per game-minute, 640 frames)
+replay loaded after 54 s: 640 frames, 19 keyframes
+replay to the end: hash 3b20ed68 matches (36 units/buildings)
+screenshot orch/out/replay.png
+seek to 90 s showed 25 units/buildings
+seek to the middle, then to the end: hash 3b20ed68 matches (36 units/buildings)
+(145 s)
+REPLAY PASS
