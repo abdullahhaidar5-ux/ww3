@@ -78,7 +78,7 @@ function viewH(x,y){const g=groundH(x,y),B=G&&G.map&&G.map.bridges;if(!B)return 
   return g;}
 function unitH(e){if(e.isB)return groundH(e.x,e.y);const s=e.s;if(s.dom==='naval')return WL+.5+Math.sin(G.t*1.6+e.id)*.6;
   const g=G.grid?G.grid[Math.floor(e.y/CELL)*GW+Math.floor(e.x/CELL)]:0;const base=g===2?viewH(e.x,e.y):Math.max(viewH(e.x,e.y),g===1?WL:-99);
-  if(s.dom==='air'){if(e.landed)return base+1;let h=base+(s.alt==='high'?110:55)+Math.sin(G.t*2+e.id)*2;
+  if(s.dom==='air'){if(e.landed&&!s.cap)return base+1;let h=base+(s.alt==='high'?110:55)+Math.sin(G.t*2+e.id)*2;if(s.cap&&(e.altK!=null||e.landed)){const ak=Math.max(0,Math.min(1,e.altK!=null?e.altK:(e.landed?0:1)));h=base+1+(h-base-1)*ak*ak*(3-2*ak);}
     // jets: climb out after take-off, dive on the target, pull up hard after the drop, glide down to land
     if(e.kind==='jet'){const cr=base+125;h=cr;if(e.toT!=null){const k=Math.min(1,(G.t-e.toT)/3.2);h=base+1+(cr-base-1)*k*k*(3-2*k);}
       const t=e.target;if(t&&!t.dead&&e.ammo>0){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<480)h-=(1-d/480)*70;}const lf=G.t-(e.lastFire||-9);if(lf<3)h+=55*Math.sin(Math.min(1,lf/3)*Math.PI*.5)*(1-lf/3*.3);

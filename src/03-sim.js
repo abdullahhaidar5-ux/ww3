@@ -103,7 +103,7 @@ function baseFacing(t){const b=BASES[t]||BASES[0];return Math.atan2(MAPH/2-b[1],
 // Fields units and buildings pick up as the battle runs, declared (as undefined: same meaning as missing) when each is
 // made, so every unit has the same shape. Units growing fields in different orders gave the engine dozens of shapes,
 // and each new one threw away the compiled code of the hot loops (~80 times a game-minute): 10-30 ms hitches.
-const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,icCd,smk,smkCd,dlk,jammed,djT,ricoT,dead,ofac,capP,popFree,_carr,_sortieEnd,_sorties,mod,rwsT,repT,swarmT,wpT,jamT,jamSlow'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,icCd,dead,ofac,cap,_mwT,surgeT,surgeCd'.split(',');
+const U_LATE='gr,habT,insT,ordT,hambT,apsT,rlyT,am,amx,sup,amW,fldT,field,path,pgx,pgy,prt,npW,npD,npT,hd,v,vt,mv,px,py,si,_vr,vis,hid,building,mT,odds,sur,rz,mz,fear,scT,bt,ms,guard,ffx,ffy,ffP,ffw,ffwT,so,sbD,sbT,srp,gt,drop,dropT,retreat,supp,fw,lc,rt,rtTo,rout,cvT,tagT,hlT,hl,cbrT,cbpT,fl,low,_dv,_dvT,_dvTg,aband,cp,cpT,last,crew,_dsT,_dsV,kx,ky,mark,stun,sq,inTun,inBun,flank,flT,_fc,_cov,_hT,_pGv,_pBv,_pRv,_pSt,_pFail,cvRes,amb,spT,landed,wxw,toT,icCd,smk,smkCd,dlk,jammed,djT,ricoT,dead,ofac,capP,popFree,_carr,_sortieEnd,_sorties,mod,rwsT,repT,swarmT,wpT,jamT,jamSlow,altK,bWait'.split(','),B_LATE='_vr,vis,hid,nd,stall,scT,sn,lastFire,_dsT,_dsV,_dv,_dvT,_sSid,_sDmg,gar,icCd,dead,ofac,cap,_mwT,surgeT,surgeCd'.split(',');
 function addUnit(team,kind,x,y,ofac){const T=G.teams[team],fac=(ofac&&FACTIONS[ofac])?ofac:T.fac,s0=stats(fac,kind),sm=kind===T.F.special&&fac===T.fac?specMult(T):1,s=sm>1?Object.assign({},s0,{hp:Math.round(s0.hp*sm),dmg:s0.dmg*sm,name:s0.name+(sm>=1.4?' (Elite)':' (Veteran)')}):s0;const a=baseFacing(team);
   const u={id:G.nid++,isB:false,team,kind,s,x,y,ang:a,va:a,tang:a,hp:s.hp,max:s.hp,r:s.r,cd:0,order:null,target:null,lastHit:-99,lastFire:-99,state:'go',cargo:0,xp:0,rank:0,ammo:s.ammo||0,vs:new Array(G.teams.length).fill(false)};
   for(const k of U_LATE)u[k]=undefined;if(fac!==T.fac)u.ofac=fac;
@@ -499,7 +499,7 @@ function aiForm(g,x,y){const cx=g.reduce((s,u)=>s+u.x,0)/g.length,cy=g.reduce((s
 // nearest spot it CAN reach, so it arrives there instead of waiting at the end of a half route (stuck units 2026-11-18)
 function reachXY(u,x,y){const d=u.s.dom;if(d!=='ground'&&d!=='naval')return null;const s0=nearestPass(d,Math.floor(u.x/CELL),Math.floor(u.y/CELL)),g0=nearestPass(d,Math.floor(x/CELL),Math.floor(y/CELL));if(!s0||!g0)return null;
   const R=regions(d),rs=R[s0[1]*GW+s0[0]];if(!rs||R[g0[1]*GW+g0[0]]===rs)return null;const q=nearestInRegion(R,rs,g0[0],g0[1]);return q?[q[0]*CELL+CELL/2,q[1]*CELL+CELL/2]:null;}
-function setMove(u,x,y,type){if(u.dgv||u.dgDig)return;if(u.s.dom!=='air'){const gb=u.s.dom==='ground',pb=P_B;if(gb){bocc();P_B=true;}let p;try{p=nearestPassXY(u.s.dom,x,y);}finally{P_B=pb;}/* a spot under a building (a slot that lands in the HQ) moves just outside it */if(p){x=p[0];y=p[1];}const q=reachXY(u,x,y);if(q){x=q[0];y=q[1];}}u.order={type,x,y};u.target=null;u.guard=null;u.path=null;u.ffx=null;if(u.kind==='jet'&&u.state!=='fly'){u.state='fly';u.landed=false;}}
+function setMove(u,x,y,type){if(u.dgv||u.dgDig)return;if(u.s.dom!=='air'){const gb=u.s.dom==='ground',pb=P_B;if(gb){bocc();P_B=true;}let p;try{p=nearestPassXY(u.s.dom,x,y);}finally{P_B=pb;}/* a spot under a building (a slot that lands in the HQ) moves just outside it */if(p){x=p[0];y=p[1];}const q=reachXY(u,x,y);if(q){x=q[0];y=q[1];}}u.order={type,x,y};u.target=null;u.guard=null;u.path=null;u.ffx=null;if(u.kind==='jet'&&u.state!=='fly'){u.state='fly';u.landed=false;}if(u.s.dom==='air'&&u.s.cap){u.landed=false;u.bWait=0;}}
 
 /* ---------- combat ---------- */
 // Spatial hash (rebuilt every tick) so target searches and vision only look at nearby cells, not every entity on the map.
@@ -676,10 +676,19 @@ function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G
   if(G.t-u.lastHit>5&&u.hp<u.max){let rg=(m.regen||0)+(u.rank>=3?5:0)+upgK(T,u.kind,'regen');if(rg)u.hp=Math.min(u.max,u.hp+rg*dt);}
   if(canRout(u)&&moraleTick(u,dt))return;
   let o=u.order;
-  if(o&&o.type==='board'){const tr=o.target;if(!tr||tr.dead){u.order=null;return;}if(u.kind==='dozer')u.building=false;if(u.kind==='hacker')u.hacking=false;const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?52:38);if(Math.hypot(tr.x-u.x,tr.y-u.y)<reach){boardTransport(u,tr);return;}navTo(u,tr.x,tr.y,dt);return;}
+  if(o&&o.type==='board'){const tr=o.target;if(!tr||tr.dead){u.order=null;return;}if(u.kind==='dozer')u.building=false;if(u.kind==='hacker')u.hacking=false;if(tr.s.dom==='air')tr.bWait=G.t+.5;
+    const gx=tr.s.dom==='air'&&tr.order&&tr.order.type==='pickup'?tr.order.x:tr.x,gy=tr.s.dom==='air'&&tr.order&&tr.order.type==='pickup'?tr.order.y:tr.y;
+    const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?52:38);
+    if(Math.hypot(tr.x-u.x,tr.y-u.y)<reach){if(tr.s.dom==='air'&&(!tr.landed||(tr.altK??1)>.12)){u.v=0;u.ang=Math.atan2(tr.y-u.y,tr.x-u.x);return;}boardTransport(u,tr);return;}
+    if(tr.s.dom==='air'&&(!tr.landed||(tr.altK??1)>.12)&&Math.hypot(gx-u.x,gy-u.y)<26){u.v=0;u.ang=Math.atan2(tr.y-u.y,tr.x-u.x);return;}
+    navTo(u,gx,gy,dt);return;}
   if(u.kind==='harv')return u.cv?updConvoy(u,dt):updHarv(u,dt);if(u.kind==='dozer')return updDozer(u,dt);if(u.kind==='sapper'){u.building=false;if(o&&o.type==='lgj'&&lgDoze(u,dt))return;}if(u.kind==='jet')return updJet(u,dt);if(u.kind==='hacker')return updHacker(u,dt);
   if(o&&o.type==='demo')return updDemo(u,dt);
   if(o&&o.type==='mw'){const tg=o.target;if(!tg||tg.dead||!tg.isB||ally(tg.team,u.team)){u.order=null;return;}const rng=(s.mwRng||250)-(tg.r||18)>0?(s.mwRng||250):250,d=Math.hypot(tg.x-u.x,tg.y-u.y)-(tg.r||18);if(d>rng-12)navTo(u,tg.x,tg.y,dt,false);else u.ang=Math.atan2(tg.y-u.y,tg.x-u.x);return;}
+  if(s.dom==='air'&&s.cap){if(u.altK==null)u.altK=u.landed?0:1;const full=cargoLoad(u)>=s.cap,wantLand=(u.bWait||0)>G.t&&!full;
+    if(o&&o.type==='pickup'){if(!wantLand){u.order=o=null;u.landed=false;u.altK=Math.min(1,u.altK+dt*.95);}else{const dd=Math.hypot(o.x-u.x,o.y-u.y);if(dd>24){u.landed=false;u.altK=Math.min(1,u.altK+dt*.95);navTo(u,o.x,o.y,dt,true);return;}u.v=0;u.landed=true;u.altK=Math.max(0,u.altK-dt*.85);return;}}
+    else if(wantLand&&!o){if(passXY('ground',u.x,u.y)){u.v=0;u.landed=true;u.altK=Math.max(0,u.altK-dt*.85);return;}const lz=nearestPassXY('ground',u.x,u.y);if(lz){u.order=o={type:'pickup',x:lz[0],y:lz[1]};u.landed=false;}}
+    else{if(u.landed)u.landed=false;if(u.altK<1)u.altK=Math.min(1,u.altK+dt*.95);}}
   // drive-then-unload (Alt+right-click with a transport): unload once the move ends; any other order cancels it
   if(u.ulO){if(!o)unloadTransport(u);if(!o||!o.ul)u.ulO=0;}
   // transport helicopters' door gunners fire at nearby infantry, light vehicles and low aircraft while the helicopter
@@ -1074,7 +1083,8 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
       else if(b&&b.isB&&b.team===team&&b.kind==='bunker'&&b.built>=1){const out=unloadBunker(b);if(a.at&&out&&out.length)formMove(out,a.x,a.y,'move',false);}
       else if(b&&b.isB&&b.team===team&&(isTun(b)||isPost(b))&&b.built>=1){const out=unloadTunnel(b);if(a.at&&out&&out.length)formMove(out,a.x,a.y,'move',false);}
       else if(b&&!b.isB&&b.team===team&&b.s.cap){if(a.at){b.wq=null;setMove(b,a.x,a.y,'move');b.order.ul=1;b.ulO=1;}else{b.ulO=0;unloadTransport(b);}}break;}
-    case 'board':{const tr=G.byId.get(a.tid);if(!tr||tr.isB||tr.team!==team||!tr.s.cap)break;for(const u of own(a.ids))if(canBoard(tr,u)){if(u.kind==='dozer'){u.bq=[];u.building=false;}u.order={type:'board',target:tr};u.target=null;u.path=null;}break;}
+    case 'board':{const tr=G.byId.get(a.tid);if(!tr||tr.isB||tr.team!==team||!tr.s.cap)break;let sx=0,sy=0,cn=0;for(const u of own(a.ids))if(canBoard(tr,u)){if(u.kind==='dozer'){u.bq=[];u.building=false;}u.order={type:'board',target:tr};u.target=null;u.path=null;sx+=u.x;sy+=u.y;cn++;}
+      if(cn&&tr.s.dom==='air'&&cargoLoad(tr)<tr.s.cap){tr.bWait=G.t+1.5;const gx=sx/cn,gy=sy/cn,lz=(passXY('ground',tr.x,tr.y)&&Math.hypot(tr.x-gx,tr.y-gy)<120)?[tr.x,tr.y]:(nearestPassXY('ground',gx,gy)||nearestPassXY('ground',tr.x,tr.y)||[tr.x,tr.y]);tr.order={type:'pickup',x:lz[0],y:lz[1]};tr.wq=null;tr.ulO=0;}break;}
     case 'spoof':{const u=G.byId.get(a.tid);if(u&&u.team===team)doSpoof(u);break;}
     case 'ping':{for(const u of own(a.ids))sonarPing(u);break;}
     case 'ldr':{if(a.k==='a'||a.k==='u')ldCast(team,a.k,+a.x||0,+a.y||0);break;}
@@ -1085,7 +1095,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'resup':{break;}
     case 'low':{const v=a.v?1:0;for(const u of own(a.ids))if(!u.isB&&u.s.dom==='air'&&(u.s.cls==='heli'||u.s.cls==='jet'))u.low=v;break;}
     case 'smk':for(const u of own(a.ids))popSmoke(u);break;
-    case 'stop':for(const u of own(a.ids)){u.order=null;u.target=null;u.path=null;u.wl=null;}break;
+    case 'stop':for(const u of own(a.ids)){u.order=null;u.target=null;u.path=null;u.wl=null;u.bWait=0;if(u.s.dom==='air'&&u.s.cap)u.landed=false;}break;
     case 'dig':break;
     case 'wall':break;
     case 'clr':for(const u of own(a.ids)){if(u.kind!=='dozer')continue;let k=-1;if(a.k!=null&&G.rub&&G.rub[a.k|0])k=a.k|0;else k=rubFind(u,900);if(k>=0){u.order={type:'clr',k};u.path=null;}}break;
