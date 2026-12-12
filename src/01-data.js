@@ -70,7 +70,7 @@ const BASE={
   tank:{cls:'tank',hp:600,spd:86,rng:200,dmg:55,rof:1.6,wpn:'cannon',cost:800,time:10,from:'factory',armor:'heavy',r:17,dom:'ground'},
   arty:{cls:'arty',hp:280,spd:74,rng:420,dmg:72,rof:4,wpn:'shell',splash:55,minr:90,cost:1000,time:12,from:'factory',armor:'heavy',r:17,dom:'ground'},
   drone:{cls:'drone',hp:80,spd:125,rng:24,dmg:240,rof:1,wpn:'boom',splash:65,cost:350,time:5,from:'airfield',armor:'air',r:8,dom:'air',alt:'low'},
-  uav:{name:'Recon Combat UAV',cls:'heli',hp:190,spd:88,rng:275,dmg:38,rof:2.2,wpn:'at',aa:0,cost:850,time:13,from:'airfield',armor:'air',r:12,dom:'air',alt:'low',vis:500,recon:1,airSpot:1,markAura:360,uav:1,limit:2,desc:'Reusable armed reconnaissance UAV: detects stealthed enemies and hidden positions, laser-marks targets (+25% damage taken), and fires light guided missiles. Vulnerable to air defense, EW jamming, and comms loss.'},
+  uav:{name:'Recon Combat UAV',cls:'heli',hp:190,spd:88,rng:275,dmg:38,rof:2.2,wpn:'at',aa:0,cost:850,time:13,from:'airfield',armor:'air',r:12,dom:'air',alt:'low',vis:500,recon:1,airSpot:1,markAura:360,uav:1,desc:'Reusable armed reconnaissance UAV: detects stealthed enemies and hidden positions, laser-marks targets (+25% damage taken), and fires light guided missiles. Vulnerable to air defense, EW jamming, and comms loss.'},
   heli:{cls:'heli',dip:1,sonar:240,hp:430,spd:95,rng:235,dmg:46,rof:1.25,wpn:'at',cost:1300,time:14,from:'airfield',armor:'air',r:14,dom:'air',alt:'low'},
   jet:{cls:'jet',hp:320,spd:240,rng:250,dmg:230,rof:.55,wpn:'bomb',splash:40,ammo:2,cost:1600,time:16,from:'airfield',armor:'air',r:14,dom:'air',alt:'high'},
   // Transports: carry troops (and, by sea, vehicles). Board by clicking the transport with units selected;
@@ -643,7 +643,7 @@ function natFix(f){if(FKEYS.includes(f))return f;if(NATFALL[f])return NATFALL[f]
    UNOTE keeps only the tactical notes that are not a counter list. View/UI only: the simulation never reads these. */
 const UNOTE={inf:'Takes 35% less damage in woods or beside buildings; gets suppressed under heavy fire',hacker:'Disables buildings',hero:'Picks off infantry from long range',
   champ:'Elite squad: tough, accurate, one special ability (see the button when selected) · Only one at a time',harv:'Gathers supply (money)',dozer:'Builds and repairs',
-  apc:'Fast 8x8 armored carrier with 4 firing ports: infantry inside shoot out on the move. Press E to deploy a Field Repair Station that heals nearby vehicles.',
+  apc:'Fast 8x8 armored carrier with 4 firing ports: infantry inside shoot out on the move.',
   tank:'Thickest armor in front: side hits do 20% more damage, rear hits 60% more',drone:'Explodes on groups of vehicles and infantry',uav:'Armed recon drone: detects stealth and hidden positions, laser-marks enemies (+25% damage taken), and fires light AT missiles; vulnerable to AA and EW jamming',ship:'Shells coasts and boats from long range',carrier:'Capital flagship: launches real combat strike aircraft sorties over sea and shore; vulnerable to submarines and fast boat swarms'};
 const MATCH_K=['inf','at','tank','aa','arty','heli','jet','drone'],MATCH_SEA=['boat','ship','sub'],MATCH_B=['turret','sam'],MATCH_WIN=1.5,matchC={};
 function matchS(fac,k){return STRUCT[k]?Object.assign({},bstats(fac,k),{armor:'bld',dom:'ground',spd:0}):stats(fac,k);}
@@ -667,6 +667,7 @@ const SHIA={IR:1,RS:1,DW:1};
 const SHIA5={IR:1,RS:1,DW:1,RV:1,OB:1};   /* L2: cheap fortifications (x0.6 in Battle) for the five Shia-group / resistance nations */
 /* Signature assets (orch/SIGNATURES.md): same nations only. */
 const BB_NAT={US:1,IL:1,RU:1,CN:1},FORT_NAT={IR:1,RS:1,AF:1,KD:1,DW:1,KP:1};
+const CARRIER_NAT={US:1,RU:1,CN:1,GB:1,FR:1,IN:1,JP:1,IT:1,ES:1,EU:1};
 /* upgsimple (Abdullah 2026-11-14 "simplify the list of upgrades and powers it's too much"): a nation's general powers are Recon, Paradrop, Barrage, Repair + its own national power
    (+ Bunker Buster for US/IL/RU/CN) = 5-6, plus the passive Cash Bounty. Everything else in POWERS (flares, militia, reinforcements, sanctions, cyber, EMP) is not offered in Conquest/Battle (the grand map keeps them). */
 const POW_KEEP=['bounty','recon','para','barrage','repair','bb','nat','mil','smug'];   /* economy pack 2026-11-18: Proxy Militia + Smuggling Route for every nation */   /* + the nation's own power on J (Abdullah 2026-11-14 22:11 "J bring back") */
@@ -674,7 +675,7 @@ function powBan(k){return !!POWERS[k]&&POW_KEEP.indexOf(k)<0;}
 function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&!FORT_NAT[fac]);}
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
-function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','apc','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift','uav',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship','carrier','minel','sweep','lander'])};}
+function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','apc','tank','arty',...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift','uav',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship',...(CARRIER_NAT[fac]?['carrier']:[]),'minel','sweep','lander'])};}
 function allUnits(fac){const r=roster(fac);return CATS.flatMap(c=>r[c]);}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}

@@ -678,7 +678,7 @@ function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&G.wx&&(G
   let o=u.order;
   if(o&&o.type==='board'){const tr=o.target;if(!tr||tr.dead){u.order=null;return;}if(u.kind==='dozer')u.building=false;if(u.kind==='hacker')u.hacking=false;if(tr.s.dom==='air')tr.bWait=G.t+.5;
     const gx=tr.s.dom==='air'&&tr.order&&tr.order.type==='pickup'?tr.order.x:tr.x,gy=tr.s.dom==='air'&&tr.order&&tr.order.type==='pickup'?tr.order.y:tr.y;
-    const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?52:38);
+    const reach=tr.r+u.r+(tr.s.dom==='naval'?95:tr.s.heavylift?64:38);
     if(Math.hypot(tr.x-u.x,tr.y-u.y)<reach){if(tr.s.dom==='air'&&(!tr.landed||(tr.altK??1)>.12)){u.v=0;u.ang=Math.atan2(tr.y-u.y,tr.x-u.x);return;}boardTransport(u,tr);return;}
     if(tr.s.dom==='air'&&(!tr.landed||(tr.altK??1)>.12)&&Math.hypot(gx-u.x,gy-u.y)<26){u.v=0;u.ang=Math.atan2(tr.y-u.y,tr.x-u.x);return;}
     navTo(u,gx,gy,dt);return;}
@@ -1118,7 +1118,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
       if(!best)continue;let x=best.x+((u.id*37)%120-60),y=best.y+((u.id*53)%120-60);if(u.s.dom==='ground'){const p=nearestPassXY('ground',x,y);if(p){x=p[0];y=p[1];}}u.target=null;u.wq=null;setMove(u,x,y,'move');u.retreat=1;}break;
     // defend an area: go there, then hold it - engage anything that comes within range of the spot and return afterwards
     case 'def':{const us=own(a.ids).filter(u=>!u.s.noAttack&&u.kind!=='harv'&&u.kind!=='dozer');formMove(us,a.x,a.y,'amove',false);for(const u of us){u.defend={x:u.order?u.order.x:a.x,y:u.order?u.order.y:a.y,r:Math.max(260,(u.s.aggro||240)+80)};}break;}
-    case 'repst':for(const u of own(a.ids))if(u.kind==='apc')deployRepSt(u);break;
+    case 'repst':break;
     case 'surge':doSurge(team,a.ids);break;
     case 'wp':doWpShell(team,a.ids,+a.x||0,+a.y||0);break;
     case 'ewjam':for(const u of own(a.ids))if(u.kind==='ew')doEwJam(u);break;
@@ -1130,9 +1130,7 @@ const REPST_CD=45,REPST_DUR=35,REPST_R=155,REPST_HEAL=18,REPST_HP=260;
 const SURGE_COST=200,SURGE_CD=45,SURGE_DUR=20;
 const WP_CD=32,WP_DUR=10,WP_R=105,EWJAM_CD=28,EWJAM_DUR=9,EWJAM_R=270;
 const TMOD_COST=250,SWARM_CD=25;
-function deployRepSt(u){if(!u||u.dead||u.isB||u.kind!=='apc'||u.inTun||u.stun>G.t||(u.repT||0)>G.t)return false;
-  u.repT=G.t+REPST_CD;(G.repSt=G.repSt||[]).push({id:G.nid++,team:u.team,x:u.x,y:u.y,r:REPST_R,t:G.t+REPST_DUR,hp:REPST_HP,max:REPST_HP,dead:false});
-  FXE('heal',[u.x|0,u.y|0,REPST_R],u.team);FXE('txt',[u.x|0,u.y|0,'REPAIR STATION',u.team,-2]);log(u.team,'Field Repair Station deployed (35s).','g');return true;}
+function deployRepSt(u){return false;}
 function repStTick(dt){const L=G.repSt;if(!L||!L.length)return;let w=0;for(let i=0;i<L.length;i++){const R=L[i];if(R.dead||R.t<=G.t||R.hp<=0)continue;L[w++]=R;
     const list=G.hash?nearby(R.x,R.y,R.r,_AI_N):G.ents;for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||e.isB||!ally(e.team,R.team)||!isVeh(e.s)||e.inTun)continue;
       if((e.x-R.x)**2+(e.y-R.y)**2<=R.r*R.r){if(e.hp<e.max)e.hp=Math.min(e.max,e.hp+REPST_HEAL*dt);if(e.crit)e.crit=0;}}}L.length=w;}
@@ -1517,7 +1515,7 @@ function aiThink(T){const id=T.id,mine=G.ents.filter(e=>e.team===id&&!e.dead);co
   // strike aircraft per 8 ground units (1 to 3, by battle size) - it buys the aircraft first and the other buildings
   // save for it, the same way it saves for vehicles. Same money as everyone: it only spends it in a different order.
   const airN=mine.filter(e=>!e.isB&&e.s.dom==='air'&&e.kind!=='drone'&&!e.s.noAttack).length,wantAir=!!DIFF[T.ai.d??1].air&&!thin&&G.t>300&&done(id,'airfield')&&armyN>=10&&airN<Math.max(1,Math.min(Math.round(3*(G.bs||1)),Math.floor(armyN/8)));let aSv=0;
-  for(const cat of wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield']){const qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac);let opts=RQ[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||unitCount(id,'hacker')<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(qbFac,k).limit||unitCount(id,k)<1);
+  for(const cat of wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield']){const qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac);let opts=RQ[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||unitCount(id,'hacker')<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(qbFac,k).limit||unitCount(id,k)<1).filter(k=>(k!=='uav'&&k!=='bmt')||unitCount(id,k)<2);
     if(cat==='factory'){opts=enemyAir>=2?['aa','aa',...opts]:opts.filter(k=>k!=='aa'||srand()<.2);
       // Heavy-barrage doctrine (RU, CN, KP): keep a real artillery park - about a fifth of the army, 2 to 8 guns
       if(DC.barrage&&opts.includes('arty')&&unitCount(id,'arty')<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts=['arty','arty','arty',...opts];
@@ -1680,7 +1678,7 @@ function enterBunker(u,b){if(!b||b.dead||b.kind!=='bunker'||b.built<1||!ally(b.t
 function unloadBunker(b){const L=b&&b.gar;if(!L||!L.length)return[];const n=L.length,out=L.slice();
   L.forEach((u,i)=>{const a=i/n*6.283,r=b.size/2+20+(i%2)*10;const p=nearestPassXY('ground',b.x+Math.cos(a)*r,b.y+Math.sin(a)*r)||[b.x,b.y];u.x=p[0];u.y=p[1];u.inTun=false;u.inBun=0;u.mv=G.t;u.order=null;u.target=null;G.ents.push(u);G.byId.set(u.id,u);});
   b.gar=[];log(b.team,`${n} soldier${n>1?'s':''} evacuated the bunker.`,'g');return out;}
-function cargoNeed(tr,u){if(isInf(u.s)&&u.kind!=='ammot')return 1;if(u.s.cls==='tank'||u.s.cls==='arty')return tr&&tr.s&&tr.s.heavylift?6:4;return 3;}
+function cargoNeed(tr,u){if(tr&&tr.s&&tr.s.heavylift)return 1;if(isInf(u.s)&&u.kind!=='ammot')return 1;if(u.s.cls==='tank'||u.s.cls==='arty')return 4;return 3;}
 function canBoard(tr,u){return u.team===tr.team&&!u.dead&&u.s.dom==='ground'&&((isInf(u.s)&&u.kind!=='ammot')||(!!tr.s.carryVeh&&(isVeh(u.s)||u.kind==='dozer'||u.kind==='harv'||u.kind==='ammot')));}
 function cargoLoad(tr){return (tr.cargo||[]).reduce((a,u)=>a+cargoNeed(tr,u),0);}
 function boardTransport(u,tr){const need=cargoNeed(tr,u);if(cargoLoad(tr)+need>tr.s.cap){u.order=null;log(u.team,`The ${tr.s.name} is full.`,'w');return;}
@@ -1688,7 +1686,7 @@ function boardTransport(u,tr){const need=cargoNeed(tr,u);if(cargoLoad(tr)+need>t
 function unloadTransport(tr){const C=tr.cargo||[];if(!C.length)return;const dom='ground';
   if(tr.s.dom==='air'){let dry=passXY(dom,tr.x,tr.y);if(!dry)for(let r=20;r<=tr.r+56&&!dry;r+=18)for(let k=0;k<12;k++){const a=k*(Math.PI*2/12);if(passXY(dom,tr.x+Math.cos(a)*r,tr.y+Math.sin(a)*r)){dry=true;break;}}
     if(!dry){log(tr.team,'Fly over dry land to offload cargo.','w');return;}}
-  const rads=tr.s.dom==='air'?[tr.r+12,tr.r+32,tr.r+56]:[tr.r+16,tr.r+40,tr.r+70,tr.r+110,tr.r+160,tr.r+220,tr.r+290];
+  const rads=tr.s.heavylift?[tr.r+18,tr.r+44,tr.r+72,tr.r+104]:tr.s.dom==='air'?[tr.r+12,tr.r+32,tr.r+56]:[tr.r+16,tr.r+40,tr.r+70,tr.r+110,tr.r+160,tr.r+220,tr.r+290];
   let placed=0;
   for(let i=0;i<C.length;i++){const u=C[i];let p=null;for(const rr of rads){for(let k=0;k<12&&!p;k++){const a=(i*1.7+k*.63);const x=tr.x+Math.cos(a)*rr,y=tr.y+Math.sin(a)*rr;if(passXY(dom,x,y))p=[x,y];}if(p)break;}
     if(!p)continue;u.x=p[0];u.y=p[1];u.inTun=false;u.trn=0;u.mv=G.t;u.order=null;u.target=null;if(u.kind==='dozer'){u.building=null;u.bq=[];}else if(u.kind==='harv'){u.state='idle';u.field=null;u.drop=null;}G.ents.push(u);G.byId.set(u.id,u);C[i]=null;placed++;}

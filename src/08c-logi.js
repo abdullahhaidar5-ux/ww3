@@ -82,7 +82,7 @@ function lgTick3D(dt){if(!G||!G.map||!G.map.bridges||!G.map.bridges.length||G.he
         const end=Math.random()<.5?-1:1,sx=b.x+b.n[0]*(b.h*0.76*end)+rnd(-12,12),sy=b.y+b.n[1]*(b.h*0.76*end)+rnd(-12,12);
         const fade=Math.max(0,1-(now-b._colAt)/12000);
         part({x:sx,y:sy,h:rnd(3,8),vx:rnd(-6,6),vy:rnd(-6,6),rise:rnd(16,30),c:C_DARK,c2:C_SOOT,ck:.65,s:rnd(7,13),g:8,d:rnd(.9,1.6),a:.65*fade,fxk:1});}}}}
-function lgMode(k){if(!G||G.over)return;G.lgM=G.lgM===k?null:k;G.amove=false;G.defm=false;G.place=null;G.aim=null;try{sfxUI(560);}catch(e){}updateUI();}
+function lgMode(k){if(!G||G.over)return;G.lgM=G.lgM===k?null:k;G.amove=false;G.defm=false;G.place=null;G.aim=null;G.uaim=null;try{sfxUI(560);}catch(e){}updateUI();}
 function lgHint(){const h=typeof wallHintEl==='function'?wallHintEl():null;if(!h)return;
   if(!G||G.over||(G.lgM!=='mine'&&G.lgM!=='fixb'&&G.lgM!=='demo')){h.hidden=true;return;}
   h.hidden=false;let y=typeof topHudBottom==='function'?topHudBottom()+6:104;

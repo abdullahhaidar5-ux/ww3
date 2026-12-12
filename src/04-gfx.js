@@ -604,20 +604,46 @@ function meGeo(B,kp,tc,fac){const C=ME_C;let K;
       for(let i=0;i<14;i++){const a=i/14*6.283;if(Math.abs(a-1.5708)<.5)continue;for(let r=0;r<2;r++)B.box(5.4,1.3,2.4,Math.cos(a)*21.5,.7+r*1.25,Math.sin(a)*21.5,K.j(C.bag,.1),0,-a+Math.PI/2+r*.15,0);}
       K.net(0,16,8,2.2,10.2);break;}
     case 'bunker:main':{K=meKit(B,317);
-      // 15-faction ME architectural bunkers: distinct masonry/concrete, cornice bands, arches, camo nets, tires, or emerald gate accents
+      // Upgraded ME fortified military pillbox bunkers: stepped concrete apron, chamfered battered corner buttresses,
+      // triple-bay recessed embrasures with mullions & gun muzzles, rear armored blast baffle, roof vents, and octagonal cupola
       const pal={IR:[C.sand,'#b89c72','#1b8c94'],RS:[C.conc,'#b4ac98','#4e583a'],DW:['#a86a46','#8e5434','#f2ede2'],RV:['#64635c','#4e4d47','#7e8386'],OB:['#a49d8c','#8a8474','#146b34'],SA:['#e4d4b0','#f2ede2','#117a3b']}[fac]||[C.conc,C.sand2,tc];
-      B.box(46,2.2,46,0,1.1,0,fac==='RV'?'#5c5952':C.grd);
-      B.box(38,10,38,0,6.8,0,K.j(pal[0],.04));B.box(41,2.2,41,0,12.5,0,K.j(pal[1],.04));B.box(32,2.2,32,0,14.6,0,K.j(pal[0],.04));
-      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,C.dk);B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,K.j(pal[1],.04));}
-      B.box(10,7.5,1.2,0,5.2,-19.2,C.dk);B.box(12,1,1.8,0,9.4,-19.2,pal[2]);
-      if(fac==='IR'){B.box(41.4,1.2,41.4,0,11.6,0,'#1b8c94');B.box(12,1.6,2.2,0,10.2,19.2,'#1b8c94');B.box(10,1.2,2.4,0,11.5,19.2,'#e8e2d0');}
-      else if(fac==='DW'){B.box(41.4,1.1,41.4,0,11.6,0,'#f2ede2');for(let i=-16;i<=16;i+=8){B.box(3,2,2,i,14.4,19.5,'#a86a46');B.box(3.2,.6,2.2,i,15.6,19.5,'#f2ede2');}}
-      else if(fac==='RS'){K.net(0,0,20,16.8,2.2);K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);}
-      else if(fac==='RV'){B.box(42,.7,42,0,13.8,0,'#7e8386',0,0,.05);for(const [tx,tz] of [[-21,20],[21,20],[-21,-20],[21,-20]])for(let q=0;q<3;q++)B.cyl(1.4,1.4,.9,10,tx,.6+q*.9,tz,'#1b1b19');}
-      else if(fac==='OB'){B.box(41.4,1.1,41.4,0,11.4,0,'#146b34');B.box(14,.6,8,0,11.6,22,'#7c8082',.18,0,0);for(const x of [-6.5,6.5])B.cyl(.25,.25,9.5,5,x,6.2,25,'#2e302c');}
-      else if(fac==='SA'){B.box(41.4,1.1,41.4,0,11.6,0,'#117a3b');B.box(14,.8,4,0,10.8,19.2,'#f4f2ea');}
-      if(fac!=='RV'){K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);K.bags(-22,-22,-22,22,2,2.2);K.bags(22,-22,22,22,2,2.2);}
-      B.cyl(6,7.5,3,10,0,17,0,K.j(pal[0],.04));B.cyl(6.4,6.4,1,10,0,18.6,0,pal[2]);B.box(7,.8,7,0,19.2,0,C.dk);break;}
+      const baseC=fac==='RV'?'#5c5952':C.grd;
+      B.box(46,1.8,46,0,.9,0,baseC);B.box(41,1.4,41,0,2.5,0,K.j(pal[0],.04));
+      B.box(34.5,8.8,34.5,0,7.2,0,K.j(pal[0],.04));
+      for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){
+        B.box(7.4,9.6,7.4,sx*14.6,7.2,sz*14.6,K.j(pal[1],.04),0,Math.PI/4,0);
+        B.box(8.0,1.4,8.0,sx*14.8,3.0,sz*14.8,K.j(pal[0],.05),0,Math.PI/4,0);
+      }
+      // Front & side recessed multi-bay embrasure firing ports with armored eyebrow hoods, mullions & barrels
+      for(const [ang,px,pz] of [[0,0,17.4],[Math.PI/2,17.4,0],[-Math.PI/2,-17.4,0]]){
+        const sn=Math.sin(ang),cs=Math.cos(ang),tx=cs,tz=-sn,nx=sn,nz=cs;
+        B.box(24,2.4,2.2,px,8.2,pz,C.dk,0,ang,0);
+        B.box(26,1.2,3.4,px+nx*.7,10.0,pz+nz*.7,K.j(pal[1],.04),0,ang,0);
+        B.box(25.2,1.1,2.6,px+nx*.5,6.4,pz+nz*.5,K.j(pal[0],.05),0,ang,0);
+        for(const d of [-10,-3.4,3.4,10])B.box(1.5,2.6,2.8,px+tx*d+nx*.3,8.2,pz+tz*d+nz*.3,K.j(pal[1],.04),0,ang,0);
+        for(const d of [-6.8,0,6.8])B.cyl(.26,.30,3.2,6,px+tx*d+nx*1.2,8.1,pz+tz*d+nz*1.2,'#282a26',nz*Math.PI/2,0,-nx*Math.PI/2);
+      }
+      // Rear blast door & armored concrete entrance baffle wall
+      B.box(9.6,7.4,1.4,0,5.2,-17.5,'#191a17');B.box(7.8,6.2,1.8,0,5.0,-17.7,'#3c4039');
+      B.box(11.4,1.1,2.2,0,9.3,-17.8,pal[2]);
+      B.box(15.5,6.8,2.2,0,5.2,-22.2,K.j(pal[1],.04));B.box(16.8,1.1,3.0,0,9.0,-22.2,K.j(pal[0],.04));
+      // Overhanging concrete slab roof, parapet & utility stack/comms mast
+      B.box(40.5,2.0,40.5,0,12.4,0,K.j(pal[1],.04));B.box(34.5,1.6,34.5,0,14.1,0,K.j(pal[0],.04));
+      B.box(3.2,2.4,3.2,-11.5,15.6,-10.5,'#4b4e47');B.cyl(.45,.55,3.2,8,-11.5,17.2,-10.5,'#2a2b27');
+      B.cyl(.18,.24,11.5,5,12.5,20.0,-12.5,C.dk);B.box(3.6,2.2,2.6,10.5,16.0,9.5,'#5e6346');
+      if(fac==='IR'){B.box(40.9,1.05,40.9,0,11.5,0,'#1b8c94');B.box(13,1.4,2.4,0,10.3,18.8,'#1b8c94');B.box(11,1.0,2.6,0,11.4,18.8,'#e8e2d0');}
+      else if(fac==='DW'){B.box(40.9,1.0,40.9,0,11.5,0,'#f2ede2');for(let i=-16;i<=16;i+=8){B.box(3,2,2,i,14.4,19.3,'#a86a46');B.box(3.2,.6,2.2,i,15.6,19.3,'#f2ede2');}}
+      else if(fac==='RS'){K.net(0,0,19.5,16.2,2.2);K.bags(-22,22,-7,22,2,2.2);K.bags(7,22,22,22,2,2.2);}
+      else if(fac==='RV'){B.box(41.5,.7,41.5,0,13.6,0,'#7e8386',0,0,.05);for(const [tx,tz] of [[-21,20],[21,20],[-21,-20],[21,-20]])for(let q=0;q<3;q++)B.cyl(1.4,1.4,.9,10,tx,.6+q*.9,tz,'#1b1b19');}
+      else if(fac==='OB'){B.box(40.9,1.0,40.9,0,11.4,0,'#146b34');B.box(14,.6,8,0,11.6,21.5,'#7c8082',.18,0,0);for(const x of [-6.5,6.5])B.cyl(.25,.25,9.5,5,x,6.2,24.5,'#2e302c');}
+      else if(fac==='SA'){B.box(40.9,1.0,40.9,0,11.5,0,'#117a3b');B.box(14,.8,4,0,10.8,18.8,'#f4f2ea');}
+      if(fac!=='RV'){K.bags(-22,22,-8,22,2,2.2);K.bags(8,22,22,22,2,2.2);K.bags(-22,-22,-22,22,2,2.2);K.bags(22,-22,22,22,2,2.2);}
+      // Octagonal observation cupola with vision slits, armored lid & periscope
+      B.cyl(6.6,7.8,2.2,8,0,15.8,0,K.j(pal[0],.04));
+      B.cyl(5.4,5.8,2.1,8,0,17.8,0,K.j(pal[1],.04));
+      B.cyl(5.65,5.65,.75,8,0,17.9,0,C.dk);
+      B.cyl(6.2,5.6,.95,8,0,19.1,0,pal[2]);
+      B.cyl(2.6,2.8,.6,8,0,19.8,0,'#2c2e2a');B.box(1.1,1.1,1.1,1.4,20.2,1.2,'#1d2226');break;}
     case 'airfield:main':{K=meKit(B,404);B.box(96,2,96,0,1,0,'#a39a84');B.box(90,.4,22,0,2.2,30,'#5a5750');for(let x=-38;x<=38;x+=12)B.box(6,.3,1.4,x,2.5,30,'#e6e2d2');
       for(const [x,z] of [[-26,-22],[26,-22],[-26,22],[26,22]])B.box(26,.3,20,x,2.3,z-10,'#8e8672');
       // hardened aircraft shelter: concrete arch, sand berms, dark mouth
@@ -715,9 +741,6 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
       for(let i=0;i<nb;i++){const a=i/nb*Math.PI*2;B.box(R,.45*1.43,1.6*1.43,Math.cos(a)*(R/2),.6*1.43,-Math.sin(a)*(R/2),'#1d1e1a',0,a,0);}break;}
     case 'heavylift:tailR':{const HS=1.43,i0=B._p.length;B.cyl(1.0,1.0,1.4,8,0,0,0,mt,Math.PI/2);for(let i=0;i<5;i++){const a=i/5*Math.PI*2;B.box(5.6,1.0,.35,Math.cos(a)*2.8,Math.sin(a)*2.8,0,'#1d1e1a',0,0,a);}
       {const sm=new THREE.Matrix4().makeScale(HS,HS,HS);for(let i=i0;i<B._p.length;i++)B._p[i].m.premultiply(sm);}break;}
-    case 'heavylift:cargo':{const HS=1.43,i0=B._p.length;for(const [x,z] of [[-5,-3.2],[5,-3.2],[-5,3.2],[5,3.2]])B.cyl(.22,.22,7.5,5,x,-4.5,z,'#2a2c27');
-      B.box(14,5.5,8.5,0,-10.2,0,'#7c704c');B.box(14.4,.8,8.9,0,-7.6,0,'#3a3d34');B.box(14.4,.8,8.9,0,-12.8,0,'#3a3d34');B.box(12,.7,8.7,0,-10.2,0,tc);
-      {const sm=new THREE.Matrix4().makeScale(HS,HS,HS);for(let i=i0;i<B._p.length;i++)B._p[i].m.premultiply(sm);}break;}
     case 'jet:body':B.cyl(2.2,3.4,30,10,0,0,0,'#8e9399',0,0,Math.PI/2);B.cone(2.2,9,10,19.5,0,0,'#8e9399',0,0,-Math.PI/2);B.sph(2.4,8,2.2,0,'#3b4f5c',1.8,.7,.8);
       B.cone(16,22,3,-3,0,0,'#7f858c',0,0,-Math.PI/2);B.box(6,6,.8,-13,4,-4,'#7f858c',.3);B.box(6,6,.8,-13,4,4,'#7f858c',-.3);B.box(9,.4,3,-12,.5,-6,tc);B.box(9,.4,3,-12,.5,6,tc);B.box(16,.5,1.2,0,3.2,0,tc);break;
     case 'jet:glow':B.cyl(2.6,2.6,1,10,-15.5,0,0,'#ffb35a',0,0,Math.PI/2);break;
@@ -759,41 +782,81 @@ function geoFor(kind,fac,team,part){if(GEO_ALIAS[kind])kind=GEO_ALIAS[kind];cons
       B.box(2,22,2,16,11,12,'#5a5c52');B.box(2,22,2,-20,11,12,'#5a5c52');B.box(38,2,2,-2,22,12,'#5a5c52');B.box(4,6,4,4,17,12,'#3a3b34');
       for(let x=-22;x<=22;x+=11)B.box(6,.4,1.2,x,3.2,20,'#e8e3cf');break;}
     case 'tunnel:main':B.rock(44,12,42,0,2.4,-1,'#8a7656',0,.5,0,1);B.rock(28,8,26,0,7.4,-2,'#7a6849',0,1.7,0,4);B.box(13,10,9,0,5,15,'#1c1814');B.box(15,2,10,0,10.5,15,'#5d5a50');for(let i=0;i<9;i++){const a=i/9*6.28;B.box(6,3,3.5,Math.cos(a)*21,1.5,Math.sin(a)*21,'#a08d68',0,-a,0);}break;
-    case 'fort:main':{/* Mountain Fortress: a rock outcrop with a reinforced gate, blast doors, sandbag/HESCO walls, slits, gun ports, camo net, mast and flag. Gate faces +z. */
-      const lo=gfxLow(),KP=fac==='KP',SH=fac==='IR'||fac==='RS'||fac==='DW',C=KP?'#8a8d90':SH?'#b9a77f':'#a39f92',C2=KP?'#6f7275':SH?'#9d8c68':'#8a867a',RK=KP?'#6d6e6a':SH?'#8a7a60':'#7d766a',RK2=KP?'#5b5c58':SH?'#76684f':'#6a645a',DK='#0b0a09',SB='#9a8e6c',HS='#a89f78';
-      /* polishlooks: craggy rock outcrop (seeded noise rocks) instead of three stacked cones that read as a ziggurat */B.rock(80,22,64,0,6,-6,RK,0,.4,0,0);B.rock(60,28,46,-3,15,-11,RK2,0,1.3,0,1);B.rock(36,32,30,-5,26,-13,RK,0,2.2,0,2);if(!lo){B.rock(30,20,26,-29,7,-12,RK2,0,.8,0,3);B.rock(28,18,24,28,6,-14,RK,0,2.9,0,4);B.rock(22,16,18,13,24,-20,RK2,0,.2,0,5);}
-      if(!lo)for(let i=0;i<9;i++){const a=i/9*6.28+.3,r=30+(i%3)*3;if(Math.sin(a)>.55)continue;B.box(9+i%3*3,6+i%2*3,8,Math.cos(a)*r,3,Math.sin(a)*r-4,i%2?RK:RK2,.1*i,a,.05*i);}
-      B.box(30,17,7,0,8.5,22,C);B.box(34,3,9,0,18.5,22,C2);B.box(15,11.5,3.4,0,5.8,25,DK);
-      B.box(7,10.6,1.2,-4.1,5.5,26.3,'#4b514b');B.box(7,10.6,1.2,4.8,5.5,26.6,'#434943',0,-.5,0);B.box(1,10.6,1.6,0,5.5,26.6,'#2b2e2b');
-      B.box(9,10,5,-21,5,23,C);B.box(9,10,5,21,5,23,C);B.box(5,.9,1,-21,7.5,25.7,DK);B.box(5,.9,1,21,7.5,25.7,DK);B.box(3.6,.9,1,-12,12.5,25.7,DK);B.box(3.6,.9,1,12,12.5,25.7,DK);
-      B.box(8,8,7,-27,4,32,C2);B.box(8,8,7,27,4,32,C2);B.box(4.4,1.8,1,-27,5.4,35.7,DK);B.box(4.4,1.8,1,27,5.4,35.7,DK);B.box(9,1,8,-27,8.5,32,C);B.box(9,1,8,27,8.5,32,C);
-      if(KP){B.box(4.6,4.6,.5,0,18.7,26.9,'#c0141c',0,0,.785);B.box(4.6,4.6,.5,0,18.7,26.9,'#c0141c');}
+    case 'fort:main':{/* Mountain Fortress: craggy stratified alpine cliff massif with reinforced tunnel portal, blast doors, pillbox flanks, chicane & flagpole */
+      const lo=gfxLow(),KP=fac==='KP',SH=fac==='IR'||fac==='RS'||fac==='DW',C=KP?'#8a8d90':SH?'#b9a77f':'#a39f92',C2=KP?'#6f7275':SH?'#9d8c68':'#8a867a',DK='#0b0a09',SB='#9a8e6c',HS='#a89f78';
+      const ST=SH?['#564a37','#6d5e46','#847459','#968468','#a8987b']:KP?['#424542','#555855','#696c69','#7a7d79','#8b8e8a']:['#4b463d','#5f584d','#756d5f','#887f70','#9a9181'];
+      const addCrag=(sd,cx,cz,rx,h,rz)=>{const R=mulberry(sd),nSeg=lo?12:18,nTier=lo?4:6,ph=[];for(let i=0;i<8;i++)ph.push(R()*6.283);
+        const pts=[];for(let j=0;j<=nTier;j++){const v=j/nTier,row=[];
+          const yBase=j===0?-0.8:Math.pow(v,.92)*h;
+          const rScale=j===0?1.14:j===nTier?0.12:(1-Math.pow(v,1.25)*.82)*(1-.06*(j&1));
+          for(let i=0;i<=nSeg;i++){const th=(i%nSeg)/nSeg*6.283185;
+            const n1=Math.sin(th*3+ph[0])+0.6*Math.cos(th*5+ph[1]),n2=Math.abs(Math.sin(th*7+ph[2]+j*.8));
+            const rr=rScale*(0.84+0.20*n1+0.14*n2)*(j===nTier?0.85:1);
+            const yJ=j===0||j===nTier?0:h*0.04*Math.sin(th*4+ph[3]+j);
+            row.push([cx+Math.cos(th)*rx*rr,yBase+yJ,cz+Math.sin(th)*rz*rr]);}
+          pts.push(row);}
+        for(let j=0;j<nTier;j++){const tierP=[],row0=pts[j],row1=pts[j+1];
+          for(let i=0;i<nSeg;i++){const a=row0[i],b=row0[i+1],c=row1[i],d=row1[i+1];
+            tierP.push(a[0],a[1],a[2],c[0],c[1],c[2],b[0],b[1],b[2], b[0],b[1],b[2],c[0],c[1],c[2],d[0],d[1],d[2]);}
+          if(j===nTier-1){const apex=[cx+(R()-.5)*rx*.08,h*1.04,cz+(R()-.5)*rz*.08];
+            for(let i=0;i<nSeg;i++){const c=row1[i],d=row1[i+1];tierP.push(c[0],c[1],c[2],apex[0],apex[1],apex[2],d[0],d[1],d[2]);}}
+          const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(tierP,3));g.computeVertexNormals();
+          B._p.push({g,m:new THREE.Matrix4(),c:lin(ST[Math.min(ST.length-1,Math.floor(j*ST.length/nTier))])});}
+      };
+      // Central twin alpine granite/limestone peak + flanking crag spurs gripping the concrete portal
+      addCrag(41,0,-9,41,38,33);addCrag(83,-9,-13,28,44,23);
+      if(!lo){addCrag(17,-29,-4,22,22,20);addCrag(29,28,-5,23,20,21);addCrag(61,13,-22,20,27,18);}
+      for(let i=0;i<(lo?6:12);i++){const a=i/(lo?6:12)*6.283+.35;if(Math.sin(a)>.45)continue;
+        B.cyl(2.2+i%3*1.2,4.5+i%3*1.6,5.5+i%3*2.2,6,Math.cos(a)*(35+i%2*4),2.4,Math.sin(a)*(30+i%2*4)-7,ST[i%3],.12*i,a,.08*i);}
+      // Monumental rock-cut concrete tunnel portal & blast apron
+      B.box(46,1.2,24,0,.6,27,C2);B.box(32,16.5,8,0,8.25,21.5,C);
+      for(const sx of [-1,1]){B.box(8.5,14.5,6.5,sx*19.5,7.25,19.5,C2,0,sx*.26,0);B.box(2.2,17.2,8.8,sx*14.5,8.6,21.5,C2);}
+      B.box(35,3.4,10.5,0,18.2,21.2,C2);B.box(32,1.6,8.2,0,20.5,20.5,C);
+      B.box(16,8.5,4.2,0,4.25,24.4,DK);B.half(8,4.2,0,8.5,24.4,DK,Math.PI/2);
+      // Heavy riveted blast doors cranked open
+      for(const [dx,dz,ry] of [[-4.3,26.0,0],[5.2,26.6,-.48]]){B.box(7.4,11.2,1.2,dx,5.6,dz,'#434942',0,ry,0);B.box(7.6,1.0,1.5,dx,8.2,dz,'#2b2e2a',0,ry,0);B.box(7.6,1.0,1.5,dx,3.2,dz,'#2b2e2a',0,ry,0);}
+      // Upper blast ventilation louvers + pillbox casemate flanking wings
+      for(const sx of [-1,1]){B.box(4.8,2.2,1.6,sx*9.2,14.8,25.2,'#191a18');B.box(5.6,.7,2.2,sx*9.2,16.1,25.4,C2);
+        B.box(9.5,10,5.5,sx*21.5,5,23.5,C);B.box(5.4,1.2,1.2,sx*21.5,7.4,26.3,DK);B.box(10.5,1.2,6.4,sx*21.5,10.4,23.5,C2);
+        B.box(8.6,8.4,7.4,sx*27.5,4.2,32.5,C2);B.box(4.8,1.8,1.2,sx*27.5,5.4,36.3,DK);B.box(9.6,1.2,8.4,sx*27.5,8.8,32.5,C);
+        B.cyl(.26,.30,3.2,6,sx*27.5,5.4,37.0,'#272925',Math.PI/2);}
+      if(KP){B.box(4.6,4.6,.5,0,18.4,26.6,'#c0141c',0,0,.785);B.box(4.6,4.6,.5,0,18.4,26.6,'#c0141c');}
       const nb=lo?4:7;for(let r=0;r<(lo?1:2);r++)for(let i=0;i<nb;i++){const a=(i/(nb-1)-.5)*1.5;B.box(6,2,2.6,Math.sin(a)*34*(r?.97:1),1+r*2,Math.cos(a)*32+10-Math.abs(a)*6+r,SB,0,-a,0);}
       for(let i=0;i<(lo?3:5);i++){B.box(7,5,3,-14-i*7.5,2.5,38-i*1.6,HS,0,.12,0);B.box(7,5,3,14+i*7.5,2.5,38-i*1.6,HS,0,-.12,0);B.box(6.4,.5,2.6,-14-i*7.5,5.2,38-i*1.6,'#6b6446',0,.12,0);B.box(6.4,.5,2.6,14+i*7.5,5.2,38-i*1.6,'#6b6446',0,-.12,0);}
       if(!lo){B.box(26,.5,16,15,17.5,14,'#4d5a3c',.22,0,-.08);B.box(18,.5,12,22,14,22,'#5c6a47',.15,.3,-.12);B.cyl(.35,.35,12,5,3,12,22,DK);B.cyl(.35,.35,10,5,28,10,30,DK);}
-      B.cyl(.45,.55,30,5,-6,43,-13,DK);B.cyl(3,.8,1.4,lo?6:9,-6,51,-13,DK);B.cyl(.15,.15,9,3,-6,57,-13,DK);B.cyl(.3,.4,10,4,-12,40,-14,DK);
-      if(SH){B.cyl(.35,.35,36,5,10,52,-4,DK);B.box(15.2,10.2,.4,17.6,63,-4,'#1f5a2e');B.box(14,9,.7,17.6,63,-4,'#b3121a');}else{B.cyl(.3,.3,24,5,10,46,-4,DK);B.box(7,4.5,.4,13.5,56,-4,tc);}
+      B.cyl(.45,.55,30,5,-8,43,-13,DK);B.cyl(3,.8,1.4,lo?6:9,-8,51,-13,DK);B.cyl(.15,.15,9,3,-8,57,-13,DK);B.cyl(.3,.4,10,4,-14,40,-14,DK);
+      B.cyl(.7,.8,6,8,15,28,-21,'#3b3e37');B.cyl(.7,.8,6,8,18,27,-20,'#3b3e37');
+      if(SH){B.cyl(.42,.56,38,8,10,54,-4,DK);B.sph(.95,10,73.5,-4,'#d9b13b');}else{B.cyl(.3,.3,24,5,10,46,-4,DK);B.box(8,5,.4,14,56,-4,tc);}
       for(let i=0;i<7;i++){const a=i/7*6.28+.2;B.box(5,3,3.5,Math.cos(a)*36,1.5,Math.sin(a)*36,'#8b7e66',0,-a,0);}break;}
     case 'fort:gun':
     case 'tunnel:gun':B.cyl(2.6,3,3,10,0,8,0,'#3b3d36');B.box(3.6,2.4,4.4,.8,9.7,0,'#44473d');B.box(.5,3.4,5.8,3,10,0,'#4d5044');B.cyl(.5,.58,12,8,8.6,9.9,0,'#2a2c27',0,0,Math.PI/2);B.cyl(.78,.78,1.8,8,14.6,9.9,0,'#1f201c',0,0,Math.PI/2);B.box(2.4,1.4,1,0,9.4,2.9,'#5a5d4c');break;
     case 'turret:main':B.tor(15,4.2,0,3.5,0,'#968660');B.cyl(10,12,7,12,0,3.5,0,'#6d6c62');break;
     case 'bunker:main':{
-      // 15-faction non-ME bunkers: distinct walls, trim, cages, or pitched eaves (no red stars on UA/IN/PK)
+      // Upgraded 15-faction non-ME fortified bunkers: chamfered corner buttresses, triple-bay embrasures, rear baffle wall & octagonal cupola
       const bp={US:[cl,'#b4bac0','#285296'],IL:[cl,'#dcd3bc','#1e5cb3'],UA:['#888d82','#9ba096','#f2c618'],RU:['#787e70','#8f9688','#b3262a'],CN:['#9ea29c','#b6bab4','#b51e24'],KP:['#5e625c','#70746e','#b5181e'],IN:['#b99466','#cfa672','#ef7e1c'],PK:['#86805c','#9e9772','#146e34'],TR:['#b5aa94','#cfc3ac','#c81428']}[fac]||[cl,cn,tc];
-      B.box(46,2.2,46,0,1.1,0,bp[0]);B.box(38,10,38,0,6.8,0,bp[1]);B.box(41,2.2,41,0,12.5,0,fac==='CN'?'#2f523a':bp[0]);B.box(32,2.2,32,0,14.6,0,bp[1]);
-      for(const [x,z,rx,rz] of [[0,19.2,24,1.2],[19.2,0,1.2,24],[-19.2,0,1.2,24]]){B.box(rx,2.4,rz,x,8.4,z,'#141512');B.box(rx+(rx>2?3:1.2),1.1,rz+(rz>2?3:1.2),x,10.1,z,bp[0]);}
-      B.box(10,7.5,1.2,0,5.2,-19.2,'#1d1e1a');B.box(12,1,1.8,0,9.4,-19.2,bp[2]);
-      if(fac==='UA'){B.box(39,1.1,39,0,11.6,0,'#1c64c8');B.box(24,1.1,2.4,0,11.6,19.2,'#f2c618');B.box(38,.4,38,0,22,0,'#3b3e3a');for(const [px,pz] of [[-18,-18],[18,-18],[-18,18],[18,18]])B.cyl(.3,.3,8,5,px,18,pz,'#2c2e2b');}
-      else if(fac==='RU'){B.box(4,4,.6,0,13.6,20.8,'#b3262a');B.box(2,2,.8,0,13.6,20.9,'#e8c13a');}
-      else if(fac==='CN'){B.box(14,1.2,3,0,10.8,19.5,'#b51e24');B.box(12,.5,3.2,0,11.6,19.5,'#e0b83a');}
-      else if(fac==='KP'){B.box(26,1.8,2.2,0,11.8,19.4,'#b5181e');}
-      else if(fac==='IN'){B.box(18,1,2,0,11.6,19.3,'#ef7e1c');B.box(18,.9,2,0,10.6,19.3,'#f4f2ec');B.box(18,.9,2,0,9.7,19.3,'#1e8238');}
-      else if(fac==='PK'){B.box(18,1.3,2.2,0,11.2,19.3,'#146e34');B.box(6,1.3,2.3,0,11.2,19.3,'#f2f2ea');}
-      else if(fac==='IL'){B.box(41.6,1,41.6,0,11.5,0,'#1e5cb3');}
-      else if(fac==='US'){B.box(22,1,2.2,0,11.5,19.3,'#285296');}
-      else if(fac==='TR'){B.box(22,1.1,2.2,0,11.5,19.3,'#c81428');}
+      B.box(46,1.8,46,0,.9,0,bp[0]);B.box(41,1.4,41,0,2.5,0,bp[1]);B.box(34.5,8.8,34.5,0,7.2,0,bp[1]);
+      for(const [sx,sz] of [[-1,-1],[1,-1],[-1,1],[1,1]]){B.box(7.4,9.6,7.4,sx*14.6,7.2,sz*14.6,bp[0],0,Math.PI/4,0);B.box(8.0,1.4,8.0,sx*14.8,3.0,sz*14.8,bp[1],0,Math.PI/4,0);}
+      for(const [ang,px,pz] of [[0,0,17.4],[Math.PI/2,17.4,0],[-Math.PI/2,-17.4,0]]){
+        const sn=Math.sin(ang),cs=Math.cos(ang),tx=cs,tz=-sn,nx=sn,nz=cs;
+        B.box(24,2.4,2.2,px,8.2,pz,'#141512',0,ang,0);B.box(26,1.2,3.4,px+nx*.7,10.0,pz+nz*.7,bp[0],0,ang,0);B.box(25.2,1.1,2.6,px+nx*.5,6.4,pz+nz*.5,bp[1],0,ang,0);
+        for(const d of [-10,-3.4,3.4,10])B.box(1.5,2.6,2.8,px+tx*d+nx*.3,8.2,pz+tz*d+nz*.3,bp[0],0,ang,0);
+        for(const d of [-6.8,0,6.8])B.cyl(.26,.30,3.2,6,px+tx*d+nx*1.2,8.1,pz+tz*d+nz*1.2,'#282a26',nz*Math.PI/2,0,-nx*Math.PI/2);
+      }
+      B.box(9.6,7.4,1.4,0,5.2,-17.5,'#191a17');B.box(7.8,6.2,1.8,0,5.0,-17.7,'#3c4039');B.box(11.4,1.1,2.2,0,9.3,-17.8,bp[2]);
+      B.box(15.5,6.8,2.2,0,5.2,-22.2,bp[0]);B.box(16.8,1.1,3.0,0,9.0,-22.2,bp[1]);
+      B.box(40.5,2.0,40.5,0,12.4,0,fac==='CN'?'#2f523a':bp[0]);B.box(34.5,1.6,34.5,0,14.1,0,bp[1]);
+      B.box(3.2,2.4,3.2,-11.5,15.6,-10.5,'#4b4e47');B.cyl(.45,.55,3.2,8,-11.5,17.2,-10.5,'#2a2b27');B.cyl(.18,.24,11.5,5,12.5,20.0,-12.5,'#20221e');
+      if(fac==='UA'){B.box(39,1.1,39,0,11.5,0,'#1c64c8');B.box(24,1.1,2.4,0,11.5,18.8,'#f2c618');B.box(38,.4,38,0,22,0,'#3b3e3a');for(const [px,pz] of [[-18,-18],[18,-18],[-18,18],[18,18]])B.cyl(.3,.3,8,5,px,18,pz,'#2c2e2b');}
+      else if(fac==='RU'){B.box(4,4,.6,0,13.6,20.4,'#b3262a');B.box(2,2,.8,0,13.6,20.5,'#e8c13a');}
+      else if(fac==='CN'){B.box(14,1.2,3,0,10.8,19.1,'#b51e24');B.box(12,.5,3.2,0,11.6,19.1,'#e0b83a');}
+      else if(fac==='KP'){B.box(26,1.8,2.2,0,11.8,19.0,'#b5181e');}
+      else if(fac==='IN'){B.box(18,1,2,0,11.6,18.9,'#ef7e1c');B.box(18,.9,2,0,10.6,18.9,'#f4f2ec');B.box(18,.9,2,0,9.7,18.9,'#1e8238');}
+      else if(fac==='PK'){B.box(18,1.3,2.2,0,11.2,18.9,'#146e34');B.box(6,1.3,2.3,0,11.2,18.9,'#f2f2ea');}
+      else if(fac==='IL'){B.box(41.2,1,41.2,0,11.5,0,'#1e5cb3');}
+      else if(fac==='US'){B.box(22,1,2.2,0,11.5,18.9,'#285296');}
+      else if(fac==='TR'){B.box(22,1.1,2.2,0,11.5,18.9,'#c81428');}
       for(let i=-16;i<=16;i+=8){B.box(6.5,2.6,3.2,i,2.2,22,fac==='UA'?'#232422':'#968c70');if(Math.abs(i)>7)B.box(6.5,2.6,3.2,i,2.2,-22,'#968c70');B.box(3.2,2.6,6.5,22,2.2,i,'#968c70');B.box(3.2,2.6,6.5,-22,2.2,i,'#968c70');}
-      B.cyl(6,7.5,3,10,0,17,0,bp[1]);B.cyl(6.4,6.4,1,10,0,18.6,0,bp[2]);B.box(7,.8,7,0,19.2,0,'#1d1e1a');break;}
+      B.cyl(6.6,7.8,2.2,8,0,15.8,0,bp[1]);B.cyl(5.4,5.8,2.1,8,0,17.8,0,bp[0]);B.cyl(5.65,5.65,.75,8,0,17.9,0,'#141512');B.cyl(6.2,5.6,.95,8,0,19.1,0,bp[2]);B.cyl(2.6,2.8,.6,8,0,19.8,0,'#2c2e2a');break;}
     case 'turret:gun':B.cyl(8,9,6,12,0,3,0,tc);B.box(8,5,10,2,4,0,hc);B.cyl(1.1,1.1,20,6,13,4,-2.5,dk,0,0,Math.PI/2);B.cyl(1.1,1.1,20,6,13,4,2.5,dk,0,0,Math.PI/2);break;
     case 'sam:main':B.cyl(14,16,4,12,0,2,0,'#6d6c62');B.box(26,1,26,0,4.5,0,'#55574e');break;
     case 'sam:gun':B.cyl(3,3,6,8,0,3,0,dk);B.box(12,9,12,0,9,0,hc,0,0,.6);for(const [y,z] of [[-2.5,-2.8],[-2.5,2.8],[2.5,-2.8],[2.5,2.8]])B.cyl(1.6,1.6,1,8,5.4,9+y,z,'#e2ddca',0,0,Math.PI/2+.6);B.box(12.2,1,1,0,13.5,0,tc,0,0,.6);break;
@@ -871,11 +934,12 @@ function scafMat(){return SCAFM||(SCAFM=new THREE.LineBasicMaterial({color:0x8f8
 function mesh(g){const m=new THREE.Mesh(g,MAT.std);m.castShadow=true;m.receiveShadow=true;return m;}
 function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e.s&&e.s.fake&&e.kind!==e.s.fake){const q=Object.create(e);q.kind=e.s.fake;const o=makeObj(q);if(o){o.userData.fakeOf=e.kind;return o;}}if(!e.isB){const mo=modelFor(e);if(mo)return mo;}const T=G.teams[e.team],f=T.fac,k=e.kind,o=new THREE.Group();o.userData.parts={};const P=o.userData.parts;
   const add=(part,parent=o)=>{const m=mesh(geoFor(k,f,T,part));parent.add(m);P[part]=m;return m;};
-  if(e.isB){const eS=k==='garrison'?e:Object.assign(Object.create(e),{size:e.size/BSC});const meY=k==='shipyard'&&MEFAC.has(f),mb=(k==='airfield'||k==='uplink'||meY)?false:bldModel(eS,o,T);if(mb){}else if(k==='hq'){add('main');const d=add('dish');d.position.set(14,48,14);}else if(k==='turret'||k==='sam'||k==='coast'||k==='tunnel'||k==='fort'){add('main');const g=add('gun');g.position.y=k==='tunnel'?4:k==='fort'?14:6;}
+  if(e.isB){const eS=k==='garrison'?e:Object.assign(Object.create(e),{size:e.size/BSC});const meY=k==='shipyard'&&MEFAC.has(f),mb=(k==='airfield'||k==='uplink'||meY)?false:bldModel(eS,o,T);if(mb){}else if(k==='hq'){add('main');const d=add('dish');d.position.set(14,48,14);}else if(k==='turret'||k==='sam'||k==='coast'||k==='tunnel'||k==='fort'){add('main');const g=add('gun');if(k==='fort')g.position.set(0,14.5,20.5);else g.position.y=k==='tunnel'?4:6;}
     else if(k==='shipyard'){add('main');if(!(meY&&bldModel(eS,o,T))){const c=add('crane');c.position.set(22,5,22);}}else if(k==='uplink'){add('main');const m=add('missile');m.position.y=4;m.userData.noRig=1;const a=mesh(geoFor(k,f,T,'door')),b=mesh(geoFor(k,f,T,'door'));const HY=UPHY[(UPLINK[f]||[])[1]]||27.5;a.position.set(-9,HY,0);b.position.set(9,HY,0);b.rotation.y=Math.PI;a.userData.noRig=1;b.userData.noRig=1;o.add(a);o.add(b);P.da=a;P.db=b;P.hy=HY-27.5;}
     else add('main');
     if(!mb&&(k==='airfield'||k==='uplink'))bldModel(eS,o,T);
     if(k==='garrison'){const c=civAtXYAny(e.x,e.y),h=c?c.h:14;const GP=garParts(T),fg=new THREE.Group();const pole=new THREE.Mesh(GP.pole,GP.mPole);pole.position.y=8;fg.add(pole);const fl=new THREE.Mesh(GP.cloth,GP.mCloth);fl.position.set(5,13,0);fl.userData.base=GP.base;fg.add(fl);fg.position.y=h;o.add(fg);P.flag=fl;}
+    if(k==='fort'&&/^(IR|RS|DW|RV|OB)$/.test(f)&&typeof flagGeo==='function'){const Gf=window.FORT_FLAG_G||(window.FORT_FLAG_G=gcKeep(new THREE.PlaneGeometry(17.5,11.2,10,2).translate(8.75,0,0)));const fm=new THREE.Mesh(Gf,flagGeo().mCloth);fm.position.set(10,65.8,-4);fm.castShadow=true;fm.userData.noRig=1;fm.userData.noMerge=1;o.add(fm);P.flag=fm;}
     decorateBld(eS,o);
     const sw=eS.size+6,sh=BH[k]/BSC+6,sc=makeScaf(sw,sh);sc.position.y=0;o.add(sc);P.scaf=sc;}
   else{const c=e.s.cls;o.scale.setScalar(c==='ship'?1.72:(c==='sub'||c==='boat')?1.65:c==='jet'?1.70:k==='heavylift'?1.3:['inf','at','hacker','hero'].includes(c)?1.12:1.82);
@@ -886,8 +950,7 @@ function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&e
     else if(c==='drone')add('body');
     else if(k==='heavylift'){add('body');const mi26=/^(RU|UA|CN|KP|PK|IL|CU|SY|IQ|FR|DZ|ET|LY|SD|KZ|VN|AZ|KD|RV|NG|ZA|AF|BI)$/.test(f),HS=1.43;const r1=add('rotor');r1.castShadow=false;
       if(!mi26){r1.position.set(16*HS,11.4*HS,0);const r2=mesh(geoFor(k,f,T,'rotor'));r2.position.set(-20*HS,15.2*HS,0);r2.castShadow=false;o.add(r2);P.rotor2=r2;}
-      else{r1.position.set(2*HS,15.2*HS,0);const tr=add('tailR');tr.position.set(-35*HS,16.5*HS,1.5*HS);tr.castShadow=false;}
-      const cg=add('cargo');cg.position.set(0,-1*HS,0);cg.visible=!!(Array.isArray(e.cargo)?e.cargo.length>0:e.cargo);}
+      else{r1.position.set(2*HS,15.2*HS,0);const tr=add('tailR');tr.position.set(-35*HS,16.5*HS,1.5*HS);tr.castShadow=false;}}
     else if(c==='heli'){add('body');const r=add('rotor');r.position.set(1,8.6,0);r.castShadow=false;}
     else if(c==='jet'){add('body');const g=new THREE.Mesh(geoFor(k,f,T,'glow'),MAT.glow);o.add(g);P.glow=g;}
     else if(c==='sub'){add('hull');}
