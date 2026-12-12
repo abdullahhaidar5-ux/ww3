@@ -1,0 +1,18 @@
+battle   bm_splitridge stuck episodes   0  mover-seconds 7687
+battle   bm_ferryquarter stuck episodes   0  mover-seconds 6424
+battle   bm_breakwater stuck episodes   0  mover-seconds 7760
+battle   taiwan       stuck episodes   1  mover-seconds 4190
+battle   lebanon      stuck episodes   0  mover-seconds 3936
+battle   khyber       stuck episodes   0  mover-seconds 3836
+total stuck episodes 1 {"open ground":1}
+bridge40    n=40   95%  24.5 s  all  26.5 s (limit 75)  stuck 0  longest stall 5s  497ms ok 
+inf60       n=60   95%    18 s  all  20.5 s (limit 75)  stuck 0  longest stall 1.5s  419ms ok 
+mixed       n=52   95%  20.5 s  all    23 s (limit 80)  stuck 0  longest stall 3s  389ms ok 
+longbridge  n=30   95%  46.5 s  all  47.5 s (limit 90)  stuck 0  longest stall 4.5s  411ms ok 
+riverbank   n=40   95%    17 s  all    17 s (limit 45)  stuck 0  longest stall 0s  168ms ok 
+dragline    n=40   95%    21 s  all    22 s (limit 80)  stuck 0  longest stall 4s  265ms ok 
+corner      n=40   95%    16 s  all    16 s (limit 45)  stuck 0  longest stall 0.5s  168ms ok 
+boats       n=12   95%  74.5 s  all  74.5 s (limit 120)  stuck 0  longest stall 0s  263ms ok 
+base        n=40   95%  17.5 s  all  20.5 s (limit 60)  stuck 0  longest stall 3s  311ms ok 
+CHOKEPOINT PASS
+STUCKSCAN PASS (1 <= 8, chokepoints ok)
