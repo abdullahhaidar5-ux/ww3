@@ -1,0 +1,9 @@
+pending (lane AY): "Secretary-General" (RS leader) not in the game yet
+pending (lane AY): "Leader of the Revolution" (DW leader) not in the game yet
+menu items ["Play","Multiplayer","Test range","Settings","Extras","Credits","Nation","Red","Me vs all","Free for all","▾ Split Ridge","Random battlefield"]
+DW name Ansarallah
+battle IR {"ban":{"cleric":true,"fort":true,"bb":false,"bbIR":true,"bbUS":false,"fortUS":false,"powIR":true},"shown":["b_fort"],"battle":true,"towns":true,"wasd":true,"rot":{"q45":true,"qSel":0,"home":true,"caSel":2,"drag":-0.6},"btns":26,"bodyHas":null}
+battle mode {"battle":true,"towns":false,"blds":["hq"],"kinds":["harv","dozer","inf","inf"],"c0":3000,"c1":3960,"name":"Battle"}
+battle supply lines {"brN":3,"beforeDep":false,"beforeOil":false,"afterDep":true,"afterOil":true,"cutGain":60,"fullGain":100,"fixedDep":false,"world":4}
+rally flag {"away":false,"sel":true,"gone":false}
+DECISIONS PASS
