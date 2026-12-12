@@ -10,7 +10,8 @@ const PERF={log:[],max:30,slow:250,ev:[],evI:0,evN:16,prev:0,c1:null,c0:null,G:n
 function perfEv(k){const E=PERF.ev,i=PERF.evI++%PERF.evN,o=E[i]||(E[i]={k:'',t:0});o.k=k;o.t=performance.now();}
 for(const k of ['strike','bmis','boom','die','plane','icpt','civd','gone','emp','cyb','smoke','flag']){const f=typeof FXH!=='undefined'&&FXH[k];if(!f)continue;FXH[k]=function(){perfEv(k);return f.apply(this,arguments);};}
 function perfGpu(){if(PERF.gpu)return PERF.gpu;let n='unknown';try{const gl=R3.getContext(),x=gl.getExtension('WEBGL_debug_renderer_info');n=String((x&&gl.getParameter(x.UNMASKED_RENDERER_WEBGL))||gl.getParameter(gl.RENDERER)||'unknown');}catch(e){}return PERF.gpu=n;}
-function perfCount(){const i=R3.info;return [i.programs?i.programs.length:0,i.memory.textures,i.memory.geometries,QUAL.lv,QUAL.fx||0];}
+const _PC_R=[[0,0,0,0,0],[0,0,0,0,0],[0,0,0,0,0]];let _pcI=0;
+function perfCount(){const i=R3.info,a=_PC_R[_pcI=(_pcI+1)%3];a[0]=i.programs?i.programs.length:0;a[1]=i.memory.textures;a[2]=i.memory.geometries;a[3]=QUAL.lv;a[4]=QUAL.fx||0;return a;}
 // called once at the start of every drawn battle frame (see the renderFrame wrapper below)
 function perfTick(){const now=performance.now(),c=perfCount();
   if(PERF.G!==G){PERF.G=G;PERF.since=now;PERF.prev=0;PERF.np.length=0;PERF.pn=-1;}                                   // a new battle: its first seconds (loading work) are not hitches

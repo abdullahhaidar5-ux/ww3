@@ -39,21 +39,23 @@ function reGarFx(dt){const lo=typeof fxPH==='function'&&fxPH()||(typeof gfxLow==
       if(f<.45&&Math.random()<dt*7){part({x:w.x+w.nx*1.6,y:w.z+w.nz*1.6,h:w.y+rnd(-1,1),vx:w.nx*3,vy:w.nz*3,rise:rnd(8,14),add:true,c:[2.6,1.3,.4],s:rnd(2,3.4),g:3,d:rnd(.3,.55),a:.7});}}}}}
 // ---- living towns ----
 const RE_CC=[[.72,.66,.58],[.38,.45,.55],[.55,.28,.25],[.3,.4,.3]];let RE_CIVM=null,RE_CARM=null;
-function reCivInit(){const mk=(builder,cap,cols)=>cols.map(col=>{const B=Bld();builder(B,col);const m=new THREE.InstancedMesh(B.geo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),cap);m.count=0;m.frustumCulled=false;m.castShadow=true;SCN.add(m);return m;});
+function reCivInit(){const mk=(builder,cap,cols)=>cols.map(col=>{const B=Bld();builder(B,col);const m=new THREE.InstancedMesh(B.geo(),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85}),cap);m.count=0;m.visible=false;m.frustumCulled=false;m.castShadow=true;SCN.add(m);return m;});
   const hex=a=>'#'+a.map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('');
   RE_CIVM=mk((B,c)=>{B.box(1,3.4,1,-.6,1.7,0,'#35302a');B.box(1,3.4,1,.6,1.7,0,'#35302a');B.box(2.4,3.2,1.4,0,5,0,hex(c));B.box(1.3,1.4,1.3,0,7.3,0,'#b88d6a');},10,RE_CC);
   RE_CARM=mk((B,c)=>{B.box(12,2.6,5.6,0,2.4,0,hex(c));B.box(6.4,2.2,5,-.8,4.8,0,hex(c.map(v=>v*.8)));B.box(5.6,1.1,5.1,-.8,5,0,'#1a2228');for(const sx of [-3.8,3.8])for(const sz of [-2.9,2.9])B.box(2.4,2.4,.8,sx,1.2,sz,'#14120f');},3,RE_CC);}
-function reShotNear(x,y,R,age){let best=1e9,bx=0,by=0;for(let i=0;i<96;i+=3){const t=RE.shots[i+2];if(!t||G.t-t>age||G.t<t)continue;const d=Math.hypot(RE.shots[i]-x,RE.shots[i+1]-y);if(d<R&&d<best){best=d;bx=RE.shots[i];by=RE.shots[i+1];}}return best<1e9?[bx,by,best]:null;}
+const _reSh=[0,0,0],_reCn=[0,0,0,0],_reCr=[0,0,0,0];
+function reShotNear(x,y,R,age){let best=1e9,bx=0,by=0;for(let i=0;i<96;i+=3){const t=RE.shots[i+2];if(!t||G.t-t>age||G.t<t)continue;const d=Math.hypot(RE.shots[i]-x,RE.shots[i+1]-y);if(d<R&&d<best){best=d;bx=RE.shots[i];by=RE.shots[i+1];}}if(best<1e9){_reSh[0]=bx;_reSh[1]=by;_reSh[2]=best;return _reSh;}return null;}
 function reFree(x,y){return passC('ground',Math.floor(x/CELL),Math.floor(y/CELL));}
 function reLine(x,y,tx,ty){const n=Math.ceil(Math.hypot(tx-x,ty-y)/10);for(let i=1;i<=n;i++)if(!reFree(x+(tx-x)*i/n,y+(ty-y)*i/n))return false;return true;}
-function reCivTick(dt){if(!G.civ||!G.civ.length||cam.dist>820)return;if(!RE_CIVM)reCivInit();
+function reCivTick(dt){if(!G.civ||!G.civ.length||cam.dist>820){if(RE_CIVM){for(let c=0;c<4;c++){RE_CIVM[c].count=0;RE_CIVM[c].visible=false;RE_CARM[c].count=0;RE_CARM[c].visible=false;}}return;}if(!RE_CIVM)reCivInit();
   RE.civT-=dt;const danger=reShotNear(cam.x,cam.y,cam.dist*1.1+400,4);
   if(RE.civT<=0){RE.civT=.7;const lim=Math.min(10,Math.ceil(cam.dist/70));
     for(let tr=0;tr<10&&RE.civ.length<lim;tr++){const c=G.civ[(Math.random()*G.civ.length)|0];if(!c||c.dead||c.ruin||Math.hypot(c.x-cam.x,c.y-cam.y)>cam.dist*.9+60)continue;if(c.g)continue;
       const x=c.x+rnd(-CELL*1.3,CELL*1.3),y=c.y+rnd(-CELL*1.3,CELL*1.3);if(!reFree(x,y)||reShotNear(x,y,380,5)||!inView(x,y,-.05)&&Math.random()<.7)continue;RE.civ.push({x,y,a:rnd(0,6.28),sp:rnd(5,8),tx:x,ty:y,col:(Math.random()*4)|0,ph:Math.random()*6,fl:0,age:0,home:c});}
     if(RE.cars.length<3&&Math.random()<.35&&!danger)for(let tr=0;tr<30;tr++){const c=G.civ[(Math.random()*G.civ.length)|0];if(!c||c.dead||c.ruin||Math.hypot(c.x-cam.x,c.y-cam.y)>cam.dist*.9)continue;const a=(Math.random()<.5?0:Math.PI/2)+(Math.random()<.5?0:Math.PI),x=c.x,y=c.y,L=rnd(90,200),tx=x+Math.cos(a)*L,ty=y+Math.sin(a)*L;
       if(!reFree(x,y)||!reLine(x,y,tx,ty))continue;RE.cars.push({x,y,a,tx,ty,sp:rnd(22,30),col:(Math.random()*4)|0,age:0,fl:0});break;}}
-  const mats=[0,1,2,3].map(()=>[]);const tmp=RE.tmpM||(RE.tmpM=new THREE.Matrix4()),q=RE.tmpQ||(RE.tmpQ=new THREE.Quaternion()),v=RE.tmpV||(RE.tmpV=new THREE.Vector3()),sc=RE.tmpS||(RE.tmpS=new THREE.Vector3(1,1,1)),ax=RE.ax||(RE.ax=new THREE.Vector3(0,1,0));
+  _reCn[0]=_reCn[1]=_reCn[2]=_reCn[3]=0;_reCr[0]=_reCr[1]=_reCr[2]=_reCr[3]=0;
+  const tmp=RE.tmpM||(RE.tmpM=new THREE.Matrix4()),q=RE.tmpQ||(RE.tmpQ=new THREE.Quaternion()),v=RE.tmpV||(RE.tmpV=new THREE.Vector3()),sc=RE.tmpS||(RE.tmpS=new THREE.Vector3(1,1,1)),ax=RE.ax||(RE.ax=new THREE.Vector3(0,1,0));
   for(let i=RE.civ.length-1;i>=0;i--){const p=RE.civ[i];p.age+=dt;const dg=reShotNear(p.x,p.y,300,4);
     if(p.home&&p.home.dead||p.age>400||(dg&&dg[2]<45&&Math.random()<dt*.5)){RE.civ.splice(i,1);continue;}
     if(dg){p.fl=1;const ax2=p.x-dg[0],ay2=p.y-dg[1],d=Math.hypot(ax2,ay2)||1;let ta=Math.atan2(ay2,ax2);for(const da of [0,.7,-.7,1.4,-1.4]){const nx=p.x+Math.cos(ta+da)*14,ny=p.y+Math.sin(ta+da)*14;if(reFree(nx,ny)){p.a=ta+da;break;}}p.sp=26;}
@@ -62,20 +64,19 @@ function reCivTick(dt){if(!G.civ||!G.civ.length||cam.dist>820)return;if(!RE_CIVM
     const nx=p.x+Math.cos(p.a)*p.sp*dt,ny=p.y+Math.sin(p.a)*p.sp*dt;if(reFree(nx,ny)){p.x=nx;p.y=ny;}else if(p.fl){p.sp=0;}else{p.tx=p.x;p.ty=p.y;}
     if(p.fl&&!inView(p.x,p.y,.3)&&Math.hypot(p.x-cam.x,p.y-cam.y)>cam.dist+250){RE.civ.splice(i,1);continue;}
     if(!inView(p.x,p.y,.1))continue;p.ph+=dt*(p.fl?12:7);const bob=Math.abs(Math.sin(p.ph))*(p.fl?.9:.4);
-    q.setFromAxisAngle(ax,-p.a+Math.PI/2*0);const lean=p.fl?.25:0;v.set(p.x,groundH(p.x,p.y)+bob,p.y);sc.set(1,1,1);tmp.compose(v,q,sc);mats[p.col].push(tmp.clone());}
-  for(let c=0;c<4;c++){const m=RE_CIVM[c];let n=0;for(const M of mats[c]){if(n>=10)break;m.setMatrixAt(n++,M);}m.count=n;m.instanceMatrix.needsUpdate=true;}
-  const cm=[0,1,2,3].map(()=>[]);
+    q.setFromAxisAngle(ax,-p.a+Math.PI/2*0);v.set(p.x,groundH(p.x,p.y)+bob,p.y);sc.set(1,1,1);tmp.compose(v,q,sc);if(_reCn[p.col]<10)RE_CIVM[p.col].setMatrixAt(_reCn[p.col]++,tmp);}
+  for(let c=0;c<4;c++){const m=RE_CIVM[c],n=_reCn[c];m.count=n;m.visible=n>0;if(n>0)m.instanceMatrix.needsUpdate=true;}
   for(let i=RE.cars.length-1;i>=0;i--){const p=RE.cars[i];p.age+=dt;const dg=reShotNear(p.x,p.y,320,4);if(dg){p.fl=1;const a=Math.atan2(p.y-dg[1],p.x-dg[0]);if(Math.abs(Math.sin(a-p.a))>.8||Math.cos(a-p.a)<0){/* turn away along the street axis */const aa=Math.cos(a-p.a)<0?p.a+Math.PI:p.a;p.a=aa;}p.sp=55;p.tx=p.x+Math.cos(p.a)*400;p.ty=p.y+Math.sin(p.a)*400;}
     const arrive=Math.hypot(p.tx-p.x,p.ty-p.y)<4;if(arrive&&!p.fl){RE.cars.splice(i,1);continue;}
     const nx=p.x+Math.cos(p.a)*p.sp*dt,ny=p.y+Math.sin(p.a)*p.sp*dt;if(!reFree(nx,ny)){if(p.fl&&p.sp>0){p.a+=Math.PI;}else{RE.cars.splice(i,1);continue;}}else{p.x=nx;p.y=ny;}
     if(!inView(p.x,p.y,-.0)&&Math.hypot(p.x-cam.x,p.y-cam.y)>cam.dist+300||p.age>120){RE.cars.splice(i,1);continue;}
-    if(!inView(p.x,p.y,.1))continue;q.setFromAxisAngle(ax,-p.a);v.set(p.x,groundH(p.x,p.y),p.y);sc.set(1,1,1);tmp.compose(v,q,sc);cm[p.col].push(tmp.clone());}
-  for(let c=0;c<4;c++){const m=RE_CARM[c];let n=0;for(const M of cm[c]){if(n>=3)break;m.setMatrixAt(n++,M);}m.count=n;m.instanceMatrix.needsUpdate=true;}}
+    if(!inView(p.x,p.y,.1))continue;q.setFromAxisAngle(ax,-p.a);v.set(p.x,groundH(p.x,p.y),p.y);sc.set(1,1,1);tmp.compose(v,q,sc);if(_reCr[p.col]<3)RE_CARM[p.col].setMatrixAt(_reCr[p.col]++,tmp);}
+  for(let c=0;c<4;c++){const m=RE_CARM[c],n=_reCr[c];m.count=n;m.visible=n>0;if(n>0)m.instanceMatrix.needsUpdate=true;}}
 function reDark(dt){let n=0;const now=G.t;for(let i=0;i<96;i+=3){const t=RE.shots[i+2];if(t&&now>=t&&now-t<3&&Math.hypot(RE.shots[i]-cam.x,RE.shots[i+1]-cam.y)<cam.dist*1.2+350)n++;}
   const tg=Math.min(1,n/10),k=tg>RE.dark?dt*.6:dt*.15;RE.dark+=(tg-RE.dark)*Math.min(1,k);
   if(typeof LAMPM!=='undefined'&&LAMPM){if(RE.lampBase==null||Math.abs(LAMPM.emissiveIntensity-RE.lampSet)>1e-4)RE.lampBase=LAMPM.emissiveIntensity;RE.lampSet=RE.lampBase*(1-.9*RE.dark);LAMPM.emissiveIntensity=RE.lampSet;}
   if(typeof WXCITY!=='undefined'){if(RE.cityBase==null||Math.abs(WXCITY.value-RE.citySet)>1e-4)RE.cityBase=WXCITY.value;RE.citySet=RE.cityBase*(1-.85*RE.dark);WXCITY.value=RE.citySet;}}
-function realTick(dt){if(!G||!G.terrain||!(dt>0))return;if(window.NOREAL)return;if(RE.gG!==G){RE.gG=G;RE.civ.length=0;RE.cars.length=0;RE.shots.fill(0);RE.dark=0;if(RE_CIVM)for(const m of RE_CIVM.concat(RE_CARM)){m.count=0;if(!m.parent)SCN.add(m);}}if(G.t-RE.gT>.5)reGarRefresh();
+function realTick(dt){if(!G||!G.terrain||!(dt>0))return;if(window.NOREAL)return;if(RE.gG!==G){RE.gG=G;RE.civ.length=0;RE.cars.length=0;RE.shots.fill(0);RE.dark=0;if(RE_CIVM)for(const m of RE_CIVM.concat(RE_CARM)){m.count=0;m.visible=false;if(!m.parent)SCN.add(m);}}if(G.t-RE.gT>.5)reGarRefresh();
   try{reDark(dt);}catch(e){}try{reGarFx(dt);}catch(e){if(!RE.er++)console.warn('realism garrison',e);}
-  const lo=typeof fxPH==='function'&&fxPH()||(typeof gfxLow==='function'&&gfxLow());if(!lo&&!G.battle)try{reCivTick(dt);}catch(e){if(!RE.er++)console.warn('realism towns',e);}else if(RE_CIVM){for(const m of RE_CIVM.concat(RE_CARM))m.count=0;RE.civ.length=0;RE.cars.length=0;}}
+  const lo=typeof fxPH==='function'&&fxPH()||(typeof gfxLow==='function'&&gfxLow());if(!lo&&!G.battle)try{reCivTick(dt);}catch(e){if(!RE.er++)console.warn('realism towns',e);}else if(RE_CIVM){for(const m of RE_CIVM.concat(RE_CARM)){m.count=0;m.visible=false;}RE.civ.length=0;RE.cars.length=0;}}
 RE.er=0;

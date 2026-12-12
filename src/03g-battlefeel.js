@@ -20,25 +20,39 @@ const BF_SHOUT=['rpg','manDown','reload','grenade','contact','tank','medic'];
 function bfRnd(a,b){let h=((((G.seed||1)|0)^Math.imul(a|0,0x9E3779B1)^Math.imul(b|0,0x85EBCA6B)^Math.imul((G.t*20)|0,0xC2B2AE35))>>>0);h^=h>>>15;h=Math.imul(h,0x2C1B3C6D);h^=h>>>12;h=Math.imul(h,0x297A2D39);h^=h>>>15;return (h>>>0)/4294967296;}
 function bfWind(){const wk=(G.wx&&G.wx.k)||'clear',base=({clear:8,rain:12,fog:3,sandstorm:34,snow:10,blizzard:38,storm:30})[wk]||8;const s0=(((G.seed||1)*2654435761)>>>0);
   const a=(s0%6283)/1000+.8*Math.sin(G.t/210)+.35*Math.sin(G.t/57+1.3),sp=base*(1+.35*Math.sin(G.t/91+(s0%7)));return{x:Math.cos(a)*sp,y:Math.sin(a)*sp,s:sp};}
-function bfInit(){if(G.bfD&&G.bfD.g===G)return;G.bfW=Math.ceil(MAPW/BF_SC);G.bfH=Math.ceil(MAPH/BF_SC);G.bfD=new Float32Array(G.bfW*G.bfH);G.bfD.g=G;G.bfD2=new Float32Array(G.bfW*G.bfH);G.bfN=0;
+function bfInit(){if(G.bfD&&G.bfD.g===G)return;G.bfW=Math.ceil(MAPW/BF_SC);G.bfH=Math.ceil(MAPH/BF_SC);G.bfD=new Float32Array(G.bfW*G.bfH);G.bfD.g=G;G.bfD._x0=1e9;G.bfD._x1=-1;G.bfD._y0=1e9;G.bfD._y1=-1;G.bfD2=new Float32Array(G.bfW*G.bfH);G.bfD2._x0=1e9;G.bfD2._x1=-1;G.bfD2._y0=1e9;G.bfD2._y1=-1;G.bfN=0;
   G.bfFire=G.bfFire||[];G.bfScorch=G.bfScorch||[];G.bfHulk=G.bfHulk||[];G.bfT=G.bfT||0;G.bfFN=G.bfFire.length;}
 // ---------- smoke grid ----------
 function bfSmokeAt(x,y){const D=G.bfD;if(!D)return 0;const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);return i>=0&&j>=0&&i<G.bfW&&j<G.bfH?D[j*G.bfW+i]:0;}
 function inSmoke(x,y){if(G.smokes&&G.smokes.length)for(const S of G.smokes)if(S.t>G.t){const r=S.r*.96,dx=x-S.x,dy=y-S.y;if(dx*dx+dy*dy<=r*r)return true;}return !!(G.bfN&&bfSmokeAt(x,y)>=.48);}
 // optical depth along a segment; true when a spotter cannot see through it (close targets are always visible)
-function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<65)return false;
-  if(G.smokes&&G.smokes.length){const L2=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
-    const u=Math.max(0,Math.min(1,((S.x-x0)*dx+(S.y-y0)*dy)/L2)),cx=x0+dx*u-S.x,cy=y0+dy*u-S.y;if(cx*cx+cy*cy<=r2)return true;}}
-  if(!G.bfN)return false;if(bfSmokeAt(x0,y0)>=.55||bfSmokeAt(x1,y1)>=.55)return true;
+function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy;if(L2<4224)return false;const L=Math.hypot(dx,dy);if(L<65)return false;
+  if(G.smokes&&G.smokes.length){const LL=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
+    const u=Math.max(0,Math.min(1,((S.x-x0)*dx+(S.y-y0)*dy)/LL)),cx=x0+dx*u-S.x,cy=y0+dy*u-S.y;if(cx*cx+cy*cy<=r2)return true;}}
+  if(!G.bfN)return false;const D=G.bfD;if(D&&D._x1>=D._x0){const mnX=x0<x1?x0:x1,mxX=x0>x1?x0:x1,mnY=y0<y1?y0:y1,mxY=y0>y1?y0:y1;
+    if(mxX+1<D._x0*BF_SC||mnX-1>(D._x1+1)*BF_SC||mxY+1<D._y0*BF_SC||mnY-1>(D._y1+1)*BF_SC)return false;}
+  if(bfSmokeAt(x0,y0)>=.55||bfSmokeAt(x1,y1)>=.55)return true;
   const n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
   for(let i=0;i<=n;i++){sum+=bfSmokeAt(x0+dx*i/n,y0+dy*i/n)*st;if(sum>=.52)return true;}return false;}
-function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2,ax=w.x*dt/BF_SC,ay=w.y*dt/BF_SC,wk=(G.wx&&G.wx.k)||'clear',dec=Math.pow(wk==='rain'?.38:wk==='sandstorm'?.55:.46,dt);let n=0;const S=[];
-  const g=(x,y)=>x<0||y<0||x>=W||y>=H?0:A[y*W+x];
-  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const sx=i-ax,sy=j-ay,x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;
-    let v=g(x0,y0)*(1-fx)*(1-fy)+g(x0+1,y0)*fx*(1-fy)+g(x0,y0+1)*(1-fx)*fy+g(x0+1,y0+1)*fx*fy;
-    const nb=(g(i-1,j)+g(i+1,j)+g(i,j-1)+g(i,j+1))*.25;v=(v*.9+nb*.1)*dec-.06*dt;if(v<.01)v=0;else if(v>1.5)v=1.5;B[j*W+i]=v;if(v>0)S.push(j*W+i,v);if(v>.08)n++;}
-  B.g=G;G.bfD=B;G.bfD2=A;G.bfN=n;G.bfSmS=S;}
-function bfSmkAdd(x,y,v){const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);if(i<0||j<0||i>=G.bfW||j>=G.bfH)return;const k=j*G.bfW+i;G.bfD[k]=Math.min(1.5,G.bfD[k]+v);}
+function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2;
+  if(B._x1>=B._x0){const bx0=Math.max(0,B._x0),bx1=Math.min(W-1,B._x1),by0=Math.max(0,B._y0),by1=Math.min(H-1,B._y1);for(let j=by0;j<=by1;j++)B.fill(0,j*W+bx0,j*W+bx1+1);}
+  if(!(A._x1>=A._x0)){B._x0=1e9;B._x1=-1;B._y0=1e9;B._y1=-1;B.g=G;G.bfD=B;G.bfD2=A;G.bfN=0;G.bfSmS=[];return;}
+  const ax=w.x*dt/BF_SC,ay=w.y*dt/BF_SC,wk=(G.wx&&G.wx.k)||'clear',dec=Math.pow(wk==='rain'?.38:wk==='sandstorm'?.55:.46,dt);
+  const i0=Math.max(0,Math.floor(A._x0+(ax<0?ax:0))-2),i1=Math.min(W-1,Math.ceil(A._x1+(ax>0?ax:0))+2);
+  const j0=Math.max(0,Math.floor(A._y0+(ay<0?ay:0))-2),j1=Math.min(H-1,Math.ceil(A._y1+(ay>0?ay:0))+2);
+  let n=0,nx0=1e9,nx1=-1,ny0=1e9,ny1=-1;const S=[];
+  for(let j=j0;j<=j1;j++){const sy=j-ay,y0=Math.floor(sy),fy=sy-y0,y1=y0+1,rj=j*W;
+    const vU=j>0?A[rj-W]:0,vD=j+1<H?A[rj+W]:0;
+    const inY0=y0>=0&&y0<H,inY1=y1>=0&&y1<H,ry0=y0*W,ry1=y1*W;
+    for(let i=i0;i<=i1;i++){const sx=i-ax,x0=Math.floor(sx),fx=sx-x0,x1=x0+1;
+      const a00=(inY0&&x0>=0&&x0<W)?A[ry0+x0]:0,a10=(inY0&&x1>=0&&x1<W)?A[ry0+x1]:0;
+      const a01=(inY1&&x0>=0&&x0<W)?A[ry1+x0]:0,a11=(inY1&&x1>=0&&x1<W)?A[ry1+x1]:0;
+      let v=a00*(1-fx)*(1-fy)+a10*fx*(1-fy)+a01*(1-fx)*fy+a11*fx*fy;
+      const nb=((i>0?A[rj+i-1]:0)+(i+1<W?A[rj+i+1]:0)+vU+vD)*.25;
+      v=(v*.9+nb*.1)*dec-.06*dt;if(v<.01)v=0;else if(v>1.5)v=1.5;
+      B[rj+i]=v;if(v>0){S.push(rj+i,v);if(i<nx0)nx0=i;if(i>nx1)nx1=i;if(j<ny0)ny0=j;if(j>ny1)ny1=j;}if(v>.08)n++;}}
+  B._x0=nx0;B._x1=nx1;B._y0=ny0;B._y1=ny1;B.g=G;G.bfD=B;G.bfD2=A;G.bfN=n;G.bfSmS=S;}
+function bfSmkAdd(x,y,v){const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);if(i<0||j<0||i>=G.bfW||j>=G.bfH)return;const k=j*G.bfW+i,D=G.bfD;D[k]=Math.min(1.5,D[k]+v);if(D[k]>0){if(i<D._x0)D._x0=i;if(i>D._x1)D._x1=i;if(j<D._y0)D._y0=j;if(j>D._y1)D._y1=j;}}
 // ---------- wildfire ----------
 function bfDry(){const s=G.ssn===3?0:G.ssn===2?.35:1,wk=(G.wx&&G.wx.k)||'clear',w=({clear:1,rain:.08,fog:.6,sandstorm:1.3,snow:0,blizzard:0,storm:.05})[wk];return s*(w==null?1:w);}
 function bfFuel(){if(G.bfFuel&&G.bfFuel.g===G)return G.bfFuel;const F=new Uint8Array(GW*GH);F.g=G;const th=(MAPS[G.mapKey]||{}).theme,rm=G.roadMask,M=G.map;
@@ -78,7 +92,7 @@ function hulkAdd(e){if(MODE==='client'||!e.s)return;const bl=!!e.isB&&!e.civ&&e.
   if(bfDry()>.05&&bfRnd(k,5)<.3*bfDry())fireIgnite(k);}
 function hulkGone(k,fade){const L=G.bfHulk;if(!L)return;const i=L.findIndex(h=>h.k===k);if(i<0)return;L.splice(i,1);if(G.cover)G.cover[k]=Math.max(0,G.cover[k]-3);
   if(G.rub&&G.rub[k]){G.rub[k]=0;G.rubN--;G.rubV=(G.rubV|0)+1;}FXE('bfh',[k,fade?1:0]);}
-function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfFuel=null;const S=G.bfSmS||[];let n=0;for(let i=0;i+1<S.length;i+=2){G.bfD[S[i]]=S[i+1];if(S[i+1]>.08)n++;}G.bfN=n;
+function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfFuel=null;const S=G.bfSmS||[],D=G.bfD,W=G.bfW;let n=0,x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i+1<S.length;i+=2){const idx=S[i],val=S[i+1];D[idx]=val;if(val>0){const cx=idx%W,cy=(idx/W)|0;if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;}if(val>.08)n++;}D._x0=x0;D._x1=x1;D._y0=y0;D._y1=y1;G.bfN=n;
   if(!G.bfHulk.length)return;if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}let c=0;for(const h of G.bfHulk){if(!G.rub[h.k]){G.rub[h.k]=1;G.rubN++;c++;}if(G.cover)G.cover[h.k]=Math.min(255,G.cover[h.k]+3);}if(c)G.rubV=(G.rubV|0)+1;}
 // ---------- the one tick (1 s steps) ----------
 function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
