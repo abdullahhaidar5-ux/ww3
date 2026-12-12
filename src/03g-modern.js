@@ -41,23 +41,27 @@ function aiModern(id,T,mine,en){if(G.t<180)return;
   if(T.pw.hack&&T.pw.hack.cd<=0&&T.ai.t%5===1){let tg=null,bd=700;for(const e of G.ents){if(!e.isB||e.dead||ally(e.team,id)||e.team<0||e.built<1||!MW.HACKABLE.includes(e.kind)||!seenBy(id,e))continue;const d=Math.min(...army.slice(0,6).map(u=>Math.hypot(u.x-e.x,u.y-e.y)));if(d<bd){bd=d;tg=e;}}if(tg)usePower(id,'hack',tg.x,tg.y);}
   if(T.pw.emp&&T.pw.emp.cd<=0&&T.ai.t%5===3){const V=G.ents.filter(e=>!e.dead&&!e.isB&&e.team>=0&&!ally(e.team,id)&&isVeh(e.s)&&seenBy(id,e));let best=null,bn=4;for(const v of V.slice(0,24)){let n=0;for(const w of V)if(Math.hypot(w.x-v.x,w.y-v.y)<190)n++;if(n>bn){bn=n;best=v;}}if(best)usePower(id,'emp',best.x,best.y);}}
 /* ---- signature unit hooks (lane L1; data rows in 01d-signatures.js) ---- */
+const _SM_N=[];
 {const _sm=specialMult;specialMult=function(e,wpn,src){let m=_sm(e,wpn,src);
   if(src&&src.s&&src.s.tunAmb&&src.ambT>G.t)m*=SIG.tunAmbK;                       // RS Kornet team: first shots out of a tunnel hit double
   const s=e.s;if(!e.isB&&s){
     if(s.aps&&wpn==='at'&&!(src&&src.s&&src.s.dom==='air')&&G.t>=(e.apsT||0)){e.apsT=G.t+s.aps;m*=.05;FXE('boom',[e.x|0,e.y|0,8,0]);}   // APS soaks one anti-tank hit per 8 s
     else if(e.mod===2&&(wpn==='at'||wpn==='missile')&&G.t>=(e.apsT||0)){e.apsT=G.t+10;m*=.15;FXE('boom',[e.x|0,e.y|0,8,0]);FXE('txt',[e.x|0,e.y|0,'APS',e.team,-2]);}
-    if(s.mass){let n=0;for(const v of G.ents)if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass&&Math.hypot(v.x-e.x,v.y-e.y)<SIG.massR&&++n>=SIG.massN)break;if(n>=SIG.massN)m*=SIG.massK;}}
+    if(s.mass){let n=0;const rr=SIG.massR+1e-6,rr2=rr*rr;for(const v of nearby(e.x,e.y,SIG.massR,_SM_N))if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass){const dx=v.x-e.x,dy=v.y-e.y;if(dx*dx+dy*dy<rr2&&Math.hypot(dx,dy)<SIG.massR&&++n>=SIG.massN)break;}if(n>=SIG.massN)m*=SIG.massK;}}
   return m;};}
 
 /* ---- Drone Link Counterplay (Phase 3): comms loss + EW jamming degrade drones/UAVs/FPVs ---- */
-const DRONE_LINK_MAX=12;
+const DRONE_LINK_MAX=12,_DLK1={spd:1,rof:1,vis:1};
 function isDroneUnit(u){return !!u&&!u.isB&&(u.kind==='drone'||u.kind==='uav'||u.kind==='tb2'||u.kind==='fpvt'||!!(u.s&&u.s.uav));}
 function hasDroneComms(team){const T=G&&G.teams&&G.teams[team];if(!T||T.out||(G.battle&&T.blk))return false;
-  if(T.F&&T.F.noAir)return working(team,'hq')||working(team,'factory')||working(team,'radio');
-  return working(team,'factory')||working(team,'airfield')||working(team,'radio');}
+  if(G._commsT!==G.upN){G._commsT=G.upN;let bm=0,bs=0;vsLists();const B=G.vsB,tNow=G.t;
+    for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.built<1||b.dis>tNow)continue;
+      const bit=1<<b.team,k=b.kind;if(k==='hq'||k==='factory'||k==='radio')bm|=bit;if(k==='factory'||k==='airfield'||k==='radio')bs|=bit;}
+    G._commsM=bm;G._commsS=bs;}
+  return !!(((T.F&&T.F.noAir?G._commsM:G._commsS)>>team)&1);}
 function ewJamming(u){if(!u||!G||!G.aur||!G.aur.jam||!G.aur.jam.length)return null;
   for(const a of G.aur.jam){if(ally(a.team,u.team))continue;const dx=a.x-u.x,dy=a.y-u.y;if(dx*dx+dy*dy<=a.r*a.r)return a;}return null;}
-function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return{spd:1,rof:1,vis:1};
+function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return _DLK1;
   const k=Math.max(0,Math.min(1,u.dlk/DRONE_LINK_MAX));return{spd:1-.4*k,rof:1+.6*k,vis:1-.45*k};}
 function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
   const ew=ewJamming(u),comms=(u._carr&&G.byId.get(u._carr)&&!G.byId.get(u._carr).dead)||hasDroneComms(u.team);
