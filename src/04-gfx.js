@@ -54,13 +54,13 @@ function initGfx(){const PH=typeof gfxPhone==='function'&&gfxPhone();
   // after a lost graphics context the game canvas can't get a new one: draw on a fresh canvas over it
   {const old=document.querySelector('canvas.gl3');R3=mkR3(GLREC.n?glCanvas(old):cv);if(old&&GLREC.n)old.remove();}
   SCN=new THREE.Scene();SCN.userData._battleScn=1;SCN.background=lin('#d4c4a8');SCN.fog=new THREE.Fog(lin('#cbbfa8'),2000,7000);
-  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(10500,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.92,.84,.70)},zen:{value:new THREE.Vector3(.32,.52,.82)}},
+  window.SKY=new THREE.Mesh(new THREE.SphereGeometry(16000,32,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,uniforms:{t:{value:0},hor:{value:new THREE.Vector3(.92,.84,.70)},zen:{value:new THREE.Vector3(.32,.52,.82)}},
     vertexShader:`varying vec3 vd;void main(){vd=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`uniform float t;uniform vec3 hor,zen;varying vec3 vd;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       void main(){float y=max(vd.y,0.);vec3 c=mix(hor,zen,pow(y,.55));
         vec2 uv=vd.xz/(vd.y+.18)*1.6+vec2(t*.004,0.);float cl=n(uv)*.5+n(uv*2.1)*.3+n(uv*4.7)*.2;cl=smoothstep(.5,.78,cl)*smoothstep(.0,.25,y);c=mix(c,mix(vec3(.97,.96,.93),hor,.3)*(.45+.55*smoothstep(.1,.45,zen.b)),cl*.85);c=mix(c,hor*.92,smoothstep(.12,0.,y));
         gl_FragColor=vec4(pow(c,vec3(2.2))*1.6,1.);}`}));SKY.renderOrder=-10;SKY.frustumCulled=false;SCN.add(SKY);
-  CAM=new THREE.PerspectiveCamera(38,1,40,12000);
+  CAM=new THREE.PerspectiveCamera(38,1,40,18000);
   HEMI=new THREE.HemisphereLight(lin('#b8d2f6'),lin('#8a7a68'),1.22*LUX*BRT);SCN.add(HEMI);
   SUN=new THREE.DirectionalLight(lin('#ffefd4'),2.15*LUX*BRT);SUN.castShadow=true;SUN.shadow.camera.layers.enable(1);const sm=PH?1024:SET.gfx==='ultra'?4096:2048;SUN.shadow.mapSize.set(sm,sm);SUN.shadow.radius=2;const sc=SUN.shadow.camera;sc.left=-900;sc.right=900;sc.top=900;sc.bottom=-900;sc.near=10;sc.far=3000;SUN.shadow.bias=-.0012;SUN.shadow.normalBias=1.4;
   SCN.add(SUN);SCN.add(SUN.target);
@@ -81,7 +81,7 @@ function unitH(e){if(e.isB)return groundH(e.x,e.y);const s=e.s;if(s.dom==='naval
   if(s.dom==='air'){if(e.landed&&!s.cap)return base+1;let h=base+(s.alt==='high'?110:55)+Math.sin(G.t*2+e.id)*2;if(s.cap&&(e.altK!=null||e.landed)){const ak=Math.max(0,Math.min(1,e.altK!=null?e.altK:(e.landed?0:1)));h=base+1+(h-base-1)*ak*ak*(3-2*ak);}
     // jets: climb out after take-off, dive on the target, pull up hard after the drop, glide down to land
     if(e.kind==='jet'){const cr=base+125;h=cr;if(e.toT!=null){const k=Math.min(1,(G.t-e.toT)/3.2);h=base+1+(cr-base-1)*k*k*(3-2*k);}
-      const t=e.target;if(t&&!t.dead&&e.ammo>0){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<480)h-=(1-d/480)*70;}const lf=G.t-(e.lastFire||-9);if(lf<3)h+=55*Math.sin(Math.min(1,lf/3)*Math.PI*.5)*(1-lf/3*.3);
+      const t=e.target;if(t&&!t.dead&&e.ammo>0&&!(t.s&&t.s.dom==='air')){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<480)h-=(1-d/480)*70;}const lf=G.t-(e.lastFire||-9);if(lf<3)h+=55*Math.sin(Math.min(1,lf/3)*Math.PI*.5)*(1-lf/3*.3);
       if(e.ld!=null&&e.ld<1)h=base+1+(h-base-1)*e.ld;}
     // kamikaze drones fly lower and dive onto their target for the final run
     if(e.kind==='drone'){h=base+42+Math.sin(G.t*3+e.id)*1.5;const t=e.target;if(t&&!t.dead){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<170){const k=Math.max(0,d-10)/160;h=Math.min(h,groundH(t.x,t.y)+6+(h-base-6)*k*k);}}}return h;}return base;}

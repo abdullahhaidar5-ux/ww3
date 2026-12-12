@@ -49,7 +49,7 @@ const _OF={q:new THREE.Quaternion(),qy:new THREE.Quaternion(),n:new THREE.Vector
 function ofPut(M,i,x,y,h,yaw,R,tilt,col,alpha,shape,seg,wpx,sx,sz,k){
   if(tilt){const d=Math.max(4,Math.min(R,70)),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);_OF.n.set(-hx/(2*d),1,-hz/(2*d)).normalize();_OF.q.setFromUnitVectors(_OF.up,_OF.n);}else _OF.q.identity();
   _OF.qy.setFromAxisAngle(_OF.up,yaw||0);_OF.q.multiply(_OF.qy);_OF.p.set(x,h,y);_OF.m.compose(_OF.p,_OF.q,_OF.s);M.setMatrixAt(i,_OF.m);
-  const g=M.geometry.attributes,w=wpx/Math.max(PPU,.02);_OF.c.set(col);g.aC.setXYZ(i,_OF.c.r,_OF.c.g,_OF.c.b);g.aP.setXYZW(i,alpha,shape,seg||0,w);g.aS.setXYZ(i,sx,sz,k||0);}
+  const g=M.geometry.attributes,w=Math.min(wpx/Math.max(PPU,.05),Math.max(4,Math.min(14,Math.min(sx,sz)*.45)));_OF.c.set(col);g.aC.setXYZ(i,_OF.c.r,_OF.c.g,_OF.c.b);g.aP.setXYZW(i,alpha,shape,seg||0,w);g.aS.setXYZ(i,sx,sz,k||0);}
 function ofDone(M,n){M.count=n;M.visible=n>0;if(!n)return;fxUpd(M.instanceMatrix,n*16);const g=M.geometry.attributes;fxUpd(g.aC,n*3);fxUpd(g.aP,n*4);fxUpd(g.aS,n*3);}
 function ofReset(){for(const o of [SELR,ORDM])if(o.m){SCN.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();o.m=null;}ORDM.list.length=0;}
 /* ---- selection rings ---- */

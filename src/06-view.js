@@ -28,15 +28,15 @@ let CV_RECT=null,hdpr=1;function cvRect(){return CV_RECT||(CV_RECT=cv.getBoundin
 function resize(){const r=cv.getBoundingClientRect();CV_RECT=r;const baseDpr=Math.min(2,window.devicePixelRatio||1);hdpr=baseDpr;dpr=baseDpr*(((()=>{try{return GFX_PHONE;}catch(e){return false;}})())?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]);/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); they save on effects instead */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
   if(R3){R3.setPixelRatio(dpr);R3.setSize(VW,VH,false);if(POST.rt)sizePost();CAM.aspect=VW/VH;CAM.updateProjectionMatrix();}hud.width=Math.round(VW*hdpr);hud.height=Math.round(VH*hdpr);}
 // the player can pull the camera higher (ZMAX) and tilt it (cam.tilt: Shift+wheel, Page Up/Down, two fingers up/down) - Abdullah 2026-10-29
-const ZMIN=90;const ZMAX=2600;function zmax(){try{return Math.max(ZMAX,Math.min(4600,Math.round(MAPW*.4)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
-function placeCam(){const d=cam.dist,kz=Math.max(0,Math.min(1,(d-110)/(700-110)));/* cinematic default (presentation, Abdullah 2026-11-13 21:24 "Lower & closer, free zoom"): low pitch up close, the old high view far out; never below ~10 units over the ground */let p=Math.max(.15+kz*.63,Math.asin(Math.min(1,10/d)));p=cam.free?Math.max(.08,Math.min(1.5,cam.pitch)):Math.max(.2,Math.min(1.55,p+(cam.tilt||0)));{const nn=Math.max(2,Math.min(40,d*.04));if(Math.abs(CAM.near-nn)>.25){CAM.near=nn;CAM.updateProjectionMatrix();}}if(typeof SCN!=='undefined'&&SCN&&SCN.fog){const f=SCN.fog;if(f._set!==f.near){f.n0=f.near;f.f0=f.far;}const ex=Math.max(0,d-1400)*1.2;f.near=f.n0+ex;f.far=f.f0+ex;f._set=f.near;}/* zoomed far out, push the haze back so the battlefield stays clear */cam.x=Math.max(0,Math.min(MAPW,cam.x));cam.y=Math.max(Math.min(60+cam.dist*.5,MAPH/2),Math.min(MAPH+120,cam.y));{const lo=Math.min(cam.dist*.55,MAPW/2);cam.x=Math.max(lo,Math.min(MAPW-lo,cam.x));}
+const ZMIN=90;const ZMAX=3400;function zmax(){try{return Math.max(ZMAX,Math.min(6200,Math.round(MAPW*.55)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
+function placeCam(){const d=cam.dist,kz=Math.max(0,Math.min(1,(d-110)/(700-110)));/* cinematic default (presentation, Abdullah 2026-11-13 21:24 "Lower & closer, free zoom"): low pitch up close, the old high view far out; never below ~10 units over the ground */let p=Math.max(.15+kz*.63,Math.asin(Math.min(1,10/d)));p=cam.free?Math.max(.08,Math.min(1.5,cam.pitch)):Math.max(.2,Math.min(1.55,p+(cam.tilt||0)));{const nn=Math.max(2,Math.min(80,d*.04));if(Math.abs(CAM.near-nn)>.25){CAM.near=nn;CAM.updateProjectionMatrix();}}if(typeof SCN!=='undefined'&&SCN&&SCN.fog){const f=SCN.fog;if(f._set!==f.near){f.n0=f.near;f.f0=f.far;}const ex=Math.max(0,d-1300)*1.45;f.near=f.n0+ex;f.far=f.f0+ex;f._set=f.near;}/* zoomed far out, push the haze back so the battlefield stays clear */cam.x=Math.max(0,Math.min(MAPW,cam.x));cam.y=Math.max(Math.min(60+cam.dist*.5,MAPH/2),Math.min(MAPH+120,cam.y));{const lo=Math.min(cam.dist*.55,MAPW/2);cam.x=Math.max(lo,Math.min(MAPW-lo,cam.x));}
   const sx=shake>.3?rnd(-shake,shake):0,sy=shake>.3?rnd(-shake,shake):0;
   const gh0=(typeof G!=='undefined'&&G&&G.hgrid&&typeof groundH==='function')?Math.max(0,groundH(cam.x,cam.y)):0;
   {const ry=camYaw(),hd=Math.cos(p)*d,cx=cam.x+sx+Math.sin(ry)*hd,cz=cam.y+Math.cos(ry)*hd+sy;
     const ghC=(typeof G!=='undefined'&&G&&G.hgrid&&typeof groundH==='function')?Math.max(0,groundH(cx,cz)):0;
     CAM.position.set(cx,Math.max(gh0+Math.sin(p)*d,ghC+12),cz);}/* battle view turns with cam.yaw (Q), photo mode orbits with cam.ryaw */CAM.lookAt(cam.x+sx,gh0,cam.y+sy);CAM.updateMatrixWorld();if(window.SKY)SKY.position.copy(CAM.position);
-  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);if(typeof FILL!=='undefined'&&FILL){FILL.position.set(cam.x-SUNOFF[0],Math.max(520,SUNOFF[1]*.85),cam.y-SUNOFF[2]);FILL.target.position.set(cam.x,gh0,cam.y);}const hs=Math.max(380,d*1.05),sc=SUN.shadow.camera;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs;sc.bottom=-hs;sc.updateProjectionMatrix();}
-  TMP.set(cam.x,gh0,cam.y).project(CAM);const a=TMP.x;TMP.set(cam.x+100,gh0,cam.y).project(CAM);PPU=Math.abs(TMP.x-a)*VW/2/100;}
+  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);if(typeof FILL!=='undefined'&&FILL){FILL.position.set(cam.x-SUNOFF[0],Math.max(520,SUNOFF[1]*.85),cam.y-SUNOFF[2]);FILL.target.position.set(cam.x,gh0,cam.y);}const hs=Math.max(380,Math.min(2800,d*1.05)),sc=SUN.shadow.camera;if(sc.right!==hs){sc.left=-hs;sc.right=hs;sc.top=hs;sc.bottom=-hs;sc.updateProjectionMatrix();}
+  {const rv=camVec(100,0);TMP.set(cam.x+sx,gh0,cam.y+sy).project(CAM);const ax=TMP.x,ay=TMP.y;TMP.set(cam.x+sx+rv.x,gh0,cam.y+sy+rv.y).project(CAM);PPU=Math.max(.02,Math.hypot((TMP.x-ax)*VW/2,(TMP.y-ay)*VH/2)/100);}}
 // Smooth camera: jumps (minimap, Home, squad hotkeys), scrolling and zoom set a target and the camera eases toward it
 // every frame (frame-rate independent). Anything that moves the camera directly is respected.
 // Camera rotation (Q, Abdullah 2026-11-07): cam.yaw = battle view heading in radians (0 = north up, negative = turned
@@ -230,7 +230,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
   const camX=typeof cam!=='undefined'?cam.x:CAM.position.x,camY=typeof cam!=='undefined'?cam.y:CAM.position.z;
   /* haze limit (Abdullah 2026-11-15 00:40 "Keep camera, add haze limit"): with the low cinematic camera the view reaches the horizon, so units and
      buildings deep in the haze (75% fogged and beyond) are not drawn - nor shadowed or depth-passed. View only. */
-  const FGo=SCN&&SCN.fog,FDc=Math.min(3850,FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:3850),FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
+  const FGo=SCN&&SCN.fog,fdCap=Math.max(3850,Math.round(cam.dist*1.95)),FDc=Math.min(fdCap,FGo&&FGo.far>FGo.near?FGo.near+(FGo.far-FGo.near)*.75:fdCap),FD2=FDc*FDc,CPx=CAM.position.x,CPz=CAM.position.z;
   // one object that fails to update must never freeze the whole picture: skip it (logged once) and draw the rest
   for(const e of G.ents){try{if(e.dead)continue;live.add(e.id);
     const v=vis(e),dxC=e.x-CPx,dzC=e.y-CPz,d2C=dxC*dxC+dzC*dzC;
@@ -372,7 +372,7 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
   for(const e of G.ents){if(e.dead||!vis(e))continue;const sel=_selSet.has(e);if(G.battle&&e.isB&&e.built>=1&&POWER.use[e.kind]&&(e.disv||e.dis>G.t)){const q=toScreen0(e.x,unitH(e)+BH[e.kind]+24,e.y,_hudP2);if(q.z<=1){const lp=ally(e.team,ME)&&pwView().low;c.save();c.textAlign='center';c.font='700 10px system-ui,sans-serif';c.fillStyle='rgba(0,0,0,.72)';c.fillRect(q.x-30,q.y-9,60,14);c.fillStyle=lp?'#ff6a55':'#7fd0ff';c.fillText('\u26A1 '+(lp?'NO POWER':'OFFLINE'),q.x,q.y+2);c.strokeStyle=c.fillStyle;c.lineWidth=1.4;c.beginPath();c.moveTo(q.x-26,q.y+3);c.lineTo(q.x-18,q.y-7);c.stroke();c.restore();}}   /* Battle: small no-power marker on an electronic building that is switched off */
     let mo;
     const trLoaded=!e.isB&&e.s&&e.s.cap&&ally(e.team,ME)&&(MODE==='client'?(e.cargoN>0||!!e.cargo):(e.cargo&&e.cargo.length>0));
-    if(SET.hp!=='all'&&!sel&&!trLoaded&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3||(e.sup&&e.am<e.amx*.99)))&&!(e.crit&&!e.isB)&&!(e.isB?(e.cap?e.cap.p:e.capP)>0:e.capP>0))continue;
+    if(SET.hp!=='all'&&!sel&&!trLoaded&&!(!e.isB&&e.s&&e.s.carrier&&ally(e.team,ME))&&!(e.isB&&e.sell)&&e.hp>=e.max&&!(e.rank>0)&&!(e.isB&&e.built<1)&&!e.hacking&&!e.planting&&!(e.building&&e.team===ME)&&!((e.supp||0)>.5&&!e.isB)&&!(e.rout>G.t||e.routV)&&!(e.team===ME&&!e.isB&&(mo=moraleOf(e),mo&&mo.v<.995))&&!(e.team===ME&&G.sqOf&&G.sqOf[e.id])&&!(e.mark>G.t||e.markV)&&!(e.am!==undefined&&e.amx&&ally(e.team,ME)&&(e.am<e.amx*.3||(e.sup&&e.am<e.amx*.99)))&&!(e.crit&&!e.isB)&&!(e.isB?(e.cap?e.cap.p:e.capP)>0:e.capP>0))continue;
     const top=e.isB?BH[e.kind]+8:entHeightMid(e)+(e.s.dom==='air'?14:16);const p=toScreen0(e.x,unitH(e)+top,e.y,_hudP);if(p.z>1||p.x<-40||p.y<-40||p.x>VW+40||p.y>VH+40)continue;
     const w=Math.max(e.isB?24:14,Math.min(e.isB?80:46,(e.isB?e.size*.7:e.r*2)*PPU));   /* orderfeel: small bars, not clutter */
     if(sel||e.hp<e.max||SET.hp==='all'){const f=Math.max(0,e.hp/e.max);c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-w/2-1,p.y-1,w+2,5);c.fillStyle=f>.5?'#74d08f':f>.25?'#e3b341':'#ea5a40';c.fillRect(p.x-w/2,p.y,w*f,3);if(w>=30){c.fillStyle='rgba(0,0,0,.45)';for(let i=1;i<5;i++)c.fillRect(p.x-w/2+w*i/5,p.y,1,3);}}
@@ -417,6 +417,12 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
       if(cn>0||sel){const lbl=cn+'/'+e.s.cap;c.font='700 10.5px IBM Plex Mono, monospace';const tw=c.measureText(lbl).width+10,py0=p.y-16;
         c.fillStyle='rgba(8,12,10,.84)';c.fillRect(p.x-tw/2,py0-11,tw,14);c.strokeStyle=cn>=e.s.cap?'#e3b341':cn?'#74d08f':'#55655c';c.lineWidth=1;c.strokeRect(p.x-tw/2+.5,py0-10.5,tw-1,13);
         c.fillStyle=cn>=e.s.cap?'#ffe27a':cn?'#9ee07a':'#9aa79f';c.textAlign='center';c.fillText(lbl,p.x,py0-1);}}
+    if(!e.isB&&e.s&&e.s.carrier&&ally(e.team,ME)){let act=0;for(const x of G.ents)if(!x.isB&&!x.dead&&x._carr===e.id)act++;const rdy=e._sorties==null?4:Math.max(0,Math.min(4,e._sorties));
+      if(sel||act>0||rdy<4){const pw=6,pg=2,tot=4,aw=tot*(pw+pg)-pg+24,bx=p.x-aw/2,by=p.y-29;
+        c.save();c.fillStyle='rgba(8,12,10,.84)';c.fillRect(bx,by,aw,14);c.strokeStyle=sel?'#ffe27a':'rgba(120,210,170,.6)';c.lineWidth=1;c.strokeRect(bx+.5,by+.5,aw-1,13);
+        c.font='700 9.5px Saira Condensed, sans-serif';c.fillStyle='#9be6ff';c.textAlign='left';c.textBaseline='middle';c.fillText('AIR',bx+4,by+7.5);
+        for(let q=0;q<tot;q++){const px=bx+21+q*(pw+pg);if(q<rdy){c.fillStyle='#74e0a8';c.fillRect(px,by+4,pw,6);}else if(q<rdy+act){c.fillStyle='#f2c94c';c.fillRect(px,by+4,pw,6);}else{c.strokeStyle='rgba(200,215,205,.45)';c.lineWidth=1;c.strokeRect(px+.5,by+4.5,pw-1,5);}}
+        c.restore();}}
     if(e.hacking||e.planting){c.font='600 11px Saira Condensed, sans-serif';c.textAlign='center';c.fillStyle=e.planting?'#ea5a40':'#74d08f';c.fillText(e.planting?'PLANTING':(e.order&&e.order.type==='hack'||e.hk)?'HACKING':'+$ ONLINE',p.x,p.y-6);}}
   {const T=G.teams[ME];if(T){const nT=MODE==='client'?(T.tunN|0):(T.tun||[]).length,KT=MODE==='client'?(T.tunK||{}):tunKinds(T),nF=MODE==='client'?(T.fortN|0):fortN(ME),KF=MODE==='client'?(T.fortK||{}):fortKinds(ME);
    for(const e of G.ents){if(e.dead||e.team!==ME||!isTun(e)||e.built<1)continue;const FT=e.kind==='fort',n=FT?nF:nT,K=FT?KF:KT,CAP=FT?FORT_CAP:(MODE==='client'?(T.tunCap||TUN_CAP):tunCap(ME));const p=toScreen(e.x,groundH(e.x,e.y)+BH.tunnel+14,e.y);if(p.z>1||p.x<-80||p.y<-40||p.x>VW+80||p.y>VH+40)continue;
@@ -555,12 +561,46 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
     if(cp<=0||t<0)continue;const need=o.dead?12:6;c.fillStyle='rgba(0,0,0,.75)';c.fillRect(p.x-25,p.y-1,50,6);c.fillStyle=G.teams[t].color;c.fillRect(p.x-24,p.y,48*Math.min(1,cp/need),4);c.font='600 11px Saira Condensed, sans-serif';c.textAlign='center';c.fillStyle='#fff';c.fillText(o.dead?'REPAIRING':'CAPTURING',p.x,p.y-4);}
   for(const m of MARKERS){const p=toScreen(m.x,groundH(m.x,m.y),m.y);if(p.z>1)continue;c.font='700 13px IBM Plex Mono, monospace';c.textAlign='center';c.fillStyle='#ea5a40';if(m.t>0)c.fillText(m.t.toFixed(1),p.x,p.y+4);}
   {const posts=new Map();for(const u of G.sel)if(u.defend&&u.team===ME&&!u.dead){const k=(u.defend.x|0)+','+(u.defend.y|0);if(!posts.has(k))posts.set(k,u.defend);}for(const D of posts.values()){c.strokeStyle='rgba(111,178,255,.75)';c.lineWidth=1.5;c.setLineDash([6,5]);c.beginPath();for(let i=0;i<=40;i++){const a=i/40*6.2832,p=toScreen(D.x+Math.cos(a)*D.r,groundH(D.x+Math.cos(a)*D.r,D.y+Math.sin(a)*D.r)+2,D.y+Math.sin(a)*D.r);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);}c.stroke();c.setLineDash([]);const p=toScreen(D.x,groundH(D.x,D.y)+3,D.y);c.fillStyle='#6fb2ff';c.font='bold 11px system-ui,sans-serif';c.textAlign='center';c.fillText('🛡 DEFEND',p.x,p.y);c.textAlign='left';}}
+  const drawTacRing=(wx,wy,rad,col,fill,lbl,dash,lw)=>{c.save();c.beginPath();let on=false,broke=false;
+    for(let i=0;i<=48;i++){const a=i/48*6.2832,qx=wx+Math.cos(a)*rad,qy=wy+Math.sin(a)*rad,p=toScreen(qx,groundH(qx,qy)+2.5,qy);if(p.z>1){on=false;broke=true;continue;}if(!on){c.moveTo(p.x,p.y);on=true;}else c.lineTo(p.x,p.y);}
+    if(!broke&&fill){c.closePath();c.fillStyle=fill;c.fill();}
+    c.setLineDash(dash||[]);c.lineCap='round';c.lineWidth=(lw||1.5)+2;c.strokeStyle='rgba(0,0,0,.62)';c.stroke();c.lineWidth=lw||1.5;c.strokeStyle=col;c.stroke();c.setLineDash([]);
+    if(lbl){const ry=Math.max(10,wy-rad),pn=toScreen(wx,groundH(wx,ry)+5,ry),pm=(pn.z<=1&&pn.x>48&&pn.x<VW-48&&pn.y>24&&pn.y<VH-36)?pn:toScreen(wx,groundH(wx,wy)+6,wy);
+      if(pm.z<=1){c.font='700 10.5px Saira Condensed, sans-serif';const tw=c.measureText(lbl).width+10;c.fillStyle='rgba(8,12,10,.82)';c.fillRect(pm.x-tw/2,pm.y-13,tw,15);c.strokeStyle='rgba(255,255,255,.16)';c.lineWidth=1;c.strokeRect(pm.x-tw/2+.5,pm.y-12.5,tw-1,14);c.fillStyle=col;c.textAlign='center';c.fillText(lbl,pm.x,pm.y-2);}}
+    c.restore();};
+  {let nR=0;for(const e of G.sel){if(nR>=8)break;if(!e||e.dead||!ally(e.team,ME)||(e.isB&&e.built<1))continue;
+    if(!e.isB&&e.kind==='jet'&&e.airPat){drawTacRing(e.airPat.x,e.airPat.y,e.airPat.r||260,'rgba(89,200,255,.88)','rgba(89,200,255,.07)','\u2708 AIR PATROL',[7,5],1.7);
+      const pj=toScreen(e.x,unitH(e),e.y),pc=toScreen(e.airPat.x,groundH(e.airPat.x,e.airPat.y)+3,e.airPat.y);
+      if(pj.z<=1&&pc.z<=1){c.save();c.setLineDash([4,4]);c.lineWidth=1.3;c.strokeStyle='rgba(89,200,255,.6)';c.beginPath();c.moveTo(pj.x,pj.y);c.lineTo(pc.x,pc.y);c.stroke();c.restore();}nR++;}
+    else if(e.kind==='sam'||e.kind==='aa'){const R=typeof rngOf==='function'?rngOf(e):(e.s&&e.s.rng)||0;if(R>0){drawTacRing(e.x,e.y,R,'rgba(92,216,255,.82)','rgba(92,216,255,.045)',G.sel.length<=4?'AA '+Math.round(R)+'m':'',[8,6],1.5);nR++;}}
+    else if(e.kind==='arty'||e.kind==='ship'||e.kind==='carrier'||e.kind==='coast'||e.kind==='turret'||e.kind==='mortar'){const R=typeof rngOf==='function'?rngOf(e):(e.s&&e.s.rng)||0;
+      if(R>0){const tag=G.sel.length<=4?((e.kind==='carrier'?'AIR WING ':e.kind==='ship'?'NAVAL ':'RANGE ')+Math.round(R)+'m'):'';drawTacRing(e.x,e.y,R,'rgba(255,190,74,.78)','rgba(255,190,74,.035)',tag,[8,6],1.5);
+        if(e.s&&e.s.minr>0)drawTacRing(e.x,e.y,e.s.minr,'rgba(234,90,64,.6)',null,'',[4,4],1.2);nR++;}}
+    else if(e.kind==='idome'||e.kind==='ew'||e.kind==='cbr'){const R=(e.s&&(e.s.intercept||e.s.jam||e.s.vis))||280;drawTacRing(e.x,e.y,R,'rgba(84,230,180,.78)','rgba(84,230,180,.045)',G.sel.length<=4?((e.kind==='idome'?'DOME ':e.kind==='ew'?'EW JAM ':'RADAR ')+Math.round(R)+'m'):'',[6,5],1.5);nR++;}}}
   if(typeof wallPreview==='function')wallPreview(c);
   if(drag&&drag.box)selBox(c);
   if(!drag&&!(RDRAG&&RDRAG.moved)&&(MODK.shift||MODK.alt)&&mouse.in&&!G.place&&!G.aim&&!G.uaim)wayPreview(c);
   if(G.place&&mouse.in&&STRUCT[G.place]){const w=screenToWorld(mouse.x,mouse.y);if(w)plFoot(c,w,!G.placeWhy||G.placeWhy==='dz');}   // placement footprint (Zero Hour grid)
-  if(G.aim||G.uaim){const w=screenToWorld(mouse.x,mouse.y);if(w){const r=G.uaim?(G.uaim==='wp'?(typeof WP_R!=='undefined'?WP_R:105):G.uaim==='swarm'?55:60):(G.aim==='sup'?G.teams[ME].sup.r+G.teams[ME].sup.spread:(powInfo(G.aim,G.teams[ME].fac).r||60));c.strokeStyle='#ea5a40';c.lineWidth=1.5;c.setLineDash([6,4]);c.beginPath();
-    for(let i=0;i<=40;i++){const a=i/40*6.28,p=toScreen(w.x+Math.cos(a)*r,groundH(w.x,w.y),w.y+Math.sin(a)*r);i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y);}c.stroke();c.setLineDash([]);}}
+  if(G.aim||G.uaim){const w=screenToWorld(mouse.x,mouse.y);if(w){
+    const k=G.uaim||G.aim;let r=60,col='#ff6a4c',fill='rgba(255,106,76,.14)',lbl='TARGET';
+    if(G.uaim){r=k==='wp'?(typeof WP_R!=='undefined'?WP_R:105):k==='swarm'?55:k==='navb'?Math.round((typeof NAVB_R!=='undefined'?NAVB_R:115)*(G.teams[ME]&&G.teams[ME].upg&&G.teams[ME].upg.navfc?1.2:1)):k==='airpat'?(typeof AIRPAT_R!=='undefined'?AIRPAT_R:260):65;
+      if(k==='wp'){col='#ffd24c';fill='rgba(255,210,76,.14)';lbl='WHITE PHOSPHORUS';}
+      else if(k==='swarm'){col='#ff8a4c';fill='rgba(255,138,76,.15)';lbl='ROCKET SWARM';}
+      else if(k==='navb'){col='#ff9b3d';fill='rgba(255,155,61,.14)';lbl='NAVAL BARRAGE';}
+      else if(k==='airpat'){col='#59c8ff';fill='rgba(89,200,255,.11)';lbl='AIR PATROL';}
+      else{col='#ffd24c';fill='rgba(255,210,76,.12)';lbl='TARGET LOCATION';}}
+    else{r=G.aim==='sup'?G.teams[ME].sup.r+G.teams[ME].sup.spread:(powInfo(G.aim,G.teams[ME].fac).r||60);lbl=(G.aim==='sup'?G.teams[ME].sup.name:powInfo(G.aim,G.teams[ME].fac).name).toUpperCase();}
+    let inRng=true;if(G.uaim==='wp'||G.uaim==='swarm'||G.uaim==='navb'){inRng=false;let cnt=0;
+      for(const u of G.sel){if(!u||u.dead||u.isB||u.team!==ME)continue;const ok=(G.uaim==='wp'&&u.kind==='arty')||(G.uaim==='swarm'&&u.kind==='heli'&&!u.landed)||(G.uaim==='navb'&&u.kind==='ship');if(!ok)continue;
+        const mr=G.uaim==='wp'?Math.max(420,(typeof rngOf==='function'?rngOf(u):420)*1.25):G.uaim==='swarm'?560:Math.max(850,(typeof rngOf==='function'?rngOf(u):620)*1.55);
+        if(cnt<4){drawTacRing(u.x,u.y,mr,'rgba(255,198,92,.36)',null,'',[10,8],1.2);cnt++;}
+        if(Math.hypot(w.x-u.x,w.y-u.y)<=mr)inRng=true;}if(!cnt)inRng=true;}
+    if(!inRng){col='#f2c94c';fill='rgba(242,201,76,.1)';}
+    drawTacRing(w.x,w.y,r,col,fill,lbl+(inRng?'':' · MOVE TO RANGE')+' · '+Math.round(r)+'m',[8,5],2);
+    const ir=Math.max(14,Math.min(42,r*.24));drawTacRing(w.x,w.y,ir,col,null,'',null,1.5);
+    c.save();c.lineCap='round';for(const a of [0,1.5708,3.1416,4.7124]){const dx=Math.cos(a),dy=Math.sin(a),p1=toScreen(w.x+dx*ir,groundH(w.x+dx*ir,w.y+dy*ir)+2.5,w.y+dy*ir),p2=toScreen(w.x+dx*r*1.12,groundH(w.x+dx*r*1.12,w.y+dy*r*1.12)+2.5,w.y+dy*r*1.12);
+      if(p1.z<=1&&p2.z<=1){c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.lineWidth=3.6;c.strokeStyle='rgba(0,0,0,.68)';c.stroke();c.lineWidth=1.7;c.strokeStyle=col;c.stroke();}}
+    c.restore();}}
   try{if(typeof drawLogiWorld==='function')drawLogiWorld(c);}catch(_){}
   if(flash>0){c.fillStyle=`rgba(255,236,210,${flash*.45})`;c.fillRect(0,0,VW,VH);}}
 /* Box select (controlsfeel): a dark outline under a bright line plus corner brackets, so the rectangle reads on sand, snow and grass alike. */

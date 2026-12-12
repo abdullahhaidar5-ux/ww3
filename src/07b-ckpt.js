@@ -11,7 +11,7 @@ const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // end of the sim step)
 const ckSafe=(k,v)=>k==='oil'?undefined:v;   /* an order aimed at an oil derrick points at the derrick row, which points back at its target (circular): leave the row out when comparing */
 /* underscore fields are caches and are not saved, EXCEPT these, which the simulation reads to decide things (2026-11-14 savesync: a loaded save or a migrated host played on differently): _fc, artillery first-shot clock _arT (damage), cover cache _cvT/_cvK (who sees whom), AI target spreading _dv/_dvT/_dvTg */
-const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd']);
+const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd','_sorties','_sortieCd','_retCarr']);
 function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(!e.inTun)ids.set(e,e.id);}
   const fi=new Map();for(let i=0;i<G.fields.length;i++)fi.set(G.fields[i],i);
   const oi=new Map();for(let i=0;i<G.oil.length;i++)oi.set(G.oil[i],i);

@@ -638,7 +638,7 @@ try {
       for (const k in m) ck(m[k], 'L2 faction mechanic broken: ' + k + ' ' + JSON.stringify(m)); }
     /* polishD guard (2026-11-15): UA FPV team, TR Bayraktar, IR Shahed truck are in their rosters + AI list; FPV hits vehicles only; Hidden Firing Post holds 4 infantry (own list, in the checkpoint) */
     { const m = await ev(() => { const o = {}; o.fpv = roster('UA').barracks.includes('fpvt') && stats('UA', 'fpvt').vehOnly === 1 && roster('IR').barracks.indexOf('fpvt') < 0;
-        o.tb2 = roster('TR').airfield.includes('tb2') && stats('TR', 'tb2').dom === 'air' && !!SIGU.tb2 && !roster('US').airfield.includes('tb2'); o.shl = !roster('IR').factory.includes('shl') && roster('IR').factory.includes('bmt') && !BASE.shl;
+        o.tb2 = roster('TR').factory.includes('tb2') && stats('TR', 'tb2').dom === 'air' && !!SIGU.tb2 && !roster('US').factory.includes('tb2'); o.shl = !roster('IR').factory.includes('shl') && roster('IR').factory.includes('bmt') && !BASE.shl;
         const inf = { isB: 0, s: { armor: 'light', dom: 'ground' }, landed: 0 }, veh = { isB: 0, s: { armor: 'heavy', dom: 'ground' }, landed: 0 }; o.vo = !canTarget(stats('UA', 'fpvt'), inf) && canTarget(stats('UA', 'fpvt'), veh);
         o.krb = roster('KP').factory.includes('krb'); o.post = POST_CAP === 4 && typeof enterTunnel === 'function'; o.ai = typeof aiSigWant === 'function' && AI_SIG.some(r => r[0] === 'krb') && !AI_SIG.some(r => r[0] === 'shl') && AI_SIG.some(r => r[0] === 'tb2') && AI_SIG.some(r => r[0] === 'fpvt'); return o; });
       for (const k in m) ck(m[k], 'polishD signature/post broken: ' + k + ' ' + JSON.stringify(m)); }
@@ -744,9 +744,12 @@ try {
   ck(bt.blds.join() === 'hq' && bt.kinds.includes('dozer') && bt.kinds.includes('harv'), 'Battle must start with a Command Center + dozer + supply truck only, got ' + bt.blds.join() + ' / ' + bt.kinds.join());
   ck(bt.c1 > bt.c0, 'Battle: supply trucks brought no income (' + bt.c0 + ' -> ' + bt.c1 + ')'); ck(bt.name === 'Battle', 'mode name in HUD/end screen is "' + bt.name + '"');
   await shot('battle-us');
-  // ---- drones fly from the Airfield (Abdullah 2026-11-08); nations without an airfield keep them at the War Factory
-  { const d = await ev(() => ['TR', 'UA', 'IR', 'RS'].map(f => [f, stats(f, 'drone').from, roster(f).airfield.includes('drone'), roster(f).factory.includes('drone'), !!FACTIONS[f].noAir]));
-    for (const [f, from, inAir, inFac, noAir] of d) { const want = noAir ? 'factory' : 'airfield'; ck(from === want && inAir === (want === 'airfield') && inFac === (want === 'factory'), `drone for ${f} built from ${from} (want ${want})`); } }
+  // ---- all drones build from the War Factory, not the Airfield (Abdullah 2026-12-12)
+  { const d = await ev(() => ['TR', 'UA', 'IR', 'RS'].map(f => [f, stats(f, 'drone').from, roster(f).airfield.includes('drone'), roster(f).factory.includes('drone'), stats(f, 'uav').from, roster(f).airfield.includes('uav'), roster(f).factory.includes('uav'), !!FACTIONS[f].noAir]));
+    for (const [f, from, inAir, inFac, uFrom, uAir, uFac, noAir] of d) {
+      ck(from === 'factory' && !inAir && inFac, `drone for ${f} built from ${from} (air=${inAir}, fac=${inFac})`);
+      if (!noAir) ck(uFrom === 'factory' && !uAir && uFac, `uav for ${f} built from ${uFrom} (air=${uAir}, fac=${uFac})`);
+    } }
   // ---- announcer (Abdullah 2026-11-14 "Huccum!"): every status line exists in every announcer language, repeats are throttled, never two at once, volume slider in Settings
   { const A = await ev(() => { const keys = ['building','complete','unit','upgrade','funds','lowPower','powerBack','baseAtk','unitsAtk','unitLost','bldLost','cantBuild','strikeReady','enemyStrike','lineCut','roadTaken','reinf'];
       const miss = []; for (const L of ['en','fa','ar','ru','zh','he']) for (const k of keys) if (!ANN_TXT[L] || !ANN_TXT[L][k]) miss.push(L + '.' + k);

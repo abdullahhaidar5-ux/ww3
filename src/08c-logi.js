@@ -42,7 +42,7 @@ function drawLogiWorld(c){if(!G||G.over)return;battleBanner();c=c||hx;if(!c)retu
     for(const q of chL){const mine=ally(q.team,ME),det=q.dt&&q.dt[ME]>G.t;if(!mine&&!det)continue;
       if(!inView(q.x,q.y,.18))continue;
       const p=toScreen(q.x,8,q.y);if(p.z>1||p.x<-120||p.y<-50||p.x>VW+120||p.y>VH+50)continue;
-      const pr=toScreen(q.x+95,4,q.y),rad=Math.max(18,Math.min(180,Math.hypot(pr.x-p.x,pr.y-p.y)));
+      const rv=typeof camVec==='function'?camVec(95,0):{x:95,y:0},pr=toScreen(q.x+rv.x,4,q.y+rv.y),rad=Math.max(18,Math.min(180,Math.hypot(pr.x-p.x,pr.y-p.y)));
       const armed=q.arm==null||q.arm<=G.t,pulse=.5+.5*Math.sin(now*.009);
       c.save();c.strokeStyle=mine?(armed?`rgba(245,176,65,${(.32+.28*pulse).toFixed(2)})`:'rgba(160,185,170,.42)'):'rgba(234,90,64,.75)';
       c.lineWidth=1.5;c.setLineDash([5,4]);c.beginPath();c.ellipse(p.x,p.y,rad,rad*.58,0,0,Math.PI*2);c.stroke();c.setLineDash([]);

@@ -54,7 +54,7 @@ const DRONE_LINK_MAX=12;
 function isDroneUnit(u){return !!u&&!u.isB&&(u.kind==='drone'||u.kind==='uav'||u.kind==='tb2'||u.kind==='fpvt'||!!(u.s&&u.s.uav));}
 function hasDroneComms(team){const T=G&&G.teams&&G.teams[team];if(!T||T.out||(G.battle&&T.blk))return false;
   if(T.F&&T.F.noAir)return working(team,'hq')||working(team,'factory')||working(team,'radio');
-  return working(team,'airfield')||working(team,'radio');}
+  return working(team,'factory')||working(team,'airfield')||working(team,'radio');}
 function ewJamming(u){if(!u||!G||!G.aur||!G.aur.jam||!G.aur.jam.length)return null;
   for(const a of G.aur.jam){if(ally(a.team,u.team))continue;const dx=a.x-u.x,dy=a.y-u.y;if(dx*dx+dy*dy<=a.r*a.r)return a;}return null;}
 function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return{spd:1,rof:1,vis:1};
@@ -75,7 +75,7 @@ function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
   return false;}
 
 /* ---- AI buys the signature units on purpose (L1/polishD; pure sim state, no RNG) ---- */
-const AI_SIG=[['krb','factory',2,10],['tb2','airfield',2,8],['uav','airfield',1,8],['fpvt','barracks',3,6]];
+const AI_SIG=[['krb','factory',2,10],['tb2','factory',2,8],['uav','factory',1,8],['fpvt','barracks',3,6]];
 function aiSigWant(T,id,cat,armyN){const o=[];for(const [k,c,mx,ma] of AI_SIG){if(c!==cat||armyN<ma||!allUnits(T.fac).includes(k))continue;if(SIGU[k]&&T.rank<SPEC_RANK)continue;if(unitCount(id,k)>=mx)continue;o.push(k,k,k);}return o;}
 
 /* ---- Active Microwave Disruption on EW Trucks (03g-modern.js, called from ewTick) ---- */

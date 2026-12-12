@@ -18,16 +18,19 @@ function pqAdd(k,n,prefB){if(!G||G.over)return;const T=G.teams[ME],bfac=(prefB&&
     if(MODE==='client'?true:enqueue(ME,k,b.id)){if(MODE==='client')doAct({t:'q',k,tid:b.id});ok++;}else break;}
   if(!ok)pushLog('Not enough credits or missing building.','w');
   else if(!sel){const L=prodBlds(ME,s.from);if(L.length>1)pushLog(`${s.name}${ok>1?' ×'+ok:''} added to ${bldName(b)}.`);}
-  try{sfxUI(420);}catch(_){}pqRender(true);}
-function pqCancelKind(k,n=1,prefB){if(!G)return;const s=BASE[k];if(!s)return;let b=(prefB&&prefB.team===ME&&prefB.q&&prefB.q.some(i=>i.kind===k))?prefB:null;
-  if(!b)for(const e of pqSel())if(e.q&&e.q.some(i=>i.kind===k)){b=e;break;}
+  try{sfxUI(420);}catch(_){}pqRender(true);if(typeof updateUI==='function')updateUI();}
+function pqCancelKind(k,n=1,prefB){if(!G)return;const T=G.teams[ME],bfac=(prefB&&prefB.ofac)||T.fac,s=BASE[k]&&stats(bfac,k);if(!s)return;
+  const selSame=pqSel().filter(e=>e.kind===s.from&&(!prefB||e===prefB));
+  let b=(prefB&&prefB.team===ME&&prefB.q&&prefB.q.some(i=>i.kind===k))?prefB:null;
+  if(!b&&!prefB)for(const e of selSame)if(e.q&&e.q.some(i=>i.kind===k)){b=e;break;}
   const cnt=Math.max(1,n|0);
   if(b){const idx=[];for(let i=b.q.length-1;i>=0&&idx.length<cnt;i--)if(b.q[i].kind===k)idx.push(i);for(const ti of idx)doAct({t:'dq',k,tid:b.id,ti});}
-  else for(let c=0;c<cnt;c++)doAct({t:'dq',k});
-  try{sfxUI(380);}catch(_){}pqRender(true);}
-function pqCancelAt(b,i){if(!b||!b.q||!b.q[i])return;doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);}
+  else if(!prefB&&!selSame.length){for(let c=0;c<cnt;c++)doAct({t:'dq',k});}
+  else return;
+  try{sfxUI(380);}catch(_){}pqRender(true);if(typeof updateUI==='function')updateUI();}
+function pqCancelAt(b,i){if(!b||!b.q||!b.q[i])return;doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);if(typeof updateUI==='function')updateUI();}
 // Backspace/Delete (cancelInfo in 08-ui): the selected production building with a queue -> its last item
-function pqCancelLast(sh){const b=pqSel().find(e=>e.q&&e.q.length);if(!b)return false;for(let n=sh?5:1,i=b.q.length-1;n>0&&i>=0;n--,i--)doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);return true;}
+function pqCancelLast(sh){const b=pqSel().find(e=>e.q&&e.q.length);if(!b)return false;for(let n=sh?5:1,i=b.q.length-1;n>0&&i>=0;n--,i--)doAct({t:'dq',k:b.q[i].kind,tid:b.id,ti:i});try{sfxUI(380);}catch(_){}pqRender(true);if(typeof updateUI==='function')updateUI();return true;}
 function pqProg(b){const it=b.q&&b.q[0];if(!it)return 0;const T=G.teams[b.team];return it.p!=null&&MODE==='client'?it.p:Math.min(1,it.t/prodTime(T,stats(b.ofac||T.fac,it.kind)));}
 // runs of the same unit in a queue: [{kind,n,first,last}] so "x3" shows once and a click cancels the newest of the run
 function pqRuns(b){const r=[];(b.q||[]).forEach((it,i)=>{const l=r[r.length-1];if(l&&l.kind===it.kind)l.n++,l.last=i;else r.push({kind:it.kind,n:1,first:i,last:i});});return r;}
