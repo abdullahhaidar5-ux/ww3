@@ -43,3 +43,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-12 00:38Z b9d163f9 **RED** (28 gates) failing: migrate-down,superfreeze — Exempt Bunker Buster from HQ Jamming Dome and clear drag on pointer-lo
 - 2026-12-12 00:51Z b9d163f9 **GREEN** (28 gates) — Exempt Bunker Buster from HQ Jamming Dome and clear drag on pointer-lo
 - 2026-12-12 01:47Z 414d9bcf **GREEN** (28 gates) — Remove move path lines, land transport helis to board, fix AH-1 facing
+- 2026-12-12 03:56Z c64ab02e **RED** (28 gates) failing: superfreeze — Fix multiplayer lobby layout and remove Missions from Play menu
