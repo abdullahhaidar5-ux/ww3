@@ -1,0 +1,27 @@
+  page: shader warm-up 13211 ms, 64 models, 124 objects in 664 steps (longest 900 ms), 120 programs, textures 150 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 41 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=188 normal=41ms (quiet max 98) longest=250ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":2,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 250ms@0.1s {} ; 155ms@3.3s {} ; 132ms@3.1s {} ; 130ms@3.0s {} ; 127ms@0.2s {}
+  frames that made the GPU work (2):
+    2.27s 84ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 420/648
+    3.17s 90ms {"aud":1} three geo/tex 420/648
+IR worst JS call (not drawing): simUpdate 60ms; FAIL: longest frame 250 ms is 152 ms over the longest quiet frame 98 ms (max 150)
+  page: shader warm-up 6038 ms, 67 models, 129 objects in 630 steps (longest 73 ms), 119 programs, textures 158 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 43 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=191 normal=43ms (quiet max 90) longest=225ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":1,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 225ms@1.9s {} ; 168ms@2.3s {} ; 133ms@2.0s {"aud":1} ; 127ms@3.1s {} ; 123ms@0.0s {}
+  frames that made the GPU work (2):
+    1.43s 62ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 510/720
+    2.02s 133ms {"aud":1} three geo/tex 510/720
+RU worst JS call (not drawing): simUpdate 178ms; ok
+  page: shader warm-up 5147 ms, 61 models, 118 objects in 625 steps (longest 68 ms), 109 programs, textures 83 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 41 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=211 normal=41ms (quiet max 79) longest=154ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":1,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 154ms@0.0s {} ; 132ms@1.6s {"buf":1,"bufKB":10,"vao":1} ; 114ms@2.1s {} ; 110ms@0.0s {} ; 100ms@2.3s {}
+  frames that made the GPU work (1):
+    1.63s 132ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 381/618
+US worst JS call (not drawing): simUpdate 78ms; ok
+SUPERFREEZE FAIL
