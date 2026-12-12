@@ -225,7 +225,7 @@ function mxBuild(){
   const menu=mxEl('div');menu.id='mxmenu';T.appendChild(menu);
   const item=(t,fn,cls,tip)=>{const b=mxEl('button','mxi'+(cls?' '+cls:''),t);b.type='button';b.onclick=()=>{mxTick(660);fn();};b.onmouseenter=()=>mxTick(520);if(tip)b.title=tip;menu.appendChild(b);return b;};
   MX.cont=item('',()=>mxClick('svContinue'),'','Pick up where you left off: your latest Battle');MX.cont.hidden=true;
-  item('Play',()=>menuGo('single'),'','Battle against the computer, missions and the tutorial');
+  item('Play',()=>menuGo('single'),'','Battle against the computer or learn the game');
   item('Multiplayer',()=>menuGo('online'),'','Play online with friends: start or join a Battle');
   item('Test range',()=>mxTrOpen(false),'','Pick your nation and a target nation, then try any unit with unlimited money');
   item('Settings',()=>mxClick('openSettings'),'sep dim','Graphics, sound and mouse');
@@ -251,11 +251,10 @@ function mxBuild(){
    r.append(MX.trMap,MX.trTgt);r.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 14px';w.append(r,l);R.appendChild(w);   /* map + target first, so the map pick is in sight (Abdullah 2026-11-14 21:09 "Map selection is not working") */
    MX.trGo=go('Start',()=>mxTrStart());foot(R,MX.trGo);}
   /* --- Play (one game, Abdullah 2026-11-13 20:18; was "Single player", 2026-11-07 21:41 "There's a single player window or section and then multiplayer and test range") --- */
-  const SP=scr('single','<h2 class="mxh">Play</h2><p class="mxsub">Battle against the computer, the story missions, or learn the game.</p>');const sl=mxEl('div','mxlist');SP.appendChild(sl);
+  const SP=scr('single','<h2 class="mxh">Play</h2><p class="mxsub">Battle against the computer, learn the game, or load a saved battle.</p>');const sl=mxEl('div','mxlist');SP.appendChild(sl);
   const sitem=(t,d,fn,cls)=>{const b=mxEl('button','mxi'+(cls?' '+cls:''));b.type='button';b.append(t,mxEl('small','',d));b.onclick=()=>{mxTick(660);fn();};b.onmouseenter=()=>mxTick(520);sl.appendChild(b);return b;};
   sitem('Battle','Command Center, supply trucks, tech up, destroy every enemy building',()=>{mxMapSync();menuGo('c-players');});
-  sitem('Missions','The story missions',()=>mxClick('campaign'),'dim sep');
-  sitem('Tutorial','First time? A guided 10-minute Battle tutorial',()=>mxClick('tutorial'),'dim');
+  sitem('Tutorial','First time? A guided 10-minute Battle tutorial',()=>mxClick('tutorial'),'dim sep');
   sitem('Load game','Load a saved battle',()=>mxClick('svLoadBtn'),'dim');
   /* --- play online --- */
   const OL=scr('online','<h2 class="mxh">Multiplayer</h2><p class="mxsub">Play a Battle online: start one or join a friend - open games, invite codes and links are below.</p>');

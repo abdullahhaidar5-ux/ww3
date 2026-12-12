@@ -532,15 +532,15 @@ try {
     for (const bad of ['Grand campaign', 'Conquest', 'Battle', 'Missions', 'Tutorial', 'Play online', 'Single player']) ck(!all.includes(bad), '"' + bad + '" must not be on the top level');
     await ev(() => menuGo('single'));
     const sp = await ev(() => [...document.querySelectorAll('#ms-single .mxi')].filter(b => !b.hidden && b.id !== 'mxContSP').map(b => ((b.firstChild||{}).textContent||'').trim()));
-    ck(sp.join('|') === 'Battle|Missions|Tutorial|Load game', 'Play should list exactly Battle, Missions, Tutorial, Load game, got ' + sp.join('|'));
+    ck(sp.join('|') === 'Battle|Tutorial|Load game', 'Play should list exactly Battle, Tutorial, Load game, got ' + sp.join('|'));
     ck(await ev(() => [...document.querySelectorAll('#ms-single .mxi')].filter(b => !b.hidden).every(b => b.querySelector('small'))), 'every Play item needs a one-line description');
-    ck(await ev(() => !/Conquest|campaign/i.test(document.getElementById('ms-single').textContent) && !/Conquest/i.test((document.getElementById('ms-c-map') || {}).textContent || '')), 'Play window / map screen still mention Conquest or the campaign');
+    ck(await ev(() => !/Conquest|campaign|missions/i.test(document.getElementById('ms-single').textContent) && !/Conquest/i.test((document.getElementById('ms-c-map') || {}).textContent || '')), 'Play window / map screen still mention Conquest, campaign or missions');
     await ev(() => menuGo('online'));
     ck(await ev(() => !document.querySelector('#ms-online #mxolg') && !/Conquest|campaign/i.test(document.getElementById('ms-online').textContent)), 'Multiplayer must be Battle only (no game choice, no Conquest/campaign)');
     ck(await ev(() => typeof mxOnline === 'function' && !!document.getElementById('jcode') && typeof gnLobbyStart === 'undefined'), 'Multiplayer needs the join box, and no campaign lobby');
     await ev(() => menuGo('extras')); const ext = await ev(() => [...document.querySelectorAll('#ms-extras .mxi')].map(b => b.textContent.trim()));
     ck(!ext.some(t => /campaign/i.test(t)), 'Extras must not list the grand campaign (removed 2026-11-14), got ' + ext.join('|'));
-    ck(await ev(() => typeof grandMenu === 'undefined' && !document.getElementById('grandBtn')), 'the grand campaign menu / button is back');
+    ck(await ev(() => typeof grandMenu === 'undefined' && !document.getElementById('grandBtn') && !document.getElementById('campaign')), 'the grand campaign or Missions button is back');
     await ev(() => { try { campClose(); } catch (e) {} menuHome(); }); }
   { const seen = await ev(SEEN); ck(!/classic/i.test(seen), 'menu shows "Classic"'); ck(!/\bhost(ing)?\b/i.test(seen.replace(/ghost/gi, '')), 'menu shows hosting wording: ' + (/.{20}\bhost.{20}/i.exec(seen) || [''])[0]); }
   // ---- data decisions

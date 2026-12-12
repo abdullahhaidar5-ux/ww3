@@ -297,4 +297,3 @@ function campPanel(){
   if(typeof topHudBottom==='function')bn.style.top=topHudBottom()+'px';
 }
 setInterval(()=>{try{if(G&&G.camp)cqBanner();campPanel();}catch(e){}},400);
-(function(){const sb=document.getElementById('sandbox');if(!sb||document.getElementById('campaign'))return;const b=document.createElement('button');b.className='big';b.id='campaign';b.type='button';b.textContent='Missions';b.title="Six single-player missions for Iran, Hezbollah, Ansarallah and Kata'ib Hezbollah";b.onclick=()=>{try{initAudio();}catch(e){}campMenu();};sb.parentNode.insertBefore(b,sb);})();
