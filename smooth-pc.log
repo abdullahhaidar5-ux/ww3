@@ -1,0 +1,77 @@
+[0s] pc: launching browser
+[2s] ctx
+[2s] guarded
+[2s] page
+[2s] pc: loading page
+[3s] pc: page loaded
+[3s] pc: menu ready
+[26s] pc: LOADING {"tok":1,"tipI":8,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",6002],["Loading 3D models…",856],
+[45s] pc: battle loaded in 42s
+[45s] pc: done {"tok":1,"tipI":11,"tipT":null,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",6002],["Loading 3D models…",856
+[51s] pc: army in place
+[51s] pc: measuring 150 frames
+[57s] pc: warm-up done, 141 shaders
+[58s] pc: frame 10
+[59s] pc: frame 20
+[60s] pc: frame 30
+[60s] pc: frame 40
+[61s] pc: frame 50
+[62s] pc: frame 60
+[62s] pc: frame 70
+[63s] pc: frame 80
+[63s] pc: frame 90
+[64s] pc: frame 100
+[65s] pc: frame 110
+[65s] pc: frame 120
+[66s] pc: frame 130
+[67s] pc: frame 140
+[67s] pc: frame 150
+[69s] pc attempt 1: REGRESSED
+  (re-running once to rule out noise) JS heap grows 66.2 MB/min (limit 60) - memory leak?
+[69s] pc: launching browser
+[69s] ctx
+[69s] guarded
+[69s] page
+[69s] pc: loading page
+[69s] pc: page loaded
+[69s] pc: menu ready
+[91s] pc: LOADING {"tok":1,"tipI":8,"tipT":106,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",5488],["Loading 3D models…",738],
+[108s] pc: battle loaded in 38s
+[113s] pc: army in place
+[114s] pc: measuring 150 frames
+[119s] pc: warm-up done, 143 shaders
+[120s] pc: frame 10
+[120s] pc: frame 20
+[121s] pc: frame 30
+[122s] pc: frame 40
+[123s] pc: frame 50
+[123s] pc: frame 60
+[124s] pc: frame 70
+[124s] pc: frame 80
+[125s] pc: frame 90
+[126s] pc: frame 100
+[126s] pc: frame 110
+[127s] pc: frame 120
+[128s] pc: frame 130
+[128s] pc: frame 140
+[129s] pc: frame 150
+[130s] pc attempt 2: ok
+
+                       pc        
+units on screen        304       
+load time s            38.26     
+median frame ms        20.8      
+p95 frame ms           32.1      
+p99 frame ms           43.7      
+worst 1% FPS           18.76     
+frames >50 ms          1         
+first boom x median    0.87      
+2nd boom x median      0.92      
+weather/night x median 1.56      
+sim step p95 ms        6.9       
+draw calls             616       
+k triangles            3162      
+heap MB/min            -54.27    
+runtime 2.2 min
+
+SMOOTH PASS
