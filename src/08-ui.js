@@ -308,9 +308,25 @@ document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{if(barMin())
 function specLock(T,k){return k==='champ'?T.rank<HERO_RANK:(k===T.F.special||k==='ew'||SIGU[k])&&T.rank<SPEC_RANK;}
 // the full text of a button (what it does, what it needs, what it counters) lives in data-tip and shows in the command
 // tooltip (hover with a mouse; tap or long-press on a touch screen) instead of on the button itself
-function setBtn(id,o){const b=$(id);if(!b)return;b.disabled=!!o.dis;if(o.cost!=null){const c=b.querySelector('.c');if(c.textContent!==String(o.cost)){c.textContent=o.cost;if(!b.hidden&&b.dataset.tab===TAB)fitText(c,PHONE_BAR&&PHONE_BAR.matches?7.5:8.5);}}{const qn=o.q?String(o.q).replace(/^×/,''):'';const qe=b.querySelector('.q');if(qe.textContent!==qn)qe.textContent=qn;b.classList.toggle('hasq',!!qn);
+function setBtn(id,o){const b=$(id);if(!b)return;
+  const dis=!!o.dis,on=!!o.on,done=!!o.done,rdy=!!o.rdy,t=o.title||'',qn=o.q?String(o.q).replace(/^×/,''):'';
+  const pr=Math.min(1,Math.max(0,o.p||0)),key=(pr>0||o.q)?Math.round(pr*100)+1:0,cs=o.cost!=null?String(o.cost):null;
+  const sk=((dis?1:0)|(on?2:0)|(done?4:0)|(rdy?8:0))+'|'+(cs===null?'':cs)+'|'+qn+'|'+key+'|'+t;
+  if(b._sk===sk&&CTIP.b!==b)return;b._sk=sk;
+  if(b.disabled!==dis)b.disabled=dis;
+  const ce=b._c!==undefined?b._c:(b._c=b.querySelector('.c'));
+  const qe=b._q!==undefined?b._q:(b._q=b.querySelector('.q'));
+  const pe=b._p!==undefined?b._p:(b._p=b.querySelector('.p'));
+  if(cs!==null&&ce&&ce.textContent!==cs){ce.textContent=cs;if(!b.hidden&&b.dataset.tab===TAB)fitText(ce,PHONE_BAR&&PHONE_BAR.matches?7.5:8.5);}
+  if(qe&&qe.textContent!==qn)qe.textContent=qn;
+  if(b.classList.contains('hasq')!==!!qn)b.classList.toggle('hasq',!!qn);
   /* Zero Hour build clock: a dark sector that sweeps away clockwise as the item completes (one conic-gradient, rewritten only when the whole percent changes) */
-  const pe=b.querySelector('.p'),pr=Math.min(1,Math.max(0,o.p||0)),key=(pr>0||o.q)?Math.round(pr*100)+1:0;if(pe._k!==key){pe._k=key;pe.style.width=key?'100%':'0';pe.style.setProperty('background',key?'conic-gradient(transparent '+((key-1)*3.6).toFixed(1)+'deg,rgba(0,0,0,.62) 0)':'none','important');}}b.classList.toggle('on',!!o.on);b.classList.toggle('done',!!o.done);b.classList.toggle('rdy',!!o.rdy);const t=o.title||'';if(b.dataset.tip!==t){b.dataset.tip=t;b.setAttribute('aria-label',[b.dataset.nm,b.dataset.desc,t].filter(Boolean).join('. '));}const ce=b.querySelector('.c'),qe=b.querySelector('.q');if(CTIP.b===b&&CTIP.sig!==(CTIP.sig=b.id+'|'+b.dataset.tip+'|'+(ce?ce.textContent:'')+'|'+(qe?qe.textContent:'')))ctipFill(b);}
+  if(pe&&pe._k!==key){pe._k=key;pe.style.width=key?'100%':'0';pe.style.setProperty('background',key?'conic-gradient(transparent '+((key-1)*3.6).toFixed(1)+'deg,rgba(0,0,0,.62) 0)':'none','important');}
+  if(b.classList.contains('on')!==on)b.classList.toggle('on',on);
+  if(b.classList.contains('done')!==done)b.classList.toggle('done',done);
+  if(b.classList.contains('rdy')!==rdy)b.classList.toggle('rdy',rdy);
+  if(b.dataset.tip!==t){b.dataset.tip=t;b.setAttribute('aria-label',[b.dataset.nm,b.dataset.desc,t].filter(Boolean).join('. '));}
+  if(CTIP.b===b&&CTIP.sig!==(CTIP.sig=b.id+'|'+b.dataset.tip+'|'+(ce?ce.textContent:'')+'|'+(qe?qe.textContent:'')))ctipFill(b);}
 const CTIP={el:null,b:null,hideT:0,lp:null,eat:0};
 function ctipEl(){if(!CTIP.el){const d=document.createElement('div');d.id='ctip';d.hidden=true;d.setAttribute('role','tooltip');document.body.append(d);CTIP.el=d;}return CTIP.el;}
 function ctipFill(b){const d=ctipEl();d.innerHTML='';const ne=b.querySelector('.n'),ce=b.querySelector('.c'),qe=b.querySelector('.q'),ke=b.querySelector('kbd');

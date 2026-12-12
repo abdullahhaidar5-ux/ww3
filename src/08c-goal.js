@@ -5,7 +5,7 @@ function pwView(){const k=Math.floor(G.t*2),c=G._pwv;if(c&&c.k===k)return c;cons
    game and how far along it is, updated live; a short flash when it moves (a base building falls, a town is taken).
    Battle: Destroy every enemy building (N left). Missions: the current objective with its check state (replaces the old
    mission objectives box). Missile / uplink countdowns stay as a small second line under it. */
-const GOAL={pk:{},key:'',fl:0,top:-1};
+const GOAL={pk:{},key:'',fl:0,top:-1,hbT:0,hbW:0,hbH:0,hbHid:null,hbTop:40};
 function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}const me=G.teams[ME];if(!me)return null;const enemy=T=>!T.reb&&!T.out&&!ally(T.id,ME);const B=['hq','barracks','factory','airfield','shipyard'];
   if(G.camp){const c=G.camp,m=c.m,done=m.obj.filter(o=>c.o[o[0]]).length,cur=m.obj.find(o=>!c.o[o[0]]);
     return{k:'m'+done+(cur?cur[0]:''),h:`<b>${m.title}</b><i>·</i>`+(cur?`<span class="gb">☐</span> ${cur[1]}`:`<span class="gk">☑</span> All objectives complete`)+`<i>·</i><span class="gn">${done} of ${m.obj.length} done</span>`+(c.status?`<i>·</i><span class="gs">${c.status}</span>`:'')};}
@@ -25,7 +25,8 @@ function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn'
   let h=`<div class="gl${performance.now()-GOAL.fl<1300?' fl':''}">${g.h}</div>`;
   if(G.battle){const pw=pwView(),pc=pw.low?'#ff6a55':'#7fe08a',fr=Math.min(1,pw.make/Math.max(1,pw.use,pw.make));h+=`<div id="pwMeter" style="margin-top:3px;display:inline-flex;align-items:center;gap:8px;font:700 12px system-ui,sans-serif;color:${pc};background:rgba(8,12,10,.72);border:1px solid ${pc};border-radius:6px;padding:2px 10px"><span>&#9889; POWER ${pw.make} produced &middot; ${pw.use} used</span><span style="display:inline-block;width:70px;height:7px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(fr*100)}%;background:${pc}"></i></span>${pw.low?'<span>LOW POWER - build a Generator</span>':''}</div>`;}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}
-  let topPx=40;const hb=document.getElementById('hudBar');if(hb&&!hb.hidden){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.ceil(r.bottom+4);}
+  let topPx=40;const hb=document.getElementById('hudBar');
+  if(hb&&!hb.hidden){const nowH=performance.now();if(GOAL.hbHid!==false||GOAL.hbW!==innerWidth||GOAL.hbH!==innerHeight||nowH-GOAL.hbT>1000){GOAL.hbT=nowH;GOAL.hbW=innerWidth;GOAL.hbH=innerHeight;GOAL.hbHid=false;const r=hb.getBoundingClientRect();GOAL.hbTop=r.height>0?Math.ceil(r.bottom+4):40;}topPx=GOAL.hbTop;}else GOAL.hbHid=true;
   if(GOAL.top!==topPx){GOAL.top=topPx;b.style.top=topPx+'px';}}
 function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return (1-f/100)*T.sup.charge/.5;}
 setInterval(()=>{try{if(G&&!G.camp)cqBanner();}catch(e){}},400);

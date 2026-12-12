@@ -6,7 +6,7 @@ function lgBtnSync(){}
 function lgWanted(){return false;}
 function supTexSync(){if(typeof SUPU!=='undefined'&&SUPU.a)SUPU.a.value=0;}
 function supTexTick(){if(typeof SUPU!=='undefined'&&SUPU.a)SUPU.a.value=0;}
-function drawLogiWorld(c){if(!G||G.over)return;battleBanner();c=c||hx;if(!c)return;
+function drawLogiWorld(c){if(!G||G.over)return;c=c||hx;if(!c)return;
   const bs=G.map&&G.map.bridges;
   if(bs&&bs.length&&G.lgd&&G.lgd.bd){
     for(let i=0;i<bs.length;i++){const b=bs[i],st=G.lgd.bd[i];if(!b||!st)continue;

@@ -1738,9 +1738,9 @@ function shiaBeardTex(tex){if(!tex||!tex.image||!tex.image.width)return tex;if(S
   SBTEX.set(tex,out);return out;}
 function mergeSoldier(m,key){const inner=m.userData.inner;if(!inner)return false;const sk=[];inner.traverse(o=>{if(o.isSkinnedMesh)sk.push(o);});if(!sk.length)return false;
   let skel=sk[0].skeleton;if(!skel||sk.some(o=>!o.skeleton||o.skeleton.bones.length!==skel.bones.length||o.skeleton.bones.some((b,i)=>b!==skel.bones[i])||Array.isArray(o.material)||!o.geometry.attributes.skinIndex))return false;
-  const gear=[];skel.bones.forEach((b,bi)=>{for(const c of b.children)if(c.isMesh&&c.userData.gear&&!c.isSkinnedMesh)gear.push([c,bi]);});
-  if(sk.length<2&&!gear.length)return false;const tex=sk[0].material.map||null;if(sk.some(o=>(o.material.map||null)!==tex||(tex&&!o.geometry.attributes.uv)))return false;
   let E=SOLM[key];
+  const gear=[];skel.bones.forEach((b,bi)=>{for(const c of b.children)if(c.isMesh&&c.userData.gear&&!c.isSkinnedMesh)gear.push([c,bi]);});
+  if(!E&&sk.length<2&&!gear.length)return false;const tex=sk[0].material.map||null;if(sk.some(o=>(o.material.map||null)!==tex||(tex&&!o.geometry.attributes.uv)))return false;
   if(!E){const parts=[];let nv=0,ni=0;const nm=new THREE.Matrix3(),M=new THREE.Matrix4(),v=new THREE.Vector3(),col=new THREE.Color();
     // each part may carry its own inverse-bind matrices (same joints, offset by a constant): fold that offset into its vertices
     for(const o of sk){const X=new THREE.Matrix4().copy(skel.boneInverses[0]).invert().multiply(o.skeleton.boneInverses[0]);for(let j=1;j<skel.bones.length;j++){const Y=new THREE.Matrix4().copy(skel.boneInverses[j]).invert().multiply(o.skeleton.boneInverses[j]);if(Y.elements.some((x,k)=>Math.abs(x-X.elements[k])>1e-3))return false;}
@@ -1808,18 +1808,19 @@ function solbBatch(m){const geo=m.geometry,mat=m.userData.solMat;let M=SOLB.by.g
   if(!SOLB.dm){SOLB.dm=new THREE.MeshDepthMaterial();SOLB.dm.onBeforeCompile=solbPatch;SOLB.dm.customProgramCacheKey=()=>'solI';SOLB.am=new THREE.MeshBasicMaterial({colorWrite:false});SOLB.am.onBeforeCompile=solbPatch;SOLB.am.customProgramCacheKey=()=>'solIA';}
   const ms=new THREE.Mesh(g,mt);ms.name='solBatch';ms.frustumCulled=false;ms.matrixAutoUpdate=false;ms.castShadow=true;ms.receiveShadow=m.receiveShadow;ms.customDepthMaterial=SOLB.dm;ms.visible=false;
   b={g,mt,ms,cap:0,n:0,a:null};M.set(mat,b);SOLB.list.push(b);if(SOLB.root)SOLB.root.add(ms);if(typeof gcKeep==='function')gcKeep(g);return b;}
-const SOLM4=new THREE.Matrix4();
+const SOLM4=new THREE.Matrix4(),_SHFR={stamp:-1,fr:new THREE.Frustum()};
+function sharedFrustum(force){if(force||typeof CAM==='undefined'||!CAM)return null;if(_SHFR.stamp!==SOLB.stamp){_SHFR.stamp=SOLB.stamp;CAM.updateMatrixWorld();SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);_SHFR.fr.setFromProjectionMatrix(SOLM4);}return _SHFR.fr;}
 /* refill every batch from the figures drawn this frame (called just before the battle scene is drawn) */
 function solbFill(force){if((!SOLB.reg.size&&!SOLB.list.length)||typeof SCN==='undefined'||!SCN)return;if(!force&&SOLB.done===SOLB.stamp)return;SOLB.done=SOLB.stamp;
   if(!SOLB.root||SOLB.root.parent!==SCN){if(!SOLB.root){SOLB.root=new THREE.Group();SOLB.root.name='solBatches';SOLB.root.matrixAutoUpdate=false;}SCN.add(SOLB.root);for(const b of SOLB.list)if(b.ms.parent!==SOLB.root)SOLB.root.add(b.ms);}
-  for(const b of SOLB.list)b.n=0;const draw=SOLB.draw;draw.length=0;let tx=0;const load=!!window.LOADING;const fr=!load&&typeof CAM!=='undefined'&&CAM?SOLB.fr||(SOLB.fr=new THREE.Frustum()):null;if(fr){CAM.updateMatrixWorld();SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}const sp=SOLB.sp||(SOLB.sp=new THREE.Sphere());
+  for(const b of SOLB.list)b.n=0;const draw=SOLB.draw;draw.length=0;let tx=0;const load=!!window.LOADING;const fr=sharedFrustum(load);const sp=SOLB.sp||(SOLB.sp=new THREE.Sphere());
   for(const m of SOLB.reg){const sr=m.userData._sRoot;if(sr&&sr.parent===SCN&&!sr.visible){if(m.layers.mask!==128&&SOLB.on&&m.material===m.userData.solMat)m.layers.set(7);continue;}
     let q=m,prev=m,v=true;while(q.parent){if(!q.visible)v=false;prev=q;q=q.parent;}
     if(q!==SCN||!SOLB.on||m.material!==m.userData.solMat||!m.skeleton){if(m.layers.mask!==1)m.layers.set(0);if(q!==SCN){if((m.userData.solOff=(m.userData.solOff||0)+1)>(load?64:8))SOLB.reg.delete(m);}continue;}
     m.userData._sRoot=prev;m.userData.solOff=0;if(m.layers.mask!==128)m.layers.set(7);if(!v)continue;if(fr&&m.frustumCulled){const e=m.matrixWorld.elements;sp.center.set(e[12],e[13]+8,e[14]);sp.radius=18;if(!fr.intersectsSphere(sp))continue;}/* per figure, like three.js did */const b=solbBatch(m);b.n++;draw.push(m,b,tx);tx+=m.skeleton.bones.length*4;}
   if(!draw.length){for(const b of SOLB.list){b.g.instanceCount=0;b.ms.visible=false;}return;}
   solbTex(tx);const A=SOLB.arr;for(const b of SOLB.list){if(b.n>b.cap){b.cap=Math.max(256,Math.ceil(b.n*2));b.a=new THREE.InstancedBufferAttribute(new Float32Array(b.cap*3),3);b.a.setUsage(THREE.DynamicDrawUsage);b.g.setAttribute('sI',b.a);}b.k=0;}
-  for(let i=0;i<draw.length;i+=3){const m=draw[i],b=draw[i+1],t0=draw[i+2],sk=m.skeleton,B=sk.bones,I=sk.boneInverses,rg=RGS.get(m);if(rg&&rg.f.userData.rgA){const a=rg.f.matrixWorld.elements,K=rg.K;for(let j=0,o=t0*4;j<B.length;j++,o+=16){const ko=j*16;for(let c=0;c<16;c+=4){const b0=K[ko+c],b1=K[ko+c+1],b2=K[ko+c+2],b3=K[ko+c+3];A[o+c]=a[0]*b0+a[4]*b1+a[8]*b2+a[12]*b3;A[o+c+1]=a[1]*b0+a[5]*b1+a[9]*b2+a[13]*b3;A[o+c+2]=a[2]*b0+a[6]*b1+a[10]*b2+a[14]*b3;A[o+c+3]=a[3]*b0+a[7]*b1+a[11]*b2+a[15]*b3;}}}else{for(let j=0;j<B.length;j++){SOLM4.multiplyMatrices(B[j].matrixWorld,I[j]);SOLM4.toArray(A,(t0+j*4)*4);}}
+  for(let i=0;i<draw.length;i+=3){const m=draw[i],b=draw[i+1],t0=draw[i+2],sk=m.skeleton,B=sk.bones,I=sk.boneInverses,rg=RGS.get(m);if(rg&&rg.f.userData.rgA){const a=rg.f.matrixWorld.elements,a0=a[0],a1=a[1],a2=a[2],a3=a[3],a4=a[4],a5=a[5],a6=a[6],a7=a[7],a8=a[8],a9=a[9],a10=a[10],a11=a[11],a12=a[12],a13=a[13],a14=a[14],a15=a[15],K=rg.K;for(let j=0,o=t0*4;j<B.length;j++,o+=16){const ko=j*16;for(let c=0;c<16;c+=4){const b0=K[ko+c],b1=K[ko+c+1],b2=K[ko+c+2],b3=K[ko+c+3];A[o+c]=a0*b0+a4*b1+a8*b2+a12*b3;A[o+c+1]=a1*b0+a5*b1+a9*b2+a13*b3;A[o+c+2]=a2*b0+a6*b1+a10*b2+a14*b3;A[o+c+3]=a3*b0+a7*b1+a11*b2+a15*b3;}}}else{for(let j=0,o=t0*4;j<B.length;j++,o+=16){const a=B[j].matrixWorld.elements,be=I[j].elements,a0=a[0],a1=a[1],a2=a[2],a3=a[3],a4=a[4],a5=a[5],a6=a[6],a7=a[7],a8=a[8],a9=a[9],a10=a[10],a11=a[11],a12=a[12],a13=a[13],a14=a[14],a15=a[15];for(let c=0;c<16;c+=4){const b0=be[c],b1=be[c+1],b2=be[c+2],b3=be[c+3];A[o+c]=a0*b0+a4*b1+a8*b2+a12*b3;A[o+c+1]=a1*b0+a5*b1+a9*b2+a13*b3;A[o+c+2]=a2*b0+a6*b1+a10*b2+a14*b3;A[o+c+3]=a3*b0+a7*b1+a11*b2+a15*b3;}}}
     const e=m.matrixWorld.elements,o=b.k*3;b.a.array[o]=t0;b.a.array[o+1]=e[13];b.a.array[o+2]=Math.hypot(e[0],e[1],e[2]);b.k++;}
   const ovr=!!SCN.overrideMaterial;for(const b of SOLB.list){b.g.instanceCount=b.n;b.ms.visible=b.n>0&&!ovr;if(b.n&&b.a){b.a.clearUpdateRanges();b.a.addUpdateRange(0,b.n*3);b.a.needsUpdate=true;}}
   const t=SOLB.tex,rows=Math.max(1,Math.ceil(tx/SOLB.W));
@@ -1841,15 +1842,18 @@ let HARVCG=null;function harvCargoGeo(){if(!HARVCG){const B=Bld(),W='#7a6240',Wd
   for(const z of [-4.3,3.9]){B.box(5,4.2,5,-.8,20.4,z,W);for(const y of [18.6,22.2])B.box(5.3,.5,5.3,-.8,y,z,Wd);for(const dx of [-2.2,2.2])for(const dz of [-2.2,2.2])B.box(.6,4.4,.6,-.8+dx,20.4,z+dz,Wd);B.box(5.2,.3,1.1,-.8,22.6,z,'#c9b04a');}
   for(const [x,z] of [[-12.2,-5],[-12.2,5]]){B.cyl(1.7,1.7,4.6,12,x,20.4,z,'#4f5a3c');for(const y of [18.6,20.4,22.2])B.cyl(1.85,1.85,.35,12,x,y,z,'#2e3326');B.cyl(1.2,1.2,.3,10,x,22.8,z,'#222');}
   HARVCG=B.geo();if(typeof gcKeep==='function')gcKeep(HARVCG);}return HARVCG;}
-function setupWalk(m){const inner=m.userData.inner;if(!inner)return null;const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;});
+const SOLWALK_C={},WALK_JM=[['uL','uplegL'],['uR','uplegR'],['lL','legL'],['lR','legR'],['hip','hips'],['sp','spine'],['ch','chest'],['hd','head'],['fL','footL'],['fR','footR']];
+function setupWalk(m,skKey,sz){const inner=m.userData.inner;if(!inner)return null;const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;});
   if(!B.uplegL||!B.uplegR||!B.legL||!B.legR||!B.footL)return null;
+  const ck=skKey?(skKey+'|'+(sz||0)):null,C=ck?SOLWALK_C[ck]:null;
+  if(C){if(C.th)inner.rotation.y+=C.th;const W={};for(let i=0;i<WALK_JM.length;i++){const [jk,bn]=WALK_JM[i],b=B[bn],cj=C.j[jk];W[jk]=(b&&cj)?{b,q0:cj.q0,ax:cj.ax,up:cj.up}:null;}W.hz=C.hz;W.hy=C.hy;W.kz=C.kz;W.ky=C.ky;W.D0=C.D0;return W;}
   // Everything is measured in the soldier's own frame (m). The soldier is built inside its unit's yaw group (turned 90
   // degrees) before that group's world matrices were ever updated, so the hips used to be read without the turn while
   // the bones' parent rotations included it: the swing axis came out 90 degrees off and the legs swung sideways.
   const hip=()=>{m.updateWorldMatrix(true,true);const pl=m.worldToLocal(new THREE.Vector3().setFromMatrixPosition(B.uplegL.matrixWorld)),pr=m.worldToLocal(new THREE.Vector3().setFromMatrixPosition(B.uplegR.matrixWorld));return[pl,pr];};
-  let [pl,pr]=hip();
+  let [pl,pr]=hip(),turnY=0;
   // the rifle-ready stance has the hips turned ~20 degrees; square them to the direction of travel (the model faces +z)
-  {const a=Math.atan2(pr.z-pl.z,pr.x-pl.x),tg=Math.abs(a)>Math.PI/2?Math.sign(a)*Math.PI:0,th=a-tg;if(Math.abs(th)>.02){inner.rotation.y+=th;[pl,pr]=hip();}}
+  {const a=Math.atan2(pr.z-pl.z,pr.x-pl.x),tg=Math.abs(a)>Math.PI/2?Math.sign(a)*Math.PI:0,th=a-tg;if(Math.abs(th)>.02){turnY=th;inner.rotation.y+=th;[pl,pr]=hip();}}
   const mq=new THREE.Quaternion();m.getWorldQuaternion(mq);const lat=pr.clone().sub(pl).normalize().applyQuaternion(mq),up=new THREE.Vector3(0,1,0).applyQuaternion(mq);const q=new THREE.Quaternion();
   // each joint keeps its rest rotation and two axes in its parent's frame: lat (the soldier's left-right line: pitch, legs
   // swing forward/back about it) and up (yaw)
@@ -1859,6 +1863,7 @@ function setupWalk(m){const inner=m.userData.inner;if(!inner)return null;const B
   // planted foot on the ground can be worked out exactly for any thigh angle and knee bend (walkPose)
   const lp=b=>m.worldToLocal(new THREE.Vector3().setFromMatrixPosition(b.matrixWorld)),h=lp(B.uplegL),kn=lp(B.legL),an=lp(B.footL);
   W.hz=kn.z-h.z;W.hy=kn.y-h.y;W.kz=an.z-kn.z;W.ky=an.y-kn.y;W.D0=-(W.hy+W.ky);
+  if(ck){const j={};for(let i=0;i<WALK_JM.length;i++){const jk=WALK_JM[i][0],w=W[jk];if(w)j[jk]={q0:w.q0,ax:w.ax,up:w.up};}SOLWALK_C[ck]={th:turnY,hz:W.hz,hy:W.hy,kz:W.kz,ky:W.ky,D0:W.D0,j};}
   return W;}
 // Gait. The soldier's legs, hips and upper body follow one phase u (0..1 per two steps, left foot lands at 0, right at .5).
 // A planted foot sweeps back along the ground with natural weight-acceptance knee yield and heel-to-toe roll; the free leg
@@ -2338,8 +2343,7 @@ function rigbFill(force){if((!RIGB.reg.size&&!RIGB.list.length)||typeof SCN==='u
   if(!RIGB.root||RIGB.root.parent!==SCN){if(RIGB.root){for(const b of RIGB.list)if(b.im){if(typeof aoUntrack==='function')aoUntrack(b.im);b.im.dispose();b.im=null;b.cap=0;}RIGB.list.length=0;RIGB.by.clear();}
     if(!RIGB.root){RIGB.root=new THREE.Group();RIGB.root.name='rigBatches';RIGB.root.matrixAutoUpdate=false;}SCN.add(RIGB.root);}
   for(const b of RIGB.list)b.n=0;const draw=RIGB.draw;draw.length=0;
-  const load=!!window.LOADING,fr=!load&&typeof CAM!=='undefined'&&CAM?RIGB.fr||(RIGB.fr=new THREE.Frustum()):null;
-  if(fr){SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}
+  const load=!!window.LOADING,fr=sharedFrustum(load);
   const sp=RIGB.sp||(RIGB.sp=new THREE.Sphere());
   for(const m of RIGB.reg){const rr=m.userData._rRoot;if(rr&&rr.parent===SCN&&!rr.visible){if(m.layers.mask!==128&&RIGB.on&&m.material===m.userData.rigMat)m.layers.set(7);continue;}
     let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}
@@ -2359,15 +2363,17 @@ function rigbFill(force){if((!RIGB.reg.size&&!RIGB.list.length)||typeof SCN==='u
   for(const b of RIGB.list){if(!b.im||!b.n)continue;const im=b.im;im.count=b.n;im.visible=!(b.nd&&ovr);const A=im.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(0,b.n*16);}A.needsUpdate=true;}}
 function decalUpdate(){const force=!!window.LOADING;
   if(force||DECAL.done!==SOLB.stamp){DECAL.done=SOLB.stamp;const tmp=DECAL.tmp;
-    const fr=!force&&typeof CAM!=='undefined'&&CAM?DECAL.fr||(DECAL.fr=new THREE.Frustum()):null;
-    if(fr){CAM.updateMatrixWorld();SOLM4.multiplyMatrices(CAM.projectionMatrix,CAM.matrixWorldInverse);fr.setFromProjectionMatrix(SOLM4);}
+    const fr=sharedFrustum(force);
     const sp=DECAL.sp||(DECAL.sp=new THREE.Sphere());
     for(const k in DECAL.sets){const S=DECAL.sets[k];
       if(S.im&&S.im.parent!==SCN){if(S.im.parent)S.im.parent.remove(S.im);S.im.dispose();S.im=null;S.cap=0;}
       if(S.night){const dk=typeof G!=='undefined'&&G&&G.todM&&typeof todDark==='function'?todDark():0;if(dk<.3){if(S.im){S.im.count=0;S.im.visible=false;}continue;}S.mat.opacity=Math.min(.55,dk*.55);}
       tmp.length=0;
       let bs=S.geo?S.geo.boundingSphere:null;if(S.geo&&!bs){S.geo.computeBoundingSphere();bs=S.geo.boundingSphere;}
-      for(const m of S.list){let q=m,v=true;while(q.parent){if(!q.visible)v=false;q=q.parent;}if(q!==SCN){if((m.userData.off=(m.userData.off||0)+1)>(force?64:8))S.list.delete(m);continue;}m.userData.off=0;if(!v)continue;
+      for(const m of S.list){const dr=m.userData._dRoot;if(dr&&dr.parent===SCN&&!dr.visible)continue;
+        let q=m,prev=m,v=true;while(q.parent){if(!q.visible)v=false;prev=q;q=q.parent;}
+        if(q!==SCN){if((m.userData.off=(m.userData.off||0)+1)>(force?64:8))S.list.delete(m);continue;}
+        m.userData._dRoot=prev;m.userData.off=0;if(!v)continue;
         if(fr&&bs){sp.copy(bs).applyMatrix4(m.matrixWorld);sp.radius+=12;if(!fr.intersectsSphere(sp))continue;}
         tmp.push(m);}
       const n=tmp.length;
@@ -2387,6 +2393,9 @@ function rePivot(node){if(!node||!node.parent)return node;const par=node.parent;
   node.traverse(q=>{if(!q.isMesh||!q.geometry||!q.geometry.attributes.position)return;M.multiplyMatrices(inv,q.matrixWorld);const p=q.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(M);bb.expandByPoint(v);}});
   if(bb.isEmpty())return node;const c=bb.getCenter(new THREE.Vector3()),piv=new THREE.Group();
   piv.name=(node.name||'rotor')+'_piv';piv.position.copy(c);par.add(piv);piv.add(node);node.position.sub(c);return piv;}
+const SOLKIT_POSE={};
+function saveSolPose(pk,m){const inner=m.userData.inner;if(!inner)return;const snap=[];inner.traverse(o=>{if(o.isBone)snap.push(o.name,o.quaternion.x,o.quaternion.y,o.quaternion.z,o.quaternion.w);});const r=m.userData.rg;SOLKIT_POSE[pk]={snap,rg:r?{k:r.k,g:r.g.clone(),f:r.f.clone(),pR:r.pR,pL:r.pL}:null};}
+function applySolPose(m,P){const inner=m.userData.inner;if(!inner||!P)return;const B={};inner.traverse(o=>{if(o.isBone)B[o.name]=o;});const s=P.snap;for(let i=0;i<s.length;i+=5){const b=B[s[i]];if(b)b.quaternion.set(s[i+1],s[i+2],s[i+3],s[i+4]);}if(P.rg&&B.chest)m.userData.rg={b:B.chest,k:P.rg.k,g:P.rg.g.clone(),f:P.rg.f.clone(),pR:P.rg.pR,pL:P.rg.pL};}
 function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift')return heavyliftModel(e);if(e.kind==='drone'||e.kind==='tb2'||e.kind==='uav')return droneModel(e);const T=G.teams[e.team],fac=(e.ofac&&FACTIONS[e.ofac])?e.ofac:T.fac,TF=fac!==T.fac?Object.assign({},T,{fac}):T;let c=MCFG[e.kind];if(e.kind==='champ')c=Object.assign({},c,{tint:CHAMP_TINT[fac]||c.tint});if(e.kind==='tank'&&MIL_TANK[fac])c=MIL_TANK[fac];{const rk=e.kind==='aa'?(/Technical/.test(e.s.name||'')?'zu':'ozelot'):RMAP[e.kind]&&RMAP[e.kind][fac];if(rk&&MODELS.proto[RMOD[rk].m])c=Object.assign({},c,RMOD[rk],{extra:RMOD[rk].extra||(e.kind==='dozer'?null:c&&c.extra)});}
   if(e.kind==='aa'&&!/Technical/.test(e.s.name||'')&&MODELS.proto.sam&&MODELS.proto[truckKey(fac)])c={m:truckKey(fac),fit:'z',size:50,extra:'aatruck'};
   if(e.kind==='arty'&&!(e.s&&e.s.rocket)&&RMAP.arty[fac]&&MODELS.proto[RMOD[RMAP.arty[fac]].m])c=RMOD[RMAP.arty[fac]];
@@ -2399,7 +2408,11 @@ function modelFor(e){if(!MODELS.ready||e.isB)return null;if(e.kind==='heavylift'
   if(!c||!MODELS.proto[c.m])return null;
   if(typeof eastPre==='function')c=eastPre(e,c,TF);   /* art-east: RU/CN/KP support-vehicle kits (11e-east.js) */
   const o=new THREE.Group();o.userData.parts={};o.userData.ofac=e.ofac||'';const sq=c.squad||[[0,0]];const yaw=new THREE.Group();yaw.rotation.y=Math.PI/2+(c.flip?Math.PI:0);o.add(yaw);
-  for(const [px,pz] of sq){const KD=e.kind==='cleric'?(px===sq[0][0]&&pz===sq[0][1]?'ldr':'inf'):e.kind;const VR=e.kind==='spy'||KD==='ldr'?0:Math.abs((e.id*31+Math.round(px*3)*17+Math.round(pz*5)*7)|0)%4;const SK=KD==='ldr'&&MODELS.proto.sol_m?'sol_m':c.m==='soldier'&&MODELS.proto[solKey(fac)]?solKey(fac):null;const TK=KD==='ldr'?0:c.m==='soldier'&&!c.tint?[.03,.07,.11][VR%3]/* tint follows the kit variant: 4 looks per kind, not 12, so the shapes can be prepared at load */:c.tk;const m=instModel(SK||c.m,c.tint?{color:c.tint}:T,c.fit,c.size,1,TK);if(!m)return null;m.position.set(-pz,c.dy||0,px);m.rotation.y=c.m==='soldier'?(Math.random()-.5)*.08:0;yaw.add(m);if(c.m==='soldier'){m.userData.legs=setupWalk(m);m.userData.wsign=WALKSIGN;try{if(SK)newSoldierKit(m,fac,KD,SK,VR);else if(e.kind!=='spy')soldierGear(m,fac,KD);}catch(err){console.warn('kit',err);}try{mergeSoldier(m,(SK||c.m)+'|'+(c.tint||T.color)+'|'+(TK||0)+'|'+fac+'|'+KD+'|v'+(SK?VR:0));if(KD==='ldr')m.userData.ldr=1;}catch(err){console.warn('mergeSoldier',err);}}
+  for(const [px,pz] of sq){const KD=e.kind==='cleric'?(px===sq[0][0]&&pz===sq[0][1]?'ldr':'inf'):e.kind;const VR=e.kind==='spy'||KD==='ldr'?0:Math.abs((e.id*31+Math.round(px*3)*17+Math.round(pz*5)*7)|0)%4;const SK=KD==='ldr'&&MODELS.proto.sol_m?'sol_m':c.m==='soldier'&&MODELS.proto[solKey(fac)]?solKey(fac):null;const TK=KD==='ldr'?0:c.m==='soldier'&&!c.tint?[.03,.07,.11][VR%3]/* tint follows the kit variant: 4 looks per kind, not 12, so the shapes can be prepared at load */:c.tk;const m=instModel(SK||c.m,c.tint?{color:c.tint}:T,c.fit,c.size,1,TK);if(!m)return null;m.position.set(-pz,c.dy||0,px);m.rotation.y=c.m==='soldier'?(Math.random()-.5)*.08:0;yaw.add(m);
+    if(c.m==='soldier'){const mKey=(SK||c.m)+'|'+(c.tint||T.color)+'|'+(TK||0)+'|'+fac+'|'+KD+'|v'+(SK?VR:0),pKey=SK?SK+'|'+(c.size||0)+'|'+fac+'|'+KD+'|v'+VR:'';
+      m.userData.legs=setupWalk(m,SK||c.m,c.size||0);m.userData.wsign=WALKSIGN;
+      try{if(SK){if(SOLM[mKey]&&SOLKIT_POSE[pKey])applySolPose(m,SOLKIT_POSE[pKey]);else{newSoldierKit(m,fac,KD,SK,VR);if(!SOLKIT_POSE[pKey])saveSolPose(pKey,m);}}else if(e.kind!=='spy')soldierGear(m,fac,KD);}catch(err){console.warn('kit',err);}
+      try{mergeSoldier(m,mKey);if(KD==='ldr')m.userData.ldr=1;}catch(err){console.warn('mergeSoldier',err);}}
     if(m.userData.anims&&m.userData.anims.length){const mix=new THREE.AnimationMixer(m.userData.inner);(o.userData.mixers=o.userData.mixers||[]).push({mix,anims:m.userData.anims,cur:null});}}
   if(e.kind==='dozer'&&c.m!=='truck'){while(yaw.children.length)yaw.remove(yaw.children[0]);if(c.extra!=='east_dozer'){const DG=dozerGeo(apaint(fac));const ds=(c.size||50)/39,dm=mesh(DG);dm.scale.setScalar(ds);dm.position.y=-1.4*ds;dm.castShadow=true;o.add(dm);o.userData.parts.hull=dm;}}   /* art-west: a code-built armoured bulldozer replaces the blobby scanned mesh (keep out of parts.cargo so syncScene never hides it) */
   if(e.kind==='spy'){const ey=decal('eye');ey.position.y=c.size+7;ey.scale.setScalar(5.2);ey.visible=false;o.add(ey);o.userData.parts.eye=ey;}

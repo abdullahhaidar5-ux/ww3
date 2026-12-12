@@ -50,8 +50,8 @@ function initPost(){try{
   POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.48};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
 function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.floor(VH*dpr));
-  const wgl2=R3.capabilities.isWebGL2!==false,isLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isMed=typeof SET!=='undefined'&&SET&&SET.gfx==='med';
-  const ms=wgl2?(QUAL.lv>=3||isLow?0:QUAL.lv>=1||isMed?2:4):0;
+  const wgl2=R3.capabilities.isWebGL2!==false,isLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra';
+  const ms=wgl2?(QUAL.lv>=2||isLow?0:(isUltra&&QUAL.lv===0?4:2)):0;
   if(w===POST.w&&h===POST.h&&POST.rt&&POST.ms===ms)return;POST.w=w;POST.h=h;POST.ms=ms;
   for(const k of ['rt','bA','bB','bC','bD','dRT','aA','aB'])if(POST[k])POST[k].dispose();
   const opt={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true};
@@ -100,7 +100,7 @@ function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms
 // machine is struggling (under 50 FPS, or the frame-rate governor has lowered effects) it is redrawn every other frame and the
 // previous result is reused (a 1/60 s old soft shadow in the corners is not visible). View only. (speedS 2026-11-11)
 let _aoN=0,_aoRT=null;
-function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<50;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&(!lite||(_shN&2)===0));}
+function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<50;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&((!lite&&_shCam.still<2)||(_shN&2)===0));}
 function pass(mat,target){POST.quad.material=mat;R3.setRenderTarget(target);R3.render(POST.scn,POST.cam);}
 // Maintained hide-set for the AO depth pre-pass (replaces every-frame SCN.traverseVisible(_aoSkip)):
 // tracked when added/removed on SCN (plus WORLD / RIGB batches), pruning detached entries lazily.
@@ -128,8 +128,9 @@ function renderPost0(){if(!POST.on||!POST.mFinal){softP(false);const shDue=shado
   const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(POST.rt);R3.clear();R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
   POST.mBright.uniforms.tex.value=POST.rt.texture;pass(POST.mBright,POST.bA);
   _blur(POST.bA,POST.bB,POST.bA.width,POST.bA.height,1,0);_blur(POST.bB,POST.bA,POST.bB.width,POST.bB.height,0,1);
-  _blur(POST.bA,POST.bC,1,1,0,0);
-  _blur(POST.bC,POST.bD,POST.bC.width,POST.bC.height,1.5,0);_blur(POST.bD,POST.bC,POST.bD.width,POST.bD.height,0,1.5);
-  const F=POST.mFinal.uniforms;F.tex.value=POST.rt.texture;F.b1.value=POST.bA.texture;F.b2.value=POST.bC.texture;F.t.value=performance.now()/1000%100;F.flash.value=flash;F.film.value=(!POST.phone&&fxLv()>=3)?1:0;postGrade(F);lookPost(F);F.res.value.set(POST.w,POST.h);F.dof.value=0;F.fd.value=.1;
+  const hiBloom=!aoLow&&fxLv()<3;
+  if(hiBloom){_blur(POST.bA,POST.bC,1,1,0,0);
+  _blur(POST.bC,POST.bD,POST.bC.width,POST.bC.height,1.5,0);_blur(POST.bD,POST.bC,POST.bD.width,POST.bD.height,0,1.5);}
+  const F=POST.mFinal.uniforms;F.tex.value=POST.rt.texture;F.b1.value=POST.bA.texture;F.b2.value=hiBloom?POST.bC.texture:POST.bA.texture;F.t.value=performance.now()/1000%100;F.flash.value=flash;F.film.value=(!POST.phone&&fxLv()>=3)?1:0;postGrade(F);lookPost(F);F.res.value.set(POST.w,POST.h);F.dof.value=0;F.fd.value=.1;
   pass(POST.mFinal,null);}
 
