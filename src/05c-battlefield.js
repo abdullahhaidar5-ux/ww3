@@ -107,8 +107,8 @@ function bfWeldTick(e,gh,dt){if(!e||e.built>=1||e.stall||!inView(e.x,e.y,.25))re
     if(Math.random()<dt*3.2)part({x:wx+rnd(-3,3),y:wy+rnd(-3,3),h:rim+1,vx:rnd(-7,7),vy:rnd(-7,7),rise:rnd(10,18),c:C_DUST,s:rnd(4,7),g:8,d:rnd(.6,1.1),a:.34});}}
 function bfFxTick(dt){if(!G||!SCN||!G.terrain)return;if(BFX._rg!==G){BFX._rg=G;BFX.ramps.clear();BFX.rolls.clear();}try{bfWoundTick(dt);}catch(e){}try{bfCivTick(dt);}catch(e){}try{bfDamTick(dt);bfFloodTick(dt);}catch(e){}try{bfView(dt);}catch(e){}}
 // effect handlers (host and clients both run these; the state itself comes from the sim / the snapshot)
-(function(){const civd0=FXH.civd;
-  FXH.civd=function(i,q){civd0(i,q);const c=G.civ&&G.civ[i];if(!c)return;BFX.civ.delete(c);try{bfDust(c.x,c.y,c.h,true);}catch(_){}};
+(function(){const civd0=FXH.civd;let _cvDT=0,_cvDN=0;
+  FXH.civd=function(i,q){civd0(i,q);const c=G.civ&&G.civ[i];if(!c)return;BFX.civ.delete(c);const dn=performance.now();if(dn-_cvDT>25){_cvDT=dn;_cvDN=0;}if(++_cvDN<=3)try{bfDust(c.x,c.y,c.h,true);}catch(_){}};
   FXH.civs=function(i,s){const c=G.civ&&G.civ[i];if(!c)return;c.stg=s;c._ft=G.t;BFX.civ.add(c);try{bfDust(c.x,c.y,c.h,false);if(typeof chunks==='function')chunks(c.x,c.y,26,'#cfc6b2',10);}catch(_){}};
   FXH.rubc=function(i){const c=G.civ&&G.civ[i];if(!c)return;if(MODE==='client'){c.clr=1;rubSync();}G.civDirty=true;try{bfDust(c.x,c.y,20,false);}catch(_){}};
   FXH.dam=function(i,x,y){const d=G.dams&&G.dams[i];if(MODE==='client'&&d&&!d.dead){d.dead=true;d.t0=G.t;}try{FXH.boom(x|0,y|0,64,1);if(typeof chunks==='function')chunks(x,y,60,'#a8a59b',24);}catch(_){}};

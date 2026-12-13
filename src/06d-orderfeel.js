@@ -36,7 +36,7 @@ function ofMat(top){   // top: drawn over everything (order markers must never h
         float aa=max(fwidth(d),.04),core=1.-smoothstep(w*.5-aa,w*.5+aa,d),edge=(1.-core)*(1.-smoothstep(w*.5,w*1.15+aa,d))*.5,glow=(1.-core)*exp(-max(d-w*.5,0.)/(w*1.6+.8))*.32;
         float a=clamp(core+edge+glow+fill,0.,1.);vec3 c=(mix(vC,vec3(1.),.12)*core+vC*.12*edge+vC*(glow+fill))/max(a,1e-3);c=max(vec3(dot(c,vec3(.3,.59,.11)))+(c-vec3(dot(c,vec3(.3,.59,.11))))*1.6,0.);a*=vQ.x;if(a<.008)discard;   // a little extra saturation: the battle's color grade washes thin lines toward gray
        
-        gl_FragColor=vec4(c,a);
+        gl_FragColor=vec4(pow(max(c,0.),vec3(2.2))*1.12,a);
         #include <colorspace_fragment>
       }`});}
 function ofMesh(max,top){const g=new THREE.PlaneGeometry(2,2).rotateX(-Math.PI/2);

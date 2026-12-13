@@ -48,7 +48,7 @@ function initPost(){try{
       float vz(vec2 uv){float d=texture2D(dep,uv).x;return (near*far)/((far-near)*d-far);}
       vec3 vp(vec2 uv){float z=vz(uv);return vec3((uv*2.-1.)*tanF*(-z),z);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-      void main(){float d0=texture2D(dep,vUv).x;if(d0>=.99999){gl_FragColor=vec4(1.,1.,1.,1.);return;}
+      void main(){float d0=texture2D(dep,vUv).x;if(d0>=.99999){gl_FragColor=vec4(1.,1.,0.,0.);return;}
         vec3 P=vp(vUv);vec3 N=normalize(cross(dFdx(P),dFdy(P)));
         float rpx=clamp(rad*pm/(-P.z),3.,24.);float a0=h(vUv*res)*6.2832;float ao=0.;
         const mat2 ga=mat2(-.73736888,.67549029,-.67549029,-.73736888);vec2 dir=vec2(cos(a0),sin(a0));
@@ -105,8 +105,8 @@ function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;
 /* Medium (effect level 1) with a camera that has not moved for two frames also redraws the shadow every other frame (smoothaudit big, PACK looks 2026-11-18): the light and map stay put, only moving units' shadows are a frame old */
 const _shCam={m:new Float32Array(16),still:0};
 function camStill(){try{const e=CAM.matrixWorld.elements,m=_shCam.m;let same=true;for(let i=0;i<16;i++){if(Math.abs(e[i]-m[i])>1e-4){same=false;}m[i]=e[i];}_shCam.still=same?_shCam.still+1:0;}catch(e){_shCam.still=0;}return _shCam.still>=2;}
-let _shN=0;function shadowDue(){_shN++;let lite=false;try{const still=camStill();lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||fxLv()>=2||QUAL.fps<45||(fxLv()>=1&&still);}catch(e){}return !lite||(((_shN&1)===0)&&!POST._aoRan)||_shN<4;}
-function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
+let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false;try{const still=camStill();lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||fxLv()>=2||QUAL.fps<45||(fxLv()>=1&&still);stagger=POST._aoRan&&(fxLv()>=1||QUAL.fps<55)&&!(typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone);}catch(e){}return (!lite&&!stagger)||(((_shN&1)===0)&&!POST._aoRan)||_shN<4;}
+function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(typeof SCN!=='undefined'&&SCN&&SCN.fog){if(u.fogC)u.fogC.value.copy(SCN.fog.color);if(u.fogNF)u.fogNF.value.set(SCN.fog.near,SCN.fog.far);}if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
 // Ambient occlusion needs a second full pass over the scene (depth). A fast machine at full detail does it every frame; as soon as the
 // machine is struggling (under 50 FPS, or the frame-rate governor has lowered effects) it is redrawn every other frame and the
 // previous result is reused (a 1/60 s old soft shadow in the corners is not visible). View only. (speedS 2026-11-11)

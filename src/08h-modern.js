@@ -37,10 +37,11 @@ function mwPipRender(){const P=MWV.pip;if(!P)return;try{if(P.G!==G||performance.
 // effects
 FXH.cyb=(x,y,dur,vt,id)=>{PINGS.push({x,y,r:90,t:0,d:1.4,c:0x39ff88});for(let i=0;i<34;i++)part({x:x+rnd(-26,26),y:y+rnd(-26,26),h:groundH(x,y)+rnd(2,50),vh:rnd(20,60),add:true,c:[.2,1,.5],s:rnd(2,4),d:rnd(.7,1.5)});
   MWV.hk.push({x,y,until:performance.now()+dur*1000,vt});if(MWV.hk.length>12)MWV.hk.shift();mwPipShow(x,y,vt===ME?'CYBER ATTACK ON OUR NETWORK':'CYBER ATTACK: ENEMY SYSTEM OFFLINE',0);};
+const _EMP_C=[.5,.8,1];let _mwFEl=null;
 FXH.emp=(x,y,r)=>{PINGS.push({x,y,r,t:0,d:1,c:0x66ccff});setTimeout(()=>{try{PINGS.push({x,y,r:r*.6,t:0,d:.9,c:0xaadfff});}catch(e){}},220);
-  for(let i=0;i<90;i++){const a=rnd(0,6.28),d=rnd(0,r);part({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,h:groundH(x,y)+rnd(2,34),vh:rnd(-10,40),add:true,c:[.5,.8,1],s:rnd(2,5),d:rnd(.3,.9)});}
-  const f=document.getElementById('mwFlash')||(()=>{const d=document.createElement('div');d.id='mwFlash';document.body.appendChild(d);return d;})();
-  if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist){f.style.transition='none';f.style.opacity='.45';void f.offsetWidth;f.style.transition='opacity .6s';f.style.opacity='0';}
+  if(inView(x,y,.55)){const gh=groundH(x,y);for(let i=0;i<90;i++){const a=rnd(0,6.28),d=rnd(0,r);part({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,h:gh+rnd(2,34),vh:rnd(-10,40),add:true,c:_EMP_C,s:rnd(2,5),d:rnd(.3,.9),nv:1});}}
+  const f=_mwFEl||(_mwFEl=document.getElementById('mwFlash')||(()=>{const d=document.createElement('div');d.id='mwFlash';document.body.appendChild(d);return d;})());
+  if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist){f.style.transition='none';f.style.opacity='.45';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity='0';}));}
   mwPipShow(x,y,'ELECTROMAGNETIC PULSE',0);};
 FXH.mmst=(vt,dur)=>{if(vt===ME)MWV.mm=performance.now()+dur*1000;};
 {const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}

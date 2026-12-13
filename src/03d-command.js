@@ -36,13 +36,13 @@ function cfBreak(team,other){const k=team<other?team*32+other:other*32+team;if(!
   T.oath=G.t+CF.OATH;T.cfCd=G.t+CF.COOL;
   log(team,`You broke the truce with ${ctName(other)}. Nobody will trust you for ${CF.OATH/60} minutes.`,'bad');
   for(const O of G.teams)if(O.id!==team&&!O.reb&&!O.out)log(O.id,`${ctName(team)} BROKE its truce with ${ctName(other)} - oathbreaker!`,'w');FXE('cfb',[team,other]);return true;}
-function ctTick(dt){if(!G.tOff)G.tOff=[];if(!G.aidQ)G.aidQ=[];
-  for(let i=G.tOff.length-1;i>=0;i--){const o=G.tOff[i];if(G.t>=o.e){if(!G.teams[o.f].ai)log(o.f,`${ctName(o.t)} did not answer your truce offer.`,'w');G.tOff.splice(i,1);continue;}
+function ctTick(dt){
+  if(G.tOff&&G.tOff.length)for(let i=G.tOff.length-1;i>=0;i--){const o=G.tOff[i];if(G.t>=o.e){if(!G.teams[o.f].ai)log(o.f,`${ctName(o.t)} did not answer your truce offer.`,'w');G.tOff.splice(i,1);continue;}
     if(o.ai&&G.t>=o.ai){const yes=ctAiAnswer(o.t,o.f);o.ai=0;cfAnswer(o.t,o.f,yes);}}
   if(G.truce)for(const k in G.truce){const ex=G.truce[k],a=Math.floor(k/32),b=k%32;
     if(ex<=G.t){delete G.truce[k];log(a,`The truce with ${ctName(b)} is over.`,'w');log(b,`The truce with ${ctName(a)} is over.`,'w');continue;}
     if(ex-G.t<=CF.WARN&&!G.tWarn?.[k]){(G.tWarn=G.tWarn||{})[k]=1;log(a,`The truce with ${ctName(b)} ends in ${CF.WARN} seconds.`,'w');log(b,`The truce with ${ctName(a)} ends in ${CF.WARN} seconds.`,'w');}}
-  for(let i=G.aidQ.length-1;i>=0;i--){const q=G.aidQ[i];if(G.t<q.at)continue;G.aidQ.splice(i,1);const B=G.teams[q.to],A=G.teams[q.f];if(!B||B.out){if(A)A.credits+=q.amt;continue;}
+  if(G.aidQ&&G.aidQ.length)for(let i=G.aidQ.length-1;i>=0;i--){const q=G.aidQ[i];if(G.t<q.at)continue;G.aidQ.splice(i,1);const B=G.teams[q.to],A=G.teams[q.f];if(!B||B.out){if(A)A.credits+=q.amt;continue;}
     B.credits+=q.amt;stOf(B).got+=q.amt;log(q.to,`${ctName(q.f)}'s aid arrived: $${q.amt}.`,'g');FXE('give',[q.f,q.to,q.amt]);}}
 /* allied aid: money goes through a 10% fee and a 4 s delay (and a short cooldown), so it cannot be bounced around for tricks */
 function ctGive(from,to,amt){const A=G.teams[from],B=G.teams[to];if(!A||!B||from===to||!sameTm(from,to)||B.out||A.out||(A.aidT||0)>G.t)return false;

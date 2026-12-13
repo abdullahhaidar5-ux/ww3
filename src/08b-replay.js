@@ -42,14 +42,15 @@ function rpLine(R,k,d){R.lines.push((G?G.t:0).toFixed(2)+'|'+k+'|'+(typeof d==='
 function rpSeg(R){rpDrain(R,1e9);R.segT=G?G.t:0;if(!R.lines.length)return;const s=R.lines.join('\n');R.lines=[];R.segs.push(rpZip(s));}
 function rpCopy(x){if(x==null||typeof x!=='object')return typeof x==='function'?undefined:x;if(Array.isArray(x)){const a=new Array(x.length);for(let i=0;i<x.length;i++){const y=x[i];a[i]=y&&typeof y==='object'?rpCopy(y):(y===undefined||typeof y==='function'?null:y);}return a;}const o={};for(const k in x){const y=x[k];if(y!==undefined&&typeof y!=='function')o[k]=y&&typeof y==='object'?rpCopy(y):y;}return o;}
 // every visual effect of a skirmish / browser-hosted battle (03-sim FXE), noted for the 'E' frames
-function rpFx(type,args,own){const R=RP.rec;if(!R||RP.on||!G||MODE==='client'||type==='end'||R.g&&R.g!==G)return;if(R.ev.length>=RP.EV_MAX&&(type==='muz'||type==='tr'))return;
+function rpFx(type,args,own){const R=RP.rec;if(!R||RP.on||!G||MODE==='client'||type==='end'||R.g&&R.g!==G)return;if(R.ev.length>=RP.EV_MAX&&(type==='muz'||type==='tr'||type==='shk'||type==='dust'||type==='spark'))return;
+  if(R.ev.length>=RP.EV_MAX*4){if(type!=='die'&&type!=='gone'&&type!=='civd'&&type!=='oilDry'&&type!=='est')return;if(R.ev.length>=4096)R.ev.shift();}
   const v=new Array(args.length+1);v[0]=type;for(let i=0;i<args.length;i++){const x=args[i];v[i+1]=x&&typeof x==='object'?rpCopy(x):(x===undefined||typeof x==='function'?null:x);}R.ev.push(v);}
 // an online player: what arrived from the battle, as it arrived (deferred JSON.stringify off the packet hot path)
 function rpIn(k,d){const R=RP.rec;if(!R||RP.on||RP.off||!G||MODE!=='client'||!d)return;if(!R.g){R.g=G;R.mode='client';R.me=ME;R.full=!!NET.spec;R.sp=NET.spec?1:0;}if(R.g!==G)return;R.t=Math.max(R.t,G.t);
   const pfx=(G?G.t:0).toFixed(2)+'|'+k+'|';
   if(typeof d==='string'){R.lines.push(pfx+d);R.n++;}
   else if(typeof d._raw==='string'){R.lines.push(pfx+d._raw);R.n++;}
-  else{R.q.push([pfx,d]);R.n++;if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}}
+  else{R.q.push([pfx,d]);R.n++;if(R.q.length>2048)rpDrain(R,512);if(G.t-R.segT>=RP.SEG_T)rpSeg(R);}}
 {const _fxe=FXE;FXE=function(type,args,own){try{rpFx(type,args,own);}catch(e){}return _fxe(type,args,own);};}
 {const _ng=newGame;newGame=function(o){const r=_ng.apply(this,arguments);try{rpRecStart(o);}catch(e){}return r;};}
 {const _s=applySnap,_e=applyEvents,_t=applyTeam;RP._s=_s;RP._e=_e;RP._t=_t;

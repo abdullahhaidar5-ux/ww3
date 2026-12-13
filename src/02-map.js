@@ -340,7 +340,11 @@ function mirrorList(L,mode){return L.concat(L.map(([x,y,...r])=>[mode!=='y'?3200
 function polyline(P,step,amp,f,ph){const pts=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.ceil(L/(step||40))),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L;
   for(let k=0;k<n;k++){const t=k/n,w=(amp||0)*Math.sin((i+t)*(f||3)+(ph||0))*Math.sin(t*Math.PI);pts.push([a[0]+(b[0]-a[0])*t+nx*w,a[1]+(b[1]-a[1])*t+ny*w]);}}pts.push(P[P.length-1].slice());return pts;}
 function gridDist(grid,x,y){const N=GW*GH,D=new Float64Array(N).fill(1e9),ps=v=>v===0||v===2,hk=[],hv=[];let s=-1;
-  const cx0=Math.floor(x/CELL),cy0=Math.floor(y/CELL);for(let r=0;r<16&&s<0;r++)for(let dy=-r;dy<=r&&s<0;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const X=cx0+dx,Y=cy0+dy;if(X>=0&&Y>=0&&X<GW&&Y<GH&&ps(grid[Y*GW+X])){s=Y*GW+X;break;}}
+  const cx0=Math.floor(x/CELL),cy0=Math.floor(y/CELL);if(cx0>=0&&cy0>=0&&cx0<GW&&cy0<GH&&ps(grid[cy0*GW+cx0]))s=cy0*GW+cx0;
+  for(let r=1;r<16&&s<0;r++){const yT=cy0-r,yB=cy0+r,xL=cx0-r,xR=cx0+r;
+    if(yT>=0&&yT<GH)for(let dx=-r;dx<=r;dx++){const X=cx0+dx;if(X>=0&&X<GW&&ps(grid[yT*GW+X])){s=yT*GW+X;break;}}
+    if(s<0)for(let dy=-r+1;dy<r;dy++){const Y=cy0+dy;if(Y<0||Y>=GH)continue;if(xL>=0&&xL<GW&&ps(grid[Y*GW+xL])){s=Y*GW+xL;break;}if(xR>=0&&xR<GW&&ps(grid[Y*GW+xR])){s=Y*GW+xR;break;}}
+    if(s<0&&yB>=0&&yB<GH)for(let dx=-r;dx<=r;dx++){const X=cx0+dx;if(X>=0&&X<GW&&ps(grid[yB*GW+X])){s=yB*GW+X;break;}}}
   if(s<0)return D;
   const push=(k,v)=>{let i=hk.length;hk.push(k);hv.push(v);while(i>0){const q=(i-1)>>1;if(hk[q]<=k)break;hk[i]=hk[q];hv[i]=hv[q];i=q;}hk[i]=k;hv[i]=v;};
   const pop=()=>{const v=hv[0],lk=hk.pop(),lv=hv.pop(),n=hk.length;if(n){let i=0;for(;;){let c=2*i+1;if(c>=n)break;if(c+1<n&&hk[c+1]<hk[c])c++;if(hk[c]>=lk)break;hk[i]=hk[c];hv[i]=hv[c];i=c;}hk[i]=lk;hv[i]=lv;}return v;};
@@ -406,8 +410,10 @@ function mkMap(seed,mk,ssn){
     for(let j=0;j<EF_H;j++){const y=j*EF_R;if(y<mny-pad||y>mxy+pad)continue;for(let i=0;i<EF_W;i++){const x=i*EF_R;if(x<mnx-pad||x>mxx+pad)continue;let bd=pad,bi=-1,bt=0;
       for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];const lb=Math.max(Math.min(Math.abs(a[0]-x),Math.abs(b[0]-x)),Math.min(Math.abs(a[1]-y),Math.abs(b[1]-y)))-60;if(lb>bd)continue;const [d,t]=segDist(x,y,a[0],a[1],b[0],b[1]);if(d<bd){bd=d;bi=k;bt=t;}}
       if(bi<0)continue;const qx=P[bi][0]+(P[bi+1][0]-P[bi][0])*bt;const e=rv.hw((acc[bi]+(acc[bi+1]-acc[bi])*bt)/rv.len,qx)-bd;const k2=j*EF_W+i;if(e>EF[k2])EF[k2]=e;}}}
-  for(const L of M.lakes){for(let j=0;j<EF_H;j++){const y=j*EF_R;for(let i=0;i<EF_W;i++){const x=i*EF_R,dx=(x-L.x)/L.rx,dy=y-L.y,d=Math.hypot(dx,dy);if(d>L.r*1.6+600)continue;const a=Math.atan2(dy,dx);const e=(L.r*(1+L.wob(a))-d)*Math.min(1,L.rx*.9);const k2=j*EF_W+i;if(e>EF[k2])EF[k2]=e;}}}
-  for(const I of M.islands){const c=Math.cos(-I.rot),sn=Math.sin(-I.rot);for(let j=0;j<EF_H;j++){const y=j*EF_R;for(let i=0;i<EF_W;i++){const x=i*EF_R,qx=x-I.x,qy=y-I.y,lx=(qx*c-qy*sn)/I.rx,ly=qx*sn+qy*c,d=Math.hypot(lx,ly);if(d>I.r*1.6+400)continue;const e=(I.r*(1+I.wob(Math.atan2(ly,lx)))-d)*Math.min(1,I.rx*.9);const k2=j*EF_W+i;if(-e<EF[k2])EF[k2]=-e;}}}
+  for(const L of M.lakes){const rad=L.r*1.6+600,rx=Math.abs(L.rx||1),j0=Math.max(0,Math.floor((L.y-rad)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((L.y+rad)/EF_R)),i0=Math.max(0,Math.floor((L.x-rad*rx)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((L.x+rad*rx)/EF_R));
+    for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R,dx=(x-L.x)/L.rx,dy=y-L.y,d=Math.hypot(dx,dy);if(d>rad)continue;const a=Math.atan2(dy,dx);const e=(L.r*(1+L.wob(a))-d)*Math.min(1,L.rx*.9);const k2=j*EF_W+i;if(e>EF[k2])EF[k2]=e;}}}
+  for(const I of M.islands){const rad=I.r*1.6+400,bx=rad*Math.max(1,Math.abs(I.rx||1)),c=Math.cos(-I.rot),sn=Math.sin(-I.rot),j0=Math.max(0,Math.floor((I.y-bx)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((I.y+bx)/EF_R)),i0=Math.max(0,Math.floor((I.x-bx)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((I.x+bx)/EF_R));
+    for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R,qx=x-I.x,qy=y-I.y,lx=(qx*c-qy*sn)/I.rx,ly=qx*sn+qy*c,d=Math.hypot(lx,ly);if(d>rad)continue;const e=(I.r*(1+I.wob(Math.atan2(ly,lx)))-d)*Math.min(1,I.rx*.9);const k2=j*EF_W+i;if(-e<EF[k2])EF[k2]=-e;}}}
   // every start position keeps dry ground for its base: no shore comes within ~300 of a slot, so a wobbly coastline
   // or lake edge (they vary with the seed) can't swallow part of a base. Uses all slots, so it doesn't depend on who picked which.
   for(const [sx,sy] of BASE_SLOTS){const r0=300,i0=Math.max(0,Math.floor((sx-r0)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((sx+r0)/EF_R)),j0=Math.max(0,Math.floor((sy-r0)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((sy+r0)/EF_R));
@@ -415,7 +421,8 @@ function mkMap(seed,mk,ssn){
   M.EF=EF;
   // mountains: positive inside a ridge or peak (distance in from its foot)
   const MF=new Float32Array(EF_W*EF_H).fill(-1000);
-  for(const rv of M.ridges){const P=rv.pts;for(let j=0;j<EF_H;j++){const y=j*EF_R;for(let i=0;i<EF_W;i++){const x=i*EF_R;let bd=500;for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];const lb=Math.max(Math.min(Math.abs(a[0]-x),Math.abs(b[0]-x)),Math.min(Math.abs(a[1]-y),Math.abs(b[1]-y)))-60;if(lb>bd)continue;const [d]=segDist(x,y,a[0],a[1],b[0],b[1]);if(d<bd)bd=d;}
+  for(const rv of M.ridges){const P=rv.pts;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const [x,y] of P){if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;}const j0=Math.max(0,Math.floor((mny-500)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((mxy+500)/EF_R)),i0=Math.max(0,Math.floor((mnx-500)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((mxx+500)/EF_R));
+    for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R;let bd=500;for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];const lb=Math.max(Math.min(Math.abs(a[0]-x),Math.abs(b[0]-x)),Math.min(Math.abs(a[1]-y),Math.abs(b[1]-y)))-60;if(lb>bd)continue;const [d]=segDist(x,y,a[0],a[1],b[0],b[1]);if(d<bd)bd=d;}
       if(bd>=500)continue;const sx=rv.sfx?MAPW-x:x,sy=rv.sfy?MAPH-y:y,e=rv.hw()*(1+.18*Math.sin(sx*.013+sy*.009)+.1*Math.sin(sx*.031-sy*.027))-bd;const k2=j*EF_W+i;if(e>MF[k2])MF[k2]=e;}}}
   for(const K of M.peaks){const c=Math.cos(-K.rot),sn=Math.sin(-K.rot);for(let j=0;j<EF_H;j++){const y=j*EF_R;for(let i=0;i<EF_W;i++){const x=i*EF_R,qx=x-K.x,qy=y-K.y,lx=(qx*c-qy*sn)/K.rx,ly=qx*sn+qy*c,d=Math.hypot(lx,ly);if(d>K.r+500)continue;const e=(K.r*(1+.15*Math.sin((K.am?K.am(Math.atan2(ly,lx)):Math.atan2(ly,lx))*4+(K.wx!=null?K.wx:K.x)))-d)*Math.min(1,K.rx);const k2=j*EF_W+i;if(e>MF[k2])MF[k2]=e;}}}
   M.MF=MF;M.hasMtn=M.ridges.length+M.peaks.length>0;
@@ -674,7 +681,14 @@ function passXY(dom,x,y){return dom==='air'||passC(dom,Math.floor(x/CELL),Math.f
 function los(dom,x0,y0,x1,y1){if(dom==='air')return true;const dx=x1-x0,dy=y1-y0,n=Math.ceil(Math.sqrt(dx*dx+dy*dy)/16),gw=GW,gh=GH,grid=G.grid,isNav=dom==='naval',bo=!isNav&&P_B?G.bocc:null,ru=!isNav&&P_H?G.rub:null;let prev=-1;
   for(let i=1;i<=n;i++){const t=i/n,cx=Math.floor((x0+dx*t)/CELL),cy=Math.floor((y0+dy*t)/CELL);if(cx<0||cy<0||cx>=gw||cy>=gh)return false;const idx=cy*gw+cx;if(idx===prev)continue;prev=idx;const v=grid[idx];if(isNav){if(v!==1&&v!==2&&v!==4)return false;}else{if((v!==0&&v!==2)||(ru&&ru[idx])||(bo&&bo[idx]))return false;}}return true;}
 function losWide(dom,x0,y0,x1,y1,rad){if(dom==='air')return true;if(!los(dom,x0,y0,x1,y1))return false;if(!(rad>0))return true;const dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(L<8)return true;const px=-dy/L*rad,py=dx/L*rad;return los(dom,x0+px,y0+py,x1+px,y1+py)&&los(dom,x0-px,y0-py,x1-px,y1-py);}
-function nearestPass(dom,cx,cy,fx,fy){if(passC(dom,cx,cy))return[cx,cy];for(let r=1;r<16;r++){let best=null,bd=1e9,bf=1e18;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=cx+dx,y=cy+dy;if(!passC(dom,x,y))continue;const d=dx*dx+dy*dy,f=fx!=null?(x-fx)*(x-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,y];}}if(best)return best;}return null;}
+function nearestPass(dom,cx,cy,fx,fy){if(passC(dom,cx,cy))return[cx,cy];const hf=fx!=null;
+  for(let r=1;r<16;r++){let best=null,bd=1e9,bf=1e18;const yT=cy-r,yB=cy+r,xL=cx-r,xR=cx+r,r2=r*r;
+    for(let dx=-r;dx<=r;dx++){const x=cx+dx;if(!passC(dom,x,yT))continue;const d=dx*dx+r2,f=hf?(x-fx)*(x-fx)+(yT-fy)*(yT-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,yT];}}
+    for(let dy=-r+1;dy<r;dy++){const y=cy+dy,d=r2+dy*dy;
+      if(passC(dom,xL,y)){const f=hf?(xL-fx)*(xL-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[xL,y];}}
+      if(passC(dom,xR,y)){const f=hf?(xR-fx)*(xR-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[xR,y];}}}
+    for(let dx=-r;dx<=r;dx++){const x=cx+dx;if(!passC(dom,x,yB))continue;const d=dx*dx+r2,f=hf?(x-fx)*(x-fx)+(yB-fy)*(yB-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,yB];}}
+    if(best)return best;}return null;}
 function nearestPassXY(dom,x,y){const c=nearestPass(dom,Math.floor(x/CELL),Math.floor(y/CELL));if(!c)return null;if(passXY(dom,x,y))return[x,y];return[c[0]*CELL+CELL/2,c[1]*CELL+CELL/2];}
 let PN=GW*GH,P_g=new Float32Array(PN),P_came=new Int32Array(PN),P_mark=new Uint32Array(PN),P_closed=new Uint32Array(PN);let P_stamp=1;
 function setWorld(k){k=k||1;WK=k;MAPW=Math.round(3200*k/CELL)*CELL;MAPH=Math.round(2200*k/CELL)*CELL;GW=Math.ceil(MAPW/CELL);GH=Math.ceil(MAPH/CELL);EF_R=Math.max(8,Math.round(8*k/1.25));EF_W=Math.ceil(MAPW/EF_R)+1;EF_H=Math.ceil(MAPH/EF_R)+1;
@@ -726,7 +740,14 @@ function gridOpen(k){const g=G.grid,v0=G.gridV|0,v1=v0+1;g[k]=0;G.gridV=v1;const
   if(!ids.length){let m=0;for(let i=0;i<a.length;i++)if(a[i]>m)m=a[i];a[k]=m+1;}
   else{const keep=ids[0];a[k]=keep;if(ids.length>1)for(let i=0;i<a.length;i++){const r=a[i];if(r!==keep&&r&&ids.indexOf(r)>0)a[i]=keep;}}
   R.v=v1;}
-function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5));for(let r=1;r<lim;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
+function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5)),gw=GW,gh=GH;
+  for(let r=1;r<lim;r++){let best=-1,bd=1e9;const yT=gy-r,yB=gy+r,xL=gx-r,xR=gx+r,r2=r*r,x0=Math.max(0,xL),x1=Math.min(gw-1,xR),y0=Math.max(0,yT+1),y1=Math.min(gh-1,yB-1);
+    if(yT>=0&&yT<gh){const row=yT*gw;for(let x=x0;x<=x1;x++)if(R[row+x]===reg){const dx=x-gx,d=dx*dx+r2;if(d<bd){bd=d;best=row+x;}}}
+    for(let y=y0;y<=y1;y++){const row=y*gw,dy=y-gy,d=r2+dy*dy;
+      if(xL>=0&&xL<gw&&R[row+xL]===reg&&d<bd){bd=d;best=row+xL;}
+      if(xR>=0&&xR<gw&&R[row+xR]===reg&&d<bd){bd=d;best=row+xR;}}
+    if(yB>=0&&yB<gh){const row=yB*gw;for(let x=x0;x<=x1;x++)if(R[row+x]===reg){const dx=x-gx,d=dx*dx+r2;if(d<bd){bd=d;best=row+x;}}}
+    if(best>=0)return[best%gw,(best/gw)|0];}return null;}
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 let P_hf=null,P_hi=null,P_it=0,P_bestN=0,P_bestH=0;
 const P_DX=new Int8Array([-1,0,1,-1,1,-1,0,1]),P_DY=new Int8Array([-1,-1,-1,0,0,1,1,1]),P_DM=new Uint8Array([3,1,5,2,4,10,8,12]),P_DD=new Float64Array([1.414,1,1.414,1,1,1.414,1,1.414]);

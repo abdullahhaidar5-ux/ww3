@@ -640,17 +640,17 @@ function nearbyN(x,y,R,out){const H=G.hash;if(!H){const E=G.ents,en=E.length;for
 function nearby(x,y,R,out){out.length=nearbyN(x,y,R,out);return out;}
 const NB=[],NB2=[];
 function nearestEnemy(src,range,s,minEff,foc){s=s||src.s;let best=null,bd=1e9;const sx=src.x,sy=src.y,sd=src.kind==='drone',st=src.team,H=G.hash,gt=G.t;
-  if(!H){const nn=nearbyN(sx,sy,range+60,NB);for(let i=0;i<nn;i++){const e=NB[i];if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;if(smokeBlocksFire(src,e,s))continue;
-    let sc=d;if(s.wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc<bd){bd=sc;best=e;}}}
+  if(!H){const nn=nearbyN(sx,sy,range+60,NB);for(let i=0;i<nn;i++){const e=NB[i];if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;
+    let sc=d;if(s.wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc>=bd||smokeBlocksFire(src,e,s))continue;bd=sc;best=e;}}
   else{const R=range+60,x0=Math.floor((sx-R)/HC)+1,x1=Math.floor((sx+R)/HC)+1,y0=Math.floor((sy-R)/HC)+1,y1=Math.floor((sy+R)/HC)+1;
     const head=H.head,next=H.next,ref=H.ref,M=H.M,n=H.n,hasO=H.O.size>0,foeM=(st>=0&&G._foeM&&st<G.teams.length)?G._foeM[st]:0xffff,wpn=s.wpn;
     for(let cy=y0;cy<=y1;cy++){const row=cy*HW;for(let cx=x0;cx<=x1;cx++){const k=cx+row;
       if(k>=0&&k<n){if(!(M[k]&foeM))continue;for(let i=head[k];i!==-1;i=next[i]){const e=ref[i];
-        if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;if(smokeBlocksFire(src,e,s))continue;
-        let sc=d;if(wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc<bd){bd=sc;best=e;}}}
+        if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;
+        let sc=d;if(wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc>=bd||smokeBlocksFire(src,e,s))continue;bd=sc;best=e;}}
       else if(hasO){const a=H.O.get(k);if(a)for(let i=0;i<a.length;i++){const e=a[i];
-        if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;if(smokeBlocksFire(src,e,s))continue;
-        let sc=d;if(wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc<bd){bd=sc;best=e;}}}}}}
+        if(e.dead||e.aband||ally(e.team,st)||!canTarget(s,e))continue;const dx=e.x-sx,dy=e.y-sy,rm=range+e.r+1e-6;if(dx*dx+dy*dy>rm*rm||!seenBy(st,e))continue;const d=Math.sqrt(dx*dx+dy*dy)-e.r;if(d>range)continue;const eff=minEff?effOn(s,e):-1;if(minEff&&eff<minEff)continue;
+        let sc=d;if(wpn)sc-=(eff>=0?eff:effOn(s,e))*90;sc-=(1-Math.max(0,e.hp)/e.max)*70;if(!e.isB&&e.s.dmg&&canTarget(e.s,src))sc-=35;if(e.isB)sc+=e.kind==='turret'||e.kind==='sam'||e.kind==='coast'?60:180;if(e.kind==='harv'||e.kind==='dozer')sc+=30;if(foc&&!e.isB&&gt-(e._fc??-9)<2)sc-=20;if(sd&&gt-(e._dvT??-9)<3&&src._dvTg!==e)sc+=(e._dv||0)*55;if(sc>=bd||smokeBlocksFire(src,e,s))continue;bd=sc;best=e;}}}}}
   if(best&&sd&&src._dvTg!==best){src._dvTg=best;if(gt-(best._dvT??-9)>=3)best._dv=0;best._dv=(best._dv||0)+1;best._dvT=gt;}return best;}
 const _FLEN={inf:8,at:10,hero:10,tank:24,arty:27,aa:16,boat:16,ship:30,heli:14,jet:10};
 function fire(src,t,dmg,wpn,splash){if(!src.isB&&src.s&&src.s.carrier&&wpn==='bomb'){if(src._sorties==null)src._sorties=CARR_MAX;let act=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&!e.dead&&e._carr===src.id)act++;}
@@ -1648,10 +1648,21 @@ function aiAirTarget(T,u,pb){const id=T.id,A=T.ai;if(!DIFF[A.d??1].ca)return nul
   if(lt&&!lt.dead&&canTarget(u.s,lt)){aiStat(A,'airWave');return lt;}return null;}
 // Which side is thinner for a flanking move from anchor against t: 1 / -1, or 0 = no clear difference (or not Hard).
 function aiProbeSide(T,anchor,t){const id=T.id;if(!DIFF[T.ai.d??1].probe)return 0;const ang=Math.atan2(t.y-anchor.y,t.x-anchor.x),D=Math.hypot(t.x-anchor.x,t.y-anchor.y);
-  const W=[1,-1].map(sd=>{const fx=anchor.x+Math.cos(ang)*D*.62+Math.cos(ang+sd*1.57)*Math.min(650,D*.35),fy=anchor.y+Math.sin(ang)*D*.62+Math.sin(ang+sd*1.57)*Math.min(650,D*.35),mx=(fx+t.x)/2,my=(fy+t.y)/2;let v=0;
-    for(const e of G.ents){if(e.dead||e.team<0||ally(e.team,id)||!e.s||e.s.dom==='air')continue;if(e.isB?!(e.s.dmg>0):(e.s.noAttack||!seenBy(id,e)))continue;if(Math.hypot(e.x-fx,e.y-fy)<560||Math.hypot(e.x-mx,e.y-my)<420)v+=e.s.cost||300;}return v;});
-  return Math.abs(W[0]-W[1])>300?(W[0]<W[1]?1:-1):0;}
-const _AI_UC=Object.create(null),_AI_FOEA=[];
+  const cB=Math.cos(ang)*D*.62,sB=Math.sin(ang)*D*.62,lat=Math.min(650,D*.35),lpx=Math.cos(ang+1.57)*lat,lpy=Math.sin(ang+1.57)*lat;
+  const f0x=anchor.x+cB+lpx,f0y=anchor.y+sB+lpy,m0x=(f0x+t.x)*.5,m0y=(f0y+t.y)*.5;
+  const f1x=anchor.x+cB-lpx,f1y=anchor.y+sB-lpy,m1x=(f1x+t.x)*.5,m1y=(f1y+t.y)*.5;
+  let w0=0,w1=0;const E=G.ents;
+  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.team<0||ally(e.team,id)||!e.s||e.s.dom==='air')continue;
+    if(e.isB?!(e.s.dmg>0):(e.s.noAttack||!seenBy(id,e)))continue;const cst=e.s.cost||300;
+    const dx0=e.x-f0x,dy0=e.y-f0y,mx0=e.x-m0x,my0=e.y-m0y;
+    if((dx0*dx0+dy0*dy0<314000&&Math.hypot(dx0,dy0)<560)||(mx0*mx0+my0*my0<177000&&Math.hypot(mx0,my0)<420))w0+=cst;
+    const dx1=e.x-f1x,dy1=e.y-f1y,mx1=e.x-m1x,my1=e.y-m1y;
+    if((dx1*dx1+dy1*dy1<314000&&Math.hypot(dx1,dy1)<560)||(mx1*mx1+my1*my1<177000&&Math.hypot(mx1,my1)<420))w1+=cst;}
+  return Math.abs(w0-w1)>300?(w0<w1?1:-1):0;}
+const _AI_UC=Object.create(null),_AI_FOEA=[],_AI_ORDC=new Map(),_AI_CAT_A=['shipyard','factory','barracks','airfield'],_AI_CAT_B=['shipyard','barracks','factory','airfield'],_AI_CAT_R=['airfield','shipyard','factory','barracks'],
+  _AI_PW0=['nat','barrage','bounty','repair','para','recon'],_AI_PW1=['nat','bounty','barrage','repair','para','recon'],_AI_PW2=['mil','smug'],_AI_PW3=['barrage','nat','repair'],_AI_PW4=['nat','barrage','repair'],
+  _AI_OPTS=[],_AI_OPTS2=[],_AI_W=[];
+function _aiOrd(T){const d2=(T.ai.d>=2)?1:0,bt=G.battle?1:0,k=T.fac+'|'+d2+'|'+bt+'|'+(T.ai.pers||'');let v=_AI_ORDC.get(k);if(v)return v;const po=aiPers(T).ord;let o=po?[...po,...AIORDER]:AIORDER;if(bt)o=[...o.filter(x=>x!=='uplink'),...(d2?['uplink']:[])];_AI_ORDC.set(k,o);return o;}
 function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   let hq=null,anchor=null;for(const k in _AI_UC)_AI_UC[k]=0;
   for(let i=0;i<enL;i++){const e=E[i];if(!e.isB&&e.team===id)_AI_UC[e.kind]=(_AI_UC[e.kind]|0)+1;if(e.dead||e.team!==id)continue;mine.push(e);if(e.isB){if(!anchor)anchor=e;if(e.kind==='hq'&&!hq){hq=e;anchor=e;}}}
@@ -1668,7 +1679,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   if(T.ai.t%3===1){for(let di=0;di<mine.length;di++){const d=mine[di];if(d.kind!=='dozer'||!d.order||d.order.type!=='build')continue;const b=d.order.target;if(!b||b.dead)continue;let foe=null,fd=260*260;const nn=nearbyN(d.x,d.y,260,_AI_N);for(let i=0;i<nn;i++){const e=_AI_N[i];if(e.dead||e.isB||e.team===id||ally(e.team,id)||e.team<0||!e.s||e.s.noAttack)continue;const q=(e.x-d.x)*(e.x-d.x)+(e.y-d.y)*(e.y-d.y);if(q<fd){fd=q;foe=e;}}
     if(foe&&hq&&(hq.x-d.x)*(hq.x-d.x)+(hq.y-d.y)*(hq.y-d.y)>40000){d.dzFlee=G.t+8;d.order={type:'move',x:hq.x,y:hq.y};d.path=null;continue;}
     let g=0;for(let ui=0;ui<mine.length;ui++){if(g>=3)break;const u=mine[ui];if(u.isB||u.kind==='dozer'||u.kind==='harv'||u.kind==='hacker'||u.s.noAttack||u.s.dom!=='ground'||u.order||u.target)continue;const dd=(u.x-b.x)*(u.x-b.x)+(u.y-b.y)*(u.y-b.y);if(dd<490000){g++;if(dd>22500)setMove(u,b.x+((u.id%5)-2)*30,b.y+((u.id%3)-1)*40,'amove');}}}}
-  let ORD=aiPers(T).ord?[...aiPers(T).ord,...AIORDER]:AIORDER;if(G.battle)ORD=[...ORD.filter(k=>k!=='uplink'),...(T.ai.d>=2?['uplink']:[])];   /* Battle: only Hard and Brutal build the late $5000 Strike Center, after everything else */
+  const ORD=_aiOrd(T);   /* Battle: only Hard and Brutal build the late $5000 Strike Center, after everything else */
   while(ORD[T.ai.bi]&&(!bldAllowed(T.fac,ORD[T.ai.bi])||ORD[T.ai.bi]==='shipyard'))T.ai.bi++;
   while(ORD[T.ai.bi]&&STRUCT[ORD[T.ai.bi]]){const k=ORD[T.ai.bi];let had=0,before=0;for(let i=0;i<mine.length;i++)if(mine[i].isB&&mine[i].kind===k)had++;for(let i=0;i<T.ai.bi;i++)if(ORD[i]===k)before++;if(had<=before)break;T.ai.bi++;}
   let hasBar=false,hasFac=false,anyBuild=false,hasHarv=false,hasGenBuild=false;
@@ -1705,29 +1716,35 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   for(let ci=0;ci<2;ci++){const bs=prodBlds(id,ci===0?'barracks':'factory');for(let bi=0;bi<bs.length;bi++){const q=bs[bi].q;if(q)for(let qi=0;qi<q.length;qi++){const s=stats(T.fac,q[qi].kind);if(s.dom!=='ground'||s.noAttack)continue;lV+=s.cost;if(isVeh(s))vV+=s.cost;}}}
   const wantVeh=!thin&&done(id,'factory')&&vV<lV*.33;let vSv=0;
   const wantAir=!!DIFF[T.ai.d??1].air&&!thin&&G.t>300&&done(id,'airfield')&&armyN>=10&&airN<Math.max(1,Math.min(Math.round(3*(G.bs||1)),Math.floor(armyN/8)));let aSv=0;
-  const catOrd=wantAir?['airfield','shipyard','factory','barracks']:wantVeh?['shipyard','factory','barracks','airfield']:['shipyard','barracks','factory','airfield'];
-  for(let coi=0;coi<4;coi++){const cat=catOrd[coi],qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac);let opts=RQ[cat].filter(k=>k!=='champ'&&k!=='spy'&&!BASE[k].fake).filter(k=>k!=='hacker'||(uc.hacker||0)<3).filter(k=>k!=='bmt'||T.credits>2600).filter(k=>k!=='lander'&&k!=='airlift'&&k!=='ammot').filter(k=>!stats(qbFac,k).limit||(uc[k]||0)<1).filter(k=>(k!=='uav'&&k!=='bmt')||(uc[k]||0)<2);
-    if(cat==='factory'){opts=enemyAir>=2?['aa','aa',...opts]:opts.filter(k=>k!=='aa'||srand()<.2);
-      if(DC.barrage&&opts.includes('arty')&&(uc.arty||0)<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts=['arty','arty','arty',...opts];
-      if(G.map.amphib){if(opts.includes('arty')&&(uc.arty||0)<Math.max(2,Math.round(armyN*.2)))opts=['arty','arty',...opts];
-        if(opts.includes('krb')&&T.rank>=SPEC_RANK&&(uc.krb||0)<2)opts=['krb','krb',...opts];}}
-    if(cat==='airfield'&&srand()<(aiPers(T).mix&&aiPers(T).mix.air>1?.1:.5)&&!wantAir)continue;if(cat==='airfield'&&wantAir){const st=opts.filter(o=>o==='jet'||o==='heli');if(st.length)opts=st;}if(cat==='shipyard'){opts=aiNavyPick(T,mine,opts,anchor)||[];}
-    if(cat==='factory'||cat==='airfield')opts=opts.filter(k=>k!=='drone'||srand()<.35);if(!opts.length)continue;
-{const SG=aiSigWant(T,id,cat,armyN);if(SG.length)opts=[...SG.filter(s=>opts.includes(s)),...opts];}   /* signature units (L1): the AI buys KN-25, Shahed truck, Bayraktar, FPV team on purpose */
-    {const mx=aiPers(T).mix;if(mx&&opts.length>1)opts=opts.flatMap(o=>{const w=mx[aiCls(stats(qbFac,o))]??1,n=Math.max(1,Math.round(w*2));return Array(n).fill(o);});}
+  const catOrd=wantAir?_AI_CAT_R:wantVeh?_AI_CAT_A:_AI_CAT_B;
+  const persMix=aiPers(T).mix;
+  for(let coi=0;coi<4;coi++){const cat=catOrd[coi],qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac),rCat=RQ[cat];
+    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot')continue;const sk=stats(qbFac,k);if(sk.limit&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
+    _AI_OPTS.length=on;let opts=hasBmt?_AI_OPTS.filter(k=>k!=='bmt'||T.credits>2600):_AI_OPTS;
+    if(cat==='factory'){if(enemyAir>=2){opts.unshift('aa','aa');}else{let w=0;for(let i=0;i<opts.length;i++){const k=opts[i];if(k!=='aa'||srand()<.2)opts[w++]=k;}opts.length=w;}
+      if(DC.barrage&&opts.includes('arty')&&(uc.arty||0)<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts.unshift('arty','arty','arty');
+      if(G.map.amphib){if(opts.includes('arty')&&(uc.arty||0)<Math.max(2,Math.round(armyN*.2)))opts.unshift('arty','arty');
+        if(opts.includes('krb')&&T.rank>=SPEC_RANK&&(uc.krb||0)<2)opts.unshift('krb','krb');}}
+    if(cat==='airfield'&&srand()<(persMix&&persMix.air>1?.1:.5)&&!wantAir)continue;
+    if(cat==='airfield'&&wantAir){_AI_OPTS2.length=0;for(let i=0;i<opts.length;i++){const o=opts[i];if(o==='jet'||o==='heli')_AI_OPTS2.push(o);}if(_AI_OPTS2.length){opts=_AI_OPTS2;}}
+    if(cat==='shipyard'){opts=aiNavyPick(T,mine,opts,anchor)||[];}
+    if(cat==='factory'||cat==='airfield'){let w=0;for(let i=0;i<opts.length;i++){const k=opts[i];if(k!=='drone'||srand()<.35)opts[w++]=k;}opts.length=w;}
+    if(!opts.length)continue;
+    {const SG=aiSigWant(T,id,cat,armyN);if(SG.length){let pn=0;for(let i=0;i<SG.length;i++)if(opts.includes(SG[i]))_AI_OPTS2[pn++]=SG[i];if(pn){for(let i=pn-1;i>=0;i--)opts.unshift(_AI_OPTS2[i]);}}}   /* signature units (L1): the AI buys KN-25, Shahed truck, Bayraktar, FPV team on purpose */
+    if(persMix&&opts.length>1){let on2=0;for(let i=0;i<opts.length;i++){const o=opts[i],w=persMix[aiCls(stats(qbFac,o))]??1,n=Math.max(1,Math.round(w*2));for(let q=0;q<n;q++)_AI_OPTS2[on2++]=o;}_AI_OPTS2.length=on2;opts=_AI_OPTS2;}
     let k=opts[Math.floor(srand()*opts.length)];
-    if((DIFF[T.ai.d??1].pick||(cat==='barracks'&&(qbFac==='CN'||qbFac==='RU')))&&(cat==='barracks'||cat==='factory')&&opts.length>1){const A=_AI_FOEA;if(A.length>=3){let tot=0;const w=new Array(opts.length);for(let oi=0;oi<opts.length;oi++){const S=stats(qbFac,opts[oi]);let v=0,c=0;for(let ai=0;ai<A.length;ai++){const e=A[ai],ec=e.s.cost||300;c+=ec;if(canTarget(S,e))v+=effOn(S,e)*ec;}const x=.25+v/Math.max(1,c);w[oi]=x*x;tot+=x*x;}
-        let r=srand()*tot;for(let i=0;i<opts.length;i++){r-=w[i];if(r<=0){k=opts[i];break;}}}}
+    if((DIFF[T.ai.d??1].pick||(cat==='barracks'&&(qbFac==='CN'||qbFac==='RU')))&&(cat==='barracks'||cat==='factory')&&opts.length>1){const A=_AI_FOEA;if(A.length>=3){let tot=0;for(let oi=0;oi<opts.length;oi++){const S=stats(qbFac,opts[oi]);let v=0,c=0;for(let ai=0;ai<A.length;ai++){const e=A[ai],ec=e.s.cost||300;c+=ec;if(canTarget(S,e))v+=effOn(S,e)*ec;}const x=.25+v/Math.max(1,c);_AI_W[oi]=x*x;tot+=x*x;}
+        let r=srand()*tot;for(let i=0;i<opts.length;i++){r-=_AI_W[i];if(r<=0){k=opts[i];break;}}}}
     const sv=(cat!=='shipyard'&&T.ai.nvSv>G.t-25?stats(T.fac,'ship').cost*.7:0)+(cat==='barracks'||cat==='airfield'?vSv:0)+(cat!=='airfield'?aSv:0);if(k&&T.credits-reserve-sv>=stats(qbFac,k).cost){if(enqueue(id,k,qb.id))uc[k]=(uc[k]|0)+1;if(wantAir&&cat==='airfield')aiStat(T.ai,'airBuy');}else if(k==='ship')T.ai.nvSv=G.t;else if(wantAir&&cat==='airfield'&&k){aSv=stats(qbFac,k).cost;}else if(wantVeh&&cat==='factory'&&isVeh(stats(qbFac,k))&&!stats(qbFac,k).noAttack)vSv=stats(qbFac,k).cost;}
-  if(T.credits>1700&&T.ai.t%5===0&&!DIFF[T.ai.d??1].hm){const ups=upgList(T.fac).filter(k=>k!=='smug'&&k!=='gpr'&&!T.upg[k]&&(!UPG[k].req||T.upg[UPG[k].req])&&done(id,UPG[k].at)&&!T.rq[UPG[k].at]);if(ups.length)startResearch(id,ups[Math.floor(srand()*ups.length)]);}
-  if(!T.upg.gpr&&!FACTIONS[T.fac].tunnels&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.gpr.cost+300&&G.teams.some(O=>O.id!==id&&!ally(O.id,id)&&FACTIONS[O.fac].tunnels))startResearch(id,'gpr');  // enemy digs tunnels: buy the radar
+  if(T.credits>1700&&T.ai.t%5===0&&!DIFF[T.ai.d??1].hm){const ul=upgList(T.fac),ups=[];for(let i=0;i<ul.length;i++){const k=ul[i];if(k!=='smug'&&k!=='gpr'&&!T.upg[k]&&(!UPG[k].req||T.upg[UPG[k].req])&&done(id,UPG[k].at)&&!T.rq[UPG[k].at])ups.push(k);}if(ups.length)startResearch(id,ups[Math.floor(srand()*ups.length)]);}
+  if(!T.upg.gpr&&!FACTIONS[T.fac].tunnels&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.gpr.cost+300){let hasTunFoe=false;for(let i=0;i<G.teams.length;i++){const O=G.teams[i];if(O.id!==id&&!ally(O.id,id)&&FACTIONS[O.fac].tunnels){hasTunFoe=true;break;}}if(hasTunFoe)startResearch(id,'gpr');}  // enemy digs tunnels: buy the radar
   if(T.sancSeen&&!T.upg.smug&&!T.rq.hq&&done(id,'hq')&&T.credits>=UPG.smug.cost+300)startResearch(id,'smug');  // sanctioned once: buy Smuggling Routes
   if(T.pw.bb&&T.pw.bb.cd<=0&&T.ai.d>=1&&T.ai.t%5===4&&G.t>=300&&T.credits>=2700&&visFoeFort)usePower(id,'bb',visFoeFort.x,visFoeFort.y);
   if(T.pw.reinf&&T.pw.reinf.cd<=0&&T.ai.d>=1&&T.ai.t%5===3&&G.t>240&&T.credits>2600){let gC=0;for(let i=0;i<mine.length;i++){const e=mine[i];if(!e.isB&&e.s.dom==='ground'&&!e.s.noAttack)gC++;}if(gC<14)usePower(id,'reinf',0,0);}   // AI calls in reinforcements when its army is thin
   if(T.pw.mil&&T.pw.mil.cd<=0&&T.ai.d>=1&&T.ai.t%5===1&&G.t>360)usePower(id,'mil',0,0);  // AI funds a militia after 6 minutes
   if(T.pw.smug&&T.pw.smug.cd<=0&&T.ai.d>=1&&T.ai.t%5===3&&G.t>240&&!smugOn(id))usePower(id,'smug',0,0);  // AI opens a smuggling route (more eagerly when sanctioned)
   aiModern(id,T,mine,en);
-  if(T.rank-T.spent>0){{let did=false;if(T.pw.nat&&aiPerk(id))did=true;if(!T.pw.bb&&T.ai.d>=1&&hasFoeFort)did=buyPower(id,'bb');if(!did)for(const k of DC.barrage?['nat','barrage','bounty','repair','para','recon']:['nat','bounty','barrage','repair','para','recon'])if(!T.pw[k]){did=buyPower(id,k);break;}if(!did&&T.ai.d>=1&&!T.pw.sanc&&['nat','bounty','barrage','repair','para','recon'].every(k=>T.pw[k]))did=buyPower(id,'sanc');if(!did&&T.ai.d>=1&&['nat','bounty','barrage','repair','para','recon'].every(k=>T.pw[k])){for(const k of ['mil','smug'])if(!T.pw[k]){did=buyPower(id,k);break;}}if(!did&&T.ai.d>=1&&T.pw.mil&&T.pw.smug)for(const k of ['mil','smug'])if(T.pw[k].lv<2&&buyPower(id,k))break;if(!did)for(const k of DC.barrage?['barrage','nat','repair']:['nat','barrage','repair'])if(T.pw[k]&&buyPower(id,k))break;}}
+  if(T.rank-T.spent>0){{let did=false;if(T.pw.nat&&aiPerk(id))did=true;if(!T.pw.bb&&T.ai.d>=1&&hasFoeFort)did=buyPower(id,'bb');const po=DC.barrage?_AI_PW0:_AI_PW1;if(!did)for(let i=0;i<po.length;i++){const k=po[i];if(!T.pw[k]){did=buyPower(id,k);break;}}let allSix=true;for(let i=0;i<_AI_PW1.length;i++)if(!T.pw[_AI_PW1[i]]){allSix=false;break;}if(!did&&T.ai.d>=1&&!T.pw.sanc&&allSix)did=buyPower(id,'sanc');if(!did&&T.ai.d>=1&&allSix){for(let i=0;i<_AI_PW2.length;i++){const k=_AI_PW2[i];if(!T.pw[k]){did=buyPower(id,k);break;}}}if(!did&&T.ai.d>=1&&T.pw.mil&&T.pw.smug)for(let i=0;i<_AI_PW2.length;i++){const k=_AI_PW2[i];if(T.pw[k].lv<2&&buyPower(id,k))break;}if(!did){const pr=DC.barrage?_AI_PW3:_AI_PW4;for(let i=0;i<pr.length;i++){const k=pr[i];if(T.pw[k]&&buyPower(id,k))break;}}}}
   let _cl0=undefined;const getCl=ok=>{if(_cl0===undefined||(_cl0&&_cl0.dead))_cl0=aiCluster(en);if(!ok)return _cl0;if(_cl0&&ok(_cl0))return _cl0;return aiCluster(en,ok);};
   if(T.pw.nat&&T.pw.nat.cd<=0&&T.ai.t%5===2){const N=natPow(T.fac);const c=getCl();let hasTgt=false,gtX=0,gtY=0,gtN=0;for(let i=0;i<mine.length;i++){const u=mine[i];if(!u.isB&&u.target){hasTgt=true;if(!gtN){gtX=u.x;gtY=u.y;}gtN++;}}
     if(N.self){if(N.type==='cash'||N.type==='mercs'||hasTgt)usePower(id,'nat',0,0);}
@@ -1813,15 +1830,16 @@ function baseDestroyed(T){for(const e of G.ents)if(!e.dead&&e.isB&&e.team===T.id
 function capitulate(T,why){T.out=true;stOf(T).out=G.t;T.whyOut=why;for(const O of G.teams)log(O.id,O.id===T.id?`We have capitulated: ${why}`:`${T.F.name} has capitulated - ${why}`,O.id===T.id?'bad':'w');
   for(const e of G.ents)if(!e.dead&&e.team===T.id&&e.kind!=='garrison'){if(e.isB)kill(e,null);else{e.dead=true;G.byId.delete(e.id);FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),0,e.team]);}}
   if(T.tun)for(const u of T.tun)u.dead=true;for(const f of G.ents)if((f.kind==='fort'||f.kind==='tunnel')&&f.team===T.id&&f.gar){for(const u of f.gar)u.dead=true;f.gar=[];}if(G.civ)for(const c of G.civ)if(c.occ&&c.occ.some(u=>u.team===T.id)){for(const u of c.occ)if(u.team===T.id)u.dead=true;c.occ=c.occ.filter(u=>!u.dead);}FXE('elim',[T.id]);G.lastWhy=why;}
-function checkEnd(){if(G.sandbox||G.camp)return;const fall=[];
-  const N=G.teams.length,FF=new Array(N);for(let i=0;i<N;i++)FF[i]={bv:0,bn:0,uv:0,un:0,dz:0};
+const _CE_FF=[],_CE_FALL=[];
+function checkEnd(){if(G.sandbox||G.camp)return;_CE_FALL.length=0;const fall=_CE_FALL;
+  const N=G.teams.length,FF=_CE_FF;while(FF.length<N)FF.push({bv:0,bn:0,uv:0,un:0,dz:0});for(let i=0;i<N;i++){const F=FF[i];F.bv=0;F.bn=0;F.uv=0;F.un=0;F.dz=0;}
   for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead)continue;const F=FF[e.team];
     if(F){if(e.isB){if(e.kind!=='garrison'&&e.built>=1){F.bv+=e.kind==='hq'?2000:Math.max(300,e.s.cost||0);F.bn++;}}
       else if(e.kind==='dozer')F.dz++;else if(!e.s.noAttack&&e.kind!=='harv'&&e.kind!=='hacker'&&!e.aband){F.uv+=e.s.cost||300;F.un++;}}
     if((e.kind==='fort'||e.kind==='tunnel'||e.kind==='bunker')&&e.gar&&F)for(let j=0;j<e.gar.length;j++){const u=e.gar[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   for(let i=0;i<N;i++){const T=G.teams[i],F=FF[i];if(T.tun)for(let j=0;j<T.tun.length;j++){const u=T.tun[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   if(G.civ)for(let i=0;i<G.civ.length;i++){const c=G.civ[i];if(!c.dead&&c.occ)for(let j=0;j<c.occ.length;j++){const u=c.occ[j];if(!u.dead&&FF[u.team]){FF[u.team].uv+=u.s.cost||300;FF[u.team].un++;}}}
-  for(const T of G.teams){if(T.out||T.reb)continue;const F=FF[T.id];T.lastF=F;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
+  for(const T of G.teams){if(T.out||T.reb)continue;const F=FF[T.id];let lf=T.lastF;if(!lf)lf=T.lastF={bv:0,bn:0,uv:0,un:0,dz:0};lf.bv=F.bv;lf.bn=F.bn;lf.uv=F.uv;lf.un=F.un;lf.dz=F.dz;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
     if(!F.bn&&!F.dz&&!F.un){fall.push([T,'every unit and building has been destroyed.']);continue;}
     if(G.battle&&!F.bn){fall.push([T,'every building has been destroyed.']);continue;}   /* Battle (Generals rule): lose your last structure and you are out */
     const baseGone=(T.pkB||0)>=2000&&F.bv<=T.pkB*.1,armyGone=F.un<=4||F.uv<=(T.pkU||0)*.12;
@@ -2086,8 +2104,9 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
 // income buildings pay every 2 seconds; a team's extra ones earn less each
 // Sanctions: income multiplier for a team (1 normally; 0.8 while sanctioned, 0.92 with Smuggling Routes). T.sanc = sim time it ends.
 function incMul(T){return (T.sanc>G.t?(T.upg.smug?.92:.8):1)*econUp(T.fac);}
+let _EC_PER=new Uint16Array(16);
 function econTick(dt){G.ecT=(G.ecT||0)+dt;if(G.ecT<2)return;G.ecT-=2;smugTick();for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T.sanc>G.t&&T.upg.smug&&!T.dummy)T.credits+=6;}  // smuggling trickle: 3 cash/s while sanctioned
-vsLists();const per=new Uint16Array(G.teams.length),B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.kind!=='econ'||b.built<1)continue;const k=++per[b.team];const T=G.teams[b.team];if(T.dummy)continue;
+vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Uint16Array(tn));per.fill(0,0,tn);const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.kind!=='econ'||b.built<1)continue;const k=++per[b.team];const T=G.teams[b.team];if(T.dummy)continue;
   const v=b.s.inc*2*(ECON_RATE[k-1]||0)*((b.dis||0)>G.t?0:1)*incMul(T);b.acc=(b.acc||0)+v;const w=Math.floor(b.acc);if(w>0){b.acc-=w;T.credits+=w;}}}
 
 /* ---------- Test Range: unlimited money, everything unlocked and fast to build, and a passive target enemy ---------- */

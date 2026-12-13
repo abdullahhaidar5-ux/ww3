@@ -26,8 +26,8 @@ function bfInit(){if(G.bfD&&G.bfD.g===G)return;G.bfW=Math.ceil(MAPW/BF_SC);G.bfH
 function bfSmokeAt(x,y){const D=G.bfD;if(!D)return 0;const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);return i>=0&&j>=0&&i<G.bfW&&j<G.bfH?D[j*G.bfW+i]:0;}
 function inSmoke(x,y){if(G.smokes&&G.smokes.length)for(const S of G.smokes)if(S.t>G.t){const r=S.r*.96,dx=x-S.x,dy=y-S.y;if(dx*dx+dy*dy<=r*r)return true;}return !!(G.bfN&&bfSmokeAt(x,y)>=.48);}
 // optical depth along a segment; true when a spotter cannot see through it (close targets are always visible)
-function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy;if(L2<4224)return false;const L=Math.hypot(dx,dy);if(L<65)return false;
-  if(G.smokes&&G.smokes.length){const LL=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
+function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy;if(L2<4224)return false;const hasSm=G.smokes&&G.smokes.length;if(!hasSm&&!G.bfN)return false;const L=Math.hypot(dx,dy);if(L<65)return false;
+  if(hasSm){const LL=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
     const u=Math.max(0,Math.min(1,((S.x-x0)*dx+(S.y-y0)*dy)/LL)),cx=x0+dx*u-S.x,cy=y0+dy*u-S.y;if(cx*cx+cy*cy<=r2)return true;}}
   if(!G.bfN)return false;const D=G.bfD;if(D&&D._x1>=D._x0){const mnX=x0<x1?x0:x1,mxX=x0>x1?x0:x1,mnY=y0<y1?y0:y1,mxY=y0>y1?y0:y1;
     if(mxX+1<D._x0*BF_SC||mnX-1>(D._x1+1)*BF_SC||mxY+1<D._y0*BF_SC||mnY-1>(D._y1+1)*BF_SC)return false;}
@@ -78,14 +78,14 @@ function fireHit(x,y,r,wpn){if(MODE==='client')return;const dry=bfDry();if(dry<=
     x0=Math.floor((x-R)/CELL),x1=Math.floor((x+R)/CELL),y0=Math.floor((y-R)/CELL),y1=Math.floor((y+R)/CELL);
   for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){if(i<0||j<0||i>=GW||j>=GH)continue;const k=j*GW+i,dx=i*CELL+CELL/2-x,dy=j*CELL+CELL/2-y;if(dx*dx+dy*dy>R*R||!F[k])continue;if(bfRnd(k,(x|0)+3)<p*F[k]/2.2)fireIgnite(k);}}
 function fireSlow(u){if(!G.bfFN)return 1;return fireAt(u.x,u.y)?(isInf(u.s)?.5:.78):1;}
+const _BF_NB8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
 function fireTick(dt,w){const L=G.bfFire;if(!L.length)return;const B=bfBurning(),F=bfFuel(),dry=bfDry(),wk=(G.wx&&G.wx.k)||'clear',ws=Math.min(1.6,w.s/10),wl=Math.hypot(w.x,w.y)||1,ux=w.x/wl,uy=w.y/wl;let j=0;
-  const NB=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,-1],[1,-1],[-1,1]];
   for(let q=0;q<L.length;q++){const f=L[q];const x=(f.k%GW)*CELL+CELL/2,y=((f.k/GW)|0)*CELL+CELL/2;
     if(G.t>=f.e||(wk==='rain'&&bfRnd(f.k,99)<.05*dt)||G.ssn===3){B.delete(f.k);F[f.k]=0;G.bfScorch.push(f.k);(G.bfNewSc=G.bfNewSc||[]).push(f.k);continue;}
     L[j++]=f;const rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));bfSmkAdd(x,y,.22*dt*(f.h>=3?1.3:1)*rem);
-    if(dry>.05&&(f.g|0)<1)for(let n=0;n<8;n++){const cx=(f.k%GW)+NB[n][0],cy=((f.k/GW)|0)+NB[n][1];if(cx<0||cy<0||cx>=GW||cy>=GH)continue;const k=cy*GW+cx;if(!F[k]||B.has(k))continue;
-      const dl=Math.hypot(NB[n][0],NB[n][1]),al=(NB[n][0]*ux+NB[n][1]*uy)/dl,wf=Math.max(.12,1+.95*al*ws),pr=.032*F[k]/dl*dry*wf*dt;if(bfRnd(k,100+f.k+n)<pr)fireIgnite(k,(f.g|0)+1);}
-    nearby(x,y,34,BF_NB);for(const e of BF_NB){if(e.dead||e.isB||!e.s||e.s.dom!=='ground'||Math.hypot(e.x-x,e.y-y)>30)continue;if(isInf(e.s)){applyDmg(e,5*dt,'gun',null,null,false);e.fear=(e.fear||0)+.05*dt;}else if(e.s.armor==='light')applyDmg(e,1.5*dt,'gun',null,null,false);}}
+    if(dry>.05&&(f.g|0)<1)for(let n=0;n<8;n++){const nb=_BF_NB8[n],cx=(f.k%GW)+nb[0],cy=((f.k/GW)|0)+nb[1];if(cx<0||cy<0||cx>=GW||cy>=GH)continue;const k=cy*GW+cx;if(!F[k]||B.has(k))continue;
+      const dl=Math.hypot(nb[0],nb[1]),al=(nb[0]*ux+nb[1]*uy)/dl,wf=Math.max(.12,1+.95*al*ws),pr=.032*F[k]/dl*dry*wf*dt;if(bfRnd(k,100+f.k+n)<pr)fireIgnite(k,(f.g|0)+1);}
+    const bn=nearbyN(x,y,34,BF_NB);for(let bi=0;bi<bn;bi++){const e=BF_NB[bi];if(e.dead||e.isB||!e.s||e.s.dom!=='ground'||Math.hypot(e.x-x,e.y-y)>30)continue;if(isInf(e.s)){applyDmg(e,5*dt,'gun',null,null,false);e.fear=(e.fear||0)+.05*dt;}else if(e.s.armor==='light')applyDmg(e,1.5*dt,'gun',null,null,false);}}
   L.length=j;G.bfFN=j;}
 // ---------- hulks ----------
 function hulkAdd(e){if(MODE==='client'||!e.s)return;const bl=!!e.isB&&!e.civ&&e.kind!=='garrison'&&e.built>=1&&(e.size||0)>=24;if(!bl&&(e.s.dom!=='ground'||!isVeh(e.s)))return;   // a fallen base building leaves a rubble pile that is cover (destruction, 2026-11-14)

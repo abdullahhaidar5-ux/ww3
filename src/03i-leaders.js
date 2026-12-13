@@ -42,7 +42,7 @@ function ldTick(dt){if(MODE==='client'||!G.teams)return;LD_ACC+=dt;if(LD_ACC<.1)
   if(!anyLd)return;
   const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.kind==='cleric'&&!e.dead&&!e.isB&&LDKT[e.team])LDU[e.team]=e;}
   LD_ACC2+=d;if(LD_ACC2<.5)return;const dd=LD_ACC2;LD_ACC2=0;
-  for(let i=0;i<TS.length;i++){const T=TS[i],k=LDKT[T.id];if(!k||!T.ld)continue;if(T.ld.ph.length)T.ld.ph=T.ld.ph.filter(b=>b.t>G.t);}
+  for(let i=0;i<TS.length;i++){const T=TS[i],k=LDKT[T.id];if(!k||!T.ld)continue;const ph=T.ld.ph;if(ph.length){let exp=false;for(let j=0;j<ph.length;j++)if(ph[j].t<=G.t){exp=true;break;}if(exp)T.ld.ph=ph.filter(b=>b.t>G.t);}}
   let dl=-1;for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl'){dl=i;break;}if(dl<0)return;const lu=LDU[dl];
   for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team!==dl||!e.s||e.s.dom!=='ground')continue;const dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
     if(e.hp<e.max*.4&&e.crit)e.crit&=4;   /* Unbreakable Spirit: a wounded unit keeps full damage and speed (no engine / gun crits) */
@@ -69,9 +69,13 @@ function ldCast(team,k,x,y){const T=G.teams[team],u=LDU[team];if(!T||!u||u.dead|
     log(team,`Mass Mobilization! For ${S.u.dur} s infantry train 50% faster and 25% cheaper; ${n} Worker-Peasant Guards have formed.`,'r:hab');}
   L[slot]=G.t+A.cd;return true;}
 /* ---- AI: trains its leader once it can afford one and uses the abilities when the fight is on ---- */
+const _LD_FOES=[];
 function ldAI(id,T,mine,en){const k=LDKT[id];if(!k||T.ai.t%3)return;const u=LDU[id];
   if(!u){if((T.ai.d||0)>=1&&G.t>240&&(T.rebuy||0)<=G.t&&done(id,'barracks')&&T.credits>=stats(T.fac,'cleric').cost+900&&unitCount(id,'cleric')<1&&T.ai.t%9===0)enqueue(id,'cleric');return;}
-  const L=ldState(T);const foes=G.ents.filter(e=>!e.dead&&!e.isB&&e.team!==id&&!ally(e.team,id)&&e.team!==G.reb&&e.s&&!e.s.noAttack&&seenBy(id,e)&&Math.hypot(e.x-u.x,e.y-u.y)<(k==='dl'?520:420));
-  if(foes.length<3)return;
-  if(L.c2<=G.t&&foes.length>=5)ldCast(id,'u');
-  if(L.c1<=G.t){if(k==='ay'){if(foes.length>=4)ldCast(id,'a');}else{let best=null,bd=1e9;for(const e of foes){const d=Math.hypot(e.x-u.x,e.y-u.y);if(d<bd){bd=d;best=e;}}if(best)ldCast(id,'a',best.x,best.y);}}}
+  const L=ldState(T);if(L.c2>G.t&&L.c1>G.t)return;
+  const lim=k==='dl'?520:420,lim2=lim*lim,E=G.ents;let fn=0;
+  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team===id||ally(e.team,id)||e.team===G.reb||!e.s||e.s.noAttack||!seenBy(id,e))continue;const dx=e.x-u.x,dy=e.y-u.y;if(dx*dx+dy*dy<lim2&&Math.hypot(dx,dy)<lim)_LD_FOES[fn++]=e;}
+  if(fn<3){_LD_FOES.length=0;return;}
+  if(L.c2<=G.t&&fn>=5)ldCast(id,'u');
+  if(L.c1<=G.t){if(k==='ay'){if(fn>=4)ldCast(id,'a');}else{let best=null,bd=1e18;for(let i=0;i<fn;i++){const e=_LD_FOES[i],dx=e.x-u.x,dy=e.y-u.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=e;}}if(best)ldCast(id,'a',best.x,best.y);}}
+  _LD_FOES.length=0;}

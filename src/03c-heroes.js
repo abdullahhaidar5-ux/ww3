@@ -32,26 +32,29 @@ function heroAbility(u){
 
 /* AI: trains its hero squad as soon as the rank allows and it can afford it, and uses the ability when the fight is on */
 function aiHero(id,T,mine,en){
-  const hs=mine.find(e=>!e.isB&&e.kind==='champ'&&!e.dead);
+  let hs=null;for(let i=0;i<mine.length;i++){const e=mine[i];if(!e.isB&&e.kind==='champ'&&!e.dead){hs=e;break;}}
   if(!hs){if(T.rank>=HERO_RANK&&(T.hrb||0)<=G.t&&done(id,'barracks')&&T.credits>=stats(T.fac,'champ').cost+600&&T.ai.t%7===0&&unitCount(id,'champ')<1)enqueue(id,'champ');return;}
   if(T.ai.t%3||(hs.habT||0)>G.t)return;const ab=hs.s.hab;
-  const foes=G.ents.filter(e=>!e.dead&&!e.isB&&e.team!==id&&!ally(e.team,id)&&e.team!==G.reb&&e.s&&!e.s.noAttack&&seenBy(id,e)&&Math.hypot(e.x-hs.x,e.y-hs.y)<420).length;
+  let foes=0;const E=G.ents,need=ab==='demo'?0:(ab==='recon'?1:3),R2=420*420;
+  if(need>0)for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team===id||ally(e.team,id)||e.team===G.reb||!e.s||e.s.noAttack||!seenBy(id,e))continue;const dx=e.x-hs.x,dy=e.y-hs.y;if(dx*dx+dy*dy<R2&&Math.hypot(dx,dy)<420){if(++foes>=need)break;}}
   if(ab==='demo'){heroAbility(hs);return;}
-  if(foes>=(ab==='recon'?1:3))heroAbility(hs);}
+  if(foes>=need)heroAbility(hs);}
 
 /* ---- commander radio: throttled callouts for the human teams (host side; AI teams never get them) ---- */
 const RAD_GAP={air:45,armL:35,armR:35,msl:0,base:25,lost:12,town_lost:8,town_taken:8,hero:0,hab:0};
 function radioScan(){
   if(G.t-(G.radT||-9)<1.5)return;G.radT=G.t;
-  for(const T of G.teams){if(!T||T.reb||T.ai||T.out||T.dummy)continue;
-    const hq=G.ents.find(e=>e.isB&&e.team===T.id&&e.kind==='hq'&&!e.dead);if(!hq)continue;const R=G.rad||(G.rad={}),last=R[T.id]||(R[T.id]={});
-    if(G.t-(last.any||-99)<6)continue;
+  let anyH=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];if(T&&!T.reb&&!T.ai&&!T.out&&!T.dummy){anyH=true;break;}}if(!anyH)return;
+  vsLists();const B=G.vsB,E=G.ents,gt=G.t,R=G.rad||(G.rad={});
+  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.ai||T.out||T.dummy)continue;
+    let hq=null;for(let i=0;i<B.length;i++){const e=B[i];if(e.team===T.id&&e.kind==='hq'&&!e.dead){hq=e;break;}}if(!hq)continue;
+    const last=R[T.id]||(R[T.id]={});if(gt-(last.any||-99)<6)continue;
     // axis from our HQ toward the enemy: "left"/"right" flank is seen from our side looking at them
-    let foe=null,fd=1e9;for(const e of G.ents)if(e.isB&&e.kind==='hq'&&!e.dead&&!ally(e.team,T.id)&&e.team!==G.reb){const d=Math.hypot(e.x-hq.x,e.y-hq.y);if(d<fd){fd=d;foe=e;}}
+    let foe=null,fd=1e9;for(let i=0;i<B.length;i++){const e=B[i];if(e.kind==='hq'&&!e.dead&&!ally(e.team,T.id)&&e.team!==G.reb){const d=Math.hypot(e.x-hq.x,e.y-hq.y);if(d<fd){fd=d;foe=e;}}}
     const ax=foe?(foe.x-hq.x)/fd:1,ay=foe?(foe.y-hq.y)/fd:0;let air=0,armL=0,armR=0,pA=null,pL=null,pR=null;
-    for(const e of G.ents){if(e.dead||e.isB||!e.s||ally(e.team,T.id)||e.team===G.reb||!seenBy(T.id,e))continue;
-      const dx=e.x-hq.x,dy=e.y-hq.y,dd=Math.hypot(dx,dy);
+    for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||!e.s||ally(e.team,T.id)||e.team===G.reb||!seenBy(T.id,e))continue;
+      const dx=e.x-hq.x,dy=e.y-hq.y,dd2=dx*dx+dy*dy;if(dd2>=810000)continue;const dd=Math.sqrt(dd2);
       if(e.s.dom==='air'&&!e.landed&&e.kind!=='drone'&&dd<900){air++;pA=pA||e;}
       else if(e.s.cls==='tank'&&dd<760){const cr=ax*dy-ay*dx;if(cr<0){armL++;pL=pL||e;}else{armR++;pR=pR||e;}}}
     const key=air>=2?'air':(armL>=2||armR>=2)?(armL>=armR?'armL':'armR'):null;
-    if(key&&G.t-(last[key]||-99)>=RAD_GAP[key]){last[key]=last.any=G.t;log(T.id,key==='air'?'Enemy aircraft inbound!':key==='armL'?'Enemy armor on the left flank!':'Enemy armor on the right flank!','r:'+key,(key==='air'?pA:key==='armL'?pL:pR).x,(key==='air'?pA:key==='armL'?pL:pR).y);}}}
+    if(key&&gt-(last[key]||-99)>=RAD_GAP[key]){last[key]=last.any=gt;log(T.id,key==='air'?'Enemy aircraft inbound!':key==='armL'?'Enemy armor on the left flank!':'Enemy armor on the right flank!','r:'+key,(key==='air'?pA:key==='armL'?pL:pR).x,(key==='air'?pA:key==='armL'?pL:pR).y);}}}
