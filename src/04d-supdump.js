@@ -135,8 +135,7 @@ function sdDump(f,fi){const R=mulberry(fi*131+17),k=sdKit(),tint=(h,v)=>SDC(h).c
   for(const [x,z] of base){k.item(-1).at(x+(R()-.5)*.4,Y(x,z)-.1,z,(R()-.5)*.05).box(8,1.25,8,.12,{s:10,t:10,e:10},tint('#c9b58c',.16));}
   const y0=Math.max(...base.map(([x,z])=>Y(x,z)))+1.2;
   for(let t=0;t<4;t++)for(let i=0;i<5-t;i++)for(let j=0;j<4-t;j++){const x=(i-(4-t)/2)*CW+(R()-.5)*.7,z=(j-(3-t)/2)*CW+(R()-.5)*.7,yy=y0+t*(CH+.55),ry=(R()-.5)*.09,wood=R()<.68,key=t===0?R()*.99:t+R()*.99;
-    k.item(key).at(x,yy,z,ry).box(7.5,CH,7.5,.3,{s:wood?1:0,t:10,e:11},wood?tint('#fff4dc',.14):tint('#f2f6e0',.12),wood?SDC('#e2c99a'):SDC('#b8b08a'));
-    k.at(x,yy+CH,z,ry).box(7.8,.55,7.8,.2,{s:wood?10:2,t:wood?10:2,e:11},wood?tint('#fff0d4',.12):tint('#ffffff',.1),SDC('#d8c8a0'));}
+    k.item(key).at(x,yy,z,ry).box(7.5,CH+.55,7.5,.3,{s:wood?1:0,t:wood?10:2,e:11},wood?tint('#fff4dc',.14):tint('#f2f6e0',.12),wood?SDC('#e2c99a'):SDC('#b8b08a'));}
   // straps over the bottom two tiers' rows (go with their tier)
   for(const [t,zz] of [[0,-.5*CW],[0,.5*CW],[1,0]]){k.item(t===0?.3:t+.5).at(0,y0+t*(CH+.55)-.05,zz).box((5-t)*CW-.2,CH+.75,.4,.05,{s:14,t:14,e:14},SDC('#ffffff'));}
   // short sandbag wall on one side (stays)

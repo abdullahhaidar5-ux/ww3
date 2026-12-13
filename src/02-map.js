@@ -691,50 +691,45 @@ function gridOpen(k){const g=G.grid,v0=G.gridV|0,v1=v0+1;g[k]=0;G.gridV=v1;const
   R.v=v1;}
 function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(GW,GH)*.5));for(let r=1;r<lim;r++){let best=-1,bd=1e9;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=gx+dx,y=gy+dy;if(x<0||y<0||x>=GW||y>=GH)continue;if(R[y*GW+x]!==reg)continue;const d=dx*dx+dy*dy;if(d<bd){bd=d;best=y*GW+x;}}if(best>=0)return[best%GW,(best/GW)|0];}return null;}
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
-function findPath(dom,sx,sy,tx,ty){
-  const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));if(!s0)return null;let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL),s0[0],s0[1]);if(!g0)return null;
-  let unreach=false;if(dom==='ground'||dom==='naval'){const R=regions(dom),rs=R[s0[1]*GW+s0[0]];if(rs&&R[g0[1]*GW+g0[0]]!==rs){const q=nearestInRegion(R,rs,g0[0],g0[1]);if(!q)return null;g0=q;unreach=true;}}
-  const st=++P_stamp,gw=GW,gh=GH,start=s0[1]*gw+s0[0],goal=g0[1]*gw+g0[0],gx=g0[0],gy=g0[1];
-  // binary heap on typed arrays (no per-node allocations or per-call closures)
-  const cap=PN*4;if(!findPath.hf||findPath.hf.length<cap){findPath.hf=new Float32Array(cap);findPath.hi=new Int32Array(cap);}
-  const HF=findPath.hf,HI=findPath.hi,WC=dom==='ground'?wallCost():null,BC=dom==='ground'&&P_B?boccCost():null;
-  const grid=G.grid,bo=dom!=='naval'&&P_B?G.bocc:null,ru=dom!=='naval'&&P_H?G.rub:null,isNav=dom==='naval';
-  const mark=P_mark,closed=P_closed,pg=P_g,pcame=P_came;
-  let HN=0,bestN=start;const adx0=Math.abs(s0[0]-gx),ady0=Math.abs(s0[1]-gy),h0=adx0+ady0-.586*Math.min(adx0,ady0);
-  let bestH=h0;mark[start]=st;pg[start]=0;pcame[start]=-1;HF[0]=h0;HI[0]=start;HN=1;
-  let it=0,found=false;
-  const maxIt=(typeof G!=='undefined'&&G&&typeof PF_N!=='undefined')?Math.min(4500,Math.max(1500,PF_N-(G.pfN||0))):Math.max(9000,PN*.45),hLim=cap-8;
+let P_hf=null,P_hi=null,P_it=0,P_bestN=0,P_bestH=0;
+const P_DX=new Int8Array([-1,0,1,-1,1,-1,0,1]),P_DY=new Int8Array([-1,-1,-1,0,0,1,1,1]),P_DM=new Uint8Array([3,1,5,2,4,10,8,12]),P_DD=new Float64Array([1.414,1,1.414,1,1,1.414,1,1.414]);
+const P_PC=[null,null,null,null,null];
+function pathCache(isNav,pb,ph){
+  const si=isNav?0:(pb?1:3)+(ph?1:0),nTot=GW*GH,grid=G.grid,bo=!isNav&&pb?G.bocc:null,ru=!isNav&&ph?G.rub:null;
+  const WC=isNav?null:wallCost(),BC=!isNav&&pb?boccCost():null;
+  const gv=G.gridV|0,bv=bo?(G.boccV|0):-1,rv=ru?(G.rubV|0):-1,wv=WC?P_Wv:-1;
+  let C=P_PC[si];
+  if(C&&C.n===nTot&&C.g===grid&&C.gv===gv&&C.bo===bo&&C.bv===bv&&C.ru===ru&&C.rv===rv&&C.wc===WC&&C.wv===wv&&C.bc===BC)return C;
+  const pass=(C&&C.n===nTot)?C.pass:new Uint8Array(nTot);
+  const cost=(C&&C.n===nTot)?C.cost:new Float64Array(nTot);
+  for(let i=0;i<nTot;i++){const v=grid[i];pass[i]=isNav?((v===1||v===2||v===4)?1:0):(((v===0||v===2)&&!(ru&&ru[i])&&!(bo&&bo[i]))?1:0);cost[i]=1+(WC?WC[i]:0)+(BC?BC[i]:0);}
+  return P_PC[si]={pass,cost,n:nTot,g:grid,gv,bo,bv,ru,rv,wc:WC,wv,bc:BC};}
+function astarRun(sx,sy,gx,gy,gw,gh,pass,cost,closed,mark,pg,pcame,st,HF,HI,maxIt,hLim,h0){
+  const start=sy*gw+sx,goal=gy*gw+gx,DX=P_DX,DY=P_DY,DM=P_DM,DD=P_DD;
+  let HN=1,it=0;P_bestN=start;P_bestH=h0;mark[start]=st;pg[start]=0;pcame[start]=-1;HF[0]=h0;HI[0]=start;
   while(HN>0&&it++<maxIt&&HN<hLim){
     const cur=HI[0];HN--;
     if(HN>0){const f=HF[HN],v=HI[HN];let k=0;for(;;){const l=2*k+1,r=l+1;let m=-1,mf=f;if(l<HN&&HF[l]<mf){m=l;mf=HF[l];}if(r<HN&&HF[r]<mf){m=r;}if(m<0)break;HF[k]=HF[m];HI[k]=HI[m];k=m;}HF[k]=f;HI[k]=v;}
-    if(closed[cur]===st)continue;closed[cur]=st;if(cur===goal){found=true;break;}
+    if(closed[cur]===st)continue;closed[cur]=st;if(cur===goal){P_it=it;return goal;}
     const cx=cur%gw,cy=(cur/gw)|0,dx0=Math.abs(cx-gx),dy0=Math.abs(cy-gy),hh=dx0+dy0-.586*Math.min(dx0,dy0);
-    if(hh<bestH){bestH=hh;bestN=cur;}
+    if(hh<P_bestH){P_bestH=hh;P_bestN=cur;}
     const cg=pg[cur],upI=cur-gw,dnI=cur+gw;
-    const pU=cy>0&&(isNav?(grid[upI]===1||grid[upI]===2||grid[upI]===4):((grid[upI]===0||grid[upI]===2)&&!(ru&&ru[upI])&&!(bo&&bo[upI])));
-    const pL=cx>0&&(isNav?(grid[cur-1]===1||grid[cur-1]===2||grid[cur-1]===4):((grid[cur-1]===0||grid[cur-1]===2)&&!(ru&&ru[cur-1])&&!(bo&&bo[cur-1])));
-    const pR=cx+1<gw&&(isNav?(grid[cur+1]===1||grid[cur+1]===2||grid[cur+1]===4):((grid[cur+1]===0||grid[cur+1]===2)&&!(ru&&ru[cur+1])&&!(bo&&bo[cur+1])));
-    const pD=cy+1<gh&&(isNav?(grid[dnI]===1||grid[dnI]===2||grid[dnI]===4):((grid[dnI]===0||grid[dnI]===2)&&!(ru&&ru[dnI])&&!(bo&&bo[dnI])));
-    if(pU&&pL){const ni=upI-1;if(closed[ni]!==st&&(isNav?(grid[ni]===1||grid[ni]===2||grid[ni]===4):((grid[ni]===0||grid[ni]===2)&&!(ru&&ru[ni])&&!(bo&&bo[ni])))){
-      const ng=cg+1.414*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx-1)-gx),hdy=Math.abs((cy-1)-gy),nf=ng+(hdx+hdy-.586*Math.min(hdx,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pU){const ni=upI;if(closed[ni]!==st){
-      const ng=cg+1*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdy=Math.abs((cy-1)-gy),nf=ng+(dx0+hdy-.586*Math.min(dx0,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pU&&pR){const ni=upI+1;if(closed[ni]!==st&&(isNav?(grid[ni]===1||grid[ni]===2||grid[ni]===4):((grid[ni]===0||grid[ni]===2)&&!(ru&&ru[ni])&&!(bo&&bo[ni])))){
-      const ng=cg+1.414*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx+1)-gx),hdy=Math.abs((cy-1)-gy),nf=ng+(hdx+hdy-.586*Math.min(hdx,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pL){const ni=cur-1;if(closed[ni]!==st){
-      const ng=cg+1*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx-1)-gx),nf=ng+(hdx+dy0-.586*Math.min(hdx,dy0));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pR){const ni=cur+1;if(closed[ni]!==st){
-      const ng=cg+1*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx+1)-gx),nf=ng+(hdx+dy0-.586*Math.min(hdx,dy0));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pD&&pL){const ni=dnI-1;if(closed[ni]!==st&&(isNav?(grid[ni]===1||grid[ni]===2||grid[ni]===4):((grid[ni]===0||grid[ni]===2)&&!(ru&&ru[ni])&&!(bo&&bo[ni])))){
-      const ng=cg+1.414*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx-1)-gx),hdy=Math.abs((cy+1)-gy),nf=ng+(hdx+hdy-.586*Math.min(hdx,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pD){const ni=dnI;if(closed[ni]!==st){
-      const ng=cg+1*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdy=Math.abs((cy+1)-gy),nf=ng+(dx0+hdy-.586*Math.min(dx0,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-    if(pD&&pR){const ni=dnI+1;if(closed[ni]!==st&&(isNav?(grid[ni]===1||grid[ni]===2||grid[ni]===4):((grid[ni]===0||grid[ni]===2)&&!(ru&&ru[ni])&&!(bo&&bo[ni])))){
-      const ng=cg+1.414*(1+(WC?WC[ni]:0)+(BC?BC[ni]:0));if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs((cx+1)-gx),hdy=Math.abs((cy+1)-gy),nf=ng+(hdx+hdy-.586*Math.min(hdx,hdy));let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
-  }
-  if(typeof G!=='undefined'&&G)G.pfN=(G.pfN||0)+it;   // route-search work done this step (the budget in 03-sim counts it)
-  let end=goal;if(!found){if(bestN===start||bestH>h0-2)return null;end=bestN;}
-  const cells=[];for(let c=end;c!==-1;c=pcame[c])cells.push(c);cells.reverse();
+    const em=(cy>0&&pass[upI]?1:0)|(cx>0&&pass[cur-1]?2:0)|(cx+1<gw&&pass[cur+1]?4:0)|(cy+1<gh&&pass[dnI]?8:0);
+    for(let d=0;d<8;d++){const req=DM[d];if((em&req)!==req)continue;const dx=DX[d],dy=DY[d],ni=cur+dx+dy*gw;
+      if(closed[ni]===st||(dx&&dy&&!pass[ni]))continue;
+      const ng=cg+DD[d]*cost[ni];if(mark[ni]!==st||ng<pg[ni]){mark[ni]=st;pg[ni]=ng;pcame[ni]=cur;const hdx=Math.abs(cx+dx-gx),hdy=Math.abs(cy+dy-gy),nf=ng+(hdx+hdy-.586*Math.min(hdx,hdy));
+        let k=HN++;while(k>0){const p=(k-1)>>1;if(HF[p]<=nf)break;HF[k]=HF[p];HI[k]=HI[p];k=p;}HF[k]=nf;HI[k]=ni;}}}
+  P_it=it;return -1;}
+function findPath(dom,sx,sy,tx,ty){
+  const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));if(!s0)return null;let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL),s0[0],s0[1]);if(!g0)return null;
+  let unreach=false;if(dom==='ground'||dom==='naval'){const R=regions(dom),rs=R[s0[1]*GW+s0[0]];if(rs&&R[g0[1]*GW+g0[0]]!==rs){const q=nearestInRegion(R,rs,g0[0],g0[1]);if(!q)return null;g0=q;unreach=true;}}
+  const st=++P_stamp,gw=GW,gh=GH,cap=PN*4;if(!P_hf||P_hf.length<cap){P_hf=new Float32Array(cap);P_hi=new Int32Array(cap);}
+  const isNav=dom==='naval',pc=pathCache(isNav,!!P_B,!!P_H),adx0=Math.abs(s0[0]-g0[0]),ady0=Math.abs(s0[1]-g0[1]),h0=adx0+ady0-.586*Math.min(adx0,ady0);
+  const maxIt=(typeof G!=='undefined'&&G&&typeof PF_N!=='undefined')?Math.min(4500,Math.max(1500,PF_N-(G.pfN||0))):Math.max(9000,PN*.45),hLim=cap-8;
+  const hit=astarRun(s0[0],s0[1],g0[0],g0[1],gw,gh,pc.pass,pc.cost,P_closed,P_mark,P_g,P_came,st,P_hf,P_hi,maxIt,hLim,h0);
+  if(typeof G!=='undefined'&&G)G.pfN=(G.pfN||0)+P_it;   // route-search work done this step (the budget in 03-sim counts it)
+  const found=hit>=0;let end=found?hit:P_bestN;if(!found&&(P_bestN===s0[1]*gw+s0[0]||P_bestH>h0-2))return null;
+  const cells=[];for(let c=end;c!==-1;c=P_came[c])cells.push(c);cells.reverse();
   const pts=cells.map(c=>[(c%gw)*CELL+CELL/2,((c/gw)|0)*CELL+CELL/2]);if(found&&!unreach&&passXY(dom,tx,ty))pts[pts.length-1]=[tx,ty];
   const wRad=dom==='ground'&&P_B?11:0;const out=[];let ax=sx,ay=sy,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+16);while(j>i&&!losWide(dom,ax,ay,pts[j][0],pts[j][1],wRad))j--;out.push(pts[j]);ax=pts[j][0];ay=pts[j][1];i=j+1;}
   return out;
@@ -777,9 +772,9 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
   const blotch=(cells,cols,al)=>{const w=Math.ceil(MAPW/cells)+1,h=Math.ceil(MAPH/cells)+1;if(!draw){for(let i=0;i<w*h*2;i++)srand();return;}const s=document.createElement('canvas');s.width=w;s.height=h;const sx=s.getContext('2d'),id=sx.createImageData(w,h);
     for(let i=0;i<w*h;i++){const q=cols[Math.floor(srand()*cols.length)];id.data.set([q[0],q[1],q[2],255*al*srand()],i*4);}sx.putImageData(id,0,0);t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high';t.drawImage(s,0,0,MAPW+cells,MAPH+cells);};
   blotch(260,[[178,138,96],[164,120,82],[190,152,108],[150,108,74],[172,134,92]],1);blotch(90,[[184,146,102],[154,114,80],[198,164,118],[140,104,72]],.7);blotch(30,[[172,146,104],[154,130,92],[128,112,78]],.45);blotch(9,[[140,120,84],[200,178,134]],.2);
-  {const P=(n,col,rmin,rmax,al)=>{if(!draw){for(let k=0,m=n*28;k<m;k++)srand();return;}for(let k=0;k<n;k++){const x=srand()*MAPW,y=srand()*MAPH,r=srnd(rmin,rmax);for(let q=0;q<5;q++){const qx=x+srnd(-r,r)*.6,qy=y+srnd(-r,r)*.6,qr=r*srnd(.4,.8);const g=t.createRadialGradient(qx,qy,0,qx,qy,qr);g.addColorStop(0,`rgba(${col},${al})`);g.addColorStop(.6,`rgba(${col},${al*.5})`);g.addColorStop(1,`rgba(${col},0)`);t.fillStyle=g;t.beginPath();t.ellipse(qx,qy,qr,qr*srnd(.5,1),srnd(0,3),0,7);t.fill();}}};
+  {const P=(n,col,rmin,rmax,al)=>{if(!draw){for(let k=0,m=n*28;k<m;k++)srand();return;}const st=document.createElement('canvas');st.width=st.height=64;const sx=st.getContext('2d'),g=sx.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,`rgba(${col},${al})`);g.addColorStop(.6,`rgba(${col},${al*.5})`);g.addColorStop(1,`rgba(${col},0)`);sx.fillStyle=g;sx.fillRect(0,0,64,64);for(let k=0;k<n;k++){const x=srand()*MAPW,y=srand()*MAPH,r=srnd(rmin,rmax);for(let q=0;q<5;q++){const qx=x+srnd(-r,r)*.6,qy=y+srnd(-r,r)*.6,qr=r*srnd(.4,.8),sy=srnd(.5,1),rot=srnd(0,3);t.save();t.translate(qx,qy);t.rotate(rot);t.scale(1,sy);t.drawImage(st,-qr,-qr,qr*2,qr*2);t.restore();}}};
    P(140*TA|0,'126,104,72',20,70,.4);P(220*TA|0,'112,108,70',10,40,.3);P(160*TA|0,'206,186,140',8,26,.35);
-   if(!draw){for(let k=0,m=Math.ceil(26000*TA)*5;k<m;k++)srand();}else for(let k=0;k<26000*TA;k++){const x=srand()*MAPW,y=srand()*MAPH,v=srand();t.fillStyle=v<.4?'rgba(110,100,84,.12)':v<.8?'rgba(206,196,172,.12)':'rgba(120,110,92,.14)';t.fillRect(x,y,srnd(1,2.6),srnd(1,2.6));}}
+   if(!draw){for(let k=0,m=Math.ceil(26000*TA)*5;k<m;k++)srand();}else{const p0=new Path2D(),p1=new Path2D(),p2=new Path2D();for(let k=0;k<26000*TA;k++){const x=srand()*MAPW,y=srand()*MAPH,v=srand(),w=srnd(1,2.6),h=srnd(1,2.6);(v<.4?p0:v<.8?p1:p2).rect(x,y,w,h);}t.fillStyle='rgba(110,100,84,.12)';t.fill(p0);t.fillStyle='rgba(206,196,172,.12)';t.fill(p1);t.fillStyle='rgba(120,110,92,.14)';t.fill(p2);}}
   const CK=draw&&lite?[[],[]]:null;
   if(!TERR_CRACKS){for(let k=0,m=Math.ceil(70*TA)*443;k<m;k++)srand();} // groundreal: hairline crack strokes drew stair-stepped dark lines when magnified; the cracked-earth ground texture replaces them (same random numbers drawn, so the map is unchanged)
   else for(let k=0;k<70*TA;k++){const cx=srand()*MAPW,cy=srand()*MAPH,R=srnd(70,170);const pts=[];for(let i=0;i<55;i++){const a=srand()*6.283,r=Math.sqrt(srand())*R;pts.push([cx+Math.cos(a)*r,cy+Math.sin(a)*r*.8]);}
@@ -834,8 +829,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
     for(let k=0;k<70;k++){const x=bx+srnd(-R,R),y=by+srnd(-R,R),r=srnd(20,70),v=srnd(-8,8);const g=t.createRadialGradient(x,y,0,x,y,r);const gC=M.theme==='green'?`${150+v|0},${149+v|0},${144+v|0}`:`${156+v|0},${143+v|0},${120+v|0}`;g.addColorStop(0,`rgba(${gC},.22)`);g.addColorStop(1,`rgba(${gC},0)`);t.fillStyle=g;t.fillRect(x-r,y-r,2*r,2*r);}
     // fine aggregate speckle
     // (one random number per pixel at the 3072 reference size, whatever size is actually painted)
-    {const X0=Math.round((bx-R)*TS),Y0=Math.round((by-R)*TS),RW=Math.max(1,Math.round(2*R*TS)),N0=Math.max(1,Math.round(2*R*TS0))**2;let k0=0;
-     {const sp=t.getImageData(X0,Y0,RW,RW),d=sp.data,m=Math.min(d.length>>2,N0);for(let k=0;k<m*4;k+=4){const n=(srand()-.5)*14;d[k]+=n;d[k+1]+=n;d[k+2]+=n*.9;}k0=m;t.putImageData(sp,X0,Y0);}for(let k=k0;k<N0;k++)srand();}
+    {const N0=Math.max(1,Math.round(2*R*TS0))**2;for(let k=0;k<N0;k++)srand();}
     // grime, oil stains and weathering
     for(let k=0;k<60;k++){const x=bx+srnd(-R,R),y=by+srnd(-R,R),r=srnd(6,34);const g=t.createRadialGradient(x,y,0,x,y,r);const dk=srand()<.4;g.addColorStop(0,dk?'rgba(34,30,26,.35)':(M.theme==='green'?'rgba(90,89,85,.22)':'rgba(96,88,72,.22)'));g.addColorStop(1,'rgba(40,36,30,0)');t.fillStyle=g;t.beginPath();t.ellipse(x,y,r,r*srnd(.5,1),srnd(0,3),0,7);t.fill();}
     // expansion joints (thin, sealed)
@@ -871,7 +865,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
   if(M.mud){ // Autumn mud: dark wet puddles with a grey-blue sheen (look only)
     const np=Math.round(MAPW*MAPH/38000);for(let k=0;k<np;k++){const x=srand()*MAPW,y=srand()*MAPH;if(M.edge(x,y)>-50)continue;const r=26+srand()*70,sq=.35+srand()*.4,rot=srand()*3.14;
       t.save();t.translate(x,y);t.rotate(rot);t.scale(1,sq);const g=t.createRadialGradient(0,0,0,0,0,r);g.addColorStop(0,'rgba(92,100,106,.8)');g.addColorStop(.6,'rgba(40,34,26,.62)');g.addColorStop(1,'rgba(40,34,26,0)');t.fillStyle=g;t.beginPath();t.arc(0,0,r,0,6.2832);t.fill();t.restore();}}
-  {const CW=c.width,CH=c.height,id=t.getImageData(0,0,CW,CH),d=id.data;const SN=M.theme==='snow',GR=M.theme==='green',MUD=!!M.mud;const WS=new Float32Array(CW);for(let x=0;x<CW;x++)WS[x]=Math.sin(x/TS*.0021);let ns=(M.seed|0)^0x5a17;for(let i=0;i<d.length;i+=4){ns=(Math.imul(ns,1664525)+1013904223)>>>0;const n=(ns/4294967296-.5)*16;if(GR&&!MUD&&!(d[i+2]>d[i]+10)){const gy=Math.max(Math.abs(d[i]-d[i+1]),Math.abs(d[i+1]-d[i+2])*.72),gk=Math.max(0,Math.min(1,(gy-5)/13));if(gk>0){const px=(i>>2)%CW,py=((i>>2)/CW)|0;const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,w=WS[px]*Math.cos(py/TS*.0017)*.5+.5;d[i]=d[i]*(1-gk)+(l*.42+30+18*w+n)*gk;d[i+1]=d[i+1]*(1-gk)+(l*.52+56+10*w+n)*gk;d[i+2]=d[i+2]*(1-gk)+(l*.3+22+n*.6)*gk;continue;}}if(SN&&!(d[i+2]>d[i]+10)){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=l*.42+128+n*.6;d[i+1]=l*.44+134+n*.6;d[i+2]=l*.45+146+n*.6;continue;}if(MUD&&!(d[i+2]>d[i]+10)){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=d[i]*.12+(l*.4+34)*.88+n;d[i+1]=d[i+1]*.12+(l*.32+25)*.88+n;d[i+2]=d[i+2]*.12+(l*.2+15)*.88+n*.8;continue;}if(d[i+2]>d[i]+10){d[i]+=n;d[i+1]+=n;d[i+2]+=n*.8;continue;}{const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,q=n*.35;d[i]=l+(d[i]-l)*TERR_SAT+q;d[i+1]=l+(d[i+1]-l)*TERR_SAT+q;d[i+2]=l+(d[i+2]-l)*TERR_SAT+q*.8;}}t.putImageData(id,0,0);
+  {const CW=c.width,CH=c.height,id=t.getImageData(0,0,CW,CH),d=id.data;const SN=M.theme==='snow',GR=M.theme==='green',MUD=!!M.mud;const WS=new Float32Array(CW),WC=new Float32Array(CH);for(let x=0;x<CW;x++)WS[x]=Math.sin(x/TS*.0021);for(let y=0;y<CH;y++)WC[y]=Math.cos(y/TS*.0017);let ns=(M.seed|0)^0x5a17;for(let py=0,i=0;py<CH;py++){const cy=WC[py];for(let px=0;px<CW;px++,i+=4){ns=(Math.imul(ns,1664525)+1013904223)>>>0;const n=(ns/4294967296-.5)*16;if(GR&&!MUD&&!(d[i+2]>d[i]+10)){const gy=Math.max(Math.abs(d[i]-d[i+1]),Math.abs(d[i+1]-d[i+2])*.72),gk=Math.max(0,Math.min(1,(gy-5)/13));if(gk>0){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,w=WS[px]*cy*.5+.5;d[i]=d[i]*(1-gk)+(l*.42+30+18*w+n)*gk;d[i+1]=d[i+1]*(1-gk)+(l*.52+56+10*w+n)*gk;d[i+2]=d[i+2]*(1-gk)+(l*.3+22+n*.6)*gk;continue;}}if(SN&&!(d[i+2]>d[i]+10)){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=l*.42+128+n*.6;d[i+1]=l*.44+134+n*.6;d[i+2]=l*.45+146+n*.6;continue;}if(MUD&&!(d[i+2]>d[i]+10)){const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11;d[i]=d[i]*.12+(l*.4+34)*.88+n;d[i+1]=d[i+1]*.12+(l*.32+25)*.88+n;d[i+2]=d[i+2]*.12+(l*.2+15)*.88+n*.8;continue;}if(d[i+2]>d[i]+10){d[i]+=n;d[i+1]+=n;d[i+2]+=n*.8;continue;}{const l=d[i]*.3+d[i+1]*.59+d[i+2]*.11,q=n*.35;d[i]=l+(d[i]-l)*TERR_SAT+q;d[i+1]=l+(d[i+1]-l)*TERR_SAT+q;d[i+2]=l+(d[i+2]-l)*TERR_SAT+q*.8;}}}t.putImageData(id,0,0);
   const e=t.createRadialGradient(MAPW/2,MAPH/2,MAPH*.55,MAPW/2,MAPH/2,MAPW*.72);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.35)');t.fillStyle=e;t.fillRect(0,0,MAPW,MAPH);
   G.terrain=c;G.tctx=t;G.roadDraw=TERR_RD;  // the painted road curves (rendering only: 04-gfx draws the road mask from them, smooth at any angle)
   const th=document.createElement('canvas');th.width=mm.width;th.height=mm.height;th.getContext('2d').drawImage(c,0,0,th.width,th.height);G.thumb=th;}}

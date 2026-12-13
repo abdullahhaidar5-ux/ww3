@@ -26,30 +26,32 @@ function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){con
     if(v instanceof Map||v instanceof Set||v instanceof WeakSet||ArrayBuffer.isView(v))return undefined;if(depth>7||seen.has(v))return undefined;seen.add(v);
     // a unit kept off the map (inside a tunnel or the Mountain Fortress) shares its stat block through the table too
     const unit=typeof v.id==='number'&&typeof v.kind==='string'&&v.s&&typeof v.s==='object'&&!ids.has(v);
-    const out={};for(const k in v){if(unit&&(k==='s'||k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))){if(k==='s')out.$s=sref(v.s);continue;}
-      const x=v[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=enc(x,depth+1);if(y!==undefined)out[k]=y;}}
+    const out=Object.create(null);for(const k in v){if(unit&&(k==='s'||k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))){if(k==='s')out.$s=sref(v.s);continue;}
+      const x=v[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=enc(x,depth+1);if(y!==undefined)out[k]=y;}}
     seen.delete(v);return out;};
   const encPlain=v=>{if(v==null||typeof v!=='object')return typeof v==='function'?undefined:v;
     if(Array.isArray(v)){const n=v.length;if(!n)return [];const out=new Array(n);for(let i=0;i<n;i++){const x=v[i];out[i]=x==null||typeof x!=='object'?(typeof x==='function'?null:x):encPlain(x);}return out;}
-    const out={};for(const k in v){const x=v[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=encPlain(x);if(y!==undefined)out[k]=y;}}return out;};
-  const ents=[];for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.inTun)continue;const o={};
+    const out=Object.create(null);for(const k in v){const x=v[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')out[k]=x;}else{const y=encPlain(x);if(y!==undefined)out[k]=y;}}return out;};
+  const ents=[];for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.inTun)continue;const o=Object.create(null);
     for(const k in e){if(k==='s'){o.$s=sref(e.s);continue;}if(k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))continue;
-      const x=e[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
+      const x=e[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
     if(e.vs){let m=0;for(let j=0;j<e.vs.length&&j<31;j++)if(e.vs[j])m|=1<<j;o.$vs=m;}ents.push(o);}  // who sees it: the AI decides from this, and it is only refreshed every few ticks
-  const teams=new Array(G.teams.length);for(let i=0;i<G.teams.length;i++){const T=G.teams[i],o={};
-    for(const k in T){if(CK_TEAM_SKIP.has(k))continue;const x=T[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
+  const teams=new Array(G.teams.length);for(let i=0;i<G.teams.length;i++){const T=G.teams[i],o=Object.create(null);
+    for(const k in T){if(CK_TEAM_SKIP.has(k))continue;const x=T[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
     o.$ai=!!T.ai;o.$aiD=T.ai?T.ai.d+10*(T.ai.p|0):null;o.$aiS=T.ai?enc(T.ai,1):null;o.aiTook=!!T.aiTook;teams[i]=o;}
-  const g={};for(const k of CK_G){const x=G[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')g[k]=x;}else{const y=enc(x,1);if(y!==undefined)g[k]=y;}}
+  const g=Object.create(null);for(const k of CK_G){const x=G[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')g[k]=x;}else{const y=enc(x,1);if(y!==undefined)g[k]=y;}}
   const fields=G.fields.map(f=>({amt:f.amt,owner:f.owner}));
-  const oil=G.oil.map(o=>{const r={};for(const k in o){if(k==='tg')continue;const x=o[k];const y=(x==null||typeof x!=='object')?(typeof x==='function'?undefined:x):enc(x,1);if(y!==undefined&&(typeof y!=='object'||Array.isArray(y)||y===null||y.$e!=null))r[k]=y;}return r;});
-  const civ=new Array(civArr.length);for(let i=0;i<civArr.length;i++){const c=civArr[i],r={};
-    for(const k in c){if(k==='obj'||k==='mesh')continue;const x=c[k];
+  const oil=G.oil.map(o=>{const r=Object.create(null);for(const k in o){if(k==='tg')continue;const x=o[k];if(x===undefined)continue;const y=(x==null||typeof x!=='object')?(typeof x==='function'?undefined:x):enc(x,1);if(y!==undefined&&(typeof y!=='object'||Array.isArray(y)||y===null||y.$e!=null))r[k]=y;}return r;});
+  const civ=new Array(civArr.length);for(let i=0;i<civArr.length;i++){const c=civArr[i];
+    if(!c.dug&&!c.ruin&&!c.dead&&!c.clr&&c.hp===c.max&&(!c.occ||!c.occ.length)&&!c.g&&!c.stg&&!c.hit&&!c.cp&&c.ow==null&&(c.ti==null||c.ti===-1)){civ[i]=null;continue;}
+    const r=Object.create(null);
+    for(const k in c){if(k==='obj'||k==='mesh')continue;const x=c[k];if(x===undefined)continue;
       if(x==null||typeof x!=='object'){if(typeof x!=='function')r[k]=x;}
       else if(k==='occ'&&Array.isArray(x)&&!x.length){r.occ=[];}
       else if(k==='b'&&Array.isArray(x)){r.b=x.slice();}
       else{const y=enc(x,2);if(y!==undefined)r[k]=y;}}
     civ[i]=r;}
-  const okRef=v=>v&&(ids.has(v)||fi.has(v)||oi.has(v)||ci.has(v));const proj=(G.proj||[]).filter(p=>p&&ids.has(p.src)&&okRef(p.tgt)).map(p=>{const o={};for(const k in p){const x=p[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}return o;});
+  const okRef=v=>v&&(ids.has(v)||fi.has(v)||oi.has(v)||ci.has(v));const proj=(G.proj||[]).filter(p=>p&&ids.has(p.src)&&okRef(p.tgt)).map(p=>{const o=Object.create(null);for(const k in p){const x=p[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}return o;});
   const camp=G.camp?(()=>{const o={};for(const k in G.camp){if(k==='m'||k==='R')continue;const x=G.camp[k];if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}return o;})():null;
   const L=G.lg,lgc=L?{sig:L.sig,cvT:L.cvT,cvs:L.cvs,csig:L.csig,rcA:L.rcA,lgv:G.lgv,reach:L.reach?L.reach.map(a=>a?Array.from(a):null):null,trade:L.trade?L.trade.map(a=>a?Array.from(a):null):null,cov:L.cov?(live?L.cov:encPlain(L.cov)):null,bead:L.bead?(live?L.bead:encPlain(L.bead)):null}:null;   /* redfixE: the supply network as last worked out (it is refreshed once a second, so a fresh rebuild on load differs) */
   const ffc=live?null:ckFfcSave();
@@ -80,13 +82,14 @@ function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);
   for(const k of ['mines','smokes','shields','ruins'])if(Array.isArray(G[k]))G[k]=reb(G[k]);   // ruins: map buildings stored by index (redfixE: were left as {$c} stubs)
   ck.fields.forEach((f,i)=>{if(G.fields[i])Object.assign(G.fields[i],f);});
   ck.oil.forEach((o,i)=>{if(G.oil[i])Object.assign(G.oil[i],reb(o));});
-  (ck.civ||[]).forEach((c,i)=>{const C=G.civ&&G.civ[i];if(C)for(const k in c)C[k]=reb(c[k]);});dugAtRebuild();
+  (ck.civ||[]).forEach((c,i)=>{const C=G.civ&&G.civ[i];if(C&&c)for(const k in c)C[k]=reb(c[k]);});dugAtRebuild();
   if(Array.isArray(ck.proj))G.proj=ck.proj.map(p=>{const o={};for(const k in p)o[k]=reb(p[k]);return o;}).filter(p=>p.src&&p.tgt);
   if(ck.camp&&G.camp)for(const k in ck.camp){const v=reb(ck.camp[k]);if(typeof G.camp[k]!=='function')G.camp[k]=v;}try{rubSync();bfSync();}catch(e){}
-  ck.teams.forEach((t,i)=>{const T=G.teams[i];if(!T)return;for(const k in t){if(k==='$ai'||k==='$aiD'||k==='$aiS'||k==='aiTook')continue;T[k]=reb(t[k]);}T.ai=(t.$ai||t.aiTook)?mkAI(t.$aiD!=null?t.$aiD:1):null;if(T.ai&&t.$aiS){const S=reb(t.$aiS);for(const k in S)T.ai[k]=S[k];}T.aiTook=!!t.aiTook;});
+  ck.teams.forEach((t,i)=>{const T=G.teams[i];if(!T)return;for(const k in t){if(k==='$ai'||k==='$aiD'||k==='$aiS'||k==='aiTook')continue;T[k]=reb(t[k]);}T.ai=(t.$ai||t.aiTook)?mkAI(t.$aiD!=null?t.$aiD:1):null;if(T.ai&&t.$aiS){const S=reb(t.$aiS);for(const k in S)T.ai[k]=S[k];}T.aiTook=!!t.aiTook;T._ms=msOf(T.fac);T._uv=(T._uv|0)+1;});
   for(const T of G.teams){if(T.q){for(const c of CATS){const L=(T.q[c]||[]);if(!L.length)continue;const b=G.ents.filter(e=>e.isB&&e.team===T.id&&e.kind===c&&e.built>=1&&!e.dead).sort((x,y)=>x.id-y.id)[0];if(b)b.q=(b.q||[]).concat(L.map(i=>({kind:i.kind,t:i.t||0,c:Math.round((BASE[i.kind]&&BASE[i.kind].cost)||0)})));else for(const i of L)T.credits+=BASE[i.kind]?BASE[i.kind].cost:0;}delete T.q;}}  // old saves: the shared queue of a building type moves onto its first building (no building left: refunded)
-  for(const e of ents){if(e.so&&e.order&&e.so!==e.order&&JSON.stringify(e.so,ckSafe)===JSON.stringify(e.order,ckSafe))e.so=e.order;}  // stall watch compares the order by identity
+  for(const e of ents){if(!e.isB)uFlags(e);else e._pas=e.kind!=='garrison'&&e.kind!=='bunker'&&e.kind!=='turret'&&e.kind!=='sam'&&e.kind!=='coast'&&e.kind!=='tunnel'&&e.kind!=='fort';if(e.so&&e.order&&e.so!==e.order&&JSON.stringify(e.so,ckSafe)===JSON.stringify(e.order,ckSafe))e.so=e.order;}  // stall watch compares the order by identity
   for(const e of ents){const p=e.path,w=e.npW;if(w&&p&&p[0]&&w[0]===p[0][0]&&w[1]===p[0][1])e.npW=p[0];}  // path-progress watch compares the waypoint by identity
+  G._wx=wxNow();
   try{lgSync();}catch(e){}try{const c=ck.lgc,L=G.lg;if(c&&L){const U8=a=>a?Uint8Array.from(a):null;L.sig=c.sig;L.cvT=c.cvT;L.cvs=c.cvs;L.csig=c.csig;L.rcA=c.rcA;if(c.lgv!=null)G.lgv=c.lgv;if(c.reach)L.reach=c.reach.map(U8);if(c.trade)L.trade=c.trade.map(U8);if(c.cov)L.cov=JSON.parse(JSON.stringify(c.cov));if(c.bead)L.bead=JSON.parse(JSON.stringify(c.bead));}}catch(e){}try{damSync();}catch(e){}
   G.gridV=_gv|0;if(_rv!=null)G.rubV=_rv;G.civDirty=true;G.bdirty=true;G.bocc=null;G.boccU=G.upN;try{bocc();}catch(e){}if(_bv!=null)G.boccV=_bv;G.hash=null;try{buildHash();}catch(e){}try{ckFfcLoad(ck.ffc);}catch(e){}try{updateVis();}catch(e){}
   for(const e of ents){if(e.$vs!=null){const m=e.$vs;for(let i=0;i<e.vs.length&&i<31;i++)e.vs[i]=!!(m>>i&1);delete e.$vs;e.vis=e.vs[ME]||(e.isB&&!!((e.sn|0)&(1<<ME)));}}G.sel=G.sel.filter(e=>byId.has(e.id)).map(e=>byId.get(e.id));}

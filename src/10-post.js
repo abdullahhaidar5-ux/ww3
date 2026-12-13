@@ -4,7 +4,7 @@ const FSV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1
 function initPost(){try{
   POST.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);POST.scn=new THREE.Scene();POST.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);POST.quad.frustumCulled=false;POST.scn.add(POST.quad);
   POST.mBright=new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:FSV,depthTest:false,depthWrite:false,
-    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));gl_FragColor=vec4(c*smoothstep(2.3,4.6,l),1.);}`});
+    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));float th=1.85,kn=1.1,rq=clamp(l-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn+1e-4);float bw=max(rq,l-th)/max(l,1e-4);gl_FragColor=vec4(c*min(bw,1.8),1.);}`});
   POST.mBlur=new THREE.ShaderMaterial({uniforms:{tex:{value:null},dir:{value:new THREE.Vector2()},dep:{value:null},bilat:{value:0},nf:{value:new THREE.Vector2(40,9000)}},vertexShader:FSV,depthTest:false,depthWrite:false,
     fragmentShader:`uniform sampler2D tex,dep;uniform vec2 dir,nf;uniform float bilat;varying vec2 vUv;
       float lz(float d){return nf.x*nf.y/(nf.y-(nf.y-nf.x)*d);}
@@ -28,7 +28,7 @@ function initPost(){try{
         vec3 avg=(t0+t1+t2+t3)*.25,mn=min(tc,min(min(t0,t1),min(t2,t3))),mx=max(tc,max(max(t0,t1),max(t2,t3)));
         vec3 cas=clamp(tc+clamp((tc-avg)*(.62*lkA.w),vec3(-.35),vec3(.35)),mn*.88,mx*1.12);
         c*=clamp(cas/max(tc,vec3(1e-4)),vec3(.65),vec3(1.5));
-        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;c*=mix(1.,oc.r,aoK)*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);c=mix(c,hz*(.8+.4*lf),smoothstep(.58,1.,oc4.a)*.24*lkB.z*step(.01,aoK));
+        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;float aof=mix(1.,oc.r,aoK);c*=mix(vec3(.86,.91,1.),vec3(1.),aof)*aof*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);c=mix(c,hz*(.8+.4*lf),smoothstep(.52,1.,oc4.a)*.28*lkB.z*step(.01,aoK));
         vec3 bl=okc(texture2D(b1,vUv).rgb)*.75+okc(texture2D(b2,vUv).rgb)*.9;bl=min(bl,vec3(8.));c+=bl*.38*lkB.y;
         c*=expo*gr*tg*(1.+flash*1.5);float Lr=dot(c,vec3(.2126,.7152,.0722));
         if(vm>1.5){float hot=smoothstep(1.3,3.4,Lr);float cool=.05+.2*pow(clamp(Lr*2.6,0.,1.),.6);float hh=max(cool,hot);c=vec3(hh);}
@@ -56,7 +56,7 @@ function initPost(){try{
           vec3 v=vp(uv)-P;float dd=dot(v,v);ao+=max(0.,dot(N,v)-.04*(-P.z)*.02)/(dd+rad*rad*.08)*smoothstep(rad*rad*4.,0.,dd);}
         ao=pow(clamp(1.-ao*rad*.32/14.*6.,0.,1.),1.4);
         vec3 W3=(cw*vec4(P,1.)).xyz;vec2 fu=vec2(W3.x/mapS.x,1.-W3.z/mapS.y);float fg=(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)?1.:texture2D(fogT,fu).r;vec2 w=W3.xz*.00032+vec2(tt*.004,tt*.0016);float n=vn(w)*.75+vn(w*2.1+3.1)*.25;float cl=1.-.15*cloudK*smoothstep(.3,.95,n);
-        gl_FragColor=vec4(ao,cl,fg,clamp(-P.z/2600.,0.,1.));}`});
+        gl_FragColor=vec4(ao,cl,fg,clamp((-P.z/2500.)*(1.12-clamp(W3.y/260.,0.,.42)),0.,1.));}`});
   POST.ovr=new THREE.MeshBasicMaterial({colorWrite:false});
   POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aoK={value:.58};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}

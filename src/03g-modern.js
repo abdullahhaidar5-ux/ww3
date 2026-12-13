@@ -51,7 +51,7 @@ const _SM_N=[];
   return m;};}
 
 /* ---- Drone Link Counterplay (Phase 3): comms loss + EW jamming degrade drones/UAVs/FPVs ---- */
-const DRONE_LINK_MAX=12,_DLK1={spd:1,rof:1,vis:1};
+const DRONE_LINK_MAX=12,_DLK1={spd:1,rof:1,vis:1},_DLK_OUT={spd:1,rof:1,vis:1};
 function isDroneUnit(u){return !!u&&!u.isB&&(u.kind==='drone'||u.kind==='uav'||u.kind==='tb2'||u.kind==='fpvt'||!!(u.s&&u.s.uav));}
 function hasDroneComms(team){const T=G&&G.teams&&G.teams[team];if(!T||T.out||(G.battle&&T.blk))return false;
   if(G._commsT!==G.upN){G._commsT=G.upN;let bm=0,bs=0;vsLists();const B=G.vsB,tNow=G.t;
@@ -61,9 +61,9 @@ function hasDroneComms(team){const T=G&&G.teams&&G.teams[team];if(!T||T.out||(G.
   return !!(((T.F&&T.F.noAir?G._commsM:G._commsS)>>team)&1);}
 function ewJamming(u){if(!u||!G||!G.aur||!G.aur.jam||!G.aur.jam.length)return null;
   for(const a of G.aur.jam){if(ally(a.team,u.team))continue;const dx=a.x-u.x,dy=a.y-u.y;if(dx*dx+dy*dy<=a.r*a.r)return a;}return null;}
-function droneLinkK(u){if(!u||!isDroneUnit(u)||!(u.dlk>0))return _DLK1;
-  const k=Math.max(0,Math.min(1,u.dlk/DRONE_LINK_MAX));return{spd:1-.4*k,rof:1+.6*k,vis:1-.45*k};}
-function updDroneLink(u,dt){if(!isDroneUnit(u)||u.dead||u.inTun)return false;
+function droneLinkK(u){if(!u||!(u.dlk>0)||!isDroneUnit(u))return _DLK1;
+  const k=Math.max(0,Math.min(1,u.dlk/DRONE_LINK_MAX));_DLK_OUT.spd=1-.4*k;_DLK_OUT.rof=1+.6*k;_DLK_OUT.vis=1-.45*k;return _DLK_OUT;}
+function updDroneLink(u,dt){if(!u||u.dead||u.inTun||(u._dr===false)||(u._dr===undefined&&!isDroneUnit(u)))return false;
   const ew=ewJamming(u),comms=(u._carr&&G.byId.get(u._carr)&&!G.byId.get(u._carr).dead)||hasDroneComms(u.team);
   if(ew||!comms){u.jammed=ew?2:1;u.dlk=Math.min(DRONE_LINK_MAX,(u.dlk||0)+dt*(ew?2.2:1));
     if(ew){
