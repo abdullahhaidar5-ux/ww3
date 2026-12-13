@@ -50,3 +50,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-13 00:08Z a7ea60b2 **RED** (28 gates) failing: smooth-mp,superfreeze — Optimize sim CPU, rendering frame-pacing, and CoH3/Broken Arrow lighti
 - 2026-12-13 03:32Z 275d64a1 **GREEN** (28 gates) — fix: weather storm drone grounding and superfreeze mass-casualty spike
 - 2026-12-13 05:32Z 2daec84d **RED** (28 gates) failing: superfreeze — perf+gfx: Phase E grand polish — P99 frame pacing, draw-call reduction
+- 2026-12-13 14:27Z 73f2c462 **GREEN** (28 gates) — Remove unit cap on Hezbollah Mountain Rocket Teams
