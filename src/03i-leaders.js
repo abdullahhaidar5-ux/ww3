@@ -1,6 +1,6 @@
 /* ===== Leader abilities (leadersC; Abdullah 2026-11-07 22:38-22:58 "Think of a creative buff" -> "Make the ayatollah buff cooler" -> "Make the dear leader cooler as well") =====
-   ONE shared system for the two leader units (unit kind 'cleric': the Ayatollah for IR / RS / DW, the Dear Leader for KP). Each has two passives,
-   one active ability and one ultimate. Fictional leaders, military vs military only.
+   ONE shared system for the leader units (unit kind 'cleric': IR / RS / DW / RV Shia leaders, KP Kim Jong Un). Each has two passives,
+   one active ability and one ultimate. Military vs military only.
    State: T.ld (cooldown stamps, buff windows, Path-of-Hussein banners) - saved with the team by 07b-ckpt (generic team encode) and sent to clients in teamMsg ('ld').
    Per-unit buff stamps: u.insT (Inspired), u.ordT (Supreme Commander's Order). Actions: {t:'ldr',k:'a'|'u',x,y} through act() so multiplayer stays in sync.
    Hotkeys (the one key table in 08-ui): E = active ability, Shift+E = ultimate. FX reuse the pooled ping rings / banners: nothing is created per frame. */
@@ -8,7 +8,7 @@ const LD_R=260;
 const LDS={ay:{n:'Ayatollah',a:{n:'Sermon',cd:120,r:320,dur:25},u:{n:'Call to Arms',cd:300,k:6,cap:24}},
   dl:{n:'Dear Leader',a:{n:"Supreme Commander's Order",cd:120,r:320,dur:25},u:{n:'Mass Mobilization',cd:300,dur:20,k:8,cap:24}}};
 const LD_TIPS={
-  ay:{p:'Steadfast: infantry near him recover from suppression twice as fast and take 15% less damage from artillery and aircraft. Path of Hussein: when one of your infantry falls near him a green banner rises for 20 s; comrades near a banner hit 8% harder (up to 3 banners).',
+  ay:{p:'Steadfast: infantry near him recover from suppression twice as fast and take 15% less damage from artillery and aircraft. Path of Hussein: when one of your infantry falls near him a martyr banner rises for 20 s; comrades near a banner hit 8% harder (up to 3 banners).',
     a:'Sermon (120 s): he raises his hand and a green halo spreads 320 around him. For 25 s your ground units inside it are Inspired: +20% rate of fire, +15% speed, and they cannot be suppressed. [E]',
     u:'Call to Arms (300 s): drums and chant - 6 volunteer riflemen muster at him and at each of your barracks. [Shift+E]'},
   dl:{p:'On-the-spot guidance: a production building next to him builds 25% faster; artillery and rockets near him reload 15% faster. Unbreakable Spirit: wounded units near him keep full damage and speed, and damaged vehicles repair themselves slowly.',
@@ -56,15 +56,15 @@ function ldCast(team,k,x,y){const T=G.teams[team],u=LDU[team];if(!T||!u||u.dead|
   const dl=LDKT[team]==='dl';
   if(k==='a'&&!dl){const r=S.a.r;let n=0;for(const e of G.ents){if(e.dead||e.isB||e.team!==team||!e.s||e.s.dom!=='ground'||e.kind==='harv'||e.kind==='dozer')continue;if(Math.hypot(e.x-u.x,e.y-u.y)<r){e.insT=G.t+S.a.dur;e.supp=0;n++;}}
     FXE('halo',[u.x|0,u.y|0,r,0x4fe08a],team);FXE('halo',[u.x|0,u.y|0,r*.55,0xa6ffc8],team);FXE('txt',[u.x|0,u.y|0,'SERMON',team,-2]);
-    log(team,`The Ayatollah raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${S.a.dur} s: +20% rate of fire, +15% speed, no suppression.`,'r:hab');}
+    log(team,`${ldrName(T.fac)} raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${S.a.dur} s: +20% rate of fire, +15% speed, no suppression.`,'r:hab');}
   else if(k==='a'){const r=S.a.r;if(!(x>0||y>0))return false;let n=0;for(const e of G.ents){if(e.dead||e.isB||e.team!==team||!e.s||!(e.s.cls==='arty'||e.s.rocket))continue;if(Math.hypot(e.x-u.x,e.y-u.y)>r)continue;
       n++;e.ordT=G.t+S.a.dur;addStrike(x+rnd(-55,55),y+rnd(-55,55),2.3+Math.min(1.6,n*.05),(e.s.splash||55)+6,Math.round((e.s.dmg||72)*3),team,'');}
     if(!n){if(!ai)log(team,"Supreme Commander's Order: no artillery or rocket units within reach of him.",'w');return false;}
     for(let i=0;i<4;i++){const a=i*1.571+.4;FXE('flag',[(u.x+Math.cos(a)*70)|0,(u.y+Math.sin(a)*70)|0,team,10],team);}
     FXE('halo',[u.x|0,u.y|0,r,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'SUPREME ORDER',team,-2]);
-    log(team,`The Dear Leader gives the order. ${n} artillery units fire together, then fire faster and farther for ${S.a.dur} s.`,'r:hab');}
+    log(team,`${ldrName(T.fac)} gives the order. ${n} artillery units fire together, then fire faster and farther for ${S.a.dur} s.`,'r:hab');}
   else if(!dl){const n=ldMuster(T,u,S.u.k,S.u.cap);FXE('halo',[u.x|0,u.y|0,200,0x4fe08a],team);FXE('txt',[u.x|0,u.y|0,'CALL TO ARMS',team,-2]);
-    log(team,`Call to Arms! ${n} volunteer riflemen muster around the Ayatollah and at our barracks.`,'r:hab');}
+    log(team,`Call to Arms! ${n} volunteer riflemen muster around ${ldrName(T.fac)} and at our barracks.`,'r:hab');}
   else{L.mm=G.t+S.u.dur;const n=ldMuster(T,u,S.u.k,S.u.cap);FXE('halo',[u.x|0,u.y|0,260,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'MASS MOBILIZATION',team,-2]);
     log(team,`Mass Mobilization! For ${S.u.dur} s infantry train 50% faster and 25% cheaper; ${n} Worker-Peasant Guards have formed.`,'r:hab');}
   L[slot]=G.t+A.cd;return true;}

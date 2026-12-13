@@ -173,16 +173,17 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?
   ck(!/solRifle|addKitVariant/.test((m.match(/function spyKit\([\s\S]*?\n\/\/ Civilian colours/) || ['solRifle'])[0]), 'spy look: spyKit gives the spy a rifle or combat kit');
   ck(!/SPYLOOK|SPYC\[/.test(m) && /const SPYC=\{/.test(m), 'spy look: the outfit choice (SPYLOOK / three SPYC outfits) is back - Abdullah chose B, only one look exists');
   ck(/P\.eye\.visible=on/.test(SRC['06-view.js'] || '') && /e\.team===ME/.test(((SRC['06-view.js'] || '').match(/if\(P\.eye\)\{[^\n]*/) || [''])[0]), 'spy look: the hidden-spy eye mark must show for its owner only'); }
-// ---- Leader look (Abdullah 2026-11-13 "Make the ayatollah and dear leader more realistic and human looking"): both leader
-// units (kind 'cleric': Ayatollah IR/RS/DW, Dear Leader KP) are dressed human figures on the soldier body and skeleton
-// (leaderKit), not the old code-built box figure; that one is only a stand-in until the soldier model lands. Fictional
-// people only: no spectacles or other features of a real person.
-{ const g = SRC['04-gfx.js'] || '', m = SRC['11-models.js'] || '', kit = SRC['08j-uikit.js'] || '', lk = (m.match(/function leaderKit\([\s\S]*?\n\/\/ Civilian colours/) || [''])[0];
+// ---- Leader look (real-figure leaders IR Mojtaba Khamenei, RS Sheikh Naim Qassem, DW Abdul-Malik al-Houthi, RV Ahmad al-Hamidawi, KP Kim Jong Un):
+// all 5 leaders use human figures on the soldier skeleton (leaderKit) + cached face textures (ldrFaceTex) + WebP photographic cameos (CAMEO_IMG).
+{ const d = SRC['01-data.js'] || '', g = SRC['04-gfx.js'] || '', m = SRC['11-models.js'] || '', kit = SRC['08j-uikit.js'] || '', ci = SRC['08r-cameoimg.js'] || '', lk = (m.match(/function leaderKit\([\s\S]*?\n\/\/ Civilian colours/) || [''])[0], ll = (m.match(/const LDRLOOK=\{[\s\S]*?\nfunction leaderKit/) || [''])[0];
   ck(/if\(e\.kind==='cleric'\)return leaderObj\(e\);/.test(g) && !/return clericModel\(e\)/.test(g), 'leader look: makeObj must draw the leader with leaderObj (the human figure), not the old clericModel box figure');
   ck(/\bcleric:\{m:'soldier'/.test(m) && /function leaderObj\(e\)\{[^\n]*modelFor\(e\)/.test(m) && lk.length > 0, 'leader look: MCFG.cleric / leaderObj / leaderKit missing in 11-models');
-  ck(/if\(kind==='ldr'\)\{leaderKit\(/.test(m) && m.includes("else if(/\\|ldr\\|v\\d$/.test(key))try{") && /spyPaint\(geo,skel,tex,L\.c,L\.skin[,)]/.test(m), 'leader look: newSoldierKit / mergeSoldier no longer dress and paint the leader');
-  ck(/const DL=fac==='KP'/.test(lk) && !/spectacle|glasses|solRifle|addKitVariant/i.test(lk), 'leader look: leaderKit lost the Dear Leader branch, or gives a leader spectacles / a rifle / combat kit');
-  ck(/case'ayatollah':case'dearleader':/.test(kit) && /k==='cleric'\)return nm==='Dear Leader'\?'dearleader':'ayatollah'/.test(kit), 'leader look: the leaders lost their own painted command-bar pictures'); }
+  ck(/if\(kind==='ldr'\)\{leaderKit\(/.test(m) && m.includes("else if(/\\|ldr\\|v\\d$/.test(key))try{") && /spyPaint\(geo,skel,tex,L\.c,L\.skin[,)]/.test(m) && /function ldrFaceTex\(/.test(m), 'leader look: newSoldierKit / mergeSoldier / ldrFaceTex missing for leader painting');
+  ck(/const DL=fac==='KP'/.test(lk) && !/solRifle|addKitVariant/i.test(lk), 'leader look: leaderKit lost the KP branch, or gives a leader a rifle / combat kit');
+  ck(/const LDR_NAME=\{[^}]*\bIR:[^}]*\bRS:[^}]*\bDW:[^}]*\bRV:[^}]*\bKP:/.test(d) && /const SHIA=\{[^}]*\bRV:1/.test(d), 'leader look: LDR_NAME or SHIA in 01-data.js is missing one of IR/RS/DW/RV/KP');
+  ck(['IR', 'RS', 'DW', 'RV', 'KP'].every(f => new RegExp('\\b' + f + ':').test(ll)), 'leader look: LDRLOOK in 11-models.js is missing one of IR/RS/DW/RV/KP');
+  ck(/case'ayatollah':case'dearleader':/.test(kit) && /k==='cleric'\)return \/Dear Leader\|Kim Jong Un\/i\.test\(nm\)\?'dearleader':'ayatollah'/.test(kit) && /CAMEO_IMG\.draw\(/.test(kit), 'leader look: 08j-uikit lost leader busts, Kim Jong Un iconClass, or CAMEO_IMG wiring');
+  ck(/const CAMEO_IMG=/.test(ci) && ['ldr_IR', 'ldr_RS', 'ldr_DW', 'ldr_RV', 'ldr_KP'].every(k => ci.includes(k)), 'leader look: 08r-cameoimg.js missing CAMEO_IMG or one of the 5 leader portraits'); }
 // ---- One language, idea 3 (2026-11-10 "All"): every button says what it beats. BEATS / WEAK TO come from ONE helper that
 // reads the real balance table (matchUp in 01-data); the old hand-written lists (COUNTER, "Beats ... · Loses to ...") must not come back.
 { const d = SRC['01-data.js'] || '', ui = SRC['08-ui.js'] || '', kit = SRC['08j-uikit.js'] || '', enc = SRC['08f-encyclopedia.js'] || '', idn = SRC['08b-identity.js'] || '';

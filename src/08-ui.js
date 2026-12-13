@@ -456,7 +456,7 @@ function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden|
   else if(s.length){const c={};for(const e of s)c[e.s.name]=(c[e.s.name]||0)+1;spTxt=' '+Object.entries(c).map(([n,v])=>`${v}× ${n}`).join(' · ');}
   else{spTxt=TOUCHUI?'Tap a unit or building to select it. Double-tap a unit to select all of that type on screen.':'Click to select units or a building. Double-click selects all of a type on screen.';}
   const ms=s.filter(e=>!e.isB).map(moraleOf).filter(Boolean);
-  let mor=null;if(ms.length){const avg=ms.reduce((a,m)=>a+m.v,0)/ms.length,fl=ms.every(m=>m.st==='fearless'),ls=ms.filter(m=>m.st==='last').length,rt=ms.filter(m=>m.st==='routing').length;const T0=G.teams[s[0].team],why=NOBREAK[T0.fac]?'never break':T0.clr?'Ayatollah':(T0.mart||0)>G.t?'martyrdom':'fervor';const st=fl?'fearless':ls>ms.length/2?'last':rt>ms.length/2?'routing':avg>.66?'steady':avg>.35?'shaken':'breaking';
+  let mor=null;if(ms.length){const avg=ms.reduce((a,m)=>a+m.v,0)/ms.length,fl=ms.every(m=>m.st==='fearless'),ls=ms.filter(m=>m.st==='last').length,rt=ms.filter(m=>m.st==='routing').length;const T0=G.teams[s[0].team],why=(T0.mart||0)>G.t?'martyrdom':(T0.fervor||0)>G.t?'fervor':(NOBREAK[T0.fac]||msOf(T0.fac).rout===0)?'zealous':'fervor';const st=fl?'fearless':ls>ms.length/2?'last':rt>ms.length/2?'routing':avg>.66?'steady':avg>.35?'shaken':'breaking';
     mor={w:Math.round(avg*100)+'%',col:MOR_COL[st],txt:(fl?'Fearless ('+why+')':MOR_TXT[st]+(st==='last'?'':' '+Math.round(avg*100)+'%'))+(rt&&!fl?' · '+rt+' routing':'')+(ls&&st!=='last'?' · '+ls+' last stand':''),fl,why};}
   const ah=ammoRowHTML(s);
   const ci=cancelInfo(),ownAirLow=s.some(u=>!u.isB&&u.team===ME&&u.s.dom==='air'&&typeof LOWSET!=='undefined'&&LOWSET.has(u.id))?1:0;

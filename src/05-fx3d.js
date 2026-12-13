@@ -380,7 +380,7 @@ for(const k of ['muz','tr','salvo','pj','boom','icpt','toss','bmis','msplit','di
 // Martyrdom banner (Shia factions): a crimson cloth on a wooden pole planted where a soldier fell. It rises out of the
 // ground, waves, and sinks away when the sim's banner runs out (the sim re-sends 'flag' to renew it). All banners share
 // one pole and one cloth geometry (the cloth's wave is moved once a frame for all of them): 3 small meshes each.
-const FLAGS=[];let FLAGG=null,YH_TEX=null;
+const FLAGS=[];let FLAGG=null,YH_TEX=null,GR_TEX=null;
 function yaHusseinTex(){if(YH_TEX)return YH_TEX;const c=document.createElement('canvas');c.width=512;c.height=320;const x=c.getContext('2d');
   const g=x.createLinearGradient(0,0,512,320);g.addColorStop(0,'#8d0b14');g.addColorStop(.5,'#bc141e');g.addColorStop(1,'#7d0911');x.fillStyle=g;x.fillRect(0,0,512,320);
   for(let i=0;i<7;i++){const gx=50+i*66;const sh=x.createLinearGradient(gx-22,0,gx+22,0);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.5,i%2?'rgba(255,210,200,.06)':'rgba(0,0,0,.13)');sh.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sh;x.fillRect(gx-22,0,44,320);}
@@ -392,13 +392,20 @@ function yaHusseinTex(){if(YH_TEX)return YH_TEX;const c=document.createElement('
   x.lineJoin='round';x.strokeStyle='#7a4f06';x.lineWidth=7;x.strokeText('يا حسين',256,162);
   x.shadowColor='transparent';x.fillStyle='#ffe24a';x.fillText('يا حسين',256,162);x.restore();
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return YH_TEX=t;}
+function greenBannerTex(){if(GR_TEX)return GR_TEX;const c=document.createElement('canvas');c.width=512;c.height=320;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,512,320);g.addColorStop(0,'#006431');g.addColorStop(.5,'#008642');g.addColorStop(1,'#00592b');x.fillStyle=g;x.fillRect(0,0,512,320);
+  for(let i=0;i<7;i++){const gx=50+i*66;const sh=x.createLinearGradient(gx-22,0,gx+22,0);sh.addColorStop(0,'rgba(0,0,0,0)');sh.addColorStop(.5,i%2?'rgba(210,255,225,.07)':'rgba(0,0,0,.13)');sh.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=sh;x.fillRect(gx-22,0,44,320);}
+  x.strokeStyle='#004722';x.lineWidth=20;x.strokeRect(10,10,492,300);
+  x.strokeStyle='#e6efe9';x.lineWidth=3.5;x.strokeRect(24,24,464,272);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;return GR_TEX=t;}
 function flagGeo(){if(FLAGG)return FLAGG;const pole=new THREE.CylinderGeometry(.45,.6,30,6).translate(0,15,0),tip=new THREE.SphereGeometry(1,6,4).translate(0,30.5,0);
   const cloth=new THREE.PlaneGeometry(13,8,8,2).translate(6.5,24.5,0),P=cloth.attributes.position,base=Float32Array.from(P.array);
   gcKeep(pole);gcKeep(tip);gcKeep(cloth);FLAGG={pole,tip,cloth,base,mPole:new THREE.MeshStandardMaterial({color:lin('#4a3a28'),roughness:.9}),mTip:new THREE.MeshStandardMaterial({color:lin('#b8953c'),roughness:.4,metalness:.6}),
     mCloth:new THREE.MeshStandardMaterial({color:0xffffff,map:yaHusseinTex(),roughness:.82,side:THREE.DoubleSide}),
+    mGreen:new THREE.MeshStandardMaterial({color:0xffffff,map:greenBannerTex(),roughness:.82,side:THREE.DoubleSide}),
     mParty:new THREE.MeshStandardMaterial({color:lin('#981418'),roughness:.85,side:THREE.DoubleSide})};return FLAGG;}
 function flagFX(x,y,team,dur){for(const f of FLAGS)if(f.team===team&&f.x===x&&f.y===y){f.left=Math.max(f.left,dur);return;}
-  const F=flagGeo(),g=new THREE.Group(),fac=G&&G.teams&&G.teams[team]&&G.teams[team].fac,pm=new THREE.Mesh(F.pole,F.mPole),tm=new THREE.Mesh(F.tip,F.mTip),cm=new THREE.Mesh(F.cloth,fac==='KP'?F.mParty:F.mCloth);pm.castShadow=cm.castShadow=true;g.add(pm,tm,cm);
+  const F=flagGeo(),g=new THREE.Group(),fac=G&&G.teams&&G.teams[team]&&G.teams[team].fac,cMat=fac==='KP'?F.mParty:(fac==='IR'||fac==='RS'||fac==='DW'||fac==='RV')?F.mCloth:F.mGreen,pm=new THREE.Mesh(F.pole,F.mPole),tm=new THREE.Mesh(F.tip,F.mTip),cm=new THREE.Mesh(F.cloth,cMat);pm.castShadow=cm.castShadow=true;g.add(pm,tm,cm);
   g.position.set(x,groundH(x,y)-30,y);g.rotation.y=-(((x*7+y*13)%628)/100);SCN.add(g);FLAGS.push({g,x,y,team,left:dur,t:0,G0:G});if(FLAGS.length>24){const o=FLAGS.shift();SCN.remove(o.g);}}
 let FLAGT=null;
 function flagTick(rdt){if(!FLAGS.length){FLAGT=null;return;}let any=false;const gn=G?G.t:0,dt=FLAGT!=null?Math.max(0,Math.min(.25,gn-FLAGT)):0;FLAGT=gn;   // fade runs on game time: a paused battle holds the flags

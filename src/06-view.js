@@ -445,7 +445,7 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
     if(e.isB&&e.sell){c.font='700 12px Saira Condensed, sans-serif';c.textAlign='center';_hudTxt(c,'SELLING'+(MODE==='client'?'':' '+Math.max(0,Math.ceil(e.sell-G.t))+'s'),px,py+22,'#f2d35a');}
     if(e.isB&&e.built<1){const fw=Math.round(rw*e.built);c.fillStyle='rgba(4,7,6,.86)';c.fillRect(bx-1,py+6,rw+2,6);c.fillStyle='#e3b341';c.fillRect(bx,py+7,fw,4);if(fw>=4){c.fillStyle='rgba(255,255,255,.25)';c.fillRect(bx,py+7,fw,1);}if(e.stall&&e.team===ME){c.font='600 11px Saira Condensed, sans-serif';c.textAlign='center';_hudTxt(c,'WAITING FOR CONSTRUCTION VEHICLE',px,py+24,'#e3b341');}}
     if(!e.isB&&e.team!==ME&&(e.mark>G.t||e.markV)){c.strokeStyle='#ea5a40';c.lineWidth=1.5;c.beginPath();c.arc(px,py-14,6,0,7);c.moveTo(px-9,py-14);c.lineTo(px+9,py-14);c.moveTo(px,py-23);c.lineTo(px,py-5);c.stroke();}
-    {const rt=MODE==='client'?e.routV:e.rout>G.t,sh=!rt&&(MODE==='client'?e.shakV:(!e.isB&&e.s&&canRout(e)&&(e.fear||0)>courageOf(e)*.65));
+    {const rt=MODE==='client'?e.routV:e.rout>G.t,sh=!rt&&(MODE==='client'?e.shakV:(!e.isB&&e.s&&canRout(e)&&!fearlessT(G.teams[e.team],e)&&(e.fear||0)>courageOf(e)*.65));
      if(!e.isB&&rt){c.font='700 11px Saira Condensed, sans-serif';c.textAlign='center';_hudTxt(c,'ROUTING',px,py-6,ally(e.team,ME)?'#ea5a40':'#f2c94c');}
      else if(!e.isB&&e.team===ME&&sh){c.font='600 10px Saira Condensed, sans-serif';c.textAlign='center';_hudTxt(c,'SHAKEN',px,py-6,'#e3b341');}
      else if(!e.isB&&e.team===ME&&(e.supp||0)>.5){c.font='600 10px Saira Condensed, sans-serif';c.textAlign='center';_hudTxt(c,'SUPPRESSED',px,py-6,'#ea5a40');}}

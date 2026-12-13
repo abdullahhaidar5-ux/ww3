@@ -97,7 +97,7 @@ const CAMPAIGN=[
   else if(CH.combat(0)===0&&tr.length&&got<4)c.lose('The escort is gone.');}},
 
 {id:'fortress',n:3,title:'Mountain Fortress',sub:'Iran · Build and defend in the Zagros',fac:'IR',enemy:'US',enemyName:'Coalition Task Force',map:'zagros',min:'14-18 min',
- brief:['Our command post sits in a mountain valley that the enemy must take to open the road to the plains. They will come in waves - infantry first, then armor, then everything they have. The Ayatollah is with the garrison; stay close to him and his sermon will steady your lines.','Build a Mountain Fortress: its rock-cut bunker is nearly immune to shells, and a garrison inside is safe from artillery. A field depot beside the command post pays you while you hold it.','Hold headquarters until the relief columns arrive. Late in the battle the enemy will send bunker-buster aircraft against the Fortress - you get a warning; take the garrison out in time.'],
+ brief:['Our command post sits in a mountain valley that the enemy must take to open the road to the plains. They will come in waves - infantry first, then armor, then everything they have. Mojtaba Khamenei is with the garrison; stay close to him and his sermon will steady your lines.','Build a Mountain Fortress: its rock-cut bunker is nearly immune to shells, and a garrison inside is safe from artillery. A field depot beside the command post pays you while you hold it.','Hold headquarters until the relief columns arrive. Late in the battle the enemy will send bunker-buster aircraft against the Fortress - you get a warning; take the garrison out in time.'],
  obj:[['fort','Build the Mountain Fortress'],['hold','Hold headquarters until relief arrives'],['bb','Survive the bunker-buster strikes']],
  win:'Relief columns have arrived. The valley held.',lose:'Headquarters has fallen. The valley is lost.',
  setup(c){const B=BASES[0];G.teams[0].credits=Math.round(7000/Math.max(.85,c.mul));c.T=720;c.focus=[B[0],B[1]];const hq=CH.base(0,B[0],B[1]);CH.unit(0,'dozer',B[0]+60,B[1]+110);
@@ -106,7 +106,7 @@ const CAMPAIGN=[
   if(CH.has('IR','cleric'))c.ayatollah=CH.unit(0,'cleric',B[0]+90,B[1]+60);
   const dp=CH.pt(.06,260);c.depot=CH.depot(dp[0],dp[1],0,'Valley depot');
   CH.base(1,BASES[1][0],BASES[1][1]);G.teams[1].credits=0;c.wave=0;c.next=45;c.bb=[[500,525],[640,665]];c.bbDone=0;
-  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. E and Shift+E use the Ayatollah.','g');},
+  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. E and Shift+E use Mojtaba Khamenei.','g');},
  tick(c,dt){const d=c.mul,hq=CH.blds(0).find(b=>b.kind==='hq');
   if(c.t>=c.next&&c.t<c.T-30){c.wave++;c.next+=Math.round(62/Math.max(.75,d));const k=c.wave,s=CH.pt(.88,0);let us=[...CH.units(1,'inf',(5+k*1.7)*d,s[0],s[1],100)];if(k>=2)us.push(...CH.units(1,'at',k*.5*d,s[0],s[1],70));if(k>=3)us.push(...CH.units(1,'tank',(k-1)*.9*d,s[0],s[1],80));if(k>=7)us.push(...CH.units(1,'arty',2,s[0],s[1],70));if(k>=8)us.push(...CH.units(1,'heli',d>1?3:2,s[0],s[1],70));
    const T0=hq||{x:BASES[0][0],y:BASES[0][1]};CH.go(1,us,T0.x,T0.y,true);CH.flash('Wave '+k+': enemy column approaching from the plains.','w');
