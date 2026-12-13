@@ -84,7 +84,7 @@ function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.
   G.cover=new Uint8Array(GW*GH);for(const [x,y] of (G.treePos||[])){const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);if(cx>=0&&cy>=0&&cx<GW&&cy<GH)G.cover[cy*GW+cx]=Math.min(255,G.cover[cy*GW+cx]+1);}
   G.wood=G.cover.slice(); // trees per cell (before city cover is added): woods slow vehicles
   for(const b of (M.cityBlds||[])){const cx=Math.floor(b.x/CELL),cy=Math.floor(b.y/CELL);for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH&&G.grid[Y*GW+X]!==3)G.cover[Y*GW+X]=Math.min(255,G.cover[Y*GW+X]+2);}}
-  G.wxB=wB;todSetup(wB);G.flares=[];{const fx=[0,3,4].includes(wB)?'clear':{6:'sandstorm',7:'rain',8:'snow'}[wB];if(fx){G.fixWx=fx;G.wx={k:fx,t:0,next:1e9};}}G._wx=wxNow();G._wxK=G._wx.k;   // a picked Day/Dusk/Night/weather stays as picked (no random weather on top)
+  G.wxB=wB;todSetup(wB);G.flares=[];{const fx=[0,3,4].includes(wB)?'clear':{6:'sandstorm',7:'rain',8:'snow'}[wB];if(fx){G.fixWx=fx;G.wx={k:fx,t:0,next:1e9};}}wxNow();   // a picked Day/Dusk/Night/weather stays as picked (no random weather on top)
   if(o.sandbox)G.sandbox=true;
   if(MODE!=='client'){
     if(o.camp)campSetup(o.camp);else for(let t=0;t<N;t++){const [bx,by]=BASES[t];const a=baseFacing(t),cx=Math.cos(a),cy=Math.sin(a);addBld(t,'hq',bx,by,true);addUnit(t,'harv',bx+cx*150-cy*60,by+cy*150+cx*60);addUnit(t,'dozer',bx+cx*120-cy*110,by+cy*120+cx*110);addUnit(t,'inf',bx+cx*130+cy*90,by+cy*130-cx*90);addUnit(t,'inf',bx+cx*150+cy*70,by+cy*150-cx*70);}
@@ -811,7 +811,7 @@ function physImpulse(e,nx,ny,J){if(e.isB||e.dead||!e.s||e.s.dom!=='ground')retur
   if(m<2&&kv>70){koSet(e,.8+Math.min(.8,kv/300),'crit');FXE('toss',[e.id,Math.min(110,kv*.55)|0]);}}
 function physTick(u,dt){if(!u.kx&&!u.ky)return;const d=u.s.dom==='ground'?(massOf(u)<2?5.5:7.5):6,k=Math.exp(-d*dt);const nx=u.x+u.kx*dt,ny=u.y+u.ky*dt;
   if(passXY(u.s.dom,nx,ny)){u.x=nx;u.y=ny;}else{u.kx*=-.3;u.ky*=-.3;}u.kx*=k;u.ky*=k;if(Math.abs(u.kx)+Math.abs(u.ky)<2){u.kx=u.ky=0;}}
-function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'){const wx=wxNow();if((wx.k==='storm'||wx.k==='blizzard')&&!u.aband&&stormAir(u))return;}if(u.crT&&G.t>u.crT&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}if(u._sortieEnd&&G.t>u._sortieEnd&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}
+function updUnit(u,dt){if(u.kx||u.ky)physTick(u,dt);if(u.s.dom==='air'&&wxNow().air===0&&!u.aband&&stormAir(u))return;if(u.crT&&G.t>u.crT&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}if(u._sortieEnd&&G.t>u._sortieEnd&&!u.inTun){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);return;}
   if(u._carr&&!u.inTun){if(!u._retCarr&&(((u._sortieEnd&&u._sortieEnd-G.t<8)||!u.order)&&(!u.target||u.target.dead))){const c=G.byId.get(u._carr);if(c&&!c.dead){u._retCarr=1;u.target=null;u.order=null;}}
     if(u._retCarr){const c=G.byId.get(u._carr);if(c&&!c.dead){const dx=c.x-u.x,dy=c.y-u.y;if(dx*dx+dy*dy<2304){u.dead=true;G.byId.delete(u.id);FXE('gone',[u.id,u.x|0,u.y|0,-1,1]);c._sorties=Math.min(CARR_MAX,(c._sorties??0)+1);return;}navTo(u,c.x,c.y,dt,true);return;}u._retCarr=0;}}
   if(u.crit)critTick(u,dt);if(u.aband)return updAband(u,dt);if(G.dugN&&u.s.armor==='heavy'&&u.s.dom==='ground'&&G.t>(u.dgT||0)){u.dgT=G.t+.25;dugVeh(u);}if(u.dgDig)vposTick(u);if(u.hp<u.max*.2&&u.s.armor==='heavy'&&bailCheck(u))return;const s=u.s,T=G.teams[u.team],m=T.F.mods;if(u.stun>G.t){u.cd=Math.max(u.cd,.5);return;}if(u._dr!==false&&typeof updDroneLink==='function'&&updDroneLink(u,dt))return;u.cd-=dt;if(T.dummy&&!T.fight){const o=u.order;u.target=null;if(o&&(o.type==='move'||o.type==='amove')&&u.kind!=='jet'){const dx=o.x-u.x,dy=o.y-u.y;if(dx*dx+dy*dy<196)u.order=null;else navTo(u,o.x,o.y,dt,true);}return;}if(u.supp)u.supp=Math.max(0,u.supp-dt*(u.mz?.36:.22)*ldSupp(u));
@@ -1085,7 +1085,7 @@ function updStrikes(dt){const L=G.strikes,add=[];let w=0;for(let i=0;i<L.length;
     continue;}
   if(s.t<=0){s.done=true;
     G.curSid=s.kind==='sup'?(s.sid||0):0;try{explode(s.x,s.y,s.r,s.dmg,s.team,s.kind==='sup'?'super':s.kind==='bb'?'bb':'shell',s.kind);
-      if(s.thermo){for(const c of G.civ||[])if(!c.dead&&Math.hypot(c.x-s.x,c.y-s.y)<s.r*1.15)collapseCiv(c,s.team);
+      if(s.thermo){const tr=s.r*1.15;if(G.civAt){const R=tr+CELL,c0=Math.floor((s.x-R)/CELL),c1=Math.floor((s.x+R)/CELL),r0=Math.floor((s.y-R)/CELL),r1=Math.floor((s.y+R)/CELL);for(let cy=r0;cy<=r1;cy++)for(let cx=c0;cx<=c1;cx++){const c=G.civAt.get(cy*GW+cx);if(c&&!c.dead&&Math.hypot(c.x-s.x,c.y-s.y)<tr)collapseCiv(c,s.team);}}else for(const c of G.civ||[])if(!c.dead&&Math.hypot(c.x-s.x,c.y-s.y)<tr)collapseCiv(c,s.team);
         for(const e of nearby(s.x,s.y,s.r*1.2+(G.rmax||40),_ST_N))if(!e.dead&&!ally(e.team,s.team)&&(e.isB||isVeh(e.s)||e.s.dom==='naval')&&Math.hypot(e.x-s.x,e.y-s.y)<s.r*1.2)koSet(e,6,'emp');
         FXE('emp',[s.x|0,s.y|0,Math.round(s.r*1.1)]);}
       if(s.sead){for(const e of nearby(s.x,s.y,s.r+(G.rmax||40),_ST_N))if(!e.dead&&!ally(e.team,s.team)&&(e.kind==='sam'||e.kind==='idome'||e.kind==='uplink'||e.kind==='airfield'||e.kind==='coast')&&Math.hypot(e.x-s.x,e.y-s.y)<s.r)koSet(e,14,'emp');

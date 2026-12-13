@@ -1883,14 +1883,14 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();const
   try{if(G&&!G.over&&!G.paused){if(MODE==='client'){if(RP.on)rpTick(dt);else{clientTick(dt);if(NET.spec)specTick(dt);}}else{let sdt=dt;if(Math.abs(rawDt-1/60)<.0012)sdt=1/60;else if(Math.abs(rawDt-1/120)<.0008)sdt=1/120;else if(Math.abs(rawDt-1/144)<.0007)sdt=1/144;else if(Math.abs(rawDt-1/240)<.0005)sdt=1/240;const sd=sdt*GSPD;
     // fixed 60 Hz simulation decoupled from rendering: bounded accumulator prevents spiral of death while interpolating smoothly
     const ST=1/60;
-    G.acc=Math.min(ST*3.5,(G.acc||0)+sd);let n=0;while(G.acc>=ST-1e-6&&n<3){const es=G.ents;for(let i=0,len=es.length;i<len;i++){const e=es[i];if(!e.isB){e.ox=e.x;e.oy=e.y;e._ova=e.va;e._otang=e.tang;e._oalt=e.altK;}}simUpdate(ST);G.acc-=ST;n++;}if(G.acc>0&&G.acc<1e-4)G.acc=0;G.alpha=Math.max(0,Math.min(1,G.acc/ST));}G.uiT-=dt;if(G.uiT<=0){G.uiT=.2;updateUI();}}
+    G.acc=Math.min(ST*3.5,(G.acc||0)+sd);let n=0;while(G.acc>=ST-1e-6&&n<3&&(n===0||performance.now()-_w0<24)){const es=G.ents;for(let i=0,len=es.length;i<len;i++){const e=es[i];if(!e.isB){e.ox=e.x;e.oy=e.y;e._ova=e.va;e._otang=e.tang;e._oalt=e.altK;}}simUpdate(ST);G.acc-=ST;n++;}if(n>0&&G.acc>=ST&&performance.now()-_w0>=24)G.acc=Math.min(G.acc,ST*1.5);if(G.acc>0&&G.acc<1e-4)G.acc=0;G.alpha=Math.max(0,Math.min(1,G.acc/ST));}G.uiT-=dt;if(G.uiT<=0&&(performance.now()-_w0<18||G.uiT<-.2)){G.uiT=.2;updateUI();}}
     if(G)netTick(dt);
     if(G&&!G.over&&!RP.on)kcRec();
     if(G&&!G.over)try{rpRecTick();}catch(e){}
     if(G&&(TC.glide||TC.touch))tcTick(dt);
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
   QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
-  if(typeof pqTick==='function')pqTick(now);
+  if(typeof pqTick==='function'&&performance.now()-_w0<18)pqTick(now);
   requestAnimationFrame(loop);}
 // Hosting from a hidden or minimized window. Browsers stop drawing frames for a page you can't see (requestAnimationFrame
 // pauses completely, and ordinary timers slow to about once a second), and the host's browser runs the whole battle, so
