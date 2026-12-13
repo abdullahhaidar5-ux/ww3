@@ -1,0 +1,22 @@
+game servers running locally at http://127.0.0.1:33265
+[3s] both pages loaded (menu model downloads done after 1s / 1s)
+[4s] host lobby open, code lcqntt
+[4s] client's game list (from the server) shows game LCQNTT: {"role":"server","n":1,"id":"v235e5b0e40e4","ok":true}
+[4s] client joining
+[7s] client connected via ws: "Joined. 2 players in the lobby. Waiting for the leader to start the battle…"
+[15s] battle: US vs RU on bm_splitridge; client is slot 1
+[87s] both pages finished loading
+[87s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[88s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[109s] client order: 2/2 of the client's units moved on the host
+[145s] check @1.0 min t=60s: host 19 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2555 client 2555
+[237s] check @2.5 min t=150s: host 32 entities, client side sees 15 (own 15); client has 15 (own 15); missing 0, extra 0, off-position 0, mismatched 0; credits host 4530 client 4530
+[338s] check @4.0 min t=240s: host 40 entities, client side sees 19 (own 19); client has 19 (own 19); missing 0, extra 0, off-position 0, mismatched 0; credits host 8465 client 8465
+[346s] traffic host->client 1440 KB in 2680 messages, client->host 107 KB in 534; client lag max 0.10 game-s; 3 ms per 0.1 s step
+[346s] 24 live checks, 0 out of tolerance; up to 2 enemy entities were in the client's view at once
+[346s] relay traffic per player: host->player 656 frames (703 records), 359 KB raw / 123 KB compressed per game-minute; player->host 111 frames, 1.4 KB compressed per minute (orch/out/srv-traffic.json)
+peak memory (node + browser, summed RSS): 4923 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+
+MPSYNC FAIL: client console error: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r (347s)
