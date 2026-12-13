@@ -1,0 +1,12 @@
+A: 5 min in, t=300.0 units=56 money=360,60,0 (3521 ms)
+save: ok=true  encode 3 ms, packed 17 KB
+A after +2 min: t=420.0 hash=1135965034 units=62 money=1060,935,0
+C loaded: ok=true  paused=true "Game loaded. Press P to continue." t=300.0
+C after +2 min: t=420.0 hash=1135965034 units=62 money=1060,935,0
+Continue button: ▶ Continue — Split Ridge · Iran · 5:00
+after Continue: {"t":300.0000000000558,"p":true}
+file round trip: {"file":true,"old":"This save is from an older version and can't be loaded.","junk":"That is not a World War 3 save file.","bad":"This save file is damaged and can't be loaded.","stale":"This save is from an older version and can't be loaded.","g":true}
+SAVETEST FAIL
+ - console error: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+ - console error: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+ - console error: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
