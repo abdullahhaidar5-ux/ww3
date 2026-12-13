@@ -1,0 +1,27 @@
+  page: shader warm-up 11912 ms, 64 models, 124 objects in 965 steps (longest 587 ms), 127 programs, textures 154 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 17 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=327 normal=17ms (quiet max 60) longest=139ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":1,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 139ms@0.1s {} ; 82ms@3.1s {} ; 81ms@3.0s {} ; 78ms@3.3s {} ; 66ms@3.1s {}
+  frames that made the GPU work (2):
+    2.20s 40ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 645/658
+    3.22s 30ms {"aud":1} three geo/tex 645/658
+IR worst JS call (not drawing): simUpdate 52ms; FAIL: 1 errors: console: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+  page: shader warm-up 6156 ms, 67 models, 129 objects in 907 steps (longest 57 ms), 124 programs, textures 162 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 16 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=349 normal=16ms (quiet max 49) longest=131ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":1,"fbo":0,"read":0,"img":0,"url":0,"aud":1,"cnv":0}
+  worst frames: 131ms@1.9s {} ; 123ms@2.3s {} ; 66ms@2.1s {} ; 63ms@2.5s {} ; 56ms@2.5s {}
+  frames that made the GPU work (2):
+    1.65s 18ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 771/727
+    2.02s 48ms {"aud":1} three geo/tex 771/727
+RU worst JS call (not drawing): simUpdate 96ms; FAIL: 1 errors: console: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+  page: shader warm-up 5522 ms, 61 models, 118 objects in 884 steps (longest 45 ms), 114 programs, textures 87 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 16 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=395 normal=16ms (quiet max 40) longest=88ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":1,"bufKB":10,"vao":1,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 88ms@1.6s {"buf":1,"bufKB":10,"vao":1} ; 75ms@0.1s {} ; 59ms@7.3s {} ; 51ms@0.0s {} ; 49ms@1.7s {}
+  frames that made the GPU work (1):
+    1.62s 88ms {"buf":1,"bufKB":10,"vao":1} three geo/tex 629/624
+US worst JS call (not drawing): simUpdate 65ms; FAIL: 1 errors: console: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+SUPERFREEZE FAIL
