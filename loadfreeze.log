@@ -1,0 +1,52 @@
+  page: shader warm-up 18120 ms, 64 models, 124 objects in 987 steps (longest 354 ms), 127 programs, textures 154 MB
+parallel shader compile extension: false
+own-work stretches over 200 ms: 12 (longest 965 ms; this slow test machine hiccups by itself, so the gate fails only above 2500 ms or more than 20 stretches over 200 ms)
+quiet-stretch longest gap after loading (the test machine's own hiccups): 117
+most programs linked between two breaks: 11 at step shared
+gaps over 190 ms:
+  450 request b_barr
+  224 request garrison
+  513 request soldiers IR
+  687 request soldiers DW
+  211 request range IR jet
+  212 request range IR boat
+  384 request range US jet
+  411 request rangeB IR hq
+  965 request rangeB IR sam
+  378 request rangeB US hq
+  312 request rangeB US depot
+  356 request rangeB DW depot
+IR warm-up {"ms":18120,"models":64,"steps":987,"maxStep":354,"progs":127,"late":0,"phone":0,"stage":[["requests",1671],["models",4799],["extras",10708],["battlefield",942]],"req":32,"slow":[["models b_barr",266,18,0],["models m_ah1",303,1,250],["shared",354,67,15],["rangeB IR hq",170,35,31],["pass mBright",23],["pass mBlur",6],["pass mFinal",14],["pass mAO",37],["pip",8]]} own-work gaps >50 [450,125,108,66,93,55,91,143,69,66,97,71,63,71,73,86,57,74,74,139,58,224,513,687,187,178,118,60,211,212,121,101,87,117,52,384,142,58,83,58,411,965,378,312,77,137,356,56,56,64,61,64] raw long tasks [83,57,97,52,94,68,63,64,59,63,69,72,65,57,243,73,71,67,52,58,55,72,63,56,175,262,54,200,407,97,195,117,272,89,52,51,126,74,57,206,64,143,117,51,72,82,72,381,53,66,52,79,54,410,412,311,193,97,371,170,93,130,206,109,51,139,637] stages [["Generating terrain…",5921],["Loading 3D models…",2751],["Building the battlefield…",291],["Building the battlefield…",2601],["Preparing graphics…",18827],["Deploying forces…",577],["Deploying forces…",190],["total",31917]]
+  World War 3 performance log
+  Graphics card: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+  Screen: 480×270 @1  53 FPS now
+  Machine: Chrome 153 · plugged in 100% · screen 60 Hz · frame 18.8 ms (game code 26.1 ms, rest 0.0 ms) · detail 0/3
+  Last battle load (ms per stage): Generating terrain 5921, Loading 3D models 2751, Building the battlefield 291, Building the battlefield 2601, Preparing graphics 18827, Deploying forces 577, Deploying forces 190, total 31917
+  Shader warm-up: 18120 ms, 64 models, 127 programs compiled, 987 steps (longest 354 ms) [requests 1671, models 4799, extras 10708, battlefield 942], 32 requested side by side
+IR FAIL: 1 errors: console: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+  page: shader warm-up 12826 ms, 61 models, 118 objects in 961 steps (longest 137 ms), 115 programs, textures 87 MB
+parallel shader compile extension: false
+own-work stretches over 200 ms: 10 (longest 905 ms; this slow test machine hiccups by itself, so the gate fails only above 2500 ms or more than 20 stretches over 200 ms)
+quiet-stretch longest gap after loading (the test machine's own hiccups): 101
+most programs linked between two breaks: 11 at step shared
+gaps over 190 ms:
+  432 request b_crane
+  325 request soldiers US
+  194 request soldiers US
+  205 request soldiers US
+  542 request range US airlift
+  233 request range US ship
+  363 request rangeB US hq
+  404 request rangeB US depot
+  203 request rangeB US turret
+  399 request rangeB DW hq
+  905 step rangeB DW hq
+US warm-up {"ms":12826,"models":61,"steps":961,"maxStep":137,"progs":115,"late":0,"phone":0,"stage":[["requests",1074],["models",2739],["extras",8372],["battlefield",639]],"req":28,"slow":[["pass mBright",5],["pass mBlur",17],["pass mFinal",4],["pass mAO",3],["pip",4]]} own-work gaps >50 [432,123,55,80,52,66,139,123,325,194,205,122,113,51,62,58,542,233,90,75,52,83,102,95,363,404,74,80,203,399,905,65,101] raw long tasks [70,57,82,53,109,147,57,103,254,69,132,55,198,84,64,57,476,60,122,56,69,78,102,92,361,203,117,72,65,74,113,59,393,438,377,59,129,51] stages [["Generating terrain…",4732],["Loading 3D models…",2208],["Building the battlefield…",201],["Building the battlefield…",2233],["Preparing graphics…",12899],["Deploying forces…",676],["Deploying forces…",300],["total",23992]]
+  World War 3 performance log
+  Graphics card: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+  Screen: 480×270 @1  39 FPS now
+  Machine: Chrome 153 · plugged in 100% · screen 60 Hz · frame 25.5 ms (game code 22.7 ms, rest 2.7 ms) · detail 0/3
+  Last battle load (ms per stage): Generating terrain 4732, Loading 3D models 2208, Building the battlefield 201, Building the battlefield 2233, Preparing graphics 12899, Deploying forces 676, Deploying forces 300, total 23992
+  Shader warm-up: 12826 ms, 61 models, 115 programs compiled, 961 steps (longest 137 ms) [requests 1074, models 2739, extras 8372, battlefield 639], 28 requested side by side
+US FAIL: 1 errors: console: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r
+LOADFREEZE FAIL
