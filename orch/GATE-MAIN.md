@@ -48,3 +48,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-12 18:54Z 7d906c8e **GREEN** (28 gates) — Remove yellow haze and dotted range rings on selected units
 - 2026-12-12 22:12Z 23dbf18c **GREEN** (28 gates) — Improve runtime smoothness across HUD, scene sync, models, and post-pr
 - 2026-12-13 00:08Z a7ea60b2 **RED** (28 gates) failing: smooth-mp,superfreeze — Optimize sim CPU, rendering frame-pacing, and CoH3/Broken Arrow lighti
+- 2026-12-13 03:32Z 275d64a1 **GREEN** (28 gates) — fix: weather storm drone grounding and superfreeze mass-casualty spike
