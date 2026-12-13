@@ -1,0 +1,26 @@
+[4s] both pages loaded (menu model downloads done after 1s / 1s)
+[4s] host lobby open, code r8l5fn
+[4s] client joining
+[14s] battle: US vs RU on bm_splitridge; client is slot 1
+[89s] both pages finished loading
+[89s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[90s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[91s] client order: 2/2 of the client's units moved on the host
+[93s] check @1.0 min t=60s: host 19 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 2555 client 2555
+[93s] --reconnect: the client's connection is cut for 12 game-s
+[93s] --reconnect: the client (now showing 10 entities, 10 own) thinks it lost the host and reconnects
+[93s] --reconnect: after 0.2 s the client is reconnected
+[94s] right after reconnecting t=77s: host 22 entities, client side sees 11 (own 11); client has 11 (own 11); missing 0, extra 0, off-position 0, mismatched 0; credits host 2360 client 2360
+[96s] check @2.5 min t=150s: host 30 entities, client side sees 14 (own 14); client has 14 (own 14); missing 0, extra 0, off-position 0, mismatched 0; credits host 4690 client 4690
+[108s] check @4.0 min t=240s: host 43 entities, client side sees 19 (own 19); client has 21 (own 19); missing 0, extra 0, off-position 0, mismatched 0; credits host 8465 client 8465
+[117s] traffic host->client 1293 KB in 2489 messages, client->host 58 KB in 318; client lag max 0.00 game-s; 6 ms per 0.5 s step
+[117s] 23 live checks, 0 out of tolerance; up to 2 enemy entities were in the client's view at once
+[117s] --reconnect: at t=240s the client's side is still the player's
+peak memory (node + browser, summed RSS): 4298 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: client console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/r8l5fn?role=host&key=vngx6qo4nqgxfnolv7' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+MPSYNC FAIL: client console error: THREE.BufferGeometry.computeBoundingSphere(): Computed radius is NaN. The "position" attribute is likely to have NaN values. r (117s)
