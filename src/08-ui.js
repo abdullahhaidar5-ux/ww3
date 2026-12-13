@@ -1400,8 +1400,13 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
       return r.then(()=>{LOAD.wt[1]=performance.now();});}],
     ['Deploying forces…',.9,()=>{buildPanels();}],
     // the first battle frame creates every unit, building and the fog of war on the GPU, by far the slowest frame
-    // of the battle: draw it here, under the loading screen, so the battle appears already running
-    ['Deploying forces…',.97,()=>{g.terrain=tc;try{renderFrame(1/60);}finally{g.terrain=null;}}]];
+    // of the battle: pre-build all starting entities in small chunks under the loading screen, then draw frame 1
+    ['Deploying forces…',.97,async()=>{try{qualReset();try{applyQual();}catch(e){}try{updateUI();}catch(e){}
+      let t0=performance.now();
+      for(let i=0;i<g.ents.length;i++){const e=g.ents[i];if(!e||e.dead||OBJ.has(e.id))continue;
+        if(i>0&&performance.now()-t0>18){LOAD.beat=performance.now();await loadFrame();if(!live())return;t0=performance.now();}
+        try{const o=makeObj(e);if(o){o.userData.tm=e.team;o.userData.ofac=e.ofac||'';if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,0,0,true);}}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+      g._syncInit=true;g.terrain=tc;renderFrame(1/60);}finally{g.terrain=null;}}]];
   const T0=performance.now(),TL=LOAD.times=[];
   // every step has a watchdog: a step still not done after LOAD_WD ms (a download or a phone's shader compile that never
   // finishes) is logged and the loading moves on, so the loading screen can never hang for ever
@@ -1415,14 +1420,18 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
   // multiplayer client: its battle clock stood still under the loading screen while the host's kept running; catch up
   // to the host's latest snapshot time so this player isn't permanently behind (host snapshots arrived meanwhile)
   if(MODE==='client'&&(NET.lastSnapT||0)>g.t)g.t=NET.lastSnapT;
-  g.paused=!!g.ldHold;last=performance.now();g.acc=0;qualReset();try{applyQual();}catch(e){}loadHide();
+  g.paused=!!g.ldHold;last=performance.now();g.acc=0;{const _rk=QUAL.rk;qualReset();QUAL.rk=_rk;}try{applyQual();}catch(e){}loadHide();
   if(!g.ldHold)pushLog(`${g.teams[ME].F.name} forces deployed. Select your Construction Vehicle, then build a Barracks, then send infantry or vehicles to capture oil derricks.`,'g');
-  // music and this nation's voice lines start once the battlefield is up, so they don't compete with the loading work
-  setTimeout(()=>{if(G!==g)return;try{startMusic(g.teams[ME].fac);}catch(e){}try{voLoad(g.teams[ME].fac);vohLoad(g.teams[ME].fac);voRLoad(g.teams[ME].fac);if(typeof vosLoad==='function')vosLoad(g.teams[ME].fac);if(typeof annWarm==='function')annWarm();}catch(e){}
-    /* the engine loops (tank, truck, heli, jet) are fetched and decoded now at zero volume, not when the first tank or aircraft shows up */
-    let wt=0;const warm=()=>{if(G!==g||++wt>40)return;try{if(!sfxEnsure()||SFX.st!=='ok'){setTimeout(warm,400);return;}
-      for(const k of ['wind','rumble','tank','truck','heli','jet'])envLoop(k,.01);
-      if(typeof annWarm==='function')annWarm();}catch(_){}};warm();},0);}
+  // music and this nation's voice lines start once the battlefield is up, staggered so frame 1 never sees a decodeAudioData storm
+  const aStep=(ms,fn)=>setTimeout(()=>{if(G!==g)return;try{fn();}catch(e){}},ms);
+  aStep(200,()=>{startMusic(g.teams[ME].fac);voLoad(g.teams[ME].fac);});
+  aStep(450,()=>{vohLoad(g.teams[ME].fac);voRLoad(g.teams[ME].fac);});
+  aStep(700,()=>{if(typeof vosLoad==='function')vosLoad(g.teams[ME].fac);});
+  aStep(950,()=>{if(typeof annWarm==='function')annWarm();});
+  /* the engine loops (tank, truck, heli, jet) are fetched and decoded staggered at zero volume, not all on frame 1 or when the first tank or aircraft shows up */
+  {const ks=['wind','rumble','tank','truck','heli','jet'];let wt=0,ki=0;const warm=()=>{if(G!==g||++wt>48)return;try{if(!sfxEnsure()||SFX.st!=='ok'){setTimeout(warm,400);return;}
+    if(ki<ks.length){const k=ks[ki++];envLoop(k,.01);setTimeout(warm,180);return;}
+    if(typeof annWarm==='function')annWarm();}catch(_){}};setTimeout(warm,320);}}
 function startSingle(){MODE='single';ME=0;const facs=rollAis();if(new Set(setup.tm).size<2)setup.tm=facs.map((_,i)=>i);TERR_DEFER=true;try{newGame({battle:1,w:setup.w|0,seed:setup.seed||((Math.random()*1e9)|0),facs,ai:facs.map((_,i)=>i>0),map:setup.map,tm:setup.tm.slice(),bs:setup.bs,slot:setup.slot==null?-1:setup.slot,st:skSt(facs.length),pc:pcClean(skPc(facs.length),facs.length)});G.teams.forEach((T,i)=>{if(T.ai){const di=(setup.aiD&&Number.isInteger(setup.aiD[i]))?setup.aiD[i]:(setup.d|0);T.ai=mkAI(Math.max(0,Math.min(3,di))+10*persCode((setup.pers||[])[i]));}});}finally{TERR_DEFER=false;}afterStart();}
 // Test Range: you against a passive target enemy on a 2-player map, with unlimited money and everything unlocked
 /* Test range (Abdullah 2026-11-13 19:59 "Why can't I choose nations in test range"): the nations come from the Test range window (src/14-menu.js, screen t-range); the old auto-pick is gone. */
@@ -1936,7 +1945,8 @@ function condLive(b){if(!G||!G.sandbox)return;b=condFit(b,condTheme(G.mapKey||se
 function sbCond(){const sb=$('sbx');if(!sb||!G)return;let r=$('sbCond');if(!r){r=document.createElement('div');r.id='sbCond';r.className='seg';r.style.cssText='flex-wrap:wrap;margin-top:6px';for(const c of CONDS){if(c.w<0)continue;const b=document.createElement('button');b.type='button';b.dataset.w=c.w;b.textContent=c.n;try{icoPut(b,{0:'sun',1:'sun',2:'cloud',3:'dusk',4:'moon',5:'dusk',6:'storm',7:'rain',8:'snow'}[c.w]||'sun');}catch(e){}b.onclick=()=>condLive(c.w);r.append(b);}sb.insertBefore(r,$('sbFight'));}
   const th=condTheme(setup.map,setup.w);r.querySelectorAll('button').forEach(b=>{const w=+b.dataset.w,fit=condFits(w,th);b.disabled=!fit;b.classList.toggle('on',w===G.wxB);b.title=fit?(CONDS.find(c=>c.w===w)||{}).t:'Does not fit this map';});}
 function sbPanel(){const el=$('sbx');if(!el)return;el.hidden=!(G&&G.sandbox);if(el.hidden)return;if(!$('sbCond'))sbCond();const D=G.teams[1];const b=$('sbFight');if(b){{const tx=D.fight?'Enemy fights back: ON':'Enemy fights back: OFF';if(b.dataset.tx!==tx){b.dataset.tx=tx;b.textContent=tx;try{icoHud();}catch(e){}}}b.classList.toggle('on',!!D.fight);}
-  const n=G.ents.filter(e=>e.team===1&&!e.dead&&!e.isB).length;const c=$('sbCount');if(c)c.textContent=`${n} enemy target${n===1?'':'s'} left`;}
+  let n=0;for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.team===1&&!e.dead&&!e.isB)n++;}
+  const c=$('sbCount');if(c){const nt=`${n} enemy target${n===1?'':'s'} left`;if(c.textContent!==nt)c.textContent=nt;}}
 if($('sbx')&&!$('sbNations')){const b=document.createElement('button');b.id='sbNations';b.type='button';b.textContent='Change nations…';b.title='Pick both nations (and the map) again and restart the range';$('sbx').insertBefore(b,$('sbCount'));}
 if($('sbNations'))$('sbNations').onclick=()=>{if(G&&G.sandbox&&typeof mxTrOpen==='function')mxTrOpen(true);};
 if($('sbTargets'))$('sbTargets').onclick=()=>{if(G&&G.sandbox){sandboxTargets();pushLog('New targets have arrived.','g');updateUI();}};

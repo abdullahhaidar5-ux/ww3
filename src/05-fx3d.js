@@ -115,21 +115,21 @@ function buildDecals(){for(const d of [SCORCH,TRACKS,CRATER])if(d){SCN.remove(d)
   const mk=(n,tex,op)=>{tex.colorSpace=THREE.SRGBColorSpace;const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({map:tex,transparent:true,depthWrite:false,opacity:op,roughness:.96,metalness:0,envMapIntensity:.28,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}),n);
     for(let i=0;i<n;i++){TMPM.makeScale(0,0,0);m.setMatrixAt(i,TMPM);}m.count=1;m.castShadow=false;m.receiveShadow=true;m.userData.noDepth=true;m.renderOrder=1;m.frustumCulled=false;SCN.add(m);return m;};
   SCORCH=mk(320,(()=>{const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),h=n/2;
-    const g=x.createRadialGradient(h,h,0,h,h,h*.92);g.addColorStop(0,'rgba(12,10,8,.82)');g.addColorStop(.32,'rgba(20,16,12,.62)');g.addColorStop(.65,'rgba(32,26,18,.24)');g.addColorStop(1,'rgba(32,26,18,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
-    for(let i=0;i<28;i++){const a=Math.random()*6.283,l=h*(.42+Math.random()*.42),w=2+Math.random()*5;x.strokeStyle=`rgba(16,12,8,${.14+Math.random()*.22})`;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(h+Math.cos(a)*14,h+Math.sin(a)*14);x.lineTo(h+Math.cos(a)*l,h+Math.sin(a)*l);x.stroke();}
-    for(let i=0;i<44;i++){const a=Math.random()*6.283,r=Math.random()*h*.78,z=2+Math.random()*5;x.fillStyle=`rgba(14,11,9,${.12+Math.random()*.28})`;x.beginPath();x.arc(h+Math.cos(a)*r,h+Math.sin(a)*r,z,0,6.283);x.fill();}
-    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;})(),.95);TRACKS=mk(1600,(()=>{ // groundreal: soft tread print - feathered sides, ends that fade so overlapping prints join into one even rut (the old hard 16x32 stripes stepped like a staircase)
+    const g=x.createRadialGradient(h,h,0,h,h,h*.92);g.addColorStop(0,'rgba(22,19,16,.62)');g.addColorStop(.35,'rgba(30,26,21,.38)');g.addColorStop(.68,'rgba(40,35,28,.14)');g.addColorStop(1,'rgba(40,35,28,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+    for(let i=0;i<28;i++){const a=Math.random()*6.283,l=h*(.42+Math.random()*.42),w=2+Math.random()*5;x.strokeStyle=`rgba(26,22,18,${.06+Math.random()*.10})`;x.lineWidth=w;x.lineCap='round';x.beginPath();x.moveTo(h+Math.cos(a)*14,h+Math.sin(a)*14);x.lineTo(h+Math.cos(a)*l,h+Math.sin(a)*l);x.stroke();}
+    for(let i=0;i<44;i++){const a=Math.random()*6.283,r=Math.random()*h*.78,z=2+Math.random()*5;x.fillStyle=`rgba(26,22,18,${.06+Math.random()*.12})`;x.beginPath();x.arc(h+Math.cos(a)*r,h+Math.sin(a)*r,z,0,6.283);x.fill();}
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;})(),.50);TRACKS=mk(1600,(()=>{ // groundreal: soft tread print - feathered sides, ends that fade so overlapping prints join into one even rut (the old hard 16x32 stripes stepped like a staircase)
     const c=document.createElement('canvas');c.width=32;c.height=64;const x=c.getContext('2d'),g=x.createImageData(32,64);
     for(let j=0;j<64;j++)for(let i=0;i<32;i++){const u=(i+.5)/32,v=(j+.5)/64,side=Math.min(1,Math.min(u,1-u)/.3),end=Math.min(1,Math.min(v,1-v)/.25),bar=.72+.28*Math.pow(Math.abs(Math.sin(v*Math.PI*9)),3),k=(j*32+i)*4;
       g.data[k]=58;g.data[k+1]=50;g.data[k+2]=40;g.data[k+3]=Math.round(255*.62*side*side*(3-2*side)*end*bar);}
     x.putImageData(g,0,0);const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;})(),.42);
   CRATER=mk(160,(()=>{const n=256,c=document.createElement('canvas');c.width=c.height=n;const x=c.getContext('2d'),h=n/2;
-    let g=x.createRadialGradient(h,h,0,h,h,h*.95);g.addColorStop(0,'rgba(24,18,13,.92)');g.addColorStop(.28,'rgba(44,34,23,.84)');g.addColorStop(.48,'rgba(82,66,46,.52)');g.addColorStop(.6,'rgba(138,116,84,.48)');g.addColorStop(.74,'rgba(112,92,66,.26)');g.addColorStop(1,'rgba(104,84,60,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
-    for(let i=0;i<56;i++){const a=Math.random()*6.283,r0=h*(.46+Math.random()*.12),l=r0+h*(.08+Math.random()*.28);x.strokeStyle=`rgba(${Math.random()<.5?'64,50,34':'136,114,84'},${.16+Math.random()*.22})`;x.lineWidth=1.5+Math.random()*3;x.lineCap='round';x.beginPath();x.moveTo(h+Math.cos(a)*r0,h+Math.sin(a)*r0);x.lineTo(h+Math.cos(a)*l,h+Math.sin(a)*l);x.stroke();}
-    for(let i=0;i<64;i++){const a=Math.random()*6.283,r=h*(.38+Math.random()*.42),z=1.5+Math.random()*3.5;x.fillStyle=`rgba(${Math.random()<.5?'56,44,30':'152,130,96'},${.22+Math.random()*.32})`;x.beginPath();x.arc(h+Math.cos(a)*r,h+Math.sin(a)*r,z,0,6.283);x.fill();}
-    g=x.createRadialGradient(h*.84,h*.84,0,h,h,h*.56);g.addColorStop(0,'rgba(0,0,0,.38)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
-    g=x.createRadialGradient(h*1.16,h*1.16,0,h*1.1,h*1.1,h*.48);g.addColorStop(0,'rgba(210,185,145,.18)');g.addColorStop(1,'rgba(210,185,145,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
-    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;})(),.92);CRATER.renderOrder=2;}
+    let g=x.createRadialGradient(h,h,0,h,h,h*.95);g.addColorStop(0,'rgba(36,29,22,.68)');g.addColorStop(.28,'rgba(50,42,32,.50)');g.addColorStop(.54,'rgba(68,57,44,.24)');g.addColorStop(.78,'rgba(76,65,50,.08)');g.addColorStop(1,'rgba(76,65,50,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+    for(let i=0;i<36;i++){const a=Math.random()*6.283,r0=h*(.46+Math.random()*.12),l=r0+h*(.08+Math.random()*.28);x.strokeStyle=`rgba(${Math.random()<.5?'54,45,34':'88,75,58'},${.06+Math.random()*.10})`;x.lineWidth=1.5+Math.random()*3;x.lineCap='round';x.beginPath();x.moveTo(h+Math.cos(a)*r0,h+Math.sin(a)*r0);x.lineTo(h+Math.cos(a)*l,h+Math.sin(a)*l);x.stroke();}
+    for(let i=0;i<40;i++){const a=Math.random()*6.283,r=h*(.38+Math.random()*.42),z=1.5+Math.random()*3.5;x.fillStyle=`rgba(${Math.random()<.5?'48,40,30':'96,82,64'},${.08+Math.random()*.12})`;x.beginPath();x.arc(h+Math.cos(a)*r,h+Math.sin(a)*r,z,0,6.283);x.fill();}
+    g=x.createRadialGradient(h*.84,h*.84,0,h,h,h*.56);g.addColorStop(0,'rgba(0,0,0,.14)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+    g=x.createRadialGradient(h*1.16,h*1.16,0,h*1.1,h*1.1,h*.48);g.addColorStop(0,'rgba(180,165,140,.05)');g.addColorStop(1,'rgba(180,165,140,0)');x.fillStyle=g;x.fillRect(0,0,n,n);
+    const t=new THREE.CanvasTexture(c);t.anisotropy=4;return t;})(),.52);CRATER.renderOrder=2;}
 const _decS=new THREE.Vector3(),_decUp=new THREE.Vector3(0,1,0),_decN=new THREE.Vector3(),_decQ=new THREE.Quaternion();
 function _decDirty(m,i){const d=m.userData;if(d._d0===undefined||i<d._d0)d._d0=i;if(d._d1===undefined||i>d._d1)d._d1=i;}
 function _decFlush(m){if(!m)return;const d=m.userData;if(d._d0===undefined||d._d0>d._d1)return;const A=m.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(d._d0*16,(d._d1-d._d0+1)*16);}A.needsUpdate=true;d._d0=1e9;d._d1=-1;}
@@ -853,7 +853,7 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
        spies, airlifters and drones stalled 150-900 ms). Battles keep the lighter list above (the AI trains a handful of kinds). */
     /* Battles too (Abdullah 2026-11-21 "It's still struggling", timed on his laptop): the first tank, drone, helicopter... of a battle each
        stalled the game when it first appeared (0.2-1.6 s). Every kind every side can build is prepared here now, under the loading screen. */
-    if(typeof allUnits==='function'){const _seenU=new Set();for(const q of G.teams){if(dead()||isLate()||!q||!q.fac||!FACTIONS[q.fac]||q.dead)continue;const _uk=q.fac+'|'+(q.color||'')+'|'+(q.id===ME?1:0);if(!G.sandbox&&_seenU.has(_uk))continue;_seenU.add(_uk);
+    if(typeof allUnits==='function'){const _seenU=new Set();for(const q of G.teams){if(dead()||isLate()||!q||!q.fac||!FACTIONS[q.fac]||q.dead||(G.sandbox&&q.reb))continue;const _uk=q.fac+'|'+(q.color||'')+'|'+(q.id===ME?1:0);if(!G.sandbox&&_seenU.has(_uk))continue;_seenU.add(_uk);
       const kinds=(q.id===ME||!G.sandbox?allUnits(q.fac):['tank','aa','arty','heli','boat']).filter((k,i,a)=>a.indexOf(k)===i&&k!=='inf'&&k!=='at'&&BASE[k]);
       for(let i=0;i<kinds.length&&!dead()&&!isLate();i++){if(i>0&&performance.now()-qtl>30){await frame();qtl=performance.now();qpl=npr();}const grp=mk(),kd=kinds[i];
         let st=null;try{st=stats(q.fac,kd);}catch(e){}if(!st)continue;try{const o=makeObj({id:900100+i,kind:kd,team:q.id,isB:false,s:st,x:bx,y:by,hp:1,max:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);if(typeof aoUntrack==='function')aoUntrack(o);o.position.set(0,0,0);grp.add(o);}}catch(e){}
@@ -861,9 +861,9 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
         await qstep('range '+q.fac+' '+kd,grp,0,0);}
       if(!dead()&&!isLate())await flush();}}
     if(!dead()&&!isLate()){try{if(typeof idFlagTex==='function')for(const q of G.teams)if(q&&q.fac&&FACTIONS[q.fac])idFlagTex(q);if(typeof bkTex==='function')for(const bk of ['concrete','plaster','tin'])bkTex(bk);}catch(e){}}
-    if(typeof STRUCT!=='undefined'&&!dead()&&!isLate()){const _seenB=new Set();const bList=G.sandbox?[G.teams[ME]]:G.teams;const coreB=['hq','barracks','factory','gen','depot','turret','sam'];
-      for(const q of bList){if(dead()||isLate()||!q||!q.fac||!FACTIONS[q.fac]||q.dead||(!G.sandbox&&(q.reb||q.dummy)))continue;const _bk=q.fac+'|'+(q.color||'');if(!G.sandbox&&_seenB.has(_bk))continue;_seenB.add(_bk);
-        const bks=(G.sandbox?Object.keys(STRUCT):coreB).filter(k=>{try{return !!bstats(q.fac,k);}catch(e){return false;}});
+    if(typeof STRUCT!=='undefined'&&!dead()&&!isLate()){const _seenB=new Set();const bList=G.teams;const coreB=['hq','barracks','factory','gen','depot','turret','sam'];
+      for(const q of bList){if(dead()||isLate()||!q||!q.fac||!FACTIONS[q.fac]||q.dead||q.reb||(!G.sandbox&&q.dummy))continue;const _bk=q.fac+'|'+(q.color||'');if(!G.sandbox&&_seenB.has(_bk))continue;_seenB.add(_bk);
+        const bks=(G.sandbox?(q.id===ME?Object.keys(STRUCT):['hq','barracks','factory','turret','sam']):coreB).filter(k=>{try{return !!bstats(q.fac,k);}catch(e){return false;}});
         for(let i=0;i<bks.length&&!dead()&&!isLate();i++){if(performance.now()-qtl>20){await frame();qtl=performance.now();qpl=npr();}const grp=mk(),bk=bks[i];
           let bs=null;try{bs=bstats(q.fac,bk);}catch(e){}if(!bs)continue;try{const o=makeObj({id:900500+i,kind:bk,team:q.id,isB:true,size:bs.size,s:bs,x:bx,y:by,hp:1,max:1,built:1});if(o){THREE.Object3D.prototype.remove.call(SCN,o);if(typeof aoUntrack==='function')aoUntrack(o);o.position.set(0,0,0);grp.add(o);}}catch(e){}
           grp.traverse(c=>{c.frustumCulled=false;});await qstep('rangeB '+q.fac+' '+bk,grp,0,0);}
