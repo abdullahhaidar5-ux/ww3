@@ -5,7 +5,7 @@
    index, unit stat blocks are shared through a table, and anything visual or derived is rebuilt after loading. */
 const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf',
   'refs','leaf','refId','polA','spoofs','mban','mbanN','dug','dugN','dugV','dugId','lgd','ec','wnd','wndN','wndV','wndId','dams','damV','fln',
-  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
+  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','oilT','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
 const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // (a unit that just went into a tunnel / the fortress / a city building is saved inside it: it leaves G.ents only at the
 // end of the sim step)
@@ -35,7 +35,7 @@ function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){con
   const ents=[];for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.inTun)continue;const o=Object.create(null);
     for(const k in e){if(k==='s'){o.$s=sref(e.s);continue;}if(k==='vs'||k==='_vr'||(k[0]==='_'&&!CK_UKEEP.has(k)))continue;
       const x=e[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
-    if(e.vs){let m=0;for(let j=0;j<e.vs.length&&j<31;j++)if(e.vs[j])m|=1<<j;o.$vs=m;}ents.push(o);}  // who sees it: the AI decides from this, and it is only refreshed every few ticks
+    if(e.vs){let m=e._vsm;if(!(m>=0)){m=0;for(let j=0;j<e.vs.length&&j<31;j++)if(e.vs[j])m|=1<<j;}o.$vs=m;}ents.push(o);}  // who sees it: the AI decides from this, and it is only refreshed every few ticks
   const teams=new Array(G.teams.length);for(let i=0;i<G.teams.length;i++){const T=G.teams[i],o=Object.create(null);
     for(const k in T){if(CK_TEAM_SKIP.has(k))continue;const x=T[k];if(x===undefined)continue;if(x==null||typeof x!=='object'){if(typeof x!=='function')o[k]=x;}else{const y=enc(x,1);if(y!==undefined)o[k]=y;}}
     o.$ai=!!T.ai;o.$aiD=T.ai?T.ai.d+10*(T.ai.p|0):null;o.$aiS=T.ai?enc(T.ai,1):null;o.aiTook=!!T.aiTook;teams[i]=o;}
@@ -66,18 +66,21 @@ function ckFfcLoad(c){if(typeof FFC==='undefined')return;FFC.clear();if(!c||!Arr
   for(const q of c.L){let f;if(q.no)f=false;else if(q.ok){P_B=true;try{f=ffBuild((q.k%GW)*CELL+CELL/2,((q.k/GW)|0)*CELL+CELL/2);}finally{P_B=false;}}else if(q.d){const d=ckF64B(q.d);if(d.length!==PN)continue;f={d,goal:q.g};}else continue;
     FFC.set(q.k,{f,gv:q.ok?G.gridV|0:-1,bv:q.ok?G.boccV|0:-1,t:q.t,pn:PN});}
   G.pfN=pn;if(c.bd)G.bdirty=true;}
-function ckDecode(ck){const byId=new Map();const S=ck.S;const ents=ck.ents.map(o=>Object.assign({},o));for(const e of ents)byId.set(e.id,e);
+function ckDecode(ck){const byId=new Map(),S=ck.S,src=ck.ents,n=src.length,ents=new Array(n),sIdx=new Int32Array(n).fill(-1),vsMask=new Int32Array(n).fill(-1);
+  for(let i=0;i<n;i++){const o=src[i],e=o.isB?(typeof Building==='function'?new Building():{}):(typeof Unit==='function'?new Unit():{});ents[i]=e;sIdx[i]=o.$s!=null?o.$s:-1;vsMask[i]=o.$vs!=null?o.$vs:-1;byId.set(o.id,e);}
   let sTab=[];const dec=v=>{if(v==null||typeof v!=='object')return v;if(Array.isArray(v))return v.map(dec);if(v.$e!=null)return byId.get(v.$e)||null;if(v.$f!=null)return G.fields[v.$f]||null;if(v.$o!=null)return G.oil[v.$o]||null;if(v.$c!=null)return (G.civ||[])[v.$c]||null;
-    const o={};for(const k in v){if(k==='$s')continue;o[k]=dec(v[k]);}if(v.$s!=null&&sTab[v.$s]){o.s=sTab[v.$s];o.vs=new Array(G.teams.length).fill(false);}return o;};  // $s: a unit off the map (tunnel / fortress)
+    const isU=v.$s!=null&&sTab[v.$s];const o=isU?(typeof Unit==='function'?new Unit():{}):{};
+    for(const k in v){if(k==='$s'||k==='$vs')continue;o[k]=dec(v[k]);}if(isU){o.s=sTab[v.$s];o.vs=new Array(G.teams.length).fill(false);}return o;};  // $s: a unit off the map (tunnel / fortress)
   sTab=S.map(s=>dec(s));
-  {const cn=new Array(sTab.length);for(const e of ents){const i=e.$s;if(i==null||cn[i]!==undefined||!sTab[i])continue;cn[i]=null;try{const T=G.teams[e.team],c=T&&T.fac&&stats(e.ofac||T.fac,e.kind);if(c&&JSON.stringify(c)===JSON.stringify(sTab[i])){sTab[i]=c;cn[i]=c;}}catch(_){}}}   // redfixE: a unit whose stats are the nation's shared table gets that same table back (new units of that kind share it, as before the save)
-  for(const e of ents){for(const k in e){if(k==='$s')continue;e[k]=dec(e[k]);}e.s=sTab[e.$s];delete e.$s;e.vs=new Array(G.teams.length).fill(false);}
-  return {ents,byId,dec};}
+  {const cn=new Array(sTab.length);for(let idx=0;idx<n;idx++){const o=src[idx],i=sIdx[idx];if(i<0||cn[i]!==undefined||!sTab[i])continue;cn[i]=null;try{const T=G.teams[o.team],c=T&&T.fac&&stats(o.ofac||T.fac,o.kind);if(c&&JSON.stringify(c)===JSON.stringify(sTab[i])){sTab[i]=c;cn[i]=c;}}catch(_){}}}   // redfixE: a unit whose stats are the nation's shared table gets that same table back (new units of that kind share it, as before the save)
+  const TL=G.teams.length;
+  for(let i=0;i<n;i++){const o=src[i],e=ents[i];for(const k in o){if(k==='$s'||k==='$vs')continue;e[k]=dec(o[k]);}e.s=sIdx[i]>=0?sTab[sIdx[i]]:undefined;e.vs=new Array(TL).fill(false);}
+  return {ents,byId,dec,vsMask};}
 // Turn this page (currently a client in the battle) into the host, from a checkpoint.
-function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);const {ents,byId,dec}=ckDecode(ck);  // dugout slots are added to the civ list after the map's own buildings: make room before refs are resolved
+function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);const {ents,byId,dec,vsMask}=ckDecode(ck);  // dugout slots are added to the civ list after the map's own buildings: make room before refs are resolved
   G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];  // defaults for checkpoints from before these were saved
   for(const k in ck.g){const d=ck.g[k];G[k]=(d&&typeof d==='object')?JSON.parse(JSON.stringify(d)):d;}
-  const _gv=ck.g.gridV,_bv=ck.g.boccV,_rv=ck.g.rubV;G._supC=null;G._rallyT=-1;G._commsT=-1;G.bgSig=null;if(G.bg)G.bg.clear();
+  const _gv=ck.g.gridV,_bv=ck.g.boccV,_rv=ck.g.rubV;G._supC=null;G._rallyT=-1;G._commsT=-1;G.bgSig=null;if(G.bg)G.bg.clear();G._mBuilt=false;
   const reb=dec;
   for(const k of ['mines','smokes','shields','ruins'])if(Array.isArray(G[k]))G[k]=reb(G[k]);   // ruins: map buildings stored by index (redfixE: were left as {$c} stubs)
   ck.fields.forEach((f,i)=>{if(G.fields[i])Object.assign(G.fields[i],f);});
@@ -89,10 +92,10 @@ function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);
   for(const T of G.teams){if(T.q){for(const c of CATS){const L=(T.q[c]||[]);if(!L.length)continue;const b=G.ents.filter(e=>e.isB&&e.team===T.id&&e.kind===c&&e.built>=1&&!e.dead).sort((x,y)=>x.id-y.id)[0];if(b)b.q=(b.q||[]).concat(L.map(i=>({kind:i.kind,t:i.t||0,c:Math.round((BASE[i.kind]&&BASE[i.kind].cost)||0)})));else for(const i of L)T.credits+=BASE[i.kind]?BASE[i.kind].cost:0;}delete T.q;}}  // old saves: the shared queue of a building type moves onto its first building (no building left: refunded)
   for(const e of ents){if(!e.isB)uFlags(e);else e._pas=e.kind!=='garrison'&&e.kind!=='bunker'&&e.kind!=='turret'&&e.kind!=='sam'&&e.kind!=='coast'&&e.kind!=='tunnel'&&e.kind!=='fort';if(e.so&&e.order&&e.so!==e.order&&JSON.stringify(e.so,ckSafe)===JSON.stringify(e.order,ckSafe))e.so=e.order;}  // stall watch compares the order by identity
   for(const e of ents){const p=e.path,w=e.npW;if(w&&p&&p[0]&&w[0]===p[0][0]&&w[1]===p[0][1])e.npW=p[0];}  // path-progress watch compares the waypoint by identity
-  G._wx=wxNow();
+  G._wxK=null;G._wx=wxNow();
   try{lgSync();}catch(e){}try{const c=ck.lgc,L=G.lg;if(c&&L){const U8=a=>a?Uint8Array.from(a):null;L.sig=c.sig;L.cvT=c.cvT;L.cvs=c.cvs;L.csig=c.csig;L.rcA=c.rcA;if(c.lgv!=null)G.lgv=c.lgv;if(c.reach)L.reach=c.reach.map(U8);if(c.trade)L.trade=c.trade.map(U8);if(c.cov)L.cov=JSON.parse(JSON.stringify(c.cov));if(c.bead)L.bead=JSON.parse(JSON.stringify(c.bead));}}catch(e){}try{damSync();}catch(e){}
   G.gridV=_gv|0;if(_rv!=null)G.rubV=_rv;G.civDirty=true;G.bdirty=true;G.bocc=null;G.boccU=G.upN;try{bocc();}catch(e){}if(_bv!=null)G.boccV=_bv;G.hash=null;try{buildHash();}catch(e){}try{ckFfcLoad(ck.ffc);}catch(e){}try{updateVis();}catch(e){}
-  for(const e of ents){if(e.$vs!=null){const m=e.$vs;for(let i=0;i<e.vs.length&&i<31;i++)e.vs[i]=!!(m>>i&1);delete e.$vs;e.vis=e.vs[ME]||(e.isB&&!!((e.sn|0)&(1<<ME)));}}G.sel=G.sel.filter(e=>byId.has(e.id)).map(e=>byId.get(e.id));}
+  for(let idx=0;idx<ents.length;idx++){const e=ents[idx];const m=vsMask&&vsMask[idx]>=0?vsMask[idx]:(e.$vs!=null?e.$vs:-1);if(m>=0){for(let i=0;i<e.vs.length&&i<31;i++)e.vs[i]=!!(m>>i&1);e._vsm=m;e.vis=e.vs[ME]||(e.isB&&!!((e.sn|0)&(1<<ME)));}}G.sel=G.sel.filter(e=>byId.has(e.id)).map(e=>byId.get(e.id));}
 /* ---------- Host migration ----------
    Every 8 s the host packs a checkpoint (gzip, ~25 KB for a busy 8-player battle) and sends it to one standby player
    (the first connected player who is allowed to host). If the host disappears, everyone first tries to reconnect to
@@ -137,7 +140,7 @@ async function promoteToHost(){let ck;try{ck=await ckUnpack(NET.lastCk);}catch(e
   // already there, steps back and simply rejoins as a player.
   const cl=[+(ck.g&&ck.g.t)||0,me],beats=c=>Array.isArray(c)&&(+c[0]>cl[0]+1e-6||Math.abs(+c[0]-cl[0])<=1e-6&&(c[1]|0)<me);
   const rival=()=>g.peers().some(q=>!q.sameTab&&q.presence&&(q.presence.h||beats(q.presence.cl)));
-  for(let k=0,kn=(typeof window!=='undefined'&&window&&window.WW3_P2P)?4:10;k<kn&&!rival();k++){g.presence({cl}).catch(()=>{});await new Promise(r=>setTimeout(r,200));}
+  for(let k=0,kn=(typeof window!=='undefined'&&!!window.WW3_P2P)?4:10;k<kn&&!rival();k++){g.presence({cl}).catch(()=>{});await new Promise(r=>setTimeout(r,200));}
   if(rival()||MODE!=='client'||!G||G.over){console.info('takeover: another player is taking over');NET.code='join';try{g.leave().catch(()=>{});}catch(e){}return false;}
   try{ckRestore(ck);}catch(e){console.warn('checkpoint restore',e);NET.code='join';try{g.leave().catch(()=>{});}catch(_){}return false;}
   MODE='host';ME=me;NET.gen=gen;NET.toks=ck.toks||[];NET.startInfo=ck.start;NET.peers=new Array(G.teams.length).fill(null);NET.cseq={};NET.cseqSlot=Array.isArray(ck.cs)?ck.cs.slice():[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.sc={};NET.kt={};NET.kf={};NET.snapT=0;NET.evT=.05;NET.teamT=.125;NET.ckT=4.03;NET.isStandby=false;NET.lastCk=null;NET.edOf={};try{if(NET.room&&NET.startInfo)NET.room.presence({g:{c:NET.baseCode||NET.jcode,f:G.teams[me].fac,s:'full',n:G.teams.length,m:NET.startInfo.map}}).catch(()=>{});}catch(e){}

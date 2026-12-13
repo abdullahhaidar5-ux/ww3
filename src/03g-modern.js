@@ -85,11 +85,11 @@ function aiSigWant(T,id,cat,armyN){const o=[];for(const [k,c,mx,ma] of AI_SIG){i
 /* ---- Active Microwave Disruption on EW Trucks (03g-modern.js, called from ewTick) ---- */
 const MW_B={'turret':1,'sam':1,'coast':1,'garrison':1,'bunker':1,'uplink':1,'factory':1,'barracks':1,'airfield':1,'gen':1,'radio':1};
 function mwActiveTick(dt){if(!G||G.t<(G._mwT||0))return;G._mwT=G.t+0.5;
-  for(const u of G.ents){if(u.dead||u.isB||u.kind!=='ew'||u.inTun||u.stun>G.t||u.dis>G.t)continue;
+  const E=G.ents;for(let ei=0;ei<E.length;ei++){const u=E[ei];if(u.dead||u.isB||u.kind!=='ew'||u.inTun||u.stun>G.t||u.dis>G.t)continue;
     const rng=(u.s&&u.s.mwRng)||250;let tg=null;
-    if(u.order&&u.order.type==='mw'&&u.order.target&&!u.order.target.dead&&u.order.target.isB&&!ally(u.order.target.team,u.team)&&Math.hypot(u.order.target.x-u.x,u.order.target.y-u.y)<=rng+(u.order.target.r||18))tg=u.order.target;
-    if(!tg){let bd=1e18;for(const b of nearby(u.x,u.y,rng+50,_AI_N)){if(!b.isB||b.dead||b.team<0||ally(b.team,u.team)||!MW_B[b.kind]||(b.built<1))continue;
-      const d=Math.hypot(b.x-u.x,b.y-u.y)-(b.r||18);if(d<=rng&&d<bd){bd=d;tg=b;}}}
+    if(u.order&&u.order.type==='mw'&&u.order.target&&!u.order.target.dead&&u.order.target.isB&&!ally(u.order.target.team,u.team)){const mt=u.order.target,mr=rng+(mt.r||18),dx=mt.x-u.x,dy=mt.y-u.y;if(dx*dx+dy*dy<=mr*mr)tg=mt;}
+    if(!tg){let bd=1e18;const nn=nearbyN(u.x,u.y,rng+50,_AI_N);for(let i=0;i<nn;i++){const b=_AI_N[i];if(!b.isB||b.dead||b.team<0||ally(b.team,u.team)||!MW_B[b.kind]||(b.built<1))continue;
+      const dx=b.x-u.x,dy=b.y-u.y,d=Math.sqrt(dx*dx+dy*dy)-(b.r||18);if(d<=rng&&d<bd){bd=d;tg=b;}}}
     if(!tg)continue;
     koSet(tg,3.0,'emp');
     if(tg.kind==='garrison'&&tg.civ&&tg.civ.occ&&tg.civ.occ.length){

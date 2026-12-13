@@ -108,28 +108,32 @@ function lgApply(d){if(!d||!G||!G.lgd||!G.map||!G.map.bridges)return;
       if(was!==dead){lgBrApply(i,dead);ch=true;}}}
   G.lgd.bv=d.bv|0;
   if(d.cut)G.lg.cut=d.cut;else if(ch)lgCover();}
+const _LG_NB=[];
 function lgTick(dt){if(MODE==='client'||!G||!G.map)return;
   G.lgT=(G.lgT||0)-dt;if(G.lgT>0)return;G.lgT=0.5;
-  const bs=G.map.bridges||[],anyDead=bs.some(b=>b.dead);
+  const bs=G.map.bridges||[];let anyDead=false;for(let i=0;i<bs.length;i++)if(bs[i].dead){anyDead=true;break;}
   if(!anyDead){if(G.lg&&G.lg.cSig)lgCover();}
-  else{const sig=(G.lgd.bv|0)+':'+(G.boccV|0)+':'+(G.supBv|0)+':'+(G.gridV|0)+':'+(G.oil||[]).map(o=>o.dead?-1:o.owner).join(',');
+  else{let oh=0;const OL=G.oil;if(OL)for(let i=0;i<OL.length;i++){const o=OL[i];oh=(Math.imul(oh,31)+(o.dead?-1:o.owner+2))|0;}
+    const sig=(G.lgd.bv|0)+':'+(G.boccV|0)+':'+(G.supBv|0)+':'+(G.gridV|0)+':'+oh;
     if(G.lg&&G.lg.cSig!==sig){lgCover();G.lg.cSig=sig;}}
   // AI bridge/trap demolition charges: detonate when enemy ground armor crosses a rigged bridge
-  if(G.lgd&&G.lgd.ch&&G.lgd.ch.length){
-    for(const c of G.lgd.ch.slice()){if(c.arm>G.t)continue;const T=G.teams[c.team];if(!T||!T.ai||T.out||T.reb)continue;
+  if(G.lgd&&G.lgd.ch&&G.lgd.ch.length){const ch=G.lgd.ch;
+    for(let ci=ch.length-1;ci>=0;ci--){const c=ch[ci];if(!c||c.arm>G.t)continue;const T=G.teams[c.team];if(!T||!T.ai||T.out||T.reb)continue;
       if(c.bi>=0&&bs[c.bi]&&!bs[c.bi].dead){const b=bs[c.bi];let hit=0;
-        for(const e of G.ents){if(e.dead||e.isB||ally(e.team,T.id)||!e.s||e.s.dom!=='ground')continue;
+        const nn=G.hash?nearbyN(b.x,b.y,b.h+50,_LG_NB):G.ents.length,arr=G.hash?_LG_NB:G.ents;
+        for(let ei=0;ei<nn;ei++){const e=arr[ei];if(e.dead||e.isB||ally(e.team,T.id)||!e.s||e.s.dom!=='ground')continue;
           const dx=e.x-b.x,dy=e.y-b.y,along=dx*b.t[0]+dy*b.t[1],acr=dx*b.n[0]+dy*b.n[1];
           if(Math.abs(along)<38&&Math.abs(acr)<b.h+12){hit++;if(hit>=2)break;}}
         if(hit>=2)lgCmd(T.id,{k:'det',tid:c.id});}}}
   // AI Guerrilla / Hard+ occasionally rigs an intact bridge near the front with a remote charge
   if(G.t>180&&bs.length&&G.lgd&&G.lgd.ch){
-    for(const T of G.teams){if(!T.ai||T.out||T.reb||T.ai.d<2||T.credits<LGC.demo+450)continue;
+    for(let ti=0;ti<G.teams.length;ti++){const T=G.teams[ti];if(!T.ai||T.out||T.reb||T.ai.d<2||T.credits<LGC.demo+450)continue;
       if((T.ai.t%19)!==5||(T.ai.p!==2&&(T.ai.d<3)))continue;
-      if(G.lgd.ch.filter(c=>c.team===T.id).length>=1)continue;
-      const eng=G.ents.find(u=>!u.dead&&!u.isB&&u.team===T.id&&u.kind==='sapper'&&!u.order&&!u.target&&!u.inTun);
+      let hasCh=false;for(let ci=0;ci<G.lgd.ch.length;ci++)if(G.lgd.ch[ci].team===T.id){hasCh=true;break;}if(hasCh)continue;
+      let eng=null;for(let ei=0;ei<G.ents.length;ei++){const u=G.ents[ei];if(!u.dead&&!u.isB&&u.team===T.id&&u.kind==='sapper'&&!u.order&&!u.target&&!u.inTun){eng=u;break;}}
       if(!eng)continue;
-      const b=bs.find((q,i)=>!q.dead&&!G.lgd.ch.some(c=>c.team===T.id&&c.bi===i)&&Math.hypot(q.x-eng.x,q.y-eng.y)<950);
+      let b=null;for(let i=0;i<bs.length;i++){const q=bs[i];if(q.dead)continue;let rigged=false;for(let ci=0;ci<G.lgd.ch.length;ci++)if(G.lgd.ch[ci].team===T.id&&G.lgd.ch[ci].bi===i){rigged=true;break;}
+        if(!rigged&&(q.x-eng.x)*(q.x-eng.x)+(q.y-eng.y)*(q.y-eng.y)<950*950){b=q;break;}}
       if(b)lgCmd(T.id,{k:'demo',bi:b.i,ids:[eng.id],x:b.x,y:b.y});}}
   if(!anyDead)return;
   const gr=regions('ground');

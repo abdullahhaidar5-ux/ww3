@@ -152,7 +152,7 @@ function sfxEnsure(){if(!AU.ctx||!G)return false;if(SFX.cx!==AU.ctx){SFX.cx=AU.c
   const c=AU.ctx;SFX.st='loading';SFX.tries++;SFX.at=performance.now();
   Promise.all([sfxGet('sfx/manifest.json',1),sfxGet('sfx/sfx.mp3')]).then(([m,ab])=>decodeAB(c,ab).then(b=>{SFX.man=m;SFX.buf=b;SFX.st='ok';})).catch(e=>{SFX.st='';audioErr('sfx',e);});return false;}
 function sfxClip(cat,dst,g,rate,delay){const B=SFX.buf,M=SFX.man,L=M&&M.clips[cat];if(!B||!L||SFX.nv>=SFX.cap)return false;const c=AU.ctx,cl=L[Math.random()*L.length|0],s=c.createBufferSource(),gn=c.createGain();
-  s.buffer=B;s.playbackRate.value=rate*(.95+Math.random()*.1);gn.gain.value=g;s.connect(gn);gn.connect(dst);SFX.nv++;s.onended=()=>{SFX.nv--;try{gn.disconnect();}catch(e){}};
+  s.buffer=B;s.playbackRate.value=rate*(.95+Math.random()*.1);gn.gain.value=g;s.connect(gn);gn.connect(dst);SFX.nv++;s.onended=()=>{SFX.nv--;try{s.disconnect();gn.disconnect();}catch(e){}};
   try{s.start(c.currentTime+(delay||0),cl[0],cl[1]);}catch(e){SFX.nv--;return false;}return true;}
 // theatre echo: rebuilt when the map changes
 function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=m;const c=AU.ctx;
@@ -173,8 +173,8 @@ function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loo
 let envT=0;
 function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)return;envT=.15;const on=AU.sfxOn&&!G.over&&!audioHeld();
   let tk=0,tr=0,he=0,je=0;
-  if(on){const R=cam.dist*1.4;for(const e of G.ents){if(e.dead||e.isB||!(e.team===ME||e.vis))continue;const s=e.s,cl=s.cls;if(cl!=='heli'&&cl!=='jet'&&!(s.dom==='ground'&&s.armor==='heavy'))continue;
-      const d=Math.hypot(e.x-cam.x,e.y-cam.y);if(d>R)continue;const w=Math.pow(1-d/R,1.5);
+  if(on){const R=cam.dist*1.4,R2=R*R,E=G.ents;for(let i=0,en=E.length;i<en;i++){const e=E[i];if(e.dead||e.isB||!(e.team===ME||e.vis))continue;const s=e.s,cl=s.cls;if(cl!=='heli'&&cl!=='jet'&&!(s.dom==='ground'&&s.armor==='heavy'))continue;
+      const dx=e.x-cam.x,dy=e.y-cam.y,d2=dx*dx+dy*dy;if(d2>R2)continue;const d=Math.sqrt(d2),w=Math.pow(1-d/R,1.5);
       if(cl==='heli'){if(!e.landed)he+=w;}else if(cl==='jet'){if(e.state!=='park')je+=w;}else if(G.t-(e.mv||-9)<.5){if(cl==='tank'||cl==='arty'||cl==='aa')tk+=w;else tr+=w;}}}
   const f=(v,m)=>on?Math.min(1,v*.3)*m:0,k=G.wx&&G.wx.k||'clear',th=G.map.theme;
   envLoop('tank',f(tk,.55));envLoop('truck',f(tr,.4));envLoop('heli',f(he,.6));envLoop('jet',f(je,.5));

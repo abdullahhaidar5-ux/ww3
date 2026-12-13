@@ -604,6 +604,7 @@ async function steptime(o) {
     await yieldNow();
     P.t = {}; P.c = {}; gcMs = 0;
     const r = W.hostStep(1 / 60);
+    W.msgs.length = 0;
     await yieldNow(); // let gc entries for this step arrive (attribution is approximate)
     const parts = P.t; parts.GC = gcMs; gcPrev = gcMs; P.c.pfN = (P.G && P.G() && P.G().pfN) || 0;
     for (const k in parts) tot[k] = (tot[k] || 0) + parts[k];

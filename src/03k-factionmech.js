@@ -21,17 +21,19 @@ function tunLinkEnter(team,b){return !!b&&b.isB&&!b.dead&&b.built>=1&&b.kind==='
 function tunLinkExit(team,b){if(!b||!b.isB||b.dead||b.built<1||b.kind!=='tunnel'||!blocOn(team,'RES'))return false;return b.team===team?isPost(b):blocLink(team,b.team);}
 function blocTunShare(){for(const T of G.teams){if(T._tun||!T.tun||!T.tun.length||blocOf(T.fac)!=='RES')continue;const m=blocMask(T.id);for(let c=0;c<G.teams.length;c++)if((m&(1<<c))&&G.teams[c]._tun){T._tun=true;break;}}}
 // EUR: the target is seen by an allied bloc drone / recon team (cached per target per tick, like droneSees)
-const BS_N=[];function blocSpot(u){const t=u.target;if(!t||t.dead)return false;const k=G.t+u.team*.001;if(t._bsT===k)return t._bsV;let v=false;const m=blocMask(u.team);
-  if(m&&blocOf(G.teams[u.team].fac)==='EUR')for(const o of nearby(t.x,t.y,360,BS_N)){if(!o.dead&&!o.isB&&o.team>=0&&(m&(1<<o.team))&&(o.kind==='drone'||o.kind==='recon'||(o.s&&o.s.cls==='drone'))&&Math.hypot(o.x-t.x,o.y-t.y)<360){v=true;break;}}
+const BS_N=[],_FM_L=[];function blocSpot(u){const t=u.target;if(!t||t.dead)return false;const k=G.t+u.team*.001;if(t._bsT===k)return t._bsV;let v=false;const m=blocMask(u.team);
+  if(m&&blocOf(G.teams[u.team].fac)==='EUR'){const nn=nearbyN(t.x,t.y,360,BS_N);for(let i=0;i<nn;i++){const o=BS_N[i];if(!o.dead&&!o.isB&&o.team>=0&&(m&(1<<o.team))&&(o.kind==='drone'||o.kind==='recon'||(o.s&&o.s.cls==='drone'))){const dx=o.x-t.x,dy=o.y-t.y;if(dx*dx+dy*dy<129600){v=true;break;}}}}
   t._bsT=k;t._bsV=v;return v;}
 // WST: enemy aircraft inside any bloc radar cover are seen by the whole linked bloc group
-function blocRadar(e){if(BL_RADAR.g!==G||!BL_RADAR.length)return 0;let s=0;for(const r of BL_RADAR){if(r.m&(1<<e.team))continue;const dx=r.x-e.x,dy=r.y-e.y;if(dx*dx+dy*dy<r.r2)s|=r.m;}return s;}
+function blocRadar(e){if(BL_RADAR.g!==G||!BL_RADAR.length)return 0;let s=0;for(let i=0;i<BL_RADAR.length;i++){const r=BL_RADAR[i];if(r.m&(1<<e.team))continue;const dx=r.x-e.x,dy=r.y-e.y;if(dx*dx+dy*dy<r.r2)s|=r.m;}return s;}
 const BL_RADAR_R={sam:950,airfield:900,hq:800,unit:700};
 function fmTick(dt){const q=Math.floor(G.t);if(G._fmQ===q)return;G._fmQ=q;   /* derived from G.t (no module accumulator) so host and clients stay in sync */
-  const L=[];for(const e of G.ents){if(e.dead||!IADS_KIND[e.kind]||(e.isB&&e.built<1))continue;const T=G.teams[e.team];if(T&&(IADS_NAT[T.fac]||blocOn(e.team,'MEC')))L.push(e);}
-  for(const e of L){let ok=false;const own=IADS_NAT[G.teams[e.team].fac];for(const o of L){if(o!==e&&((own&&o.team===e.team)||blocLink(e.team,o.team))&&Math.abs(o.x-e.x)<IADS_R&&Math.abs(o.y-e.y)<IADS_R&&Math.hypot(o.x-e.x,o.y-e.y)<IADS_R){ok=true;break;}}if(ok)e.iadsT=G.t+1.5;}
-  BL_RADAR.length=0;BL_RADAR.g=G;
-  for(const e of G.ents){if(e.dead||e.team<0||(e.isB&&e.built<1)||!blocOn(e.team,'WST'))continue;const k=e.kind,def=IADS_KIND[k]||k==='idome',R=e.isB?BL_RADAR_R[k]:def?BL_RADAR_R.unit:0;
-    if(def)e.nwT=G.t+1.5;if(R)BL_RADAR.push({x:e.x,y:e.y,r2:R*R,m:blocMask(e.team)|(1<<e.team)});}
-  if(_blMsgG!==G){_blMsgG=G;_blMsg=0;}if(typeof MODE==='undefined'||MODE!=='client')for(const T of G.teams){if((_blMsg&(1<<T.id))||T.ai||!blocMask(T.id))continue;_blMsg|=1<<T.id;const B=BLOCS[blocOf(T.fac)];log(T.id,`${B.name} link active - ${B.pas} Bloc doctrine (${B.tree}) is at your HQ.`,'g');}}
+  const E=G.ents,en=E.length,TS=G.teams;let anyIads=false,anyWst=false;
+  for(let i=0;i<TS.length;i++){const T=TS[i];if(T.reb||T.out)continue;if(IADS_NAT[T.fac]||blocOn(T.id,'MEC'))anyIads=true;if(blocOn(T.id,'WST'))anyWst=true;}
+  _FM_L.length=0;BL_RADAR.length=0;BL_RADAR.g=G;
+  if(anyIads||anyWst){for(let i=0;i<en;i++){const e=E[i];if(e.dead||e.team<0||(e.isB&&e.built<1))continue;const k=e.kind,isId=!!IADS_KIND[k],T=TS[e.team];
+    if(isId&&anyIads&&T&&(IADS_NAT[T.fac]||blocOn(e.team,'MEC')))_FM_L.push(e);
+    if(anyWst&&blocOn(e.team,'WST')){const def=isId||k==='idome',R=e.isB?BL_RADAR_R[k]:def?BL_RADAR_R.unit:0;if(def)e.nwT=G.t+1.5;if(R)BL_RADAR.push({x:e.x,y:e.y,r2:R*R,m:blocMask(e.team)|(1<<e.team)});}}}
+  if(_FM_L.length){const IR2=IADS_R*IADS_R;for(let i=0;i<_FM_L.length;i++){const e=_FM_L[i];let ok=false;const own=IADS_NAT[TS[e.team].fac];for(let j=0;j<_FM_L.length;j++){if(j===i)continue;const o=_FM_L[j];if(((own&&o.team===e.team)||blocLink(e.team,o.team))&&Math.abs(o.x-e.x)<IADS_R&&Math.abs(o.y-e.y)<IADS_R&&(o.x-e.x)*(o.x-e.x)+(o.y-e.y)*(o.y-e.y)<IR2){ok=true;break;}}if(ok)e.iadsT=G.t+1.5;}}
+  if(_blMsgG!==G){_blMsgG=G;_blMsg=0;}if(typeof MODE==='undefined'||MODE!=='client')for(let i=0;i<TS.length;i++){const T=TS[i];if((_blMsg&(1<<T.id))||T.ai||!blocMask(T.id))continue;_blMsg|=1<<T.id;const B=BLOCS[blocOf(T.fac)];log(T.id,`${B.name} link active - ${B.pas} Bloc doctrine (${B.tree}) is at your HQ.`,'g');}}
 

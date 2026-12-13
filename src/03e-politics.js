@@ -42,18 +42,21 @@ function polSpyAct(u,j,tg){const team=u.team,T=G.teams[team],V=G.teams[tg.vt];if
     FXE('halo',[v.x|0,v.y|0,46,0xf2c94c]);FXE('txt',[v.x|0,v.y|0,v.kind==='carrier'?'CARRIER SEIZED!':'HIJACKED!',team,tg.vt]);
     if(typeof aiTaunt==='function')aiTaunt(V,team,'hijack',v.x,v.y);}}
   if(done){u.spCd=G.t+POL.SPY_CD;u.detT=G.t+POL.SPY_EXPOSE;u.capP=0;if(msgV&&!V.reb)log(tg.vt,msgV,'bad',bx,by);FXE('tping',[tg.vt,bx,by,2]);FXE('txt',[bx,by,'AGENT',team,tg.vt]);}}
+const _POL_NB=[];
 function polSpies(){
-  for(const e of G.ents){if(e.dead)continue;if(e.isB&&e.cap){const sp=G.byId.get(e.cap.u);if(!sp||sp.dead||!sp.sj||sp.sj.k!=='cap'||sp.sj.tid!==e.id)e.cap=null;}else if(!e.isB&&e.capP>0){if(!G.ents.some(s=>!s.dead&&s.kind==='spy'&&s.sj&&s.sj.k==='hijack'&&s.sj.tid===e.id))e.capP=0;}}
-  for(const u of G.ents){if(u.dead||u.kind!=='spy')continue;
-    // disguise: enemy infantry close by blow the cover
-    let seenBy=-1;for(const e of G.ents){if(e.dead||e.isB||e.team===u.team||ally(e.team,u.team)||e.team===G.reb||!e.s||e.s.noAttack||e.s.dom!=='ground'||e.inTun)continue;
+  let hasSpy=false,hasCap=false;const E=G.ents,en=E.length;
+  for(let i=0;i<en;i++){const e=E[i];if(e.dead)continue;if(e.kind==='spy')hasSpy=true;if(e.isB&&e.cap){hasCap=true;const sp=G.byId.get(e.cap.u);if(!sp||sp.dead||!sp.sj||sp.sj.k!=='cap'||sp.sj.tid!==e.id)e.cap=null;}else if(!e.isB&&e.capP>0){hasCap=true;let ok=false;for(let j=0;j<en;j++){const s=E[j];if(!s.dead&&s.kind==='spy'&&s.sj&&s.sj.k==='hijack'&&s.sj.tid===e.id){ok=true;break;}}if(!ok)e.capP=0;}}
+  if(!hasSpy)return;
+  for(let ui=0;ui<en;ui++){const u=E[ui];if(u.dead||u.kind!=='spy')continue;
+    let seenBy=-1;const nn=G.hash?nearbyN(u.x,u.y,POL.SPY_SPOT+20,_POL_NB):en,arr=G.hash?_POL_NB:E;
+    for(let ei=0;ei<nn;ei++){const e=arr[ei];if(e.dead||e.isB||e.team===u.team||ally(e.team,u.team)||e.team===G.reb||!e.s||e.s.noAttack||e.s.dom!=='ground'||e.inTun)continue;
       if(u.sj&&u.sj.k==='hijack'&&u.sj.tid===e.id)continue;
-      const R=isInf(e.s)?POL.SPY_SPOT:POL.SPY_SPOT*.5;if(Math.abs(e.x-u.x)>R||Math.abs(e.y-u.y)>R)continue;if(Math.hypot(e.x-u.x,e.y-u.y)<=R){seenBy=e.team;break;}}
+      const R=isInf(e.s)?POL.SPY_SPOT:POL.SPY_SPOT*.5,dx=e.x-u.x,dy=e.y-u.y;if(Math.abs(dx)>R||Math.abs(dy)>R)continue;if(dx*dx+dy*dy<=R*R){seenBy=e.team;break;}}
     if(seenBy>=0){u.detT=Math.max(u.detT||0,G.t+3);if(G.t>=(u.spSeen||0)){u.spSeen=G.t+20;log(seenBy,'Enemy spy spotted - shoot it!','w');log(u.team,'Our agent has been spotted!','bad');FXE('tping',[seenBy,u.x|0,u.y|0,1]);}}
     if(u.sj){if(u.sjOx!=null&&u.order&&(u.order.x!==u.sjOx||u.order.y!==u.sjOy)){const old=G.byId.get(u.sj.tid);if(old&&old.cap&&old.cap.u===u.id)old.cap=null;if(old&&!old.isB)old.capP=0;u.sj=null;u.sjOx=null;u.capP=0;continue;}
       const tg=polJobTarget(u.sj,u.team);if(!tg){if(u.sj.tid){const old=G.byId.get(u.sj.tid);if(old&&old.cap&&old.cap.u===u.id)old.cap=null;}u.sj=null;u.capP=0;continue;}
-      const d=Math.hypot(tg.x-u.x,tg.y-u.y);
-      if(d<=tg.r+POL.SPY_ACT){const j=u.sj;
+      const dx=tg.x-u.x,dy=tg.y-u.y,lim=tg.r+POL.SPY_ACT;
+      if(dx*dx+dy*dy<=lim*lim){const j=u.sj;
         if(j.k==='cap'||j.k==='hijack'){u.order=null;u.path=null;u.v=0;const dur=j.k==='cap'?(POL.SPY_CAP_T||6):(POL.SPY_HIJ_T||2.5);
           j.ch=(j.ch||0)+.5;const p=Math.min(1,j.ch/dur);u.capP=p;
           if(j.k==='cap'&&tg.b){tg.b.cap={team:u.team,p,u:u.id};if(!j.warned){j.warned=1;const V=G.teams[tg.vt];if(V){log(tg.vt,`ALERT: Enemy infiltrator capturing our ${bstats(tg.b.ofac||V.fac,tg.b.kind).name}!`,'bad',tg.b.x,tg.b.y);FXE('tping',[tg.vt,tg.b.x|0,tg.b.y|0,2]);FXE('txt',[tg.b.x|0,tg.b.y|0,'CAPTURING!',u.team,tg.vt]);}}}
@@ -63,9 +66,11 @@ function polSpies(){
       else if(G.t>=(u.sjMv||0)){u.sjMv=G.t+1.5;const dp=(tg.u&&tg.u.s&&tg.u.s.dom==='naval')?(nearestPassXY('ground',tg.x,tg.y)||[tg.x,tg.y]):[tg.x,tg.y];setMove(u,dp[0],dp[1],'move');u.sjOx=u.order?u.order.x:null;u.sjOy=u.order?u.order.y:null;}}}}
 
 /* ---- decoys ---- */
-function polDecoys(){for(const d of G.ents){if(d.dead||d.isB||!d.s||!d.s.fake)continue;
-    for(const e of G.ents){if(e.dead||e.isB||e===d||ally(e.team,d.team)||e.team===G.reb||!e.s||e.s.fake||e.s.dom==='naval'||e.inTun)continue;
-      if(Math.abs(e.x-d.x)>POL.DEC_SPOT||Math.abs(e.y-d.y)>POL.DEC_SPOT||Math.hypot(e.x-d.x,e.y-d.y)>POL.DEC_SPOT)continue;
+function polDecoys(){const E=G.ents,en=E.length,R=POL.DEC_SPOT,R2=R*R;
+  for(let di=0;di<en;di++){const d=E[di];if(d.dead||d.isB||!d.s||!d.s.fake)continue;
+    const nn=G.hash?nearbyN(d.x,d.y,R+20,_POL_NB):en,arr=G.hash?_POL_NB:E;
+    for(let ei=0;ei<nn;ei++){const e=arr[ei];if(e.dead||e.isB||e===d||ally(e.team,d.team)||e.team===G.reb||!e.s||e.s.fake||e.s.dom==='naval'||e.inTun)continue;
+      const dx=e.x-d.x,dy=e.y-d.y;if(Math.abs(dx)>R||Math.abs(dy)>R||dx*dx+dy*dy>R2)continue;
       d.exp=d.exp||[];if(!d.exp.includes(e.team)){d.exp.push(e.team);log(e.team,`Decoy spotted: that ${d.s.name} is a fake (no gun, dies in one hit).`,'g');FXE('tping',[e.team,d.x|0,d.y|0,0]);}}}}
 function polKill(e,team){if(!e.s||!e.s.fake||e.isB)return;FXE('txt',[e.x|0,e.y|0,'DECOY',e.team,team==null?-1:team]);
   if(team!=null&&team>=0&&!ally(team,e.team)&&G.teams[team]&&!(e.exp&&e.exp.includes(team)))log(team,`That ${e.s.name} was a decoy!`,'g');}

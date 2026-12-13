@@ -54,10 +54,15 @@ function pqRender(force){if(!G||G.over){if(PQ.el)PQ.el.hidden=true;return;}pqEns
     el.hidden=!qsel.length||min;}else if(PQ.el&&PQ.el.hidden!==(!qsel.length||min)){PQ.el.hidden=!qsel.length||min;}
   if(PQ.el&&!PQ.el.hidden)for(const pb of PQ.el.querySelectorAll('.pqp')){const b=G.byId.get(+pb.dataset.b);if(b)pb.style.width=Math.round(pqProg(b)*100)+'%';}}
 // floating badge + progress ring over each producing building of mine
-function pqMap(){if(!G||G.over||!PQ.map)return;let n=0;const T=G.teams[ME];
-  for(const e of G.ents){if(!e.isB||e.team!==ME||e.dead||!e.q||!e.q.length||!CATS.includes(e.kind))continue;const p=toScreen(e.x,(typeof groundH==='function'?groundH(e.x,e.y):0)+46,e.y);if(p.z>1||p.x<-30||p.y<-30||p.x>innerWidth+30||p.y>innerHeight+30)continue;
+function pqMap(){if(!G||G.over||!PQ.map)return;let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents;
+  for(let i=0,bn=B.length;i<bn;i++){const e=B[i];if(!e.isB||e.team!==ME||e.dead||!e.q||!e.q.length||!CATS.includes(e.kind))continue;const p=toScreen(e.x,(typeof groundH==='function'?groundH(e.x,e.y):0)+46,e.y);if(p.z>1||p.x<-30||p.y<-30||p.x>innerWidth+30||p.y>innerHeight+30)continue;
     let d=PQ.mapEls[n];if(!d){d=document.createElement('div');d.innerHTML='<i></i><b></b>';PQ.map.append(d);PQ.mapEls[n]=d;}
-    d.style.display='flex';d.style.left=p.x.toFixed(0)+'px';d.style.top=p.y.toFixed(0)+'px';const f=Math.round(pqProg(e)*100);d.style.background=`conic-gradient(#6fe08a ${f}%,rgba(255,255,255,.22) 0)`;const t=e.q.length>1?'×'+e.q.length:'1';if(d.lastChild.textContent!==t)d.lastChild.textContent=t;n++;}
-  for(let i=n;i<PQ.mapEls.length;i++)PQ.mapEls[i].style.display='none';
-  const now=performance.now();if(now-PQ.mmT>1000){PQ.mmT=now;const mm=$('mm');if(mm){const L=[];for(const e of G.ents)if(e.isB&&e.team===ME&&!e.dead&&e.q&&e.q.length&&CATS.includes(e.kind))L.push(bldName(e)+': '+e.q.length+' queued');mm.title=L.length?'Producing - '+L.join(', '):'';}}}
-(function pqLoop(){requestAnimationFrame(pqLoop);try{if(!G)return;const now=performance.now();if(now-PQ.last>90){PQ.last=now;pqRender();}if(now-(PQ.mapT||0)>50){PQ.mapT=now;pqMap();}}catch(e){}})();
+    const lx=p.x.toFixed(0)+'px',ty=p.y.toFixed(0)+'px',f=Math.round(pqProg(e)*100);
+    if(d._disp!==1){d._disp=1;d.style.display='flex';}
+    if(d._l!==lx){d._l=lx;d.style.left=lx;}
+    if(d._t!==ty){d._t=ty;d.style.top=ty;}
+    if(d._bg!==f){d._bg=f;d.style.background=`conic-gradient(#6fe08a ${f}%,rgba(255,255,255,.22) 0)`;}
+    const t=e.q.length>1?'×'+e.q.length:'1';if(d.lastChild.textContent!==t)d.lastChild.textContent=t;n++;}
+  for(let i=n;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}
+  const now=performance.now();if(now-PQ.mmT>1000){PQ.mmT=now;const mm=$('mm');if(mm){const L=[];for(let i=0,bn=B.length;i<bn;i++){const e=B[i];if(e.isB&&e.team===ME&&!e.dead&&e.q&&e.q.length&&CATS.includes(e.kind))L.push(bldName(e)+': '+e.q.length+' queued');}mm.title=L.length?'Producing - '+L.join(', '):'';}}}
+let pqLast=0;function pqTick(now){try{if(!G)return;if(now-pqLast<120)return;pqLast=now;pqRender();pqMap();}catch(e){}}

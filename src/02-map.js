@@ -637,28 +637,65 @@ function buildRoadNet(M,grid){const nodes=[];BASES.forEach(([x,y],i)=>nodes.push
 let P_B=false;
 // P_H: route/move checks for a heavy vehicle (tank, artillery, big truck): rubble from a fallen city block blocks it
 let P_H=false;
-function boccSig(){let h=0;for(const b of G.ents)if(b.isB&&!b.dead)h=(Math.imul(h,31)+b.id)|0;return h;}
-/* redfixE: once per sim step the set of standing buildings is compared too - a building that left the battle without kill() (e.g. an emptied house) used
-   to leave its cells blocked until the next build/kill, so a loaded save (fresh map) routed differently from the original */
-function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}if(!G.bocc||G.bdirty){G.bdirty=false;G.boccV=(G.boccV|0)+1;const o=G.bocc||(G.bocc=new Uint8Array(GW*GH));o.fill(0);for(const b of G.ents){if(!b.isB||b.dead)continue;const h=b.size/2+14;
-  let x0=Math.ceil((b.x-h)/CELL-.5),x1=Math.floor((b.x+h)/CELL-.5),y0=Math.ceil((b.y-h)/CELL-.5),y1=Math.floor((b.y+h)/CELL-.5);if(x0>x1)x0=x1=Math.floor(b.x/CELL);if(y0>y1)y0=y1=Math.floor(b.y/CELL);/* a small building (a held ruin, a dugout) still blocks its own tile: routes went straight through it and units leaned on it */for(let cy=y0;cy<=y1;cy++)for(let cx=x0;cx<=x1;cx++)if(cx>=0&&cy>=0&&cx<GW&&cy<GH)o[cy*GW+cx]=1;}}return G.bocc;}
+function boccSig(){let h=0;const E=G.ents,n=E.length;for(let i=0;i<n;i++){const b=E[i];if(b.isB&&!b.dead)h=(Math.imul(h,31)+b.id)|0;}return h;}
+let _BO_G=null,_BO_N=0;const _BO_RECT=new Map(),_BO_LIVE=new Set(),_BO_BOX=[],_BO_PATCH=[];
+function _bRect(b,gw,gh){const h=b.size*.5+14;let x0=Math.ceil((b.x-h)/CELL-.5),x1=Math.floor((b.x+h)/CELL-.5),y0=Math.ceil((b.y-h)/CELL-.5),y1=Math.floor((b.y+h)/CELL-.5);
+  if(x0>x1)x0=x1=Math.floor(b.x/CELL);if(y0>y1)y0=y1=Math.floor(b.y/CELL);
+  return[x0<0?0:x0,x1>=gw?gw-1:x1,y0<0?0:y0,y1>=gh?gh-1:y1];}
+/* redfixE: once per sim step the set of standing buildings is compared too */
+function bocc(){if(G.boccU!==G.upN){G.boccU=G.upN;const s=boccSig();if(s!==G.boccS){G.boccS=s;G.bdirty=true;}}
+  const nTot=GW*GH;
+  if(!G.bocc||G.bocc.length!==nTot||G.bdirty){
+    const inc=!!(G.bocc&&G.bocc.length===nTot&&_BO_G===G&&_BO_N===nTot&&G.boccV!=null);
+    G.bdirty=false;G.boccV=(G.boccV|0)+1;
+    const o=G.bocc||(G.bocc=new Uint8Array(nTot)),gw=GW,gh=GH,E=G.ents,en=E.length;
+    if(!inc){_BO_G=G;_BO_N=nTot;_BO_RECT.clear();_BO_PATCH.length=0;o.fill(0);
+      for(let i=0;i<en;i++){const b=E[i];if(!b.isB||b.dead)continue;const r=_bRect(b,gw,gh);_BO_RECT.set(b.id,r);
+        for(let cy=r[2];cy<=r[3];cy++){const row=cy*gw;for(let cx=r[0];cx<=r[1];cx++)o[row+cx]=1;}}
+    }else{_BO_BOX.length=0;_BO_LIVE.clear();
+      for(let i=0;i<en;i++){const b=E[i];if(!b.isB||b.dead)continue;_BO_LIVE.add(b.id);
+        let r=_BO_RECT.get(b.id);
+        if(!r){r=_bRect(b,gw,gh);_BO_RECT.set(b.id,r);_BO_BOX.push(r[0],r[1],r[2],r[3]);}
+        else{const nr=_bRect(b,gw,gh);if(nr[0]!==r[0]||nr[1]!==r[1]||nr[2]!==r[2]||nr[3]!==r[3]){_BO_BOX.push(r[0],r[1],r[2],r[3],nr[0],nr[1],nr[2],nr[3]);r[0]=nr[0];r[1]=nr[1];r[2]=nr[2];r[3]=nr[3];}}}
+      for(const [id,r] of _BO_RECT)if(!_BO_LIVE.has(id)){_BO_BOX.push(r[0],r[1],r[2],r[3]);_BO_RECT.delete(id);}
+      for(let bi=0;bi<_BO_BOX.length;bi+=4){const x0=_BO_BOX[bi],x1=_BO_BOX[bi+1],y0=_BO_BOX[bi+2],y1=_BO_BOX[bi+3];
+        for(let cy=y0;cy<=y1;cy++){const row=cy*gw;for(let cx=x0;cx<=x1;cx++)o[row+cx]=0;}}
+      if(_BO_BOX.length){
+        for(const r of _BO_RECT.values()){
+          let hit=false;for(let bi=0;bi<_BO_BOX.length;bi+=4){if(r[1]>=_BO_BOX[bi]&&r[0]<=_BO_BOX[bi+1]&&r[3]>=_BO_BOX[bi+2]&&r[2]<=_BO_BOX[bi+3]){hit=true;break;}}
+          if(!hit)continue;
+          for(let cy=r[2];cy<=r[3];cy++){const row=cy*gw;for(let cx=r[0];cx<=r[1];cx++)o[row+cx]=1;}
+        }}
+      _BO_PATCH.push({v:G.boccV,b:_BO_BOX.slice()});if(_BO_PATCH.length>16)_BO_PATCH.shift();
+    }}
+  return G.bocc;}
 function passC(dom,cx,cy){if(cx<0||cy<0||cx>=GW||cy>=GH)return false;const i=cy*GW+cx,v=G.grid[i];if(dom==='naval')return v===1||v===2||v===4;if(v!==0&&v!==2)return false;if(P_H&&G.rub&&G.rub[i])return false;return !(P_B&&G.bocc&&G.bocc[i]);}
 function passXY(dom,x,y){return dom==='air'||passC(dom,Math.floor(x/CELL),Math.floor(y/CELL));}
-function los(dom,x0,y0,x1,y1){if(dom==='air')return true;const n=Math.ceil(Math.hypot(x1-x0,y1-y0)/16),dx=x1-x0,dy=y1-y0,gw=GW,gh=GH,grid=G.grid,isNav=dom==='naval',bo=!isNav&&P_B?G.bocc:null,ru=!isNav&&P_H?G.rub:null;let prev=-1;
+function los(dom,x0,y0,x1,y1){if(dom==='air')return true;const dx=x1-x0,dy=y1-y0,n=Math.ceil(Math.sqrt(dx*dx+dy*dy)/16),gw=GW,gh=GH,grid=G.grid,isNav=dom==='naval',bo=!isNav&&P_B?G.bocc:null,ru=!isNav&&P_H?G.rub:null;let prev=-1;
   for(let i=1;i<=n;i++){const t=i/n,cx=Math.floor((x0+dx*t)/CELL),cy=Math.floor((y0+dy*t)/CELL);if(cx<0||cy<0||cx>=gw||cy>=gh)return false;const idx=cy*gw+cx;if(idx===prev)continue;prev=idx;const v=grid[idx];if(isNav){if(v!==1&&v!==2&&v!==4)return false;}else{if((v!==0&&v!==2)||(ru&&ru[idx])||(bo&&bo[idx]))return false;}}return true;}
-function losWide(dom,x0,y0,x1,y1,rad){if(dom==='air')return true;if(!los(dom,x0,y0,x1,y1))return false;if(!(rad>0))return true;const dx=x1-x0,dy=y1-y0,L=Math.hypot(dx,dy);if(L<8)return true;const px=-dy/L*rad,py=dx/L*rad;return los(dom,x0+px,y0+py,x1+px,y1+py)&&los(dom,x0-px,y0-py,x1-px,y1-py);}
+function losWide(dom,x0,y0,x1,y1,rad){if(dom==='air')return true;if(!los(dom,x0,y0,x1,y1))return false;if(!(rad>0))return true;const dx=x1-x0,dy=y1-y0,L=Math.sqrt(dx*dx+dy*dy);if(L<8)return true;const px=-dy/L*rad,py=dx/L*rad;return los(dom,x0+px,y0+py,x1+px,y1+py)&&los(dom,x0-px,y0-py,x1-px,y1-py);}
 function nearestPass(dom,cx,cy,fx,fy){if(passC(dom,cx,cy))return[cx,cy];for(let r=1;r<16;r++){let best=null,bd=1e9,bf=1e18;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;const x=cx+dx,y=cy+dy;if(!passC(dom,x,y))continue;const d=dx*dx+dy*dy,f=fx!=null?(x-fx)*(x-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,y];}}if(best)return best;}return null;}
 function nearestPassXY(dom,x,y){const c=nearestPass(dom,Math.floor(x/CELL),Math.floor(y/CELL));if(!c)return null;if(passXY(dom,x,y))return[x,y];return[c[0]*CELL+CELL/2,c[1]*CELL+CELL/2];}
 let PN=GW*GH,P_g=new Float32Array(PN),P_came=new Int32Array(PN),P_mark=new Uint32Array(PN),P_closed=new Uint32Array(PN);let P_stamp=1;
 function setWorld(k){k=k||1;WK=k;MAPW=Math.round(3200*k/CELL)*CELL;MAPH=Math.round(2200*k/CELL)*CELL;GW=Math.ceil(MAPW/CELL);GH=Math.ceil(MAPH/CELL);EF_R=Math.max(8,Math.round(8*k/1.25));EF_W=Math.ceil(MAPW/EF_R)+1;EF_H=Math.ceil(MAPH/EF_R)+1;
-  if(GW*GH!==PN){PN=GW*GH;P_g=new Float32Array(PN);P_came=new Int32Array(PN);P_mark=new Uint32Array(PN);P_closed=new Uint32Array(PN);P_stamp=1;}if(typeof HW!=='undefined')HW=Math.ceil(MAPW/HC)+2;}
+  if(GW*GH!==PN){PN=GW*GH;P_g=new Float32Array(PN);P_came=new Int32Array(PN);P_mark=new Uint32Array(PN);P_closed=new Uint32Array(PN);P_stamp=1;}
+  const hcap=Math.min(PN*4,48000);if(!P_hf||P_hf.length<hcap){P_hf=new Float32Array(hcap);P_hi=new Int32Array(hcap);}
+  if(typeof HW!=='undefined')HW=Math.ceil(MAPW/HC)+2;}
 // Clearance cost: ground cells touching impassable ground cost a little more, so routes run down the middle of
 // streets and passes instead of scraping along walls, shorelines and cliffs. Rebuilt when the grid changes.
 let P_W=null,P_Wv=-1,P_Wg=null;function wallCost(){if(P_W&&P_Wg===G.grid&&P_Wv===(G.gridV|0)&&P_W.length===GW*GH)return P_W;P_W=new Float32Array(GW*GH);P_Wv=G.gridV|0;P_Wg=G.grid;const g=G.grid;
   for(let y=0;y<GH;y++)for(let x=0;x<GW;x++){const i=y*GW+x;if(g[i]!==0&&g[i]!==2)continue;let n=0;for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X<0||Y<0||X>=GW||Y>=GH){n++;continue;}const v=g[Y*GW+X];if(v!==0&&v!==2)n++;}P_W[i]=Math.min(.9,n*.18);}return P_W;}
-let P_BC=null,P_BCm=null,P_BCs=0,P_BCv=-1,P_BCb=null;function boccCost(){const bo=G.bocc;if(!bo)return null;const nTot=GW*GH;if(P_BC&&P_BCb===bo&&P_BCv===(G.boccV|0)&&P_BC.length===nTot)return P_BC;
+let P_BC=null,P_BCm=null,P_BCs=0,P_BCv=-1,P_BCb=null;function boccCost(){const bo=G.bocc;if(!bo)return null;const nTot=GW*GH,bv=G.boccV|0;if(P_BC&&P_BCb===bo&&P_BCv===bv&&P_BC.length===nTot)return P_BC;
+  const gw=GW,gh=GH;
+  if(P_BC&&P_BCb===bo&&P_BC.length===nTot&&_BO_PATCH.length&&P_BCv>=_BO_PATCH[0].v-1&&bv>_BO_PATCH[0].v-1){
+    for(let pi=0;pi<_BO_PATCH.length;pi++){const P=_BO_PATCH[pi];if(P.v<=P_BCv)continue;const bx=P.b;
+      for(let bi=0;bi<bx.length;bi+=4){const cx0=bx[bi]>1?bx[bi]-1:0,cx1=bx[bi+1]+1<gw?bx[bi+1]+1:gw-1,cy0=bx[bi+2]>1?bx[bi+2]-1:0,cy1=bx[bi+3]+1<gh?bx[bi+3]+1:gh-1;
+        for(let cy=cy0;cy<=cy1;cy++){const rj=cy*gw;for(let cx=cx0;cx<=cx1;cx++){const i=rj+cx;if(bo[i]){P_BC[i]=0;continue;}
+          let n=0;for(let dy=-1;dy<=1;dy++){const Y=cy+dy;if(Y<0||Y>=gh)continue;const rY=Y*gw;for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=cx+dx;if(X>=0&&X<gw&&bo[rY+X])n++;}}
+          P_BC[i]=n?Math.min(.65,n*.14):0;}}}}
+    P_BCv=bv;return P_BC;}
   if(!P_BC||P_BC.length!==nTot){P_BC=new Float32Array(nTot);P_BCm=new Uint32Array(nTot);P_BCs=0;}else P_BC.fill(0);
-  P_BCv=G.boccV|0;P_BCb=bo;if(++P_BCs>=0xffffffff){P_BCm.fill(0);P_BCs=1;}const st=P_BCs,mk=P_BCm,gw=GW,gh=GH;
+  P_BCv=bv;P_BCb=bo;if(++P_BCs>=0xffffffff){P_BCm.fill(0);P_BCs=1;}const st=P_BCs,mk=P_BCm;
   for(let ei=0;ei<G.ents.length;ei++){const b=G.ents[ei];if(!b.isB||b.dead)continue;const h=b.size/2+14;
     let x0=Math.ceil((b.x-h)/CELL-.5),x1=Math.floor((b.x+h)/CELL-.5),y0=Math.ceil((b.y-h)/CELL-.5),y1=Math.floor((b.y+h)/CELL-.5);
     if(x0>x1)x0=x1=Math.floor(b.x/CELL);if(y0>y1)y0=y1=Math.floor(b.y/CELL);
@@ -693,15 +730,22 @@ function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(G
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 let P_hf=null,P_hi=null,P_it=0,P_bestN=0,P_bestH=0;
 const P_DX=new Int8Array([-1,0,1,-1,1,-1,0,1]),P_DY=new Int8Array([-1,-1,-1,0,0,1,1,1]),P_DM=new Uint8Array([3,1,5,2,4,10,8,12]),P_DD=new Float64Array([1.414,1,1.414,1,1,1.414,1,1.414]);
-const P_PC=[null,null,null,null,null];
+const P_PC=[null,null,null,null,null],_PF_CELLS=[];
 function pathCache(isNav,pb,ph){
   const si=isNav?0:(pb?1:3)+(ph?1:0),nTot=GW*GH,grid=G.grid,bo=!isNav&&pb?G.bocc:null,ru=!isNav&&ph?G.rub:null;
   const WC=isNav?null:wallCost(),BC=!isNav&&pb?boccCost():null;
   const gv=G.gridV|0,bv=bo?(G.boccV|0):-1,rv=ru?(G.rubV|0):-1,wv=WC?P_Wv:-1;
   let C=P_PC[si];
   if(C&&C.n===nTot&&C.g===grid&&C.gv===gv&&C.bo===bo&&C.bv===bv&&C.ru===ru&&C.rv===rv&&C.wc===WC&&C.wv===wv&&C.bc===BC)return C;
+  if(C&&C.n===nTot&&C.g===grid&&C.gv===gv&&C.bo===bo&&C.ru===ru&&C.rv===rv&&C.wc===WC&&C.wv===wv&&C.bc===BC&&bo&&C.bv>=0&&bv>C.bv&&_BO_PATCH.length&&C.bv>=_BO_PATCH[0].v-1){
+    const pass=C.pass,cost=C.cost,gw=GW,gh=GH;
+    for(let pi=0;pi<_BO_PATCH.length;pi++){const P=_BO_PATCH[pi];if(P.v<=C.bv)continue;const bx=P.b;
+      for(let bi=0;bi<bx.length;bi+=4){const cx0=bx[bi]>1?bx[bi]-1:0,cx1=bx[bi+1]+1<gw?bx[bi+1]+1:gw-1,cy0=bx[bi+2]>1?bx[bi+2]-1:0,cy1=bx[bi+3]+1<gh?bx[bi+3]+1:gh-1;
+        for(let cy=cy0;cy<=cy1;cy++){const rj=cy*gw;for(let cx=cx0;cx<=cx1;cx++){const i=rj+cx,v=grid[i];
+          pass[i]=((v===0||v===2)&&!(ru&&ru[i])&&!bo[i])?1:0;cost[i]=1+(WC?WC[i]:0)+(BC?BC[i]:0);}}}}
+    C.bv=bv;return C;}
   const pass=(C&&C.n===nTot)?C.pass:new Uint8Array(nTot);
-  const cost=(C&&C.n===nTot)?C.cost:new Float64Array(nTot);
+  const cost=(C&&C.n===nTot)?C.cost:new Float32Array(nTot);
   for(let i=0;i<nTot;i++){const v=grid[i];pass[i]=isNav?((v===1||v===2||v===4)?1:0):(((v===0||v===2)&&!(ru&&ru[i])&&!(bo&&bo[i]))?1:0);cost[i]=1+(WC?WC[i]:0)+(BC?BC[i]:0);}
   return P_PC[si]={pass,cost,n:nTot,g:grid,gv,bo,bv,ru,rv,wc:WC,wv,bc:BC};}
 function astarRun(sx,sy,gx,gy,gw,gh,pass,cost,closed,mark,pg,pcame,st,HF,HI,maxIt,hLim,h0){
@@ -723,14 +767,14 @@ function astarRun(sx,sy,gx,gy,gw,gh,pass,cost,closed,mark,pg,pcame,st,HF,HI,maxI
 function findPath(dom,sx,sy,tx,ty){
   const s0=nearestPass(dom,Math.floor(sx/CELL),Math.floor(sy/CELL));if(!s0)return null;let g0=nearestPass(dom,Math.floor(tx/CELL),Math.floor(ty/CELL),s0[0],s0[1]);if(!g0)return null;
   let unreach=false;if(dom==='ground'||dom==='naval'){const R=regions(dom),rs=R[s0[1]*GW+s0[0]];if(rs&&R[g0[1]*GW+g0[0]]!==rs){const q=nearestInRegion(R,rs,g0[0],g0[1]);if(!q)return null;g0=q;unreach=true;}}
-  const st=++P_stamp,gw=GW,gh=GH,cap=PN*4;if(!P_hf||P_hf.length<cap){P_hf=new Float32Array(cap);P_hi=new Int32Array(cap);}
+  const st=++P_stamp,gw=GW,gh=GH,cap=(typeof G!=='undefined'&&G&&typeof PF_N!=='undefined')?Math.min(PN*4,48000):Math.max(PN*4,48000);if(!P_hf||P_hf.length<cap){P_hf=new Float32Array(cap);P_hi=new Int32Array(cap);}
   const isNav=dom==='naval',pc=pathCache(isNav,!!P_B,!!P_H),adx0=Math.abs(s0[0]-g0[0]),ady0=Math.abs(s0[1]-g0[1]),h0=adx0+ady0-.586*Math.min(adx0,ady0);
   const maxIt=(typeof G!=='undefined'&&G&&typeof PF_N!=='undefined')?Math.min(4500,Math.max(1500,PF_N-(G.pfN||0))):Math.max(9000,PN*.45),hLim=cap-8;
   const hit=astarRun(s0[0],s0[1],g0[0],g0[1],gw,gh,pc.pass,pc.cost,P_closed,P_mark,P_g,P_came,st,P_hf,P_hi,maxIt,hLim,h0);
   if(typeof G!=='undefined'&&G)G.pfN=(G.pfN||0)+P_it;   // route-search work done this step (the budget in 03-sim counts it)
   const found=hit>=0;let end=found?hit:P_bestN;if(!found&&(P_bestN===s0[1]*gw+s0[0]||P_bestH>h0-2))return null;
-  const cells=[];for(let c=end;c!==-1;c=P_came[c])cells.push(c);cells.reverse();
-  const pts=cells.map(c=>[(c%gw)*CELL+CELL/2,((c/gw)|0)*CELL+CELL/2]);if(found&&!unreach&&passXY(dom,tx,ty))pts[pts.length-1]=[tx,ty];
+  let cn=0;for(let c=end;c!==-1;c=P_came[c])_PF_CELLS[cn++]=c;
+  const pts=new Array(cn);for(let k=0;k<cn;k++){const c=_PF_CELLS[cn-1-k];pts[k]=[(c%gw)*CELL+CELL/2,((c/gw)|0)*CELL+CELL/2];}if(found&&!unreach&&passXY(dom,tx,ty))pts[pts.length-1]=[tx,ty];
   const wRad=dom==='ground'&&P_B?11:0;const out=[];let ax=sx,ay=sy,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+16);while(j>i&&!losWide(dom,ax,ay,pts[j][0],pts[j][1],wRad))j--;out.push(pts[j]);ax=pts[j][0];ay=pts[j][1];i=j+1;}
   return out;
 }

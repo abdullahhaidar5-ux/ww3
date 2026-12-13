@@ -24,7 +24,8 @@ const CONDS=[{w:-1,n:'Random',t:'The seed picks day, dusk, night or the weather 
 function condTheme(mk,w){const D=typeof MAPS!=='undefined'&&MAPS[mk],ss=wxSsn(w)||(typeof seasonOf==='function'?seasonOf(mk):1);const th=(D&&D.theme)||'green';return ss===3?'snow':th==='desert'?'desert':'green';}   // any other theme ('green', 'temperate', custom) counts as temperate
 function condFits(b,theme){const c=CONDS.find(x=>x.w===b);return !c?(b===1||b===2||b===5):!c.th||c.th.includes(theme);}
 function condFit(b,theme,seed){if(b<0){const L=[0,0,3,4].concat(CONDS.filter(c=>c.th&&c.th.includes(theme)).map(c=>c.w));return L[wxRandIdx(seed)%L.length];}return condFits(b,theme)?b:0;}
-function weatherKinds(theme,live){return theme==='snow'?['clear','blizzard','fog']:theme==='green'?(live?['clear','rain','fog','storm']:['clear','rain','fog']):(live?['clear','sandstorm','fog','storm']:['clear','sandstorm','fog']);}
+const WK_SNOW=Object.freeze(['clear','blizzard','fog']),WK_GL=Object.freeze(['clear','rain','fog','storm']),WK_G=Object.freeze(['clear','rain','fog']),WK_DL=Object.freeze(['clear','sandstorm','fog','storm']),WK_D=Object.freeze(['clear','sandstorm','fog']);
+function weatherKinds(theme,live){return theme==='snow'?WK_SNOW:theme==='green'?(live?WK_GL:WK_G):(live?WK_DL:WK_D);}
 // Maps are designed on a 3200 x 2200 sheet and scaled up monotonically by player count (2p: 3.6x = 11520x7920 up to 8p: 4.8x = 15360x10560).
 function worldScaleFor(n,mk){n=Math.max(2,Math.min(8,n|0||2));const D=mk&&typeof MAPS!=='undefined'&&MAPS[mk];if(D&&D.cscale)return D.cscale;const S=[0,0,3.6,3.85,4.1,4.3,4.5,4.65,4.8][n];return D&&D.oldScale&&D.oldScale.includes(n)?Math.round(S*.8*100)/100:S;}
 // Player settings (graphics, volumes, game speed, HUD), saved per browser.
@@ -32,7 +33,8 @@ const SET={gfx:'auto',mus:85,fx:90,vo:70,ann:70,spd:1,hp:'dmg',edge:1,txt:1,scr:
 function saveSet(){try{localStorage.setItem('ww3_settings',JSON.stringify(SET));}catch(e){}}
 const $=id=>document.getElementById(id);
 const rnd=(a,b)=>a+Math.random()*(b-a);
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const dist2=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy;};
+const dist=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);};
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 let srand=Math.random;const srnd=(a,b)=>a+srand()*(b-a);
 
@@ -675,8 +677,9 @@ function powBan(k){return !!POWERS[k]&&POW_KEEP.indexOf(k)<0;}
 function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&!FORT_NAT[fac]);}
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
-function roster(fac){const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';return{hq:['harv','dozer'],barracks:['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy'],factory:['aa','apc','tank','arty',...(F.noAir?[]:['uav']),...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])],airfield:F.noAir?[]:['heli','jet','airlift','heavylift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')],shipyard:F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship',...(CARRIER_NAT[fac]?['carrier']:[]),'minel','sweep','lander'])};}
-function allUnits(fac){const r=roster(fac);return CATS.flatMap(c=>r[c]);}
+const _ROSTER_C=Object.create(null),_ALLU_C=Object.create(null);
+function roster(fac){let r=_ROSTER_C[fac];if(r)return r;const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';r={hq:Object.freeze(['harv','dozer']),barracks:Object.freeze(['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy']),factory:Object.freeze(['aa','apc','tank','arty',...(F.noAir?[]:['uav']),...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])]),airfield:Object.freeze(F.noAir?[]:['heli','jet','airlift','heavylift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')]),shipyard:Object.freeze(F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship',...(CARRIER_NAT[fac]?['carrier']:[]),'minel','sweep','lander']))};return _ROSTER_C[fac]=Object.freeze(r);}
+function allUnits(fac){let a=_ALLU_C[fac];if(a)return a;const r=roster(fac);return _ALLU_C[fac]=Object.freeze(CATS.flatMap(c=>r[c]));}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}
 
@@ -821,7 +824,7 @@ const NATPOW={US:{name:'Shock and Awe',type:'strafe',cd:200,r:140,desc:'A-10 gun
   DW:{name:'Desert Raid',type:'raid',cd:190,r:450,desc:'Vehicles move 35% faster for 25s and the target area is revealed',self:false}};
 /* L3 light economy (Battle only): [train-time x, income x]; rich high-tech nations train slower and earn a bit less, poorer fast nations train faster */
 const ECON_LIGHT={US:[1.1,.9],GB:[1.1,.9],FR:[1.1,.9],DE:[1.1,.9],IL:[1.1,.9],JP:[1.1,.9],KR:[1.1,.9],SA:[1.1,.9],AE:[1.1,.9],IR:[.75,1],RS:[.75,1],DW:[.75,1],RV:[.75,1],OB:[.75,1],KP:[.75,1],UA:[.75,1]};
-function econBT(fac){try{if(G&&G.battle){const e=ECON_LIGHT[fac];if(e)return e[0];}}catch(e){}return 1;}
+function econBT(fac){if(typeof G!=='undefined'&&G&&G.battle){const e=ECON_LIGHT[fac];if(e)return e[0];}return 1;}
 function econUp(fac){return 1;}   /* no income cut for rich nations (Abdullah 2026-11-14 22:32): they only train 10% slower */
 function natPow(fac){return NATPOW[fac]||NATPOW.US;}
 // Each nation's take on the five shared general powers. Every nation trades strengths for weaknesses so the totals
@@ -952,7 +955,7 @@ function shiaFortX(fac,kind){return SHIA5[fac]&&(kind==='turret'||kind==='tunnel
 function bstats(fac,kind){const sx=shiaFortX(fac,kind),k=fac+'#'+kind+(kind==='uplink'&&swBattle()?'|B':'')+(sx<1?'|S':'');if(sc[k])return sc[k];const m=FACTIONS[fac].mods||{};const s=Object.assign({},STRUCT[kind]);s.kind=kind;if(kind==='tunnel'&&FACTIONS[fac].post){s.name='Hidden Firing Post';s.hp=600;s.size=34;s.cost=350;s.time=5;s.rng=260;s.dmg=22;s.desc='Small firing post, hidden until it fires. No tunnel network.';}if(kind==='coast'&&COASTN[fac])s.name=COASTN[fac];if(kind==='sam'&&MDN[fac])s.name=MDN[fac];{const X=(XLB[fac]||{})[kind];if(X){for(const q in X)if(s[q]!=null)s[q]*=X[q];s.xl=1;}}
   if(kind==='econ'&&ECON[fac])s.name=ECON[fac];if(kind==='gen'&&GENN[fac])s.name=GENN[fac];if(kind==='uplink'&&UPLINK[fac])s.name=UPLINK[fac][0];s.hp=Math.round(s.hp*(m.bldHp||1));if(kind==='uplink'&&swBattle())s.cost=SW_COST,s.req=SW_REQ,s.time=40,s.limit=1;s.cost=kind==='econ'||(kind==='uplink'&&swBattle())?s.cost:Math.round(s.cost*(m.cost||1)*sx/25)*25;if(s.dmg)s.dmg*=(m.dmg||1);s.aa=s.aa||0;s.armor='bld';return sc[k]=s;}
 const BH={gen:22,garrison:18,econ:30,depot:19,tunnel:12,fort:16,bunker:14,radio:30,hq:39,barracks:26,factory:34,airfield:19,shipyard:20,coast:12,turret:12,sam:12,uplink:30};
-function lerpA(a,b,t){const d=((b-a+Math.PI*3)%(Math.PI*2))-Math.PI;return a+d*Math.min(1,t);}
+function lerpA(a,b,t){let d=b-a;if(d>=Math.PI||d<-Math.PI){d=((d+Math.PI*3)%(Math.PI*2))-Math.PI;if(d<-Math.PI)d+=Math.PI*2;}return a+d*(t>1?1:t);}
 const KINDS=[...Object.keys(BASE),...Object.keys(STRUCT)];
 function shade(hex,f){const n=parseInt(hex.slice(1),16);const r=(n>>16)*f,g=(n>>8&255)*f,b=(n&255)*f;return `rgb(${Math.min(255,r)|0},${Math.min(255,g)|0},${Math.min(255,b)|0})`}
 // doctrine and courage lead every nation's description

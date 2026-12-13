@@ -24,11 +24,11 @@ function ldTaken(e,wpn,src){if(e.isB||LDKT[e.team]!=='ay'||!isInf(e.s))return 1;
   if(!(wpn==='shell'||wpn==='missile'||wpn==='bomb'||wpn==='super'||(src&&src.s&&(src.s.cls==='arty'||src.s.dom==='air'||src.s.rocket))))return 1;return ldNear(e,LD_R)?.85:1;}
 function ldSupp(u){return LDKT[u.team]==='ay'&&isInf(u.s)&&ldNear(u,LD_R)?2:1;}
 function ldDmg(src){if(src.isB||LDKT[src.team]!=='ay')return 1;const ph=G.teams[src.team].ld;if(!ph||!ph.ph||!ph.ph.length)return 1;let n=0;
-  for(const b of ph.ph)if(b.t>G.t&&Math.abs(b.x-src.x)<200&&Math.hypot(b.x-src.x,b.y-src.y)<200)n++;return 1+.08*Math.min(3,n);}
+  for(let i=0;i<ph.ph.length;i++){const b=ph.ph[i];if(b.t>G.t){const dx=b.x-src.x,dy=b.y-src.y;if(dx*dx+dy*dy<40000)n++;}}return 1+.08*Math.min(3,n);}
 /* reload / fire-rate multiplier (smaller = faster, like the rest of rofMult) */
 function ldRof(u){if(u.isB)return 1;let m=1;if(u.insT>G.t)m*=1/1.2;if(u.ordT>G.t)m*=.8;
   if(LDKT[u.team]==='dl'&&(u.s.cls==='arty'||u.s.rocket)&&ldNear(u,LD_R))m*=.87;return m;}
-function ldProd(T,bl,s){if(LDKT[T.id]!=='dl')return 1;let m=1;const u=LDU[T.id];if(u&&!u.dead)for(const b of bl)if(Math.hypot(b.x-u.x,b.y-u.y)<120){m=1.25;break;}
+function ldProd(T,bl,s){if(LDKT[T.id]!=='dl')return 1;let m=1;const u=LDU[T.id];if(u&&!u.dead)for(let i=0;i<bl.length;i++){const b=bl[i],dx=b.x-u.x,dy=b.y-u.y;if(dx*dx+dy*dy<14400){m=1.25;break;}}
   if(T.ld&&T.ld.mm>G.t&&s.from==='barracks'&&isInf(s))m*=1.5;return m;}
 function ldCost(T,s){return(T.ld&&T.ld.mm>G.t&&s.from==='barracks'&&isInf(s))?.75:1;}
 /* a soldier of ours fell near the Ayatollah: the martyr banner rises for 20 s (the existing banner system) and the comrades around it hit harder */
@@ -38,12 +38,13 @@ function ldFell(e){if(LDKT[e.team]!=='ay'||!isInf(e.s)||!ldNear(e,LD_R))return;c
 function ldLeaderDied(e){const T=G.teams[e.team],dl=T.fac==='KP';FXE('vig',[e.team,dl?'#b3262c':'#2f8f55',dl?1:0],e.team);}
 /* ---- per-tick: find the leaders, expire banners, Unbreakable Spirit ---- */
 function ldTick(dt){if(MODE==='client'||!G.teams)return;LD_ACC+=dt;if(LD_ACC<.1)return;const d=LD_ACC;LD_ACC=0;
-  for(const T of G.teams){LDKT[T.id]=T.reb||T.dummy?null:ldKind(T.fac);LDU[T.id]=null;}
-  for(const e of G.ents)if(e.kind==='cleric'&&!e.dead&&!e.isB&&LDKT[e.team])LDU[e.team]=e;
+  let anyLd=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i],k=T.reb||T.dummy?null:ldKind(T.fac);LDKT[T.id]=k;LDU[T.id]=null;if(k)anyLd=true;}
+  if(!anyLd)return;
+  const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.kind==='cleric'&&!e.dead&&!e.isB&&LDKT[e.team])LDU[e.team]=e;}
   LD_ACC2+=d;if(LD_ACC2<.5)return;const dd=LD_ACC2;LD_ACC2=0;
-  for(const T of G.teams){const k=LDKT[T.id];if(!k||!T.ld)continue;if(T.ld.ph.length)T.ld.ph=T.ld.ph.filter(b=>b.t>G.t);}
-  const dl=LDU.findIndex((u,i)=>u&&!u.dead&&LDKT[i]==='dl');if(dl<0)return;const lu=LDU[dl];
-  for(const e of G.ents){if(e.dead||e.isB||e.team!==dl||!e.s||e.s.dom!=='ground')continue;const dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
+  for(let i=0;i<TS.length;i++){const T=TS[i],k=LDKT[T.id];if(!k||!T.ld)continue;if(T.ld.ph.length)T.ld.ph=T.ld.ph.filter(b=>b.t>G.t);}
+  let dl=-1;for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl'){dl=i;break;}if(dl<0)return;const lu=LDU[dl];
+  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team!==dl||!e.s||e.s.dom!=='ground')continue;const dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
     if(e.hp<e.max*.4&&e.crit)e.crit&=4;   /* Unbreakable Spirit: a wounded unit keeps full damage and speed (no engine / gun crits) */
     if(isVeh(e.s)&&e.hp<e.max*.6&&e.kind!=='harv')e.hp=Math.min(e.max*.6,e.hp+e.max*.01*dd);}}   /* ... and a damaged vehicle mends 1%/s up to 60% */
 /* ---- the abilities ---- */

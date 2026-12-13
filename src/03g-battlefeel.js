@@ -55,12 +55,19 @@ function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2;
 function bfSmkAdd(x,y,v){const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);if(i<0||j<0||i>=G.bfW||j>=G.bfH)return;const k=j*G.bfW+i,D=G.bfD;D[k]=Math.min(1.5,D[k]+v);if(D[k]>0){if(i<D._x0)D._x0=i;if(i>D._x1)D._x1=i;if(j<D._y0)D._y0=j;if(j>D._y1)D._y1=j;}}
 // ---------- wildfire ----------
 function bfDry(){const s=G.ssn===3?0:G.ssn===2?.35:1,wk=(G.wx&&G.wx.k)||'clear',w=({clear:1,rain:.08,fog:.6,sandstorm:1.3,snow:0,blizzard:0,storm:.05})[wk];return s*(w==null?1:w);}
-function bfFuel(){if(G.bfFuel&&G.bfFuel.g===G)return G.bfFuel;const F=new Uint8Array(GW*GH);F.g=G;const th=(MAPS[G.mapKey]||{}).theme,rm=G.roadMask,M=G.map;
-  for(let k=0;k<GW*GH;k++){if(G.grid[k]!==0)continue;const h=((k*2654435761)>>>0)%100;F[k]=th==='snow'?0:th==='green'?(h<70?1:h<85?2:0):(h<38?1:h<48?2:0);}
-  for(const w of (M&&M.woods)||[]){const r=w.r*WK*1.05,x0=Math.max(0,Math.floor((w.x*WK-r)/CELL)),x1=Math.min(GW-1,Math.floor((w.x*WK+r)/CELL)),y0=Math.max(0,Math.floor((w.y*WK-r)/CELL)),y1=Math.min(GH-1,Math.floor((w.y*WK+r)/CELL));
-    for(let j=y0;j<=y1;j++)for(let i=x0;i<=x1;i++){const k=j*GW+i;if(G.grid[k]!==0)continue;const dx=i*CELL+CELL/2-w.x*WK,dy=j*CELL+CELL/2-w.y*WK;if(dx*dx+dy*dy<r*r)F[k]=th==='snow'?0:3;}}
-  if(rm&&rm.d)for(let k=0;k<GW*GH;k++){const x=(k%GW)*CELL+CELL/2,y=((k/GW)|0)*CELL+CELL/2;if(rm.d[((y/rm.C)|0)*rm.w+((x/rm.C)|0)])F[k]=0;}
-  for(const k of (G.bfScorch||[]))F[k]=0;G.bfFuel=F;return F;}
+function bfFuel(){if(G.bfFuel&&G.bfFuel.g===G)return G.bfFuel;const F=new Uint8Array(GW*GH);F.g=G;const th=(MAPS[G.mapKey]||{}).theme;
+  if(th==='snow'){G.bfFuel=F;return F;}
+  const rm=G.roadMask,rmD=rm&&rm.d,rmC=rm?rm.C:1,rmW=rm?rm.w:0,M=G.map,gr=G.grid,isG=th==='green';
+  for(let cy=0;cy<GH;cy++){const base=cy*GW,ry=rmD?(((cy*CELL+CELL*.5)/rmC)|0)*rmW:0;
+    for(let cx=0;cx<GW;cx++){const k=base+cx;if(gr[k]!==0)continue;
+      if(rmD&&rmD[ry+(((cx*CELL+CELL*.5)/rmC)|0)])continue;
+      const h=(Math.imul(k,2654435761)>>>0)%100;F[k]=isG?(h<70?1:h<85?2:0):(h<38?1:h<48?2:0);}}
+  const woods=(M&&M.woods)||[];
+  for(let wi=0;wi<woods.length;wi++){const w=woods[wi],wx=w.x*WK,wy=w.y*WK,r=w.r*WK*1.05,r2=r*r,x0=Math.max(0,Math.floor((wx-r)/CELL)),x1=Math.min(GW-1,Math.floor((wx+r)/CELL)),y0=Math.max(0,Math.floor((wy-r)/CELL)),y1=Math.min(GH-1,Math.floor((wy+r)/CELL));
+    for(let j=y0;j<=y1;j++){const rj=j*GW,dy=j*CELL+CELL*.5-wy,dy2=dy*dy,ry=rmD?(((j*CELL+CELL*.5)/rmC)|0)*rmW:0;
+      for(let i=x0;i<=x1;i++){const k=rj+i;if(gr[k]!==0)continue;if(rmD&&rmD[ry+(((i*CELL+CELL*.5)/rmC)|0)])continue;const dx=i*CELL+CELL*.5-wx;if(dx*dx+dy2<r2)F[k]=3;}}}
+  const sc=G.bfScorch;if(sc)for(let i=0;i<sc.length;i++)F[sc[i]]=0;
+  G.bfFuel=F;return F;}
 function bfBurning(){if(!G.bfBurn||G.bfBurn.g!==G){G.bfBurn=new Map();G.bfBurn.g=G;for(const f of G.bfFire)G.bfBurn.set(f.k,f);}return G.bfBurn;}
 function fireAt(x,y){if(!G.bfFN)return 0;const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);return cx>=0&&cy>=0&&cx<GW&&cy<GH&&bfBurning().has(cy*GW+cx)?1:0;}
 function fireIgnite(k,gen=0){const B=bfBurning();if(gen>1||B.has(k)||G.bfFire.length>=BF_FIRE_MAX)return false;const F=bfFuel();if(!F[k])return false;if(G.bocc&&G.bocc[k])return false;
@@ -97,7 +104,7 @@ function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfF
 // ---------- the one tick (1 s steps) ----------
 function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
   // grenade/screen smoke drifts with the wind (its disc is what hides units inside it) and feeds the grid
-  if(G.smokes)for(const S of G.smokes){if(S.t<=G.t)continue;S.x=Math.max(0,Math.min(MAPW,S.x+w.x*st*.7));S.y=Math.max(0,Math.min(MAPH,S.y+w.y*st*.7));const R=Math.ceil(S.r/BF_SC);
+  if(G.smokes&&G.smokes.length)for(const S of G.smokes){if(S.t<=G.t)continue;S.x=Math.max(0,Math.min(MAPW,S.x+w.x*st*.7));S.y=Math.max(0,Math.min(MAPH,S.y+w.y*st*.7));const R=Math.ceil(S.r/BF_SC);
     for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R+1)bfSmkAdd(S.x+i*BF_SC*.9,S.y+j*BF_SC*.9,.75*st);}
   for(const h of G.bfHulk){const age=G.t-h.t,sDur=h.b?7:5;if(age<sDur){const k=Math.min(1,(sDur-age)/2.5);bfSmkAdd(h.x,h.y,.14*k*st);}}
   // RF14 burning oil: a destroyed derrick/plant belches a thick black column while it burns; a badly hurt one smoulders
@@ -105,9 +112,11 @@ function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G
   fireTick(st,w);bfSmkStep(st,w);
   if(G.bfScorch.length>1500)G.bfScorch.splice(0,G.bfScorch.length-1500);
   // effects for every screen (small): wind + densest smoke cells, burning cells, new scorch, every ~0.9 s
-  G.bfFxT=(G.bfFxT||0)-st;if(G.bfFxT<=0){G.bfFxT=.9;let sm=[];const D=G.bfD;for(let k=0;k<D.length;k++)if(D[k]>.16)sm.push([k,Math.round(D[k]*20)]);
-    if(sm.length>130){sm.sort((a,b)=>b[1]-a[1]);sm.length=130;}sm=sm.flat();
-    const fi=[];for(const f of G.bfFire)if(fi.length<240){const rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));fi.push(f.k,+(f.h*Math.max(.12,rem)).toFixed(2));}const sc=(G.bfNewSc||[]).splice(0,80);
+  G.bfFxT=(G.bfFxT||0)-st;if(G.bfFxT<=0){G.bfFxT=.9;let sm=[];const D=G.bfD;
+    if(G.bfN>0&&D._x1>=D._x0){const W=G.bfW,H=G.bfH,x0=Math.max(0,D._x0),x1=Math.min(W-1,D._x1),y0=Math.max(0,D._y0),y1=Math.min(H-1,D._y1);
+      for(let j=y0;j<=y1;j++){const rj=j*W;for(let i=x0;i<=x1;i++){const k=rj+i,v=D[k];if(v>.16)sm.push(k,Math.round(v*20));}}
+      if(sm.length>260){const prs=[];for(let i=0;i<sm.length;i+=2)prs.push([sm[i],sm[i+1]]);prs.sort((a,b)=>b[1]-a[1]);sm.length=0;for(let i=0;i<130;i++)sm.push(prs[i][0],prs[i][1]);}}
+    const fi=[];if(G.bfFN)for(let q=0;q<G.bfFire.length&&fi.length<240;q++){const f=G.bfFire[q],rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));fi.push(f.k,+(f.h*Math.max(.12,rem)).toFixed(2));}const sc=G.bfNewSc&&G.bfNewSc.length?G.bfNewSc.splice(0,80):[];
     if(sm.length||fi.length||sc.length||G.bfSent)FXE('bfx',[+w.x.toFixed(1),+w.y.toFixed(1),sm,fi,sc]);G.bfSent=sm.length||fi.length;}
   bfAutoTick();}
 // ---------- shouts ----------

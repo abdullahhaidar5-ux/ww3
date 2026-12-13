@@ -66,15 +66,16 @@ function dugoutBreak(c,team){if(c.dead)return;const g=c.g,occ=c.occ;c.g=null;c.o
   if(g&&!g.dead){g.dead=true;G.byId.delete(g.id);FXE('die',[g.id,g.x|0,g.y|0,KINDS.indexOf(g.kind),1,g.team]);}
   FXE('boom',[c.x,c.y,14,0]);if(occ.length)log(occ[0].team,`A dugout was destroyed - ${occ.length} soldier${occ.length>1?'s':''} thrown clear.`,'w');dugoutFree(c);}
 // unused dugouts fade away after a while
-function dugTick(){if(!G.civ||G.t<(G.dgT||0))return;G.dgT=G.t+1;if(G.dug)for(let i=G.dug.length-1;i>=0;i--){const d=G.dug[i];if(d.k!=='vpos')continue;const u=d.u?G.byId.get(d.u):null;
-    if(d.u&&(!u||u.dead||Math.hypot(u.x-d.x,u.y-d.y)>12)){if(u&&!u.dead)u.dgv=0;d.u=0;d.fd=G.t+DUGOUT.fade;dugBump();}else if(!d.u&&G.t>(d.fd||0)){G.dug.splice(i,1);dugBump();}}
-  for(const c of G.civ){if(!c.dug||c.dead)continue;if(c.occ.length||c.g){c.fd=G.t+DUGOUT.fade;continue;}if(G.t>c.fd)dugoutFree(c);}}
+function dugTick(){if(!G.civ||G.t<(G.dgT||0))return;G.dgT=G.t+1;if(G.dug&&G.dug.length)for(let i=G.dug.length-1;i>=0;i--){const d=G.dug[i];if(d.k!=='vpos')continue;const u=d.u?G.byId.get(d.u):null;
+    if(d.u&&(!u||u.dead||(u.x-d.x)*(u.x-d.x)+(u.y-d.y)*(u.y-d.y)>144)){if(u&&!u.dead)u.dgv=0;d.u=0;d.fd=G.t+DUGOUT.fade;dugBump();}else if(!d.u&&G.t>(d.fd||0)){G.dug.splice(i,1);dugBump();}}
+  if(G.dugN)for(let i=0,C=G.civ;i<C.length;i++){const c=C[i];if(!c.dug||c.dead)continue;if(c.occ.length||c.g){c.fd=G.t+DUGOUT.fade;continue;}if(G.t>c.fd)dugoutFree(c);}}
 // AI infantry that have stood still a while dig in as one squad (at most 6 dugouts per AI team); they come out again when a wave is ready (aiDugRelease)
 function aiDig(){}
 const DUG_NB=[];
-function aiDugRelease(T,army){let occ=0;const L=[];for(const c of G.civ)if(c.dug&&!c.dead&&c.dteam===T.id&&c.g){L.push(c);occ+=c.occ.length;}for(const u of army)if(u.dgv)occ++;if(!occ)return;
-  const idleN=army.filter(u=>!u.order&&!u.target&&!u.amb).length;if(idleN+occ<(T.ai.wave||8))return;
-  for(const c of L){const out=leaveGarrison(c);if(out)for(const u of out)u.idl=-40;}for(const u of army)if(u.dgv){vposLeave(u);u.idl=-40;}}
+function aiDugRelease(T,army){let occ=0;const L=[];if(G.dugN){const C=G.civ;for(let i=0;i<C.length;i++){const c=C[i];if(c.dug&&!c.dead&&c.dteam===T.id&&c.g){L.push(c);occ+=c.occ.length;}}}
+  for(let i=0;i<army.length;i++)if(army[i].dgv)occ++;if(!occ)return;
+  let idleN=0;for(let i=0;i<army.length;i++){const u=army[i];if(!u.order&&!u.target&&!u.amb)idleN++;}if(idleN+occ<(T.ai.wave||8))return;
+  for(let i=0;i<L.length;i++){const out=leaveGarrison(L[i]);if(out)for(let j=0;j<out.length;j++)out[j].idl=-40;}for(let i=0;i<army.length;i++){const u=army[i];if(u.dgv){vposLeave(u);u.idl=-40;}}}
 function wallPlan(){return [];}
 function dozeWall(){return false;}
 function trenchSnap(team,x,y){return [x,y];}
@@ -94,12 +95,12 @@ function critRoll(e,dd,wpn,src,splash){if(!critOk(e)||e.hp<=0||dd<e.max*.012||G.
   FXE('txt',[e.x|0,e.y|0,pick===1&&isWheeled(e)?'WHEELS OUT':CRIT_TXT[pick],src&&src.team!=null?src.team:-2,e.team]);
   if(e.team===ME&&G.t-(G.teams[e.team].critWarn??-99)>6){G.teams[e.team].critWarn=G.t;log(e.team,`Our ${e.s.name}: ${(pick===1&&isWheeled(e)?'wheels knocked out':CRIT_TXT[pick].toLowerCase())} - a Construction Vehicle can fix it.`,'w');}}
 function critTick(u,dt){if(u.crit&4){u.hp=Math.max(u.max*.05,u.hp-u.max*.012*dt);if(G.t>u.fireT)u.crit&=~4;}
-  u.rpT=(u.rpT||0)-dt;if(u.rpT<=0){u.rpT=1;let depot=false;for(const b of G.ents)if(b.isB&&!b.dead&&b.built>=1&&b.team===u.team&&(b.kind==='factory'||b.kind==='hq')&&Math.hypot(b.x-u.x,b.y-u.y)<b.size/2+90){depot=true;break;}
+  u.rpT=(u.rpT||0)-dt;if(u.rpT<=0){u.rpT=1;let depot=false;vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(!b.dead&&b.built>=1&&b.team===u.team&&(b.kind==='factory'||b.kind==='hq')){const r=b.size*.5+90,dx=b.x-u.x,dy=b.y-u.y;if(dx*dx+dy*dy<r*r){depot=true;break;}}}
     if(depot){u.dpP=(u.dpP||0)+1;if(u.dpP>=7){u.dpP=0;critClear(u);}}else u.dpP=0;}
   if(!u.crit)u.crit=0;}
 function critClear(u){const c=u.crit|0;if(!c)return;const b=(c&4)?4:(c&1)?1:2;u.crit=c&~b;FXE('txt',[u.x|0,u.y|0,'REPAIRED',u.team,-2]);}
 function critFix(v,dt){v.fixP=(v.fixP||0)+dt;if(v.fixP>=3.5){v.fixP=0;critClear(v);}}
-function critNear(u,R){let b=null,bd=R*R;for(const v of nearby(u.x,u.y,R,DUG_NB))if(!v.isB&&!v.dead&&v.crit&&v.team===u.team&&v.s&&isVeh(v.s)){const d=(v.x-u.x)**2+(v.y-u.y)**2;if(d<bd){bd=d;b=v;}}return b;}
+function critNear(u,R){let b=null,bd=R*R;const nn=nearbyN(u.x,u.y,R,DUG_NB);for(let i=0;i<nn;i++){const v=DUG_NB[i];if(!v.isB&&!v.dead&&v.crit&&v.team===u.team&&v.s&&isVeh(v.s)){const dx=v.x-u.x,dy=v.y-u.y,d=dx*dx+dy*dy;if(d<bd){bd=d;b=v;}}}return b;}
 // the crew bails out of a vehicle that is nearly dead (below 20% health), whether or not morale has broken
 function bailCheck(u){if(msOf(G.teams[u.team].fac).rout===0)return false;/* Zealous crews fight to the last */if(u.aband||!critOk(u)||u.kind==='dozer'||u.hp>=u.max*.2||G.t-(u.reT||-99)<8)return false;if(u.s.cap&&u.cargo&&u.cargo.length)try{unloadTransport(u);}catch(_){}bailOut(u);return true;}
 // client sync: the fortification list rides in the team panel when it changed (and every 12 s as a safety net)

@@ -28,24 +28,24 @@ function wndRevive(w){const p=nearestPassXY('ground',w.x,w.y)||[w.x,w.y];const n
 function wndBlast(x,y,r){const L=G.wnd;if(!L||!L.length)return;for(let i=L.length-1;i>=0;i--){const w=L[i];if(Math.hypot(w.x-x,w.y-y)<r*.85)wndDrop(i,'KILLED');}}
 function wndCoverSpot(w){let b=null,bd=170*170;for(const d of G.dug||[]){if(d.k==='hole'||!ally(d.team,w.team))continue;const q=(d.x-w.x)**2+(d.y-w.y)**2;if(q<bd&&passXY('ground',d.x,d.y)){bd=q;b=[d.x,d.y];}}if(b)return b;
   for(const r of [45,80,115,150])for(let k=0;k<12;k++){const a=k/12*6.283+w.id,x=w.x+Math.cos(a)*r,y=w.y+Math.sin(a)*r;if(x<30||y<30||x>MAPW-30||y>MAPH-30||!passXY('ground',x,y))continue;if((G.dugN&&dugCov(x,y))||(G.rubN&&rubAt(x,y))||coverAt(x,y))return[x,y];}return null;}
-function wndFoes(x,y,team,R){nearby(x,y,R,BF_NB);for(const e of BF_NB)if(!e.dead&&!e.isB&&e.team!==team&&!ally(e.team,team)&&e.s&&e.s.dmg>0&&e.s.dom==='ground'&&Math.hypot(e.x-x,e.y-y)<R)return true;return false;}
+function wndFoes(x,y,team,R){const R2=R*R,nn=nearbyN(x,y,R,BF_NB);for(let i=0;i<nn;i++){const e=BF_NB[i];if(!e.dead&&!e.isB&&e.team!==team&&!ally(e.team,team)&&e.s&&e.s.dmg>0&&e.s.dom==='ground'&&(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y)<R2)return true;}return false;}
 const WND_MEDS=[],WND_AID=[];let WND_ENTS=null;
 function wndTick(dt){const L=G.wnd;if(!L||!L.length)return;const meds=WND_MEDS,aid=WND_AID;
   G.wndS=(G.wndS||0)-dt;const scan=G.wndS<=0;if(scan)G.wndS=.5;
   if(scan||WND_ENTS!==G.ents){WND_ENTS=G.ents;meds.length=0;aid.length=0;
-    for(const e of G.ents){if(e.dead||e.inTun)continue;if(e.isB){if(e.built>=1&&(e.kind==='hq'||e.kind==='depot'||e.kind==='field'))aid.push(e);}else if(e.kind==='medic')meds.push(e);}}
-  if(scan)for(const m of meds){if(m.dead||m.inTun||m.order||m.rout>G.t||G.t-(m.mv||-9)<.8||m.aband)continue;let b=null,bd=320*320;
-    for(const w of L){if(!ally(w.team,m.team)||(w.md&&w.mdT>G.t&&w.md!==m.id))continue;const d=(w.x-m.x)**2+(w.y-m.y)**2;if(d<bd&&!wndFoes(w.x,w.y,w.team,120)){bd=d;b=w;}}
+    for(let i=0,E=G.ents;i<E.length;i++){const e=E[i];if(e.dead||e.inTun)continue;if(e.isB){if(e.built>=1&&(e.kind==='hq'||e.kind==='depot'||e.kind==='field'))aid.push(e);}else if(e.kind==='medic')meds.push(e);}}
+  if(scan)for(let mi=0;mi<meds.length;mi++){const m=meds[mi];if(m.dead||m.inTun||m.order||m.rout>G.t||G.t-(m.mv||-9)<.8||m.aband)continue;let b=null,bd=320*320;
+    for(let wi=0;wi<L.length;wi++){const w=L[wi];if(!ally(w.team,m.team)||(w.md&&w.mdT>G.t&&w.md!==m.id))continue;const dx=w.x-m.x,dy=w.y-m.y,d=dx*dx+dy*dy;if(d<bd&&!wndFoes(w.x,w.y,w.team,120)){bd=d;b=w;}}
     if(b){m.order={type:'move',x:b.x,y:b.y};m.path=null;b.md=m.id;b.mdT=G.t+10;}}
   for(let i=L.length-1;i>=0;i--){const w=L[i];
-    if(w.dr){const u=G.byId.get(w.dr);if(!u||u.dead||u.inTun||!u.order||u.order.drg!==w.id){if(u)u.drg=0;w.dr=0;}else{w.x=u.x-Math.cos(u.ang)*7;w.y=u.y-Math.sin(u.ang)*7;if(Math.hypot(u.x-w.tx,u.y-w.ty)<24){u.drg=0;u.order=null;w.dr=0;w.x=w.tx;w.y=w.ty;FXE('txt',[w.x|0,w.y|0,'IN COVER',w.team,-2]);}}}
-    let rate=0;for(const m of meds)if(!m.dead&&!m.inTun&&ally(m.team,w.team)&&Math.abs(m.x-w.x)<26&&Math.abs(m.y-w.y)<26&&Math.hypot(m.x-w.x,m.y-w.y)<24){rate=1/WND_REV;break;}
-    if(!rate)for(const b of aid)if(!b.dead&&ally(b.team,w.team)&&Math.hypot(b.x-w.x,b.y-w.y)<b.size/2+90){rate=1/10;break;}
+    if(w.dr){const u=G.byId.get(w.dr);if(!u||u.dead||u.inTun||!u.order||u.order.drg!==w.id){if(u)u.drg=0;w.dr=0;}else{w.x=u.x-Math.cos(u.ang)*7;w.y=u.y-Math.sin(u.ang)*7;if((u.x-w.tx)*(u.x-w.tx)+(u.y-w.ty)*(u.y-w.ty)<576){u.drg=0;u.order=null;w.dr=0;w.x=w.tx;w.y=w.ty;FXE('txt',[w.x|0,w.y|0,'IN COVER',w.team,-2]);}}}
+    let rate=0;for(let mi=0;mi<meds.length;mi++){const m=meds[mi];if(!m.dead&&!m.inTun&&ally(m.team,w.team)&&Math.abs(m.x-w.x)<26&&Math.abs(m.y-w.y)<26&&(m.x-w.x)*(m.x-w.x)+(m.y-w.y)*(m.y-w.y)<576){rate=1/WND_REV;break;}}
+    if(!rate)for(let ai=0;ai<aid.length;ai++){const b=aid[ai],r=b.size*.5+90;if(!b.dead&&ally(b.team,w.team)&&(b.x-w.x)*(b.x-w.x)+(b.y-w.y)*(b.y-w.y)<r*r){rate=1/10;break;}}
     if(rate){w.p+=rate*dt;if(w.p>=1){if(wndRevive(w))wndDrop(i);else w.p=.95;continue;}}
     if(G.t>=w.until){wndDrop(i,'BLED OUT');continue;}
     if(scan&&!w.dr&&!rate&&G.t-w.t0>2.5&&!(w.md&&w.mdT>G.t)&&!coverAt(w.x,w.y)&&!(G.rubN&&rubAt(w.x,w.y))){   // nobody coming: a squad mate drags him to cover
-      let best=null,bd=80*80;nearby(w.x,w.y,90,BF_NB);for(const u of BF_NB){if(u.dead||u.isB||u.team!==w.team||!u.s||!isInf(u.s)||u.s.noAttack||u.kind==='medic'||u.kind==='hacker'||u.order||u.target||u.drg||u.inTun||u.aband||u.rout>G.t||u.hp<u.max*.35)continue;
-        const d=(u.x-w.x)**2+(u.y-w.y)**2;if(d<bd){bd=d;best=u;}}
+      let best=null,bd=80*80;const nn=nearbyN(w.x,w.y,90,BF_NB);for(let ui=0;ui<nn;ui++){const u=BF_NB[ui];if(u.dead||u.isB||u.team!==w.team||!u.s||!isInf(u.s)||u.s.noAttack||u.kind==='medic'||u.kind==='hacker'||u.order||u.target||u.drg||u.inTun||u.aband||u.rout>G.t||u.hp<u.max*.35)continue;
+        const d=(u.x-w.x)*(u.x-w.x)+(u.y-w.y)*(u.y-w.y);if(d<bd){bd=d;best=u;}}
       if(best){const sp=wndCoverSpot(w);if(sp){w.tx=sp[0];w.ty=sp[1];w.dr=best.id;best.drg=w.id;best.order={type:'move',x:sp[0],y:sp[1],drg:w.id};best.path=null;FXE('txt',[best.x|0,best.y|0,'DRAGGING WOUNDED',best.team,-2]);}}}}
 }
 // host -> client: the wounded I can see or that are mine, once a second and whenever the list changes

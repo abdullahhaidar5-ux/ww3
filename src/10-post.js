@@ -4,7 +4,7 @@ const FSV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1
 function initPost(){try{
   POST.cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1);POST.scn=new THREE.Scene();POST.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),null);POST.quad.frustumCulled=false;POST.scn.add(POST.quad);
   POST.mBright=new THREE.ShaderMaterial({uniforms:{tex:{value:null}},vertexShader:FSV,depthTest:false,depthWrite:false,
-    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));float th=1.85,kn=1.1,rq=clamp(l-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn+1e-4);float bw=max(rq,l-th)/max(l,1e-4);gl_FragColor=vec4(c*min(bw,1.8),1.);}`});
+    fragmentShader:`uniform sampler2D tex;varying vec2 vUv;void main(){vec3 c=texture2D(tex,vUv).rgb;if(!(c.r==c.r&&c.g==c.g&&c.b==c.b)||max(c.r,max(c.g,c.b))>1e4)c=vec3(0.);c=min(c,vec3(60.));float l=dot(c,vec3(.2126,.7152,.0722));float th=1.68,kn=1.05,rq=clamp(l-th+kn,0.,2.*kn);rq=rq*rq/(4.*kn+1e-4);float bw=max(rq,l-th)/max(l,1e-4);gl_FragColor=vec4(c*min(bw,1.8),1.);}`});
   POST.mBlur=new THREE.ShaderMaterial({uniforms:{tex:{value:null},dir:{value:new THREE.Vector2()},dep:{value:null},bilat:{value:0},nf:{value:new THREE.Vector2(40,9000)}},vertexShader:FSV,depthTest:false,depthWrite:false,
     fragmentShader:`uniform sampler2D tex,dep;uniform vec2 dir,nf;uniform float bilat;varying vec2 vUv;
       float lz(float d){return nf.x*nf.y/(nf.y-(nf.y-nf.x)*d);}
@@ -17,8 +17,8 @@ function initPost(){try{
         d3=(lz(texture2D(dep,vUv+o2).x)-z0)*iz;w=.07/(1.+d3*d3);acc+=texture2D(tex,vUv+o2)*w;ws+=w;
         d4=(lz(texture2D(dep,vUv-o2).x)-z0)*iz;w=.07/(1.+d4*d4);acc+=texture2D(tex,vUv-o2)*w;ws+=w;
         gl_FragColor=acc/ws;}`});
-  POST.mFinal=new THREE.ShaderMaterial({uniforms:{tex:{value:null},b1:{value:null},b2:{value:null},t:{value:0},flash:{value:0},res:{value:new THREE.Vector2(1,1)},expo:{value:1.0},gr:{value:new THREE.Vector3(1,1,1)},sat:{value:1},tg:{value:new THREE.Vector3(1,1,1)},tsat:{value:1},film:{value:0},vm:{value:0},hz:{value:new THREE.Vector3(.62,.5,.36)},lkA:{value:new THREE.Vector4(1,0,0,1)},lkB:{value:new THREE.Vector4(1,1,1,1)},lkS:{value:new THREE.Vector3(1,1,1)},lkH:{value:new THREE.Vector3(1,1,1)}},vertexShader:FSV,depthTest:false,depthWrite:false,
-    fragmentShader:`uniform sampler2D tex,b1,b2,ao;uniform float t,flash,expo,aoK,fogK,sat,tsat,film,vm;uniform vec3 gr,tg,hz,lkS,lkH;uniform vec4 lkA,lkB;uniform vec2 res;varying vec2 vUv;
+  POST.mFinal=new THREE.ShaderMaterial({uniforms:{tex:{value:null},b1:{value:null},b2:{value:null},t:{value:0},flash:{value:0},res:{value:new THREE.Vector2(1,1)},expo:{value:1.0},gr:{value:new THREE.Vector3(1,1,1)},sat:{value:1},tg:{value:new THREE.Vector3(1,1,1)},tsat:{value:1},film:{value:0},vm:{value:0},hz:{value:new THREE.Vector3(.62,.5,.36)},uSun:{value:new THREE.Vector3(-.55,.65,-.35).normalize()},tanF:{value:new THREE.Vector2(1,1)},cw:{value:new THREE.Matrix4()},lkA:{value:new THREE.Vector4(1,0,0,1)},lkB:{value:new THREE.Vector4(1,1,1,1)},lkS:{value:new THREE.Vector3(1,1,1)},lkH:{value:new THREE.Vector3(1,1,1)}},vertexShader:FSV,depthTest:false,depthWrite:false,
+    fragmentShader:`uniform sampler2D tex,b1,b2,ao;uniform float t,flash,expo,aoK,fogK,sat,tsat,film,vm;uniform vec3 gr,tg,hz,lkS,lkH,uSun;uniform vec4 lkA,lkB;uniform vec2 res,tanF;uniform mat4 cw;varying vec2 vUv;
       vec3 aces(vec3 x){x*=.6;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
       vec3 ton(vec3 x){vec3 y=max(x,vec3(0.));return y/(1.+y);}
       float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
@@ -28,7 +28,7 @@ function initPost(){try{
         vec3 avg=(t0+t1+t2+t3)*.25,mn=min(tc,min(min(t0,t1),min(t2,t3))),mx=max(tc,max(max(t0,t1),max(t2,t3)));
         vec3 cas=clamp(tc+clamp((tc-avg)*(.62*lkA.w),vec3(-.35),vec3(.35)),mn*.88,mx*1.12);
         c*=clamp(cas/max(tc,vec3(1e-4)),vec3(.65),vec3(1.5));
-        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;float aof=mix(1.,oc.r,aoK);c*=mix(vec3(.86,.91,1.),vec3(1.),aof)*aof*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);c=mix(c,hz*(.8+.4*lf),smoothstep(.52,1.,oc4.a)*.28*lkB.z*step(.01,aoK));
+        vec4 oc4=texture2D(ao,vUv);vec3 oc=oc4.rgb;float aof=mix(1.,oc.r,aoK);c*=mix(vec3(.86,.91,1.),vec3(1.),aof)*aof*mix(1.,oc.g,step(.01,aoK));float fgv=smoothstep(.05,.8,oc.b)*fogK;float lf=dot(c,vec3(.2126,.7152,.0722));c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);vec3 vRay=normalize((cw*vec4((vUv*2.-1.)*tanF,-1.,0.)).xyz);float sH=pow(max(dot(vRay,normalize(uSun)),0.),4.);vec3 hzC=mix(hz,hz*vec3(1.18,1.02,.82)+vec3(.24,.14,.05),sH*.65);c=mix(c,hzC*(.8+.4*lf),smoothstep(.52,1.,oc4.a)*.28*lkB.z*step(.01,aoK));
         vec3 bl=okc(texture2D(b1,vUv).rgb)*.75+okc(texture2D(b2,vUv).rgb)*.9;bl=min(bl,vec3(8.));c+=bl*.38*lkB.y;
         c*=expo*gr*tg*(1.+flash*1.5);float Lr=dot(c,vec3(.2126,.7152,.0722));
         if(vm>1.5){float hot=smoothstep(1.3,3.4,Lr);float cool=.05+.2*pow(clamp(Lr*2.6,0.,1.),.6);float hh=max(cool,hot);c=vec3(hh);}
@@ -97,7 +97,7 @@ const _shR=new THREE.Vector3(),_shU=new THREE.Vector3(),_shD=new THREE.Vector3()
 function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;const sc=SUN.shadow.camera,ms=SUN.shadow.mapSize.x||2048;
   const hq=Math.pow(2,Math.ceil(Math.log2(Math.max(1,sc.right))*8-1e-9)/8);if(sc.right!==hq){sc.left=-hq;sc.right=hq;sc.top=hq;sc.bottom=-hq;sc.updateProjectionMatrix();}
   const tp=SUN.target.position;_shD.subVectors(SUN.position,tp);if(_shD.lengthSq()<1e-6)return;_shD.normalize();_shR.set(0,1,0).cross(_shD);if(_shR.lengthSq()<1e-6)return;_shR.normalize();_shU.crossVectors(_shD,_shR);
-  const ts=2*hq/ms,a=tp.dot(_shR),b=tp.dot(_shU);SUN.shadow.normalBias=Math.max(.7,ts*.95);_shO.copy(_shR).multiplyScalar(Math.round(a/ts)*ts-a).addScaledVector(_shU,Math.round(b/ts)*ts-b);
+  const ts=2*hq/ms,a=tp.dot(_shR),b=tp.dot(_shU);SUN.shadow.normalBias=Math.max(.55,ts*.85);_shO.copy(_shR).multiplyScalar(Math.round(a/ts)*ts-a).addScaledVector(_shU,Math.round(b/ts)*ts-b);
   SUN.position.add(_shO);tp.add(_shO);SUN.updateMatrixWorld();SUN.target.updateMatrixWorld();}
 // Shadow map refresh: the shadow pass redraws every shadow caster (~2000 in a big battle) and is the biggest single cost of a frame.
 // On phones, and whenever the frame-rate governor has already lowered the picture or frames run under ~45 FPS, it is redrawn every
@@ -106,7 +106,7 @@ function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;
 const _shCam={m:new Float32Array(16),still:0};
 function camStill(){try{const e=CAM.matrixWorld.elements,m=_shCam.m;let same=true;for(let i=0;i<16;i++){if(Math.abs(e[i]-m[i])>1e-4){same=false;}m[i]=e[i];}_shCam.still=same?_shCam.still+1:0;}catch(e){_shCam.still=0;}return _shCam.still>=2;}
 let _shN=0;function shadowDue(){_shN++;let lite=false;try{const still=camStill();lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||fxLv()>=2||QUAL.fps<45||(fxLv()>=1&&still);}catch(e){}return !lite||(((_shN&1)===0)&&!POST._aoRan)||_shN<4;}
-function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;P.m.depthTest=!on;if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
+function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
 // Ambient occlusion needs a second full pass over the scene (depth). A fast machine at full detail does it every frame; as soon as the
 // machine is struggling (under 50 FPS, or the frame-rate governor has lowered effects) it is redrawn every other frame and the
 // previous result is reused (a 1/60 s old soft shadow in the corners is not visible). View only. (speedS 2026-11-11)
@@ -142,6 +142,6 @@ function renderPost0(){POST._aoRan=false;if(!POST.on||!POST.mFinal){softP(false)
   const hiBloom=!aoLow&&fxLv()<3;
   if(hiBloom){_blur(POST.bA,POST.bC,POST.bA.width,POST.bA.height,.5,.5);
   _blur(POST.bC,POST.bD,POST.bC.width,POST.bC.height,1.5,0);_blur(POST.bD,POST.bC,POST.bD.width,POST.bD.height,0,1.5);}
-  const F=POST.mFinal.uniforms;F.tex.value=POST.rt.texture;F.b1.value=POST.bA.texture;F.b2.value=hiBloom?POST.bC.texture:POST.bA.texture;F.t.value=performance.now()/1000%100;F.flash.value=flash;F.film.value=(!POST.phone&&fxLv()>=3)?1:0;postGrade(F);lookPost(F);F.res.value.set(POST.w,POST.h);
+  const F=POST.mFinal.uniforms;F.tex.value=POST.rt.texture;F.b1.value=POST.bA.texture;F.b2.value=hiBloom?POST.bC.texture:POST.bA.texture;F.t.value=performance.now()/1000%100;F.flash.value=flash;F.film.value=(!POST.phone&&fxLv()>=3)?1:0;if(typeof WXSUN!=='undefined'&&WXSUN&&WXSUN.value&&F.uSun)F.uSun.value.copy(WXSUN.value);if(typeof CAM!=='undefined'&&CAM&&F.cw){F.cw.value.copy(CAM.matrixWorld);const _ty=Math.tan(CAM.fov*Math.PI/360);F.tanF.value.set(_ty*CAM.aspect,_ty);}postGrade(F);lookPost(F);F.res.value.set(POST.w,POST.h);
   pass(POST.mFinal,null);}
 
