@@ -181,6 +181,7 @@ function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)re
   const wind=k==='blizzard'||k==='sandstorm'?.5:th==='snow'?.2:th==='green'?.08:.12;
   envLoop('wind',on?wind*.5:0);envLoop('rain',on&&k==='rain'?.45:0);envLoop('rumble',on?(.05+Math.min(.45,AU.heat*.45))*.5:0);if(typeof ambTick==='function')ambTick(on);}
 function sfxUI(f){AU.uiT=performance.now();if(!auOn()||!AU.sfxOn)return;AU.uiN=(AU.uiN||0)+1;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;osc(d,t,'sine',f||880,0,.07,.08);osc(d,t+.05,'sine',(f||880)*1.5,0,.08,.05);}
+function sfxFanfare(n){AU.uiT=performance.now();if(!auOn()||!AU.sfxOn)return;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;const seq=n>=3?[523,659,784,1046]:n>=2?[440,554,659,880]:[440,587,784];for(let i=0;i<seq.length;i++){const st=t+i*.065,f=seq[i];osc(d,st,'triangle',f,0,.18,.11);osc(d,st,'sine',f*2,0,.14,.04);}}
 // ---- missile strikes: 4-stage layered audio (launch -> split -> inbound / SAM intercept -> mega blast) ----
 function sfxLaunch(x,y,cruise,hyp){if(!auOn())return;auHeat(hyp?.3:cruise?.2:.26);if(!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('mlaunch',3,.25))return;const t=AU.ctx.currentTime,b=bus(sp);
   if(cruise){

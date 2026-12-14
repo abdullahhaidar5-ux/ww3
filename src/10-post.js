@@ -78,7 +78,7 @@ function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.flo
 // numbers: v = vignette x, g = extra grain, e = edge-scanline strength, sh = sharpen x, k = contrast, bl = bloom x, hz = distance haze x,
 // s/h = shadow/highlight tint. Same single post chain, same passes: one shader, a few multiplies.
 const LOOKP={a:{n:'Today',wx:null,v:.75,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
-  b:{n:'Cinematic',wx:{sun:'#fff0d6',si:2.65,off:[-820,960,-520],sky:'#b4ccf0',gnd:'#7d6e5c',hi:.88,fog:'#cbbfa8',fn:1800,ff:6800,expo:1.12,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.96],sat:1,amb:[1.02,1.01,.98]},v:.48,g:.0015,e:0,sh:1.18,k:1.03,bl:.52,hz:.62,s:[.98,.99,1.02],h:[1.02,1.01,.98]},
+  b:{n:'Cinematic',wx:{sun:'#fff0d6',si:2.75,off:[-820,960,-520],sky:'#b4ccf0',gnd:'#7d6e5c',hi:.95,fog:'#cbbfa8',fn:1800,ff:6800,expo:1.16,sr:2,hor:[.92,.84,.70],zen:[.32,.52,.82],gr:[1.02,1,.96],sat:1,amb:[1.02,1.01,.98]},v:.34,g:.0015,e:0,sh:1.24,k:1.05,bl:.58,hz:.48,s:[.98,.99,1.02],h:[1.02,1.01,.98]},
   c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:2.65,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#6e7278',hi:1.25,fog:'#b5bec8',fn:1700,ff:6400,expo:1.12,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.65,amb:[.96,1,1.06]},v:1.1,g:.032,e:.22,sh:2.2,k:1.12,bl:.65,hz:.5,s:[.95,1,1.05],h:[1,1.01,1.02]}};
 let LOOKK='b';try{const q=(new URLSearchParams(location.search).get('look')||'b').toLowerCase();if(LOOKP[q])LOOKK=q;}catch(e){}
 function lookW(w){const L=LOOKP[LOOKK];if(!L||!L.wx||(typeof WXI!=='undefined'&&WXI!==0)||(typeof G!=='undefined'&&G&&G.todM))return w;return Object.assign({},w,L.wx);}
