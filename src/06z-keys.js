@@ -26,7 +26,7 @@ const KEYTAB=[
   {id:'ret',ctx:'battle',grp:'Orders',name:'Retreat (selected units fall back to base)',def:'r'},
   {id:'sell',ctx:'battle',grp:'Orders',name:'Sell the selected building (press twice to confirm; half its price back)',def:'v'},
   {id:'rep',ctx:'battle',grp:'Orders',name:'Repair the selected building (toggle; costs money while it heals)',def:'o'},
-  {id:'abil',ctx:'battle',grp:'Orders',name:'Unit or leader ability, sonar ping, Recon power (with Shift: leader\'s ultimate)',def:'e'},
+  {id:'abil',ctx:'battle',grp:'Orders',name:'Unit or leader ability, sonar ping, radar scan, Recon power (with Shift: leader\'s ultimate)',def:'e'},
   {id:'smoke',ctx:'battle',grp:'Orders',name:'Pop defensive smoke (tanks, armored vehicles, landing craft)',def:'k'},
   {ctx:'battle',grp:'Orders',name:'Cancel the last item being built or trained',fix:'Backspace · Delete'},
   {id:'p_para',ctx:'battle',grp:'General\'s powers',name:'Airborne drop',def:'c'},
