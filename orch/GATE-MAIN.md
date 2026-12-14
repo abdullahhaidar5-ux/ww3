@@ -52,3 +52,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-13 05:32Z 2daec84d **RED** (28 gates) failing: superfreeze — perf+gfx: Phase E grand polish — P99 frame pacing, draw-call reduction
 - 2026-12-13 14:27Z 73f2c462 **GREEN** (28 gates) — Remove unit cap on Hezbollah Mountain Rocket Teams
 - 2026-12-13 15:19Z 43875bef **RED** (28 gates) failing: superfreeze — Zealous combat fixes, Hamas banner, 5 real leaders, and photo command-
+- 2026-12-14 03:49Z 8c0fdab0 **RED** (28 gates) failing: ew — Zero Hour visuals, IADS network, combat FX, and intuitive UX pass
