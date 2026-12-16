@@ -3,7 +3,7 @@
    drops out, the standby restores the latest checkpoint and carries on as the new host; everyone else reconnects to it.
    Entities, resource fields, oil derricks and civilian buildings referenced inside other objects are stored by id or
    index, unit stat blocks are shared through a table, and anything visual or derived is rebuilt after loading. */
-const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf',
+const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf','rng','_ffQ',
   'refs','leaf','refId','polA','spoofs','mban','mbanN','dug','dugN','dugV','dugId','lgd','ec','wnd','wndN','wndV','wndId','dams','damV','fln',
   'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
 const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
@@ -11,7 +11,7 @@ const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // end of the sim step)
 const ckSafe=(k,v)=>k==='oil'?undefined:v;   /* an order aimed at an oil derrick points at the derrick row, which points back at its target (circular): leave the row out when comparing */
 /* underscore fields are caches and are not saved, EXCEPT these, which the simulation reads to decide things (2026-11-14 savesync: a loaded save or a migrated host played on differently): _fc, artillery first-shot clock _arT (damage), cover cache _cvT/_cvK (who sees whom), AI target spreading _dv/_dvT/_dvTg */
-const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd','_sorties','_sortieCd','_retCarr']);
+const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd','_sorties','_sortieCd','_retCarr','cvRx','cvRy']);
 function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(!e.inTun)ids.set(e,e.id);}
   const fi=new Map();for(let i=0;i<G.fields.length;i++)fi.set(G.fields[i],i);
   const oi=new Map();for(let i=0;i<G.oil.length;i++)oi.set(G.oil[i],i);
@@ -60,10 +60,10 @@ function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){con
    one is used until there is budget) - the checkpoint lists them: fresh ones are rebuilt on load (same map state = same field), stale ones are stored as they are */
 const ckB64F=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let b='';for(let i=0;i<u.length;i+=32768)b+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(b);};
 const ckF64B=s=>{const b=atob(s),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Float32Array(u.buffer);};
-function ckFfcSave(){if(typeof FFC==='undefined')return null;const out=[];for(const [k,F] of FFC){const ok=F.gv===(G.gridV|0)&&F.bv===(G.boccV|0)&&F.pn===PN;
+function ckFfcSave(){if(typeof FFC==='undefined')return null;if(typeof ffFlushAll==='function')ffFlushAll();const out=[];for(const [k,F] of FFC){const ok=F.gv===(G.gridV|0)&&F.bv===(G.boccV|0)&&F.pn===PN;
     out.push({k,t:F.t,ok:ok?1:0,no:F.f===false?1:0,g:F.f?F.f.goal:null,d:!ok&&F.f&&F.pn===PN?ckB64F(F.f.d):null});}return {L:out,bd:G.bdirty?1:0};}
-function ckFfcLoad(c){if(typeof FFC==='undefined')return;FFC.clear();if(!c||!Array.isArray(c.L))return;const pn=G.pfN,bv0=G.boccV;G.boccU=G.upN;try{bocc();}catch(e){}if(bv0!=null)G.boccV=bv0;
-  for(const q of c.L){let f;if(q.no)f=false;else if(q.ok){P_B=true;try{f=ffBuild((q.k%GW)*CELL+CELL/2,((q.k/GW)|0)*CELL+CELL/2);}finally{P_B=false;}}else if(q.d){const d=ckF64B(q.d);if(d.length!==PN)continue;f={d,goal:q.g};}else continue;
+function ckFfcLoad(c){if(typeof FFC==='undefined')return;if(typeof ffcClear==='function')ffcClear();else FFC.clear();if(!c||!Array.isArray(c.L))return;const pn=G.pfN,bv0=G.boccV;G.boccU=G.upN;try{bocc();}catch(e){}if(bv0!=null)G.boccV=bv0;
+  for(const q of c.L){let f;if(q.no)f=false;else if(q.ok){P_B=true;try{f=ffBuild((q.k%GW)*CELL+CELL/2,((q.k/GW)|0)*CELL+CELL/2);}finally{P_B=false;}}else if(q.d){const d=ckF64B(q.d);if(d.length!==PN)continue;const dir=typeof ffDirBuf==='function'?ffDirBuf():new Int8Array(PN).fill(-1);f={d,dir,goal:q.g};if(typeof ffDirBake==='function')ffDirBake(f);}else continue;
     FFC.set(q.k,{f,gv:q.ok?G.gridV|0:-1,bv:q.ok?G.boccV|0:-1,t:q.t,pn:PN});}
   G.pfN=pn;if(c.bd)G.bdirty=true;}
 function ckDecode(ck){const byId=new Map(),S=ck.S,src=ck.ents,n=src.length,ents=new Array(n),sIdx=new Int32Array(n).fill(-1),vsMask=new Int32Array(n).fill(-1);

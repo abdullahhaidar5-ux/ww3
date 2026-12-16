@@ -48,7 +48,7 @@ function ldTick(dt){if(MODE==='client'||!G.teams)return;LD_ACC+=dt;if(LD_ACC<.1)
     if(e.hp<e.max*.4&&e.crit)e.crit&=4;   /* Unbreakable Spirit: a wounded unit keeps full damage and speed (no engine / gun crits) */
     if(isVeh(e.s)&&e.hp<e.max*.6&&e.kind!=='harv')e.hp=Math.min(e.max*.6,e.hp+e.max*.01*dd);}}   /* ... and a damaged vehicle mends 1%/s up to 60% */
 /* ---- the abilities ---- */
-function ldSpawn(T,x,y,n){let made=0;for(let i=0;i<n;i++){const p=nearestPassXY('ground',x+rnd(-60,60),y+rnd(-60,60));if(!p)continue;const nu=addUnit(T.id,'inf',p[0],p[1]);if(nu)made++;}return made;}
+function ldSpawn(T,x,y,n){let made=0;for(let i=0;i<n;i++){const p=nearestPassXY('ground',x+simRnd(-60,60),y+simRnd(-60,60));if(!p)continue;const nu=addUnit(T.id,'inf',p[0],p[1]);if(nu)made++;}return made;}
 function ldMuster(T,u,perB,cap){let made=ldSpawn(T,u.x,u.y,perB);const bl=G.ents.filter(e=>e.isB&&e.team===T.id&&e.kind==='barracks'&&e.built>=1&&!e.dead);
   for(const b of bl){if(made>=cap)break;made+=ldSpawn(T,b.x,b.y+(b.size||40)/2+30,Math.min(perB,cap-made));}return made;}
 function ldCast(team,k,x,y){const T=G.teams[team],u=LDU[team];if(!T||!u||u.dead||!LDKT[team])return false;const S=LDS[LDKT[team]],L=ldState(T),ai=!!T.ai;
@@ -58,7 +58,7 @@ function ldCast(team,k,x,y){const T=G.teams[team],u=LDU[team];if(!T||!u||u.dead|
     FXE('halo',[u.x|0,u.y|0,r,0x4fe08a],team);FXE('halo',[u.x|0,u.y|0,r*.55,0xa6ffc8],team);FXE('txt',[u.x|0,u.y|0,'SERMON',team,-2]);
     log(team,`${ldrName(T.fac)} raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${S.a.dur} s: +20% rate of fire, +15% speed, no suppression.`,'r:hab');}
   else if(k==='a'){const r=S.a.r;if(!(x>0||y>0))return false;let n=0;for(const e of G.ents){if(e.dead||e.isB||e.team!==team||!e.s||!(e.s.cls==='arty'||e.s.rocket))continue;if(Math.hypot(e.x-u.x,e.y-u.y)>r)continue;
-      n++;e.ordT=G.t+S.a.dur;addStrike(x+rnd(-55,55),y+rnd(-55,55),2.3+Math.min(1.6,n*.05),(e.s.splash||55)+6,Math.round((e.s.dmg||72)*3),team,'');}
+      n++;e.ordT=G.t+S.a.dur;addStrike(x+simRnd(-55,55),y+simRnd(-55,55),2.3+Math.min(1.6,n*.05),(e.s.splash||55)+6,Math.round((e.s.dmg||72)*3),team,'');}
     if(!n){if(!ai)log(team,"Supreme Commander's Order: no artillery or rocket units within reach of him.",'w');return false;}
     for(let i=0;i<4;i++){const a=i*1.571+.4;FXE('flag',[(u.x+Math.cos(a)*70)|0,(u.y+Math.sin(a)*70)|0,team,10],team);}
     FXE('halo',[u.x|0,u.y|0,r,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'SUPREME ORDER',team,-2]);

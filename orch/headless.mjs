@@ -433,7 +433,7 @@ function DRIVER() {
   };
   W.mapHash = () => { const h = H(), p = W.mapParts(); for (const k in p) h.s(p[k]); return h.out(); };
   W.info = () => {
-    const per = G.teams.map(T => ({ fac: T.fac, units: 0, blds: 0, credits: Math.round(T.credits), built: T.built, lost: T.lost, kills: T.kills, out: !!T.out }));
+    const per = G.teams.map(T => ({ fac: T.fac, units: 0, blds: 0, credits: Math.round(T.credits), built: T.built, lost: T.lost, kills: T.kills, out: !!T.out, reb: !!T.reb }));
     let proj = 0; for (const e of G.ents) { if (e.dead || !per[e.team]) continue; if (e.isB) per[e.team].blds++; else per[e.team].units++; }
     proj = G.proj.length;
     return { t: G.t, over: !!G.over, winner: G.winner, map: G.mapKey, mapName: (MAPS[G.mapKey] || {}).name, ents: G.ents.length, proj, per };
@@ -444,6 +444,7 @@ function DRIVER() {
     ents: G.ents.map(e => [e.id, e.kind, e.team, e.x, e.y, e.hp, e.isB ? e.built : e.state, e.order ? e.order.type : '', e.target ? e.target.id : 0]),
   });
   W.facs = () => FKEYS.slice();
+
   // ---- --hostsnap: the host netcode (src/07a-hostsnap.js, 07b-ckpt.js) on top of the battle, as a server would run it.
   // Slot 0 is the host; every other slot is a "connected player" whose side the AI plays (like a bot client). The host
   // netcode sees them as humans: their AI is hidden from it while netTick runs. Everything sent goes to a recording room.
@@ -452,10 +453,10 @@ function DRIVER() {
     const msgs = W.msgs = [];
     NET.p2p = o.p2p !== false;
     NET.game = { emit(t, d) { msgs.push([t, JSON.stringify(d)]); return Promise.resolve(); }, buffered: () => 0 };
-    NET.peers = G.teams.map((_, k) => (k === ME ? null : 'p' + k)); NET.toks = G.teams.map((_, k) => (k === ME ? null : 't' + k));
+    NET.peers = G.teams.map((T, k) => (k === ME || T.reb ? null : 'p' + k)); NET.toks = G.teams.map((T, k) => (k === ME || T.reb ? null : 't' + k));
     NET.startInfo = { seed: o.seed, facs: o.facs, map: o.map, tm: G.teams.map((_, k) => k), w: 0 }; NET.gen = 0; NET.room = null;
     Object.assign(NET, { snapT: 0, evT: 0, teamT: 0, bT: 0, sc: {}, kf: {}, kt: {}, cseq: {}, cseqSlot: [], ver: null, verSt: 0, sk: null, skP: 0, gq: [], civQ: [], snapTo: [], tgC: null, tgS: null, dhG: null, dh: null, dyC: null, trr: 0, seen: {}, edOf: {}, ckT: null, ckOut: null, ckBusy: false, ckAk: null, ckId: 0, sbSlot: null });
-    W.bots = G.teams.map((_, k) => k).filter(k => k !== ME);
+    W.bots = G.teams.map((T, k) => (k === ME || T.reb ? -1 : k)).filter(k => k >= 0);
     return r;
   };
   W.hostStep = sec => {
@@ -747,7 +748,8 @@ async function hostsnap(o) {
   if (fails.length) console.log('static check: ' + fails.join('; ')); else console.log(`static check: ${HOST_FILES.join(', ')} name no DOM, canvas, Three.js or UI functions`);
   const { W } = makeSim(SRC, { host: true });
   const st = W.hostStart(Object.assign({}, o, { p2p: P2P }));
-  console.log(`node host (no window; ${SIM_FILES.concat(HOST_FILES).join(' + ')}): ${st.per.map(p => p.fac).join(' vs ')} on ${st.mapName}, seed ${o.seed}; ${st.per.length - 1} connected players, ${P2P ? 'per-player bundles (online edition / server)' : 'one broadcast room (claude.ai artifact)'}${o.portMath.length ? ', portable math' : ''}`);
+  const realPer = st.per.filter(p => !p.reb);
+  console.log(`node host (no window; ${SIM_FILES.concat(HOST_FILES).join(' + ')}): ${realPer.map(p => p.fac).join(' vs ')} on ${st.mapName}, seed ${o.seed}; ${realPer.length - 1} connected players, ${P2P ? 'per-player bundles (online edition / server)' : 'one broadcast room (claude.ai artifact)'}${o.portMath.length ? ', portable math' : ''}`);
   const seq = []; const tot = {}; let msgs = 0, bytes = 0, ck = 0, bad = 0, netMs = 0, simMs = 0;
   for (let t = every; t <= o.minutes * 60 + 1e-9; t += every) {
     const r = W.hostStep(every); await W.settle();
@@ -764,13 +766,13 @@ async function hostsnap(o) {
   console.log(`  host netcode cost: ${(netMs / secs).toFixed(1)} ms per game-second (battle: ${(simMs / secs).toFixed(1)} ms), wall-clock`);
   const players = Object.keys(tot).filter(k => k !== 'all');
   if (bad) fails.push(`${bad} malformed snapshot rows / team panels`);
-  if (P2P && players.length !== st.per.length - 1) fails.push(`only ${players.length} of ${st.per.length - 1} players were sent anything`);
+  if (P2P && players.length !== realPer.length - 1) fails.push(`only ${players.length} of ${realPer.length - 1} players were sent anything`);
   if (P2P) for (const k of players) if (!tot[k].ents || !tot[k].team || !tot[k].evs) fails.push(`${k} got no ${!tot[k].ents ? 'snapshot rows' : !tot[k].team ? 'team panels' : 'events'}`);
   if (!P2P && !(tot.all && tot.all.ents)) fails.push('no broadcast snapshots');
   if (secs >= 12 && !ck) fails.push('no checkpoint was sent to the standby player');
   if (CMP && !fails.length) await hostsnapCompare(o, P2P, seq, fails);
   if (fails.length) { console.log('\nHOSTSNAP FAIL'); for (const f of fails) console.log('  x ' + f); process.exit(1); }
-  console.log(`\nHOSTSNAP PASS — the server bundle (no window) built ${msgs} messages for ${st.per.length - 1} player${st.per.length === 2 ? '' : 's'}${CMP ? `; identical to the real game hosting in Chromium at all ${seq.length} checkpoints (state and every message sent, checkpoint gzip bytes excepted)` : ''}`);
+  console.log(`\nHOSTSNAP PASS — the server bundle (no window) built ${msgs} messages for ${realPer.length - 1} player${realPer.length === 2 ? '' : 's'}${CMP ? `; identical to the real game hosting in Chromium at all ${seq.length} checkpoints (state and every message sent, checkpoint gzip bytes excepted)` : ''}`);
 }
 async function hostsnapCompare(o, P2P, seq, fails) {
   const { acquireBrowserLock } = await import('./browserlock.mjs');

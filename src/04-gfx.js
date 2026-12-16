@@ -79,13 +79,14 @@ function viewH(x,y){const g=groundH(x,y),B=G&&G.map&&G.map.bridges;if(!B)return 
   return g;}
 function unitH(e){if(e.isB)return groundH(e.x,e.y);const s=e.s;if(s.dom==='naval')return WL+.5+Math.sin(G.t*1.6+e.id)*.6;
   const g=G.grid?G.grid[Math.floor(e.y/CELL)*GW+Math.floor(e.x/CELL)]:0;const base=g===2?viewH(e.x,e.y):Math.max(viewH(e.x,e.y),g===1?WL:-99);
-  if(s.dom==='air'){if(e.landed&&!s.cap)return base+1;let h=base+(s.alt==='high'?110:55)+Math.sin(G.t*2+e.id)*2;if(s.cap&&(e.altK!=null||e.landed)){const ak=Math.max(0,Math.min(1,e.altK!=null?e.altK:(e.landed?0:1)));h=base+1+(h-base-1)*ak*ak*(3-2*ak);}
-    // jets: climb out after take-off, dive on the target, pull up hard after the drop, glide down to land
-    if(e.kind==='jet'){const cr=base+125;h=cr;if(e.toT!=null){const k=Math.min(1,(G.t-e.toT)/3.2);h=base+1+(cr-base-1)*k*k*(3-2*k);}
-      const t=e.target;if(t&&!t.dead&&e.ammo>0&&!(t.s&&t.s.dom==='air')){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<480)h-=(1-d/480)*70;}const lf=G.t-(e.lastFire||-9);if(lf<3)h+=55*Math.sin(Math.min(1,lf/3)*Math.PI*.5)*(1-lf/3*.3);
-      if(e.ld!=null&&e.ld<1)h=base+1+(h-base-1)*e.ld;}
-    // kamikaze drones fly lower and dive onto their target for the final run
-    if(e.kind==='drone'){h=base+42+Math.sin(G.t*3+e.id)*1.5;const t=e.target;if(t&&!t.dead){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<170){const k=Math.max(0,d-10)/160;h=Math.min(h,groundH(t.x,t.y)+6+(h-base-6)*k*k);}}}return h;}return base;}
+  if(s.dom==='air'){if(e.landed&&!s.cap)return base+1;const alt0=e.low?(e.kind==='heli'?24:32):(s.alt==='high'?110:55);let h=base+alt0+Math.sin(G.t*2+e.id)*1.8;if(s.cap&&(e.altK!=null||e.landed)){const ak=Math.max(0,Math.min(1,e.altK!=null?e.altK:(e.landed?0:1)));h=base+1+(h-base-1)*ak*ak*(3-2*ak);}
+    // jets: accelerate on the runway deck for ~0.7s, rotate and climb smoothly, dive on attack runs, pull up after release, flare onto the pad
+    if(e.kind==='jet'){const cr=base+(e.low?58:125);h=cr;if(e.toT!=null){const tk=Math.max(0,G.t-e.toT);if(tk<.7)h=base+1;else{const k=Math.min(1,(tk-.7)/2.7);h=base+1+(cr-base-1)*k*k*(3-2*k);}}
+      const t=e.target;if(t&&!t.dead&&e.ammo>0&&!(t.s&&t.s.dom==='air')){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<480)h-=(1-d/480)*(e.low?28:68);}const lf=G.t-(e.lastFire||-9);if(lf<3)h+=55*Math.sin(Math.min(1,lf/3)*Math.PI*.5)*(1-lf/3*.3);
+      if(e.ld!=null&&e.ld<1){const lk=e.ld*e.ld*(3-2*e.ld);h=base+1+(h-base-1)*lk;}}
+    else if(e.kind==='uav'||e.kind==='tb2'){h=base+(e.low?52:82)+Math.sin(G.t*1.7+e.id)*2.2;const t=e.target;if(e.kind==='tb2'&&t&&!t.dead){const d=Math.hypot(t.x-e.x,t.y-e.y);if(d<240)h-=14*(1-d/240);}}
+    else if(e.kind==='drone'){const fac=G.teams[e.team]&&G.teams[e.team].fac,carr=!!(s&&s._carr),fw=carr||e.fw||(fac==='IR'||fac==='RS'||fac==='DW'||fac==='US'||fac==='IL'||fac==='RU');
+      const dh=carr?68:fw?48:34;h=base+(e.low?Math.min(dh,28):dh)+Math.sin(G.t*(fw?2.4:2.8)+e.id)*(fw?2:2.4);const t=e.target;if(t&&!t.dead){const d=Math.hypot(t.x-e.x,t.y-e.y);if(s.wpn==='boom'&&d<170){const k=Math.max(0,d-10)/160;h=Math.min(h,groundH(t.x,t.y)+6+(h-base-6)*k*k);}else if(d<180)h-=(fw?8:12)*(1-d/180);}}return h;}return base;}
 
 /* ---------- terrain, water, bridges, trees ---------- */
 let TERR=null,WATER=null,WORLD=null,FOGC=null,FOGT=null,FOGM=null;
@@ -106,10 +107,11 @@ function rubbleBld(B,b,P){const g=groundH(b.x,b.y),R=mulberry((b.x*7+b.y*3)|0),l
   {const sd=R()<.5?1:-1,h=Math.min(18,4+b.h*.35*(.5+R()*.5)),w=W*(.35+R()*.25);B.box(w,h,1.6,b.x+(R()-.5)*W*.3,g+h/2-.5,b.y+sd*D*.42,col,(R()-.5)*.15,(R()-.5)*.3,(R()-.5)*.2);B.box(w*.45,h*.55,1.6,b.x+(R()-.5)*W*.3+w*.5,g+h*.27,b.y+sd*D*.42,col,0,(R()-.5)*.3,.3);}
   for(let q=0;q<7;q++){const[x,z]=at(1.1),s=1.2+R()*2.2;B.rock(s*1.7,s*1.1,s*1.2,x,g+s*.25,z,rc[q%5],R()*.6,R()*3,R()*.6);}}
 const RCC={};function roofCol(c){return RCC[c]||(RCC[c]='#'+new THREE.Color(c).lerp(new THREE.Color('#8e8a82'),.42).getHexString());}
-function buildCity(){if(!G.map.cityBlds||!G.map.cityBlds.length)return;
+function buildCity(maxChunks){if(!G.map.cityBlds||!G.map.cityBlds.length)return;
 {const PAL={mideast:['#d8c9a8','#e6dcc6','#cbb48c','#efe8d8','#bfa883'],lebanon:['#efe7d6','#e4d6bc','#f4efe4','#d9cbb0'],yemen:['#8c6a4a','#a07a56','#7b5c40','#9c7b5c'],russia:['#a7a59c','#b8b1a3','#8f949a','#c2b7a0','#9aa3a8'],america:['#e9e4da','#c9d2da','#b88f6c','#d7d0c0','#8fa1b2'],turkey:['#efe9de','#e3d6c0','#f4eee4','#d8c9b0'],europe:['#efe6d2','#e2d2b4','#d8c8a8','#f2ead8'],gulfcity:['#9fb7c6','#c3d0d8','#7f98aa','#d9dde0','#b9a98c'],japan:['#d9d6cc','#c3c7c9','#e6e2d6','#a9b0b6'],korea:['#d8d8d4','#c6cacc','#e4e2dc','#b8bec4'],asia:['#b7b2a8','#c9c3b6','#a6a49c','#d4cec0'],southasia:['#e2c49a','#d69a6a','#c8b08c','#e8d8b8','#b98a6a'],latin:['#f0d9a8','#9fd0c8','#f2b9a0','#e8e2d0','#b8d4e8']};
-    const MOS=tlLandmarks(),CK=tlChunks(),OLD=CITYM&&G._cityMeshes||new Map(),NEW=new Map();
+    const MOS=tlLandmarks(),CK=tlChunks(),OLD=CITYM&&G._cityMeshes||new Map(),NEW=new Map();let rebuilt=0,more=false;
     for(const ck of CK){const sig=ck.items.map(([bi,b])=>{const cv=civAtXYAny(b.x,b.y);return cv&&cv.dead?(cv.clr?2:1):0;}).join(''),old=OLD.get(ck.key);if(old&&old.sig===sig){NEW.set(ck.key,old);OLD.delete(ck.key);continue;}
+    if(maxChunks&&rebuilt>=maxChunks){if(old){NEW.set(ck.key,old);OLD.delete(ck.key);}more=true;continue;}rebuilt++;if(typeof ruinClearChunk==='function')ruinClearChunk(ck);
     const B=Bld(),W=Bld(),BT=[];for(const [bi,b] of ck.items){const cv=civAtXYAny(b.x,b.y);if(cv&&cv.dead){if(!cv.clr)rubbleBld(B,b,(PAL[b.style]||PAL.mideast));continue;}if(TL_ME[b.style]){tlMEBuilding(B,W,BT,b,PAL[b.style]||PAL.mideast,groundH(b.x,b.y)-1,MOS.get(bi)==='mosque',b.style==='mideast'||b.style==='lebanon');continue;}if(TL_KIND[b.style]&&TL_KIND[b.style]!=='me'&&tlOtherBuilding(B,W,BT,b,PAL[b.style]||PAL.mideast,groundH(b.x,b.y)-1,MOS.get(bi)==='church')){continue;}const g=groundH(b.x,b.y)-1,P=PAL[b.style]||PAL.mideast,col=P[Math.floor(b.v*P.length)%P.length],h=b.h,w=b.w,dd=b.d;
       W.box(w,h,dd,b.x,g+h/2,b.y,col);BT.push([g+1,g+h,b.style==='gulfcity'||b.style==='korea'||b.style==='asia'?1:b.style==='america'&&h<16?2:b.style==='yemen'?3:0,b.v]);
       // rooftop clutter: water tanks, AC units, stair heads, dishes and parapets on flat roofs
@@ -138,7 +140,8 @@ function buildCity(){if(!G.map.cityBlds||!G.map.cityBlds.length)return;
     NEW.set(ck.key,{sig,cg});}
     if(CITYM&&CITYM.parent===WORLD){for(const o of OLD.values()){CITYM.remove(o.cg);o.cg.traverse(q=>{if(q.geometry)q.geometry.dispose();});}for(const o of NEW.values())if(o.cg.parent!==CITYM)CITYM.add(o.cg);G._cityMeshes=NEW;}
     else{if(CITYM)WORLD.remove(CITYM);for(const o of OLD.values())o.cg.traverse(q=>{if(q.geometry)q.geometry.dispose();});const grp=new THREE.Group();for(const o of NEW.values())grp.add(o.cg);G._cityMeshes=NEW;WORLD.add(grp);CITYM=grp;}
-    if(CITYM){CITYM.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;CITYM.traverse(q=>{q.matrixAutoUpdate=true;q.matrixWorldAutoUpdate=true;if(q.updateMatrixWorld===_noUMW)q.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;});CITYM.updateMatrixWorld(true);CITYM.traverse(q=>{q.matrixAutoUpdate=false;q.matrixWorldAutoUpdate=false;q.updateMatrixWorld=_noUMW;});}}}
+    if(CITYM){CITYM.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;CITYM.traverse(q=>{q.matrixAutoUpdate=true;q.matrixWorldAutoUpdate=true;if(q.updateMatrixWorld===_noUMW)q.updateMatrixWorld=THREE.Object3D.prototype.updateMatrixWorld;});CITYM.updateMatrixWorld(true);CITYM.traverse(q=>{q.matrixAutoUpdate=false;q.matrixWorldAutoUpdate=false;q.updateMatrixWorld=_noUMW;});}
+    if(G)G.civDirty=more;}}
 function _noUMW(){}
 // City walls: windows, frames, shutters, sills, ground-floor shopfronts and doors, a cornice and grime, all drawn in the
 // shader from each building's base and top so they line up storey by storey.

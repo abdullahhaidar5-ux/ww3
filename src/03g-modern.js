@@ -25,7 +25,7 @@ function mwPower(team,key,x,y,P,L,M){const T=G.teams[team],en=e=>!e.dead&&e.team
   return false;}
 // GPS jamming: a guided shot (missile, ATGM, guided bomb) at anything inside an enemy EW truck's bubble may drift off target
 function mwJam(p,t){if(!G.aur||!G.aur.jam.length||!(p.wpn==='missile'||p.wpn==='at'||p.wpn==='bomb')||!auraProtect(t,'jam'))return;
-  if(srand()>=MW.JAM_MISS)return;const a=srand()*6.283,d=MW.JAM_D[0]+srand()*(MW.JAM_D[1]-MW.JAM_D[0]);p.tx+=Math.cos(a)*d;p.ty+=Math.sin(a)*d;p.jm=1;
+  if(simRand()>=MW.JAM_MISS)return;const a=simRand()*6.283,d=MW.JAM_D[0]+simRand()*(MW.JAM_D[1]-MW.JAM_D[0]);p.tx+=Math.cos(a)*d;p.ty+=Math.sin(a)*d;p.jm=1;
   if(G.t-(t.jmT||-9)>3){t.jmT=G.t;FXE('txt',[p.x|0,p.y|0,'JAMMED',p.team,t.team]);}}
 // AI: buys these only after its core powers, then uses them sensibly (hack a SAM/turret/radio near its army, EMP a vehicle cluster)
 function aiModern(id,T,mine,en){if(G.t<180)return;
@@ -68,7 +68,7 @@ function updDroneLink(u,dt){if(!u||u.dead||u.inTun||(u._dr===false)||(u._dr===un
   const ew=ewJamming(u),comms=(u._carr&&G.byId.get(u._carr)&&!G.byId.get(u._carr).dead)||hasDroneComms(u.team);
   if(ew||!comms){u.jammed=ew?2:1;u.dlk=Math.min(DRONE_LINK_MAX,(u.dlk||0)+dt*(ew?2.2:1));
     if(ew){
-      if(u.s&&u.s.dom==='air'){u.x=Math.max(10,Math.min(MAPW-10,u.x+srnd(-55,55)*dt));u.y=Math.max(10,Math.min(MAPH-10,u.y+srnd(-55,55)*dt));const j=srnd(-1.8,1.8)*dt;if(u.hd!=null)u.hd+=j;u.ang=(u.ang||0)+j;}
+      if(u.s&&u.s.dom==='air'){u.x=Math.max(10,Math.min(MAPW-10,u.x+simRnd(-55,55)*dt));u.y=Math.max(10,Math.min(MAPH-10,u.y+simRnd(-55,55)*dt));const j=simRnd(-1.8,1.8)*dt;if(u.hd!=null)u.hd+=j;u.ang=(u.ang||0)+j;}
       if(u.kind==='drone'){applyDmg(u,22*dt,'flak',ew.team,null);if(u.dead)return true;}
     }
     if(G.t>=(u.djT||0)){u.djT=G.t+.45;FXE('dj',[u.x|0,u.y|0,u.id,ew?1:0,Math.round(u.dlk/DRONE_LINK_MAX*100)]);}

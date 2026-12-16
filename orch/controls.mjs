@@ -189,12 +189,12 @@ async function powerChecks(page, { mode, ck, tap }) {
   await page.waitForTimeout(600); await page.evaluate(() => updateUI());
   const bb2 = await btn('barrage'); await click(bb2.x, bb2.y); ck(mode + ' targeted power arms on button click', await page.evaluate(() => G.aim === 'barrage'), await page.evaluate(() => JSON.stringify({ aim: G.aim, pw: G.teams[ME].pw.barrage, paused: G.paused, el: document.elementFromPoint(innerWidth/2, 60)?.outerHTML.slice(0, 80) })));
   const vp = await page.evaluate(() => { for (let y = innerHeight * .5; y < innerHeight * .9; y += 20) for (let x = innerWidth * .3; x < innerWidth * .7; x += 20) { if (document.elementFromPoint(x, y) === cv && screenToWorld(x, y)) return { width: x * 2, height: y / 0.6 }; } return { width: innerWidth, height: innerHeight }; });
-  if (tap) await click(vp.width / 2, vp.height * 0.6); else await page.mouse.click(vp.width / 2, vp.height * 0.6);   // specials/powers deploy on LEFT-click
-  { const ac = await acts(page); ck(mode + ' targeted power fires after one map click', pw(ac).includes('barrage') && await page.evaluate(() => !G.aim), JSON.stringify([ac, vp, await page.evaluate(() => [JSON.stringify(window.__pd), MLOCK.on, LASTPT, G.aim, G.place, G.over, mouse.x, mouse.y, !!screenToWorld(mouse.x, mouse.y)])])); }
+  if (tap) await click(vp.width / 2, vp.height * 0.6); else await page.mouse.click(vp.width / 2, vp.height * 0.6, { button: 'right' });   // all attacks & specials deploy on RIGHT-click (tap on touch)
+  { const ac = await acts(page); ck(mode + ' targeted power fires after one map ' + (tap ? 'tap' : 'right-click'), pw(ac).includes('barrage') && await page.evaluate(() => !G.aim), JSON.stringify([ac, vp, await page.evaluate(() => [JSON.stringify(window.__pd), MLOCK.on, LASTPT, G.aim, G.place, G.over, mouse.x, mouse.y, !!screenToWorld(mouse.x, mouse.y)])])); }
   if (!tap) {
     await page.evaluate(() => { G.teams[ME].pw.barrage.cd = 0; updateUI(); window.__acts = []; });
-    await page.keyboard.press('b'); await page.mouse.click(vp.width / 2, vp.height * 0.6);
-    ck(mode + ' hotkey + one click fires', pw(await acts(page)).includes('barrage'));
+    await page.keyboard.press('b'); await page.mouse.click(vp.width / 2, vp.height * 0.6, { button: 'right' });
+    ck(mode + ' hotkey + one right-click fires', pw(await acts(page)).includes('barrage'));
     await page.evaluate(() => { G.teams[ME].pw.barrage.cd = 0; updateUI(); });
     await page.keyboard.press('b'); const armed = await page.evaluate(() => { G.paused = false; return G.aim === 'barrage'; }); await page.keyboard.press('Escape');
     ck(mode + ' Esc cancels the armed power', armed && await page.evaluate(() => !G.aim));
@@ -283,7 +283,7 @@ try {
     await page.mouse.move(Math.max(...xs) + 25, Math.max(...ys) + 25, { steps: 6 }); await page.mouse.up(); }
   s = await sel(page);
   check('left-drag draws a selection box', s.includes(A) && s.includes(B) && !s.includes(C), JSON.stringify(s));
-  // F + click (left or right) = attack-move; A does nothing
+  // F + right-click = attack-move; A does nothing
   await setSel([A, B]);
   await page.keyboard.press('a');
   a = await acts(page);
@@ -300,11 +300,15 @@ try {
   a = await acts(page);
   check('F then right-click ground = attack-move order', a.some(x => x.t === 'go' && x.mode === 'amove'), JSON.stringify(a));
   // Ctrl / Alt / G / X
-  await page.keyboard.down('Control'); await page.mouse.click(V.E.x, V.E.y); await page.mouse.click(g[1].x, g[1].y); await page.keyboard.up('Control');
+  await page.keyboard.down('Control'); await page.mouse.click(V.E.x, V.E.y); await page.keyboard.up('Control');
   a = await acts(page);
-  check('Ctrl+click enemy = force-fire on it', a.some(x => x.t === 'atk' && x.tid === E), JSON.stringify(a));
-  check('Ctrl+click empty ground does not move the units', !a.some(x => x.t === 'go'), JSON.stringify(a));
-  check('…selection kept after Ctrl+click', sameIds(await sel(page), [A, B]));
+  check('Ctrl+left-click does not attack in Standard scheme', !a.some(x => x.t === 'atk'), JSON.stringify(a));
+  await setSel([A, B]);
+  await page.keyboard.down('Control'); await page.mouse.click(V.E.x, V.E.y, { button: 'right' }); await page.mouse.click(g[1].x, g[1].y, { button: 'right' }); await page.keyboard.up('Control');
+  a = await acts(page);
+  check('Ctrl+right-click enemy = force-fire on it', a.some(x => x.t === 'atk' && x.tid === E), JSON.stringify(a));
+  check('Ctrl+right-click empty ground does not move the units', !a.some(x => x.t === 'go'), JSON.stringify(a));
+  check('…selection kept after Ctrl+right-click', sameIds(await sel(page), [A, B]));
   await page.keyboard.down('Alt'); await page.mouse.click(g[0].x, g[0].y); await page.keyboard.up('Alt');
   a = await acts(page);
   check('Alt+click = waypoint (queued move)', a.some(x => x.t === 'go' && x.q === 1), JSON.stringify(a));
@@ -366,7 +370,7 @@ try {
   // Headless Chromium has no real pointer lock, so the browser side is stood in for: requestPointerLock / exitPointerLock
   // flip document.pointerLockElement and fire pointerlockchange. Playwright's mouse sends real (trusted) events with
   // movementX/Y, which drive the game's own cursor exactly as under a real lock. (Under automation the game only asks for
-// the lock when __mlockTest is set.)
+  // the lock when __mlockTest is set.)
   await page.evaluate(() => { let L = null; window.__lockReq = 0; window.__mlockTest = true;
     Object.defineProperty(Document.prototype, 'pointerLockElement', { configurable: true, get() { return L; } });
     HTMLCanvasElement.prototype.requestPointerLock = function () { __lockReq++; L = this; setTimeout(() => document.dispatchEvent(new Event('pointerlockchange')), 0); return Promise.resolve(); };
@@ -482,16 +486,16 @@ try {
   await cancelChecks(page, { mode: 'mouse', ck: check });
   await powerChecks(page, { mode: 'mouse', ck: check });
   // army stance was removed on purpose (Abdullah 2026-11-14 18:31 "Remove army stance option"): no stance checks
-  // one-click powers: hotkey + 1 click, no-target = 1 press, Esc / right-click cancels
+  // one-click powers: hotkey + 1 right-click, no-target = 1 press, Esc / left-click cancels
   await page.evaluate(() => { const T = G.teams[ME]; T.pw.barrage = { lv: 1, cd: 0 }; T.pw.sanc = { lv: 1, cd: 0 }; updateUI(); });
   await clear(page); await page.keyboard.press('b'); await wait(100);
   check('power: B aims the barrage', await page.evaluate(() => G.aim === 'barrage'));
   await page.keyboard.press('Escape'); await wait(100);
   check('power: Esc cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
-  await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360, { button: 'right' }); await wait(150);
-  check('power: right-click cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
   await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360); await wait(150);
-  { const a = await acts(page); check('power: hotkey + ONE left-click fires the barrage', a.some(x => x.t === 'pow' && x.k === 'barrage') && await page.evaluate(() => !G.aim), JSON.stringify(a)); }
+  check('power: left-click cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
+  await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360, { button: 'right' }); await wait(150);
+  { const a = await acts(page); check('power: hotkey + ONE right-click fires the barrage', a.some(x => x.t === 'pow' && x.k === 'barrage') && await page.evaluate(() => !G.aim), JSON.stringify(a)); }
   await clear(page);
   // U is the auto-build list (key table row 'abuild'); Sanctions is not offered in Battle (src/01-data.js POWERS note), so it has no hotkey
   //   (no dead power keys, UI audit 2026-11-14) - a no-target power still fires on one click of its button (powerChecks above)

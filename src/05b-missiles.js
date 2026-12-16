@@ -10,8 +10,14 @@ function mslMerge(list){let np=0,ni=0;for(const g of list){np+=g.attributes.posi
     if(g.index)for(let i=0;i<g.index.count;i++)I[io++]=g.index.array[i]+po;else for(let i=0;i<n;i++)I[io++]=po+i;po+=n;}
   const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.BufferAttribute(P,3));r.setAttribute('normal',new THREE.BufferAttribute(N,3));r.setAttribute('color',new THREE.BufferAttribute(C,3));r.setIndex(new THREE.BufferAttribute(I,1));return r;}
 function mslPaint(g,hex){const c=lin(hex),n=g.attributes.position.count,A=new Float32Array(n*3);for(let i=0;i<n;i++){A[i*3]=c.r;A[i*3+1]=c.g;A[i*3+2]=c.b;}g.setAttribute('color',new THREE.BufferAttribute(A,3));if(g.index&&g.index.count===0)return g;return g;}
-// one merged smooth geometry per missile kind: kind 'ball' (long ballistic), 'cruise' (slim, short wings), 'bomb' (fat guided bomb)
+// one merged smooth geometry per missile kind: kind 'ball' (long ballistic), 'cruise' (slim, short wings), 'bomb' (fat guided bomb), 'shell' (155mm brass/steel artillery shell)
 function mslGeo(kind){MSL_GEO=MSL_GEO||{};if(MSL_GEO[kind])return MSL_GEO[kind];
+  if(kind==='shell'){const L=9.5,R=1.25,list=[],seg=10,h0=-L*.5,h1=L*.14,lathe=pts=>new THREE.LatheGeometry(pts,seg);
+    list.push(mslPaint(lathe([new THREE.Vector2(0,h0),new THREE.Vector2(R*.82,h0),new THREE.Vector2(R,h0+R*.45),new THREE.Vector2(R,h1)]),'#c7a24a'));
+    list.push(mslPaint(lathe([new THREE.Vector2(R*1.03,h0+L*.16),new THREE.Vector2(R*1.03,h0+L*.24)]),'#b86b35'));
+    const nose=[];for(let i=0;i<=8;i++){const t=i/8;nose.push(new THREE.Vector2(R*Math.pow(1-Math.pow(t,1.55),.65),h1+(L*.5-h1)*t));}
+    list.push(mslPaint(lathe(nose),'#42464a'));
+    return MSL_GEO[kind]=gcKeep(Object.assign(mslMerge(list),{userData:{L,R}}));}
   const L=kind==='ball'?36:kind==='cruise'?22:15,R=kind==='ball'?2.3:kind==='cruise'?1.35:2.7,list=[],seg=kind==='bomb'?14:12;
   const body=[],nose=[],h0=-L/2,h1=L*(kind==='bomb'?.12:.22);
   // smooth body: rounded tail, straight tube, then a long pointed ogive nose (Lathe = a surface of revolution, so no flat faces)
@@ -54,9 +60,10 @@ function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
   if(m.cruise){const A=Math.min(120,36+m.d*.014),pop=70*Math.pow(Math.min(1,k/.06),.55)*Math.pow(1-k,3);out.set(m.sx+(m.tx-m.sx)*k,m.sh+(m.th-m.sh)*k+A*4*k*(1-k)*Math.pow(1-k,.5)+pop,m.sy+(m.ty-m.sy)*k);return out;}
   const e=k<.5?k*k*2:1-Math.pow(-2*k+2,2)/2;out.set(m.sx+(m.tx-m.sx)*e,m.sh+(m.th-m.sh)*k+m.peak*4*k*(1-k),m.sy+(m.ty-m.sy)*e);return out;}
 // launch burst at the cell / truck: motor flash, a billow of white smoke along the ground, a rising column
-function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy;sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,3.4,320);
+function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy;sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,4.6,420);
   if(!inView(x,y,.6))return;
-  part({x,y,h:g+m.sh-g,s:30,d:.14,add:true,c:[3.6,2.6,1.4],a:.85});
+  if(SHOCKS.length){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.52;S.r0=8;S.r1=64;S.a0=.48;S.x=x;S.y=y;S.m.position.set(x,g+2.5,y);S.m.visible=true;}
+  part({x,y,h:g+m.sh-g,s:36,d:.16,add:true,c:[3.8,2.8,1.5],a:.9});
   for(let i=0;i<Math.round(22*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:[.97,.96,.93],c2:[.68,.67,.64],ck:.85,s:rnd(14,24),g:rnd(10,18),d:rnd(2.4,4),a:.4});}
   for(let i=0;i<Math.round(10*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:[.96,.95,.92],c2:[.66,.65,.62],ck:.8,s:rnd(9,15),g:rnd(7,12),d:rnd(2,3.4),a:.34});
   for(let i=0;i<Math.round(8*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
@@ -80,9 +87,9 @@ function mshadTick(){if(!SCN||!G||!mshadInit())return;let n=0;
   for(let i=0;i<MARKERS.length&&n<MSHAD_MAX;i++){const m=MARKERS[i];if(!m.fall||!m.fall.M||!m.fall.M.g.visible)continue;const g=m.fall.M.g,mx=g.position.x,mz=g.position.z;if(!inView(mx,mz,.35))continue;
     const gy=groundH(mx,mz),agl=Math.max(0,g.position.y-gy),rad=18*(1+Math.min(1.4,agl/400)),al=Math.max(.18,.6/(1+agl/260));
     _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
-  if(G.ents)for(let i=0;i<G.ents.length&&n<MSHAD_MAX;i++){const e=G.ents[i];if(e.dead||e.isB||(e.kind!=='drone'&&e.kind!=='tb2')||e.landed)continue;
+  if(G.ents)for(let i=0;i<G.ents.length&&n<MSHAD_MAX;i++){const e=G.ents[i];if(e.dead||e.isB||(e.kind!=='drone'&&e.kind!=='uav'&&e.kind!=='tb2')||e.landed)continue;
     const o=OBJ.get(e.id);if(!o||!o.visible)continue;const mx=o.position.x,mz=o.position.z;if(!inView(mx,mz,.25))continue;
-    const gy=groundH(mx,mz),agl=Math.max(0,o.position.y-gy),rad=(e.kind==='tb2'?24:15)*(1+Math.min(1.1,agl/260)),al=Math.max(.22,.52/(1+agl/180));
+    const gy=groundH(mx,mz),agl=Math.max(0,o.position.y-gy),rad=(e.kind==='tb2'||e.kind==='uav'?24:15)*(1+Math.min(1.1,agl/260)),al=Math.max(.22,.52/(1+agl/180));
     _mshadPut(mx,mz,gy,rad,rad,null,al,n++);}
   const sH=Math.max(240,(typeof SUNOFF!=='undefined'&&SUNOFF[1])||1080),sX=-((typeof SUNOFF!=='undefined'&&SUNOFF[0])||-820)/sH,sZ=-((typeof SUNOFF!=='undefined'&&SUNOFF[2])||-480)/sH,sunYaw=Math.atan2(sX,sZ);
   if(typeof SMKCOL!=='undefined')for(let i=0;i<SMKCOL.length&&n<MSHAD_MAX;i++){const c=SMKCOL[i];if(!inView(c.x,c.y,.45))continue;const fade=Math.max(0,Math.min(1,(c.L-c.t)/2.5)),hm=34+Math.min(26,c.n*3),sx=c.x+sX*hm,sz=c.y+sZ*hm,rx=14+Math.min(10,c.n*1.5);_mshadPut(sx,sz,groundH(sx,sz),rx,rx*2.1,sunYaw,.22*fade,n++);}
@@ -122,7 +129,8 @@ function beamTick(dt){if(!BEAM.active.length)return;
       const sw=Math.max(0,Math.min(1,(b.t-1.6)/2.5)),gx=b.x1+(b.x2-b.x1)*sw,gy=b.y1+(b.y2-b.y1)*sw,gh=groundH(gx,gy);
       const top=gh+950,r=b.t<1.6?3.5:(13+Math.sin(b.t*28)*3)*Math.min(1,(b.dur-b.t)*3);
       b.m.position.set(gx,(gh+top)*.5,gy);b.m.quaternion.set(0,0,0,1);b.m.scale.set(r,top-gh,r);
-      if(b.t>=1.6&&!fxPH()&&Math.random()<.75&&inView(gx,gy,.4)){part({x:gx+rnd(-14,14),y:gy+rnd(-14,14),h:gh+4,vx:rnd(-60,60),vy:rnd(-60,60),vh:rnd(40,120),add:true,c:[.6,2.8,3.8],s:rnd(3,7),d:.35,a:.95});mlight(gx,gy,gh+14,2.8,240);}
+      if(b.t>=1.6){if(Math.random()<dt*12)scorch(gx,gy,14);if(typeof postBlast==='function'&&Math.random()<dt*6)postBlast(gx,gy,110,.55);shake=Math.min(10,shake+dt*14);}
+      if(b.t>=1.6&&!fxPH()&&Math.random()<.85&&inView(gx,gy,.4)){part({x:gx+rnd(-14,14),y:gy+rnd(-14,14),h:gh+4,vx:rnd(-60,60),vy:rnd(-60,60),vh:rnd(40,120),add:true,c:[.6,2.8,3.8],s:rnd(3,7),d:.35,a:.95});part({x:gx,y:gy,h:gh+6,add:true,c:[3.6,3.9,4.2],s:rnd(14,22),d:.12,a:.9});mlight(gx,gy,gh+14,3.4,280);}
     }else{
       const h1=groundH(b.x1,b.y1)+13,h2=groundH(b.x2,b.y2)+14;
       _bmA.set(b.x1,h1,b.y1);_bmB.set(b.x2,h2,b.y2);_bmB.sub(_bmA);const len=_bmB.length();
@@ -130,7 +138,7 @@ function beamTick(dt){if(!BEAM.active.length)return;
         const r=3.2+Math.sin(b.t*32)*1.1;b.m.scale.set(r,len,r);}
       if(!fxPH()&&Math.random()<.35&&inView(b.x2,b.y2,.2))part({x:b.x2+rnd(-12,12),y:b.y2+rnd(-12,12),h:h2,vx:rnd(-20,20),vy:rnd(-20,20),vh:rnd(15,45),add:true,c:[3.4,1.9,.4],s:rnd(2,4),d:.3,a:.85});}}}
 // shader warm-up: one of each missile kind (with motor flame) drawn once at load so the first strike doesn't compile them mid-battle
-function mslWarm(grp){for(const k of ['ball','cruise','bomb']){const M=mslMake(k,k!=='bomb');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
+function mslWarm(grp){for(const k of ['ball','cruise','bomb','shell']){const M=mslMake(k,k!=='bomb'&&k!=='shell');M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
   if(mshadInit()){const im=new THREE.InstancedMesh(MSHAD.geo,MSHAD.mat,1);im.setMatrixAt(0,new THREE.Matrix4().makeScale(.01,.01,.01));im.frustumCulled=false;im.renderOrder=1;grp.add(im);}
   beamInit();for(const mat of [BEAM.mdb,BEAM.mmw]){const m=new THREE.Mesh(BEAM.geo,mat);m.scale.set(.01,.01,.01);m.frustumCulled=false;m.renderOrder=3;grp.add(m);}
   mats();for(const g of repStGeo()){const m=mesh(g);m.scale.set(.01,.01,.01);m.frustumCulled=false;grp.add(m);}}
@@ -145,9 +153,10 @@ function mslSplit(mid,mx,my,mh,subs,hyp){
   if(typeof sfxSplit==='function')sfxSplit(mx,my,hyp);
   if(mid)for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){SCN.remove(BMIS[i].g);BMIS.splice(i,1);}
   if(inView(mx,my,.4)){
-    part({x:mx,y:my,h:mh,s:26,d:.14,add:true,c:[3.8,3.3,2.2]});
+    if(typeof PINGS!=='undefined'&&PINGS.length<22)PINGS.push({x:mx,y:my,r:85,t:0,d:.7,c:0x9ce8ff});
+    part({x:mx,y:my,h:mh,s:28,d:.16,add:true,c:[3.8,3.3,2.2]});
     for(let k=0;k<10;k++){const a=rnd(0,6.28),sp=rnd(10,36);part({x:mx+rnd(-3,3),y:my+rnd(-3,3),h:mh+rnd(-3,3),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-10,16),f:.2,rise:rnd(1,4),c:[.96,.96,.98],c2:[.7,.72,.75],ck:.55,s:rnd(7,12),g:6,d:rnd(.9,1.6),a:.55,fxk:1});}
-    for(let k=0;k<12;k++){const a=rnd(0,6.28),sp=rnd(45,130);part({x:mx,y:my,h:mh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-50,80),f:.65,grav:1,add:true,c:[3.6,2.7,1.0],s:rnd(1.5,2.6),d:rnd(.4,.85),a:.95});}
+    for(let k=0;k<18;k++){const a=rnd(0,6.28),sp=rnd(45,145);part({x:mx,y:my,h:mh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-55,85),f:.65,grav:1,add:true,c:[3.6,2.7,1.0],s:rnd(1.5,2.8),d:rnd(.45,.95),a:.95});}
   }
   for(let q=0;q+3<subs.length;q+=4){const subMid=subs[q],tx=subs[q+1],ty=subs[q+2],subT=subs[q+3];
     const M=mslMake('bomb',true);M.g.scale.setScalar(.55);
@@ -170,14 +179,20 @@ function bmTick(dt){mshadTick();repStTickFX(dt);beamTick(dt);if(!BMIS.length)ret
     BMIS[w++]=m;}BMIS.length=w;}
 function bmPos2(m,u,out){return mslPos(m,u,out);}
 function bmPosT(m,u){return mslPos(m,u,_bmA);}
-// ---- falling missile / guided bomb under the strike marker (air-launched missiles, Bunker Buster) ----
-function mslFallStart(m,kind){const M=mslMake(kind,kind!=='bomb');M.g.rotation.x=Math.PI;m.fall={M,kind,px:m.x,py:m.y,ph:0,acc:0,spin:rnd(0,6)};}
-function mslFallTick(m,dt){const f=m.fall,FT=kind_t(f.kind);if(m.t>=FT){return;}const q=Math.max(0,m.t/FT),h=groundH(m.x,m.y)+q*q*900+6,x=m.x+Math.sin(m.t*9)*.5*q,y=m.y;
-  f.M.g.visible=true;f.spin+=dt*4;f.M.g.position.set(x,h+f.M.L*.5,y);f.M.g.rotation.set(Math.PI,f.spin,0);mslFlicker(f.M,1.1);
-  if(!f.started){f.started=1;f.ph=h+f.M.L;if(f.kind==='bomb')sfxFallBomb(m.x,m.y);}
-  mslTrail(f,f.px,f.py,f.ph,x,y,h+f.M.L,1-q,f.kind==='bomb'?'bomb':'fall');f.px=x;f.py=y;f.ph=h+f.M.L;
-  if(f.kind==='bomb'&&(!fxPH()||Math.random()<.5))part({x,y,h:h+f.M.L,add:true,c:[2,1.6,1],s:rnd(3,5),d:.08,a:.7});}
-function kind_t(k){return k==='bomb'?1.5:1.25;}
+// ---- falling missile / guided bomb / 155mm artillery shell under the strike marker ----
+function mslFallStart(m,kind){const M=mslMake(kind,kind!=='bomb'&&kind!=='shell'),ang=((m.x*.017+m.y*.031)%6.2832),lead=kind==='shell'?220:kind==='bomb'?150:260,hTop=kind==='shell'?560:kind==='bomb'?780:940;
+  const FT=kind_t(kind),q0=Math.max(0,Math.min(1,m.t/FT)),px=m.x+Math.cos(ang)*lead*q0,py=m.y+Math.sin(ang)*lead*q0,ph=groundH(m.x,m.y)+q0*q0*hTop+6;
+  m.fall={M,kind,px,py,ph,acc:0,spin:rnd(0,6),ang,lead,hTop,started:0};}
+function mslFallTick(m,dt){const f=m.fall,FT=kind_t(f.kind);if(m.t>=FT){return;}
+  const q=Math.max(0,m.t/FT),x=m.x+Math.cos(f.ang)*f.lead*q,y=m.y+Math.sin(f.ang)*f.lead*q,h=groundH(m.x,m.y)+q*q*f.hTop+6+f.M.L*.45;
+  f.M.g.visible=true;f.spin+=dt*(f.kind==='shell'?14:4);
+  if(!f.started){f.started=1;f.px=x+Math.cos(f.ang)*4;f.py=y+Math.sin(f.ang)*4;f.ph=h+8;if(f.kind==='bomb')sfxFallBomb(m.x,m.y);}
+  _bmB.set(x-f.px,h-f.ph,y-f.py);if(_bmB.lengthSq()>1e-6){_bmB.normalize();f.M.g.quaternion.setFromUnitVectors(_bmUp,_bmB);}f.M.g.rotateY(f.spin);
+  f.M.g.position.set(x,h,y);if(f.M.fl)mslFlicker(f.M,1.1);
+  if(f.kind==='shell'){part({x,y,h,add:true,c:[3.6,2.1,.65],s:4.2,d:.06,a:.85});if(!fxPH()||Math.random()<.5)part({x,y,h,vx:rnd(-2,2),vy:rnd(-2,2),c:[.85,.84,.81],s:rnd(2,3.4),g:2.2,d:.65,a:.22});}
+  else{mslTrail(f,f.px,f.py,f.ph,x,y,h,1-q,f.kind==='bomb'?'bomb':'fall');if(f.kind==='bomb'&&(!fxPH()||Math.random()<.5))part({x,y,h,add:true,c:[2,1.6,1],s:rnd(3,5),d:.08,a:.7});}
+  f.px=x;f.py=y;f.ph=h;}
+function kind_t(k){return k==='shell'?1.05:k==='bomb'?1.5:1.25;}
 // ---- the big blast: layered on top of boomFX() for every strike-sized explosion ----
 const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.86,.88,.9],_MB_DG=[.5,.44,.34],_MB_DD=[.64,.55,.4],
   _MB_W2=[.7,.78,.86],_MB_H2=[.5,.5,.48],_MB_S2=[.7,.72,.75],_MB_G2=[.38,.33,.26],_MB_D2=[.5,.44,.33],
@@ -188,6 +203,8 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const SF=typeof impactSur
     // the wall thrown outward is what the blast hit: white water, grey road dust, snow, or the map's own soil
     dust=wet?_MB_DW:SF==='hard'?_MB_DH:th?_MB_DS:SF==='green'?_MB_DG:_MB_DD,dust2=wet?_MB_W2:SF==='hard'?_MB_H2:th?_MB_S2:SF==='green'?_MB_G2:_MB_D2;
   sfxMega(x,y,S);
+  if(typeof postBlast==='function')postBlast(x,y,S*2.6,big?1:.72);if(typeof postConc==='function')postConc(Math.min(1,big?.78:.45));if(typeof camKick==='function')camKick(x,y,S*(big?.52:.32));
+  if(LIGHTS.length){let L=LIGHTS[0];for(let i=1;i<LIGHTS.length;i++)if(LIGHTS[i].intensity<L.intensity)L=LIGHTS[i];L.position.set(x,g+30,y);L.intensity=(big?11:6.5)*WXFX*LUX;L.distance=850;L.userData.d=big?.95:.55;L.userData.t=0;}
   part({x,y,h:g+S*.4,s:S*3.6,d:.1,add:true,c:_MB_FL,a:.9,nv:1});part({x,y,h:g+S*.5,s:S*2*(wet?.6:1),d:.35,add:true,c:_MB_F0,c2:_MB_F1,ck:.7,a:.9,nv:1});flash=Math.min(.3,flash+.12);
   if(PINGS.length<22)PINGS.push({x,y,r:S*5.2,t:0,d:.8,c:0xffe6bb});const gRef=G;fxLater(()=>{if(G&&G===gRef&&PINGS.length<22)PINGS.push({x,y,r:S*3.6,t:0,d:.62,c:0xd9c29c});},110);   // fast bright shock ring + secondary dust-wave ring
   // full-circle dust wall racing outward
@@ -195,11 +212,12 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const SF=typeof impactSur
   // rolling fireball: many orange puffs that climb and cool
   for(let i=0;i<Math.round(13*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.32);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.1,S*.5),vx:Math.cos(a)*rnd(2,S*.6),vy:Math.sin(a)*rnd(2,S*.6),vh:rnd(S*.5,S*1.7),f:.2,rise:rnd(8,18),add:true,c:_MB_FB0,c2:_MB_FB1,ck:.55,s:rnd(S*.45,S*.8),g:S*1.1,d:rnd(.7,1.3),a:.75,nv:1});}
   for(let i=0;i<Math.round(9*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.3);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.2,S*.6),vx:Math.cos(a)*rnd(2,S*.5),vy:Math.sin(a)*rnd(2,S*.5),vh:rnd(S*.4,S*1.2),f:.25,rise:rnd(10,22),c:_MB_SM0,c2:wet?_MB_SMW:_MB_SM1,ck:.45,s:rnd(S*.5,S*.85),g:S*.9,d:rnd(.9,1.45),a:.8,nv:1});}
-  // glowing fragments (irregular, small) arcing out, then rocks
+  // glowing fragments + rising ash embers arcing out, then rocks
   for(let i=0;i<Math.round(22*k*wf);i++){const a=rnd(0,6.28),v=rnd(30,S*3.2);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(S*2,S*6),f:.5,grav:1,add:true,c:_MB_F0,c2:_MB_FR1,ck:.6,s:rnd(2,4),d:rnd(.9,1.8),a:.9,nv:1});}
+  for(let i=0;i<Math.round(12*k*wf);i++)part({x:x+rnd(-S*.25,S*.25),y:y+rnd(-S*.25,S*.25),h:g+rnd(6,S*.6),vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(S*.8,S*2.2),rise:rnd(12,26),add:true,c:[3.6,1.8,.45],s:rnd(2.2,4.2),d:rnd(1.1,2.2),a:.9,nv:1});
   if(wet){}else if(!ph)chunks(x,y,S*1.0,SF==='hard'?'#5a5955':'#4a4034',big?14:9);else chunks(x,y,S*.9,'#4a4034',big?7:5);
   // lingering mushroom column (only a few at a time so a whole salvo stays cheap)
-  if(!wet&&MUSH.length<4)MUSH.push({x,y,g,S,t:0,acc:0,cap:0});
+  if(!wet&&MUSH.length<6)MUSH.push({x,y,g,S,t:0,acc:0,cap:0});
   const sc=S*1.5;if(!wet)scorch(x,y,sc);if(g>(typeof WL==='number'?WL+1:-1e9))crater(x,y,S*1.7);
   const kd=Math.max(0,1-Math.hypot(x-cam.x,y-cam.y)/(cam.dist*2.3));shake=Math.min(26,shake+S*.3*kd*(ph?.7:1));}
 function mushTick(dt){if(!MUSH.length)return;const ph=fxPH();for(let i=MUSH.length-1;i>=0;i--){const m=MUSH[i];m.t+=dt;if(m.t>2.2){MUSH.splice(i,1);continue;}if(!inView(m.x,m.y,.5))continue;const S=m.S,TS=2.0,H=S*5.3;

@@ -232,7 +232,7 @@ function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return 
   if(NET.ckOut)ckFlush();}
 function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
   const live=[],coOn=NET.coPeers&&NET.coPeers.size>0;let hasLive=false,liveM=0;
-  for(let k=0;k<NET.peers.length;k++){if(k===ME||G.teams[k].ai)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
+  for(let k=0;k<NET.peers.length;k++){if(k===ME||!G.teams[k]||G.teams[k].ai||G.teams[k].reb)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
   const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!hasLive&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
   // The room allows each sender about 40 messages a second, so with many players the host BROADCASTS one snapshot and
   // one event stream to everyone (each entity tagged with which players can see it, each client keeps only its own)
@@ -373,9 +373,9 @@ function dieWho(v,live){const id=v[1],x=v[2],y=v[3],ki=v[4],isB=v[5];let m=visAt
 function civWho(v,live){const c=G.civ&&G.civ[v[1]];if(!c)return 255;const m=visAt(c.x,c.y,60);for(const k of live)if(!(m&(1<<k)))(NET.civQ[k]=NET.civQ[k]||[]).push(v[1]);return m;}
 function evXY(v){const k=v[0];if(k==='muz'||k==='tr'||k==='pj'||k==='salvo'||k==='boom'||k==='smoke'||k==='heal'||k==='halo'||k==='hack'||k==='flag'||k==='chf'||k==='dj'||k==='mw'||(k==='ping'&&v[4]!=='s'))return[v[1],v[2]];if(k==='ramp')return[v[2],v[3]];if(k==='roll'||k==='rank'||k==='rico')return[v[3],v[4]];return null;}
 function evInVp(xy,vp){if(!xy||!vp)return true;return xy[0]>=vp[0]-220&&xy[0]<=vp[2]+220&&xy[1]>=vp[1]-220&&xy[1]<=vp[3]+220;}
-function evEmitList(to,L,rawOk){const cap=3400;let len=1,out=L;
+function evEmitList(to,L,rawOk){const cap=6200;let len=1,out=L;
   for(let i=0;i<L.length;i++)len+=L[i][1].length+1;
-  if(len>cap){out=[];len=1;const lo=[];for(const x of L){const k=x[0][0];if(k==='muz'||k==='tr'||k==='smoke'||k==='pj')lo.push(x);else{out.push(x);len+=x[1].length+1;}}
+  if(len>cap){out=[];len=1;const lo=[];for(const x of L){const k=x[0][0];if(k==='muz'||k==='tr'||k==='smoke')lo.push(x);else{out.push(x);len+=x[1].length+1;}}
     for(const x of lo){if(len+x[1].length+1>cap)break;out.push(x);len+=x[1].length+1;}}
   if(!out.length)return;
   if(rawOk){let cur=[],cl=0;const flush=()=>{if(cur.length){NET.game.emitRaw(to,'evt','{"e":['+cur.join(',')+']}');cur=[];cl=0;}};

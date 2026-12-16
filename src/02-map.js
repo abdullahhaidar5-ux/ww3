@@ -689,6 +689,14 @@ function nearestPass(dom,cx,cy,fx,fy){if(passC(dom,cx,cy))return[cx,cy];const hf
       if(passC(dom,xR,y)){const f=hf?(xR-fx)*(xR-fx)+(y-fy)*(y-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[xR,y];}}}
     for(let dx=-r;dx<=r;dx++){const x=cx+dx;if(!passC(dom,x,yB))continue;const d=dx*dx+r2,f=hf?(x-fx)*(x-fx)+(yB-fy)*(yB-fy):0;if(d<bd||(d===bd&&f<bf)){bd=d;bf=f;best=[x,yB];}}
     if(best)return best;}return null;}
+function nearestPassOut(dom,cx,cy,out){if(passC(dom,cx,cy)){out[0]=cx;out[1]=cy;return true;}
+  for(let r=1;r<16;r++){let found=false,bx=0,by=0,bd=1e9;const yT=cy-r,yB=cy+r,xL=cx-r,xR=cx+r,r2=r*r;
+    for(let dx=-r;dx<=r;dx++){const x=cx+dx;if(!passC(dom,x,yT))continue;const d=dx*dx+r2;if(d<bd){bd=d;bx=x;by=yT;found=true;}}
+    for(let dy=-r+1;dy<r;dy++){const y=cy+dy,d=r2+dy*dy;
+      if(passC(dom,xL,y)&&d<bd){bd=d;bx=xL;by=y;found=true;}
+      if(passC(dom,xR,y)&&d<bd){bd=d;bx=xR;by=y;found=true;}}
+    for(let dx=-r;dx<=r;dx++){const x=cx+dx;if(!passC(dom,x,yB))continue;const d=dx*dx+r2;if(d<bd){bd=d;bx=x;by=yB;found=true;}}
+    if(found){out[0]=bx;out[1]=by;return true;}}return false;}
 function nearestPassXY(dom,x,y){const c=nearestPass(dom,Math.floor(x/CELL),Math.floor(y/CELL));if(!c)return null;if(passXY(dom,x,y))return[x,y];return[c[0]*CELL+CELL/2,c[1]*CELL+CELL/2];}
 let PN=GW*GH,P_g=new Float32Array(PN),P_came=new Int32Array(PN),P_mark=new Uint32Array(PN),P_closed=new Uint32Array(PN);let P_stamp=1;
 function setWorld(k){k=k||1;WK=k;MAPW=Math.round(3200*k/CELL)*CELL;MAPH=Math.round(2200*k/CELL)*CELL;GW=Math.ceil(MAPW/CELL);GH=Math.ceil(MAPH/CELL);EF_R=Math.max(8,Math.round(8*k/1.25));EF_W=Math.ceil(MAPW/EF_R)+1;EF_H=Math.ceil(MAPH/EF_R)+1;
@@ -751,7 +759,7 @@ function nearestInRegion(R,reg,gx,gy){const lim=Math.max(90,Math.ceil(Math.max(G
 let P_ROAD=false;   // supply trucks: roads cost 30% less in the route search
 let P_hf=null,P_hi=null,P_it=0,P_bestN=0,P_bestH=0;
 const P_DX=new Int8Array([-1,0,1,-1,1,-1,0,1]),P_DY=new Int8Array([-1,-1,-1,0,0,1,1,1]),P_DM=new Uint8Array([3,1,5,2,4,10,8,12]),P_DD=new Float64Array([1.414,1,1.414,1,1,1.414,1,1.414]);
-const P_PC=[null,null,null,null,null],_PF_CELLS=[];
+const P_PC=[null,null,null,null,null],_PF_CELLS=[];let _PF_RX=new Float64Array(4096),_PF_RY=new Float64Array(4096);
 function pathCache(isNav,pb,ph){
   const si=isNav?0:(pb?1:3)+(ph?1:0),nTot=GW*GH,grid=G.grid,bo=!isNav&&pb?G.bocc:null,ru=!isNav&&ph?G.rub:null;
   const WC=isNav?null:wallCost(),BC=!isNav&&pb?boccCost():null;
@@ -795,8 +803,10 @@ function findPath(dom,sx,sy,tx,ty){
   if(typeof G!=='undefined'&&G)G.pfN=(G.pfN||0)+P_it;   // route-search work done this step (the budget in 03-sim counts it)
   const found=hit>=0;let end=found?hit:P_bestN;if(!found&&(P_bestN===s0[1]*gw+s0[0]||P_bestH>h0-2))return null;
   let cn=0;for(let c=end;c!==-1;c=P_came[c])_PF_CELLS[cn++]=c;
-  const pts=new Array(cn);for(let k=0;k<cn;k++){const c=_PF_CELLS[cn-1-k];pts[k]=[(c%gw)*CELL+CELL/2,((c/gw)|0)*CELL+CELL/2];}if(found&&!unreach&&passXY(dom,tx,ty))pts[pts.length-1]=[tx,ty];
-  const wRad=dom==='ground'&&P_B?11:0;const out=[];let ax=sx,ay=sy,i=0;while(i<pts.length){let j=Math.min(pts.length-1,i+16);while(j>i&&!losWide(dom,ax,ay,pts[j][0],pts[j][1],wRad))j--;out.push(pts[j]);ax=pts[j][0];ay=pts[j][1];i=j+1;}
+  if(_PF_RX.length<cn){_PF_RX=new Float64Array(cn+256);_PF_RY=new Float64Array(cn+256);}
+  const rx=_PF_RX,ry=_PF_RY;for(let k=0;k<cn;k++){const c=_PF_CELLS[cn-1-k];rx[k]=(c%gw)*CELL+CELL/2;ry[k]=((c/gw)|0)*CELL+CELL/2;}
+  if(found&&!unreach&&cn>0&&passXY(dom,tx,ty)){rx[cn-1]=tx;ry[cn-1]=ty;}
+  const wRad=dom==='ground'&&P_B?11:0;const out=[];let ax=sx,ay=sy,i=0;while(i<cn){let j=Math.min(cn-1,i+16);while(j>i&&!losWide(dom,ax,ay,rx[j],ry[j],wRad))j--;out.push([rx[j],ry[j]]);ax=rx[j];ay=ry[j];i=j+1;}
   return out;
 }
 

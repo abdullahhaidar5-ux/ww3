@@ -54,7 +54,7 @@ const ck = (c, m) => { if (!c) fails.push(m); };
   const rowKeys = new Set(defs.map(d => d[1]));
   for (const k of handled) ck(rowKeys.has(k) || fixedLetters.has(k) || 'wasd'.includes(k), 'key "' + k.toUpperCase() + '" is handled in src/ but has no row in the key table (src/06z-keys.js)');
   for (const f of fs.readdirSync(path.join(ROOT, 'src')).filter(f => /^(06|08|09|10|12|14)/.test(f) && f.endsWith('.js'))) { const t = rd('src/' + f);
-    ck(!/right-click (to )?(place|launch|build|deploy)/i.test(t), f + ': a hint still says right-click places / launches (left-click deploys, right-click cancels)');
+    ck(!/right-click (to )?(place|build)/i.test(t), f + ': a hint still says right-click places / builds (left-click places buildings, right-click cancels)');
     ck(!/hold to talk|Voice commands/.test(t.replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '')), f + ': voice commands were removed (2026-11-14 16:57), no leftovers'); } }
 { const rules = ['CLAUDE.md', 'orch/DECISIONS.md'].map(f => { try { return fs.readFileSync(path.join(ROOT, f), 'utf8'); } catch { return ''; } });
   const all = rules.join('\n').toLowerCase();
@@ -119,10 +119,10 @@ ck(/m\.customProgramCacheKey=\(\)=>'wxb'\+\(camo\?1:0\)\+\(typeof LOOK/.test(SRC
 ck(/now-EDGE\.rt>250/.test(SRC['08i-hud.js'] || '') && !/function edgeTick\(\)[^]*?const r=cv\.getBoundingClientRect\(\)/.test(SRC['08i-hud.js'] || ''), 'smoothaudit: edgeTick (off-screen alert arrows) reads the screen rect every frame again');
 // upgicons 2026-11-15 (Abdullah 00:23 "Buttons were still missing icons"): the bar's hide-everything rule must spare the upgrade / power icon (.zhIc)
 ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?::not\(\.qx\))?\{display:none/.test(SRC['08o-zhbar.js'] || ''), 'upgicons: the command-bar rule that hides button children also hides the upgrade/power icons (.zhIc)');
-// special deployment: specials/powers and the Strike LAUNCH deploy on left-click (right-click cancels); road jobs run on right-click (left cancels)
+// special deployment: specials/powers and the Strike LAUNCH deploy on right-click (left-click or Esc cancels; Classic left-click deploys on left-click); buildings deploy on left-click (right-click cancels); road jobs run on right-click (left cancels)
 { const u = SRC['08-ui.js'] || '', l = SRC['08c-logi.js'] || '';
-  ck(/function orderClick\(sh\)[^]*?if\(G\.place\|\|G\.aim\)\{G\.place=null;G\.aim=null;updateUI\(\);return;\}/.test(u), 'specials: right-click on the map (orderClick) must cancel the armed power / Strike');
-  ck(/if\(G\.place\|\|G\.aim\)\{placeOrAim\(w,e\.shiftKey\);return;\}/.test(u) && !/if\(G\.aim&&LASTPT!=='touch'/.test(u), 'specials: left-click must deploy the armed power / Strike (placeOrAim)');
+  ck(/function orderClick\(sh,ctrl\)[^]*?if\(G\.place\)\{G\.place=null;updateUI\(\);return;\}if\(G\.aim\)\{placeOrAim\(w,sh\);return;\}/.test(u), 'specials: right-click on the map (orderClick) must deploy G.aim (placeOrAim) and cancel G.place');
+  ck(/if\(G\.place\)\{placeOrAim\(w,e\.shiftKey\);return;\}[\s\S]{0,160}if\(G\.aim\)\{if\(leftOrders\(\)\)\{placeOrAim\(w,e\.shiftKey\);return;\}G\.aim=null;/.test(u), 'specials: left-click deploys buildings (G.place), deploys powers only in leftOrders(), and cancels G.aim in Standard mode');
   ck(/function lgPointer\(e\)\{[\s\S]{0,200}if\(e\.button===0(?:&&e\.pointerType!=='touch')?\)\{[^}]*G\.lgM=null/.test(l), 'rclaunch: left-click must cancel a road job (right-click does it)'); }
 // battlerules2 (Abdullah 2026-11-13 21:28): realistic superweapons only, splash-only friendly fire, Brutal AI never cheats.
 { const game = Object.entries(SRC).filter(([f]) => !f.startsWith('13')).map(([, t]) => t).join('\n');

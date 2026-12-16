@@ -14,7 +14,7 @@ function heroFoe(u,R,f){let b=null,bd=R;for(const e of G.ents){if(e.dead||e.civ|
 const HABF={
   strike(u){let t=u.target&&!u.target.dead&&!ally(u.target.team,u.team)&&u.target.s&&Math.hypot(u.target.x-u.x,u.target.y-u.y)<500?u.target:null;
     if(!t)t=heroFoe(u,500,e=>e.s.dom!=='air');if(!t)return false;const x=t.x,y=t.y,team=u.team;
-    for(let i=0;i<3;i++)addStrike(x+rnd(-34,34),y+rnd(-34,34),2.4+i*.7,56,240,team,'');return true;},
+    for(let i=0;i<3;i++)addStrike(x+simRnd(-34,34),y+simRnd(-34,34),2.4+i*.7,56,240,team,'');return true;},
   demo(u){const b=heroFoe(u,150,e=>e.isB&&e.kind!=='garrison'&&e.kind!=='fort');if(!b)return false;const team=u.team;
     FXE('txt',[b.x|0,b.y|0,'CHARGES SET',team,-2]);G.timers.push({t:3,fn:()=>{if(b.dead)return;applyDmg(b,Math.min(b.max*.34,1500),'demo',team,u);FXE('boom',[b.x|0,b.y|0,b.size*.5,1]);}});return true;},
   rally(u){let n=0;for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===u.team&&e.s&&isInf(e.s)&&Math.hypot(e.x-u.x,e.y-u.y)<300){e.hp=Math.min(e.max,e.hp+e.max*.25);e.rlyT=G.t+10;e.rout=0;e.fear=0;e.supp=0;n++;}

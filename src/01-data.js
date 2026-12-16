@@ -715,7 +715,7 @@ const BLOC_OF={};for(const b in BLOCS)for(const f of BLOCS[b].f)BLOC_OF[f]=b;
 function blocOf(f){return BLOC_OF[f]||null;}
 function swKindOf(fac){const b=blocOf(fac);return b==='WST'?'wst':b==='RES'?'res':b==='EUR'?'eur':b==='MEC'?'mec':'std';}
 const SW_DESC={
-  wst:'Directed-Energy Precision Corridor: left-click or drag a strike line for a sweeping high-energy beam and precision blasts.',
+  wst:'Directed-Energy Precision Corridor: right-click or right-drag a strike line for a sweeping high-energy beam and precision blasts.',
   res:'Saturation Ballistic + Shahed Swarm Storm: staggered missiles paired with live strike drones to overwhelm air defenses.',
   eur:'Hypersonic Thermobaric Shockwave: high-speed terminal dive with garrison-clearing overpressure blasts and 6 s EMP stun.',
   mec:'Joint SEAD + Heavy Guided Salvo: lead anti-radar wave disables enemy air defenses before precision munitions hit.',
@@ -791,7 +791,7 @@ const POWERS={
   bounty:{name:'Cash Bounty',desc:'Earn 15% of the cost of every enemy you destroy',passive:true},
   recon:{name:'Recon Sweep',desc:'Reveal an area for 25 seconds',cd:90,r:450},
   para:{name:'Paradrop',desc:'Drop 5 infantry anywhere on land',cd:150},
-  barrage:{name:'Artillery Barrage',desc:'10 shells over a wide area (click) or along a dragged firing corridor',cd:170,r:180},
+  barrage:{name:'Artillery Barrage',desc:'10 shells over a wide area (right-click) or along a right-dragged firing corridor',cd:170,r:180},
   repair:{name:'Emergency Repair',desc:'Restore 60% health to your forces in an area',cd:120,r:230},
   flare:{name:'Illumination Flares',desc:'Light up an area for about 30 seconds so everybody can see in it, friend and foe. Made for night battles',cd:60,r:300},
   mil:{name:'Proxy Militia',desc:'Call in local fighters at a spot you pick, near your base: riflemen and an RPG team (plus an armed technical at higher levels) arrive under your command',cd:240,r:110},
