@@ -12,12 +12,12 @@ function pushLog(m,k,x,y){if(!G)return;try{ytOnLogHeat(m,k);}catch(e){}try{if(an
     try{tkFeed(m,k);}catch(e){}}
   else{try{tkFeed(m,k);}catch(e){}if(k&&k.length===2&&k[0]==='v'){try{speak(+k[1]);}catch(e){}return;}if(!(typeof ANNS!=='undefined'&&ANNS.said))try{if(/ ready\.$/.test(m))speak(3);else if(/under attack/i.test(m))speak(4);}catch(e){}}
   G.msgs.unshift({m,k});G.msgs.length=Math.min(G.msgs.length,5);try{radFeed(m,k,x,y,nat);}catch(e){}}
-function rivals(){return G.teams.filter(T=>!T.reb&&!ally(T.id,ME)).map(T=>T.F.name);}
+function rivals(){return G.teams.filter(T=>!T.reb&&!T.neutral&&!ally(T.id,ME)).map(T=>T.F.name);}
 function vsText(){const r=rivals();return r.length<=2?r.join(' and '):`${r.length} rivals`;}
 /* the mode's name for the HUD, pause and end screens */
 function modeName(){return !G?'':G.battle?'Battle':G.camp?'Mission':G.sandbox?'Test range':'';}
 function modeTag(){const n=modeName();return n?n+' · ':'';}
-function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(q=>!q.reb),me=T[ME],m=Math.floor(G.t/60),s=Math.floor(G.t%60);
+function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(q=>!q.reb&&!q.neutral),me=T[ME],m=Math.floor(G.t/60),s=Math.floor(G.t%60);
   const won=winner>=0&&ally(winner,ME);try{idFinish(winner,won);}catch(e){console.warn('medals',e);}
   // the sim's reason is written from the winner's side ("The last enemy capitulated: …"); the losers read their own fall
   if(!won&&reason&&/^The last enemy capitulated/.test(reason)){const why=me.whyOut||String(reason).replace(/^The last enemy capitulated:\s*/,'');reason=`${me.F.name} has been defeated${why?': '+why:'.'}`;if(!/[.!]$/.test(reason))reason+='.';}
@@ -26,7 +26,7 @@ function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(
   // the kill-cam replays the battle's biggest moment first (Skip: tap, click or Esc), then this score screen
   const g0=G,show=()=>{$('end').hidden=false;try{esDraw();}catch(e){}};let kc=false;try{kc=kcStart(()=>{if(G===g0&&G.over)show();});}catch(e){console.warn('kill-cam',e);}if(!kc)show();}
 function showElim(){if(!G||G.over)return;   // (the 'out' list can arrive after the battle's end: keep the summary)
-  const left=G.teams.filter(T=>!T.out&&!T.reb&&T.id!==ME).length;$('endt').textContent='Defeat';const why=G.teams[ME].whyOut;$('ends').textContent=`${G.teams[ME].F.name} has capitulated${why?': '+why:'.'} ${left} rival${left===1?'':'s'} still fighting. You can keep watching the battle.`;
+  const left=G.teams.filter(T=>!T.out&&!T.reb&&!T.neutral&&T.id!==ME).length;$('endt').textContent='Defeat';const why=G.teams[ME].whyOut;$('ends').textContent=`${G.teams[ME].F.name} has capitulated${why?': '+why:'.'} ${left} rival${left===1?'':'s'} still fighting. You can keep watching the battle.`;
   $('again').hidden=MODE!=='single';if($('watch'))$('watch').hidden=false;try{esPage(null);}catch(e){}$('end').hidden=false;}
 /* ---------- end-of-match summary page: scoreboard, awards, army-strength graph and a Share picture ----------
    Every player sees the same numbers: the host (or the Cloudflare server) builds them in endStats() (03-sim) when the
@@ -1382,7 +1382,7 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
     const og=el.querySelector('.lo-qo');og.textContent=Q.o||'';og.hidden=!Q.o;og.lang=Q.l||'';og.dir=/^(ar|fa|he|ur)$/.test(Q.l||'')?'rtl':'ltr';el.querySelector('.lo-qa').textContent=(Q.at?'attributed to ':'')+Q.a;void qe.offsetWidth;qe.classList.add('in');}}
   if(el.hidden){LOAD.tipI=Math.floor(Math.random()*LOAD_TIPS.length);clearInterval(LOAD.tipT);const tip=()=>{el.querySelector('.lo-tip span').textContent=LOAD_TIPS[LOAD.tipI++%LOAD_TIPS.length];};tip();LOAD.tipT=setInterval(tip,4500);}
   el.hidden=false;window.LOADING=true;}
-function loadFromG(mode){if(!G)return;loadShow({mode,map:G.mapKey,facs:G.teams.filter(T=>!T.reb).map(T=>T.fac),tm:G.teams.filter(T=>!T.reb).map(T=>T.tm),me:ME,cols:G.teams.filter(T=>!T.reb).map(T=>T.color),ai:G.teams.filter(T=>!T.reb).map(T=>!!T.ai),bases:BASES.slice(0,G.N||G.teams.length)});}
+function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map(T=>!!T.ai),bases:BASES.slice(0,G.N||pt.length)});}
 function loadStep(label,p){const el=LOAD.el;if(!el)return;const s=el.querySelectorAll('.lo-s span');s[0].textContent=label;s[1].textContent=Math.round(p*100)+'%';el.querySelector('.lo-bar i').style.width=(p*100).toFixed(1)+'%';}
 function loadHide(){clearInterval(LOAD.tipT);LOAD.tipT=null;if(LOAD.el)LOAD.el.hidden=true;window.LOADING=false;
   // a battle hosted on Cloudflare waits (up to 20 s) until every player is past the loading screen ('rd' in their presence)
@@ -1394,14 +1394,14 @@ function loadFrame(){return new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r()
 const LOAD_WD=20000,LOAD_WDMAX=60000;   // a step is given up after 20 s without progress (LOAD.beat; only the shader warm-up beats) and after 60 s in any case (his RTX 2070 needed 30 s one-at-a-time)
 async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(_){}try{idBattleReset();idStart();}catch(e){console.warn('identity',e);}const tok=++LOAD.tok,g=G,mode=MODE==='single'?(g.sandbox?'sandbox':'single'):MODE;
   // the 3D models of the shared scenery and of the nations in this battle (only those) download while the ground is painted
-  const mp=modelsFor(g.teams.map(T=>T.fac),(d,n)=>{if(tok===LOAD.tok)loadStep('Loading 3D models… '+d+' of '+n,.08+.3*d/n);});
+  const mp=modelsFor(g.teams.filter(T=>!T.reb&&!T.neutral).map(T=>T.fac),(d,n)=>{if(tok===LOAD.tok)loadStep('Loading 3D models… '+d+' of '+n,.08+.3*d/n);});
   mp.then(r=>setTimeout(()=>{if(G!==g||typeof pushLog!=='function')return;if(!MODELS.ready)pushLog('Detailed 3D models could not load on this device ('+(MODELS.err||'unknown')+'). Showing simple shapes.','bad');
     else if(r.bad.length)pushLog(r.bad.length+' of '+r.n+' 3D models did not load ('+r.bad.join(', ')+'). Those units show simpler shapes.','bad');},500));
   initAudio();loadFromG(mode);g.paused=true;
   const live=()=>tok===LOAD.tok&&G===g;let tc=null;
   // [label, progress, work, is3dStart]; the battle clock stays held through every step
   // (the painted ground is held back from G.terrain until the end: the view draws nothing while G.terrain is unset)
-  const steps=[['Generating terrain…',.08,()=>{paintTerrainNow();tc=g.terrain;g.terrain=null;loadMap(g.mapKey,BASES.slice(0,g.teams.length),g.teams.map(T=>T.color),ME,g.thumb);
+  const steps=[['Generating terrain…',.08,()=>{paintTerrainNow();tc=g.terrain;g.terrain=null;const pt=g.teams.filter(T=>!T.reb&&!T.neutral);loadMap(g.mapKey,BASES.slice(0,pt.length),pt.map(T=>T.color),ME,g.thumb);
       // bake the tactical map's ground now, while the GPU is idle: baked on the first battle frame it has to read pixels
       // back after all the 3D work queued ahead of it, which froze that frame for seconds on phones and slow PCs
       try{if(G===g&&g.thumb&&!g.mmBase)g.mmBase=mmBase();}catch(e){}}],
@@ -2027,7 +2027,7 @@ function tkPublic(k,a,b,tx){try{if(!G||!TK.on||KC.on||MODE==='replay')return;con
   if(k==='oil')tkHead(`${nm(a)} forces seize an oil derrick${b>=0&&T[b]?' from the '+nm(b)+' side':''}`,1);
   else if(k==='pow'&&tx)tkHead(`${nm(a)} forces unleash ${String(tx).slice(0,40)}`,2);}catch(e){}}
 function tkPoll(){try{if(!G||!TK.on||TK.G!==G){if(!G||TK.G!==G)clearInterval(TK.tm);return;}
-  for(const T of G.teams){if(T.out&&!TK.out[T.id]){TK.out[T.id]=1;const nm=T.F.name;tkHead(T.id===ME?`${tkOwn()} has capitulated`:`${nm} eliminated${T.whyOut?': '+String(T.whyOut).replace(/\.$/,''):''}`,2);}}
+  for(const T of G.teams){if(T.reb||T.neutral)continue;if(T.out&&!TK.out[T.id]){TK.out[T.id]=1;const nm=T.F.name;tkHead(T.id===ME?`${tkOwn()} has capitulated`:`${nm} eliminated${T.whyOut?': '+String(T.whyOut).replace(/\.$/,''):''}`,2);}}
 }catch(e){}}
 if(typeof window!=='undefined'){window.__tk=TK;}
 try{tkApply();}catch(e){}

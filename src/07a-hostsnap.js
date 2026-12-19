@@ -35,7 +35,7 @@ function teamOfPeer(peer){if(NET.peerTeam&&NET.peerTeam.has(peer))return NET.pee
 function netForgetPeer(peer){if(!peer)return;for(const k of ['seen','lastHi','lastPg','lastKr','lastKrT','edOf','hpOf','ldOf','pings','cseq','vp','isSpec','cs'])if(NET[k])delete NET[k][peer];
   if(NET.peerTeam)NET.peerTeam.delete(peer);if(NET.coPeers)for(const [k,S] of NET.coPeers){S.delete(peer);if(!S.size)NET.coPeers.delete(k);}
   const ck='c:'+peer,sk='s:'+peer;for(const m of ['sc','kf','kt','sseq'])if(NET[m]){delete NET[m][peer];delete NET[m][ck];delete NET[m][sk];}}
-function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(!(slot>=0&&slot<G.teams.length)||slot===ME)return false;
+function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(!(slot>=0&&slot<G.teams.length)||G.teams[slot].reb||G.teams[slot].neutral||slot===ME)return false;
   if(!NET.peerTeam)NET.peerTeam=new Map();if(!NET.coPeers)NET.coPeers=new Map();NET.peerTeam.set(peer,slot);let S=NET.coPeers.get(slot);if(!S)NET.coPeers.set(slot,S=new Set());S.add(peer);
   const ck='c:'+peer;if(NET.cs)delete NET.cs[peer];if(NET.sc)delete NET.sc[ck];if(NET.kf)NET.kf[ck]=0;if(NET.kt)NET.kt[ck]=0;if(NET.sseq)delete NET.sseq[ck];if(NET.lastKrT)delete NET.lastKrT[peer];
   const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
@@ -49,8 +49,8 @@ function hostRejoin(peer,tok){if(!tok||!NET.toks||!G)return;const ix=tokIx(tok);
   if(hostP2P()){(NET.gq=NET.gq||[])[ix]=[];(NET.civQ=NET.civQ||[])[ix]=(G.civ||[]).map((c,i)=>c.dead?i:-1).filter(i=>i>=0);}}
 function discTick(){if(!NET.peers||!G)return;const now=performance.now();if(NET._dtLast&&now-NET._dtLast<250)return;NET._dtLast=now;
   // the host's own page froze (loading, a slow PC): what queued up meanwhile is not the players' silence, so that gap is not counted
-  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k];if(k===ME||!p)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!G.teams[k].discT&&!G.teams[k].ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
-function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai)return;T.discT=G.t;for(const O of G.teams)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
+  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k],T=G.teams[k];if(k===ME||!p||!T||T.reb||T.neutral)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!T.discT&&!T.ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&!T.reb&&!T.neutral&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
+function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai||T.reb||T.neutral)return;T.discT=G.t;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
 /* ---------- host: what players send (shared by the browser host's wireHost and the server host) ----------
    A server-hosted battle has no side of its own (ME=-1), so every slot is a player; a browser host is slot ME=0. */
 // a player's order (their presence order queue, or a 'cmd' message): only for their own side, while it is in the battle
@@ -187,8 +187,8 @@ function snapDrops(dr){if(!dr.length)return null;let c=NET.dyC;if(!c||c.t!==G.t|
 // map-wide state (resource fields, oil derricks, who is out) is built once per flush and sent to a player only when it
 // changed since what they last got, or once a second as a refresh - it was resent to everyone 4x a second
 const _TG_EMPTY=[];
-function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>{const cp=o.cp,cn=cp.length,ocp=new Array(cn);for(let i=0;i<cn;i++)ocp[i]=+cp[i].toFixed(1);return[o.owner,ocp,o.dead?1:0,Math.round(o.hp)];}),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');
-    const bc=new Array(G.teams.length).fill(0);vsLists();const _tgB=G.vsB||G.ents;for(let i=0;i<_tgB.length;i++){const e=_tgB[i];if(!e.dead&&e.isB&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&e.team<bc.length)bc[e.team]++;}
+function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>{const cp=o.cp,cn=cp.length,ocp=new Array(cn);for(let i=0;i<cn;i++)ocp[i]=+cp[i].toFixed(1);return[o.owner,ocp,o.dead?1:0,Math.round(o.hp)];}),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||T.neutral||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');
+    const bc=new Array(G.teams.length).fill(0);vsLists();const _tgB=G.vsB||G.ents;for(let i=0;i<_tgB.length;i++){const e=_tgB[i];if(!e.dead&&e.isB&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&e.team<bc.length&&!G.teams[e.team].reb&&!G.teams[e.team].neutral)bc[e.team]++;}
     let rs=_TG_EMPTY;const rSrc=G.repSt;if(rSrc&&rSrc.length){for(let i=0;i<rSrc.length;i++){const R=rSrc[i];if(!R.dead&&R.t>G.t){if(rs===_TG_EMPTY)rs=[];rs.push([R.team,R.x|0,R.y|0,R.r|0,+(R.t-G.t).toFixed(1)]);}}}
     let wpz=_TG_EMPTY;const wSrc=G.wpZones;if(wSrc&&wSrc.length){for(let i=0;i<wSrc.length;i++){const Z=wSrc[i];if(Z.t>G.t){if(wpz===_TG_EMPTY)wpz=[];wpz.push([Z.team,Z.x|0,Z.y|0,Z.r|0,+(Z.t-G.t).toFixed(1)]);}}}
     let rds=_TG_EMPTY;const r2=G.radScans;if(r2&&r2.length){for(let i=0;i<r2.length;i++){const S=r2[i];if(S.t>G.t){if(rds===_TG_EMPTY)rds=[];rds.push([S.team,S.x|0,S.y|0,S.r|0,+S.a.toFixed(2),+S.arc.toFixed(2),+(S.t-G.t).toFixed(1)]);}}}
@@ -233,7 +233,7 @@ function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return 
   if(NET.ckOut)ckFlush();}
 function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
   const live=[],coOn=NET.coPeers&&NET.coPeers.size>0;let hasLive=false,liveM=0;
-  for(let k=0;k<NET.peers.length;k++){if(k===ME||!G.teams[k]||G.teams[k].ai||G.teams[k].reb)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
+  for(let k=0;k<NET.peers.length;k++){if(k===ME||!G.teams[k]||G.teams[k].ai||G.teams[k].reb||G.teams[k].neutral)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
   const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!hasLive&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
   // The room allows each sender about 40 messages a second, so with many players the host BROADCASTS one snapshot and
   // one event stream to everyone (each entity tagged with which players can see it, each client keeps only its own)
@@ -417,7 +417,7 @@ function specGone(peer){if(NET.isSpec)delete NET.isSpec[peer];if(!NET.specs)retu
 function specPres(q,pr){const peer=q.peer;if(!pr||typeof pr!=='object')return;const now=performance.now();
   if(pr.hi&&typeof pr.hi==='object'&&(NET.lastHi||{})[peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[peer]=pr.hi.n;if(NET.onSpec)NET.onSpec(peer);else if(MODE==='host')specJoin(peer);}
   if(typeof pr.pg==='number'&&Number.isFinite(pr.pg)&&(NET.lastPg||{})[peer]!==pr.pg&&NET.game){(NET.lastPg=NET.lastPg||{})[peer]=pr.pg;NET.game.emit('pong',{to:peer,t:pr.pg}).catch(()=>{});}
-  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length){const nv=pr.sv|0;if(s.sv!==nv){s.sv=nv;if(NET.tgS)delete NET.tgS['sp:'+nv];}}
+  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length&&!G.teams[pr.sv].reb&&!G.teams[pr.sv].neutral){const nv=pr.sv|0;if(s.sv!==nv){s.sv=nv;if(NET.tgS)delete NET.tgS['sp:'+nv];}}
   if(pr.vp!==undefined){const vp=parseVp(pr.vp);if(vp)(NET.vp=NET.vp||{})[peer]=vp;}
   if(typeof pr.kr==='number'&&Number.isFinite(pr.kr)&&(NET.lastKr||{})[peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[peer]=pr.kr;const lkt=(NET.lastKrT=NET.lastKrT||{})[peer]||0;if(now-lkt>=1500){NET.lastKrT[peer]=now;if(NET.kf)NET.kf['s:'+peer]=0;}}}
 // every effect to every spectator (same ~3.4 KB budget per flush as a player's stream: muzzle flashes / tracers go first)
