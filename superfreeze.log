@@ -1,0 +1,26 @@
+  page: shader warm-up 19508 ms, 64 models, 124 objects in 1207 steps (longest 890 ms), 149 programs, textures 160 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 34 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=198 normal=34ms (quiet max 72) longest=259ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":3,"bufKB":8,"vao":9,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 259ms@0.1s {"vao":2} ; 156ms@0.3s {} ; 102ms@0.0s {"buf":3,"bufKB":8,"vao":3} ; 96ms@3.5s {} ; 83ms@3.6s {}
+  frames that made the GPU work (1):
+    0.03s 102ms {"buf":3,"bufKB":8,"vao":3} three geo/tex 579/661
+  shapes that entered the scene during the strike (look here for the ones built or re-sent):
+    0.3s BufferGeometry 456v MeshStandardMaterial in rigBatches/rigBatch/ instanced
+    0.3s BufferGeometry 1044v MeshStandardMaterial in rigBatches/rigBatch/ instanced
+    0.3s CircleGeometry 22v MeshBasicMaterial
+    0.3s BufferGeometry 30v MeshStandardMaterial in decals_kit:drone|delta|IR/ instanced
+IR worst JS call (not drawing): simUpdate 27ms; FAIL: 9 new meshes (max 6); longest frame 259 ms is 187 ms over the longest quiet frame 72 ms (max 150)
+  page: shader warm-up 6460 ms, 67 models, 129 objects in 1280 steps (longest 66 ms), 147 programs, textures 165 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 34 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=213 normal=34ms (quiet max 55) longest=113ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 113ms@0.0s {} ; 100ms@2.4s {} ; 88ms@2.3s {} ; 85ms@0.1s {} ; 81ms@1.9s {}
+RU worst JS call (not drawing): simUpdate 38ms; ok
+  page: shader warm-up 5768 ms, 61 models, 118 objects in 1047 steps (longest 71 ms), 133 programs, textures 89 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 32 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=247 normal=32ms (quiet max 54) longest=92ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 92ms@4.4s {} ; 74ms@0.0s {} ; 68ms@7.4s {} ; 68ms@1.6s {} ; 63ms@0.1s {}
+US worst JS call (not drawing): simUpdate 34ms; ok
+SUPERFREEZE FAIL
