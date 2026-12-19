@@ -48,19 +48,23 @@ function edgeAlert(m,k,x,y){if(!G||SET.edgeAl===0||!(x>=0)||!(y>=0))return;if(ED
   EDGE.a.unshift({m,kind,x,y,t:now,b:null});while(EDGE.a.length>EDGE.MAX){const d=EDGE.a.pop();if(d.b)d.b.remove();}}
 function edgeGo(q){try{centerOn(q.x,q.y);}catch(e){}q.t=-1e15;}
 const _edgeP={x:0,y:0,z:0},_edgePut=[0,0,0,0,0,0];
+function edgeCss(){if(document.getElementById('edgeAlCss'))return;const st=document.createElement('style');st.id='edgeAlCss';st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6);will-change:transform}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);}
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',edgeCss);else edgeCss();}
 function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=performance.now();
   const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu');
   for(let i=A.length-1;i>=0;i--)if(off||now-A[i].t>EDGE.LIFE){if(A[i].b)A[i].b.remove();A.splice(i,1);}
   if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
-  let el=EDGE.el;if(!el){const st=document.createElement('style');st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6);will-change:transform}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);
-    el=EDGE.el=document.createElement('div');el.id='edgeAl';document.body.appendChild(el);}
-  /* smoothaudit: the screen and radio-feed rectangles are read 4x a second, not every frame (each read forced a page layout) */
-  if(!EDGE.rr||now-EDGE.rt>250||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.rt=now;EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=typeof cvRect==='function'?cvRect():cv.getBoundingClientRect();const lg0=document.getElementById('log');EDGE.lr=lg0&&lg0.children.length?lg0.getBoundingClientRect():null;
+  edgeCss();let el=EDGE.el;if(!el){el=EDGE.el=document.createElement('div');el.id='edgeAl';document.body.appendChild(el);}
+  /* avoid forced layout inside renderFrame: canvas rect only on resize, #log rect via ResizeObserver */
+  if(!EDGE.rr||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=(typeof VW==='number'&&VW>0&&typeof VH==='number'&&VH>0)?{left:0,top:0,width:VW,height:VH}:(typeof cvRect==='function'?cvRect():cv.getBoundingClientRect());
     const rr=EDGE.rr,rk=rr.left+'|'+rr.top+'|'+rr.width+'|'+rr.height;if(EDGE._rk!==rk){EDGE._rk=rk;el.style.left=rr.left+'px';el.style.top=rr.top+'px';el.style.width=rr.width+'px';el.style.height=rr.height+'px';}}
+  const lg0=EDGE._lgEl&&EDGE._lgEl.isConnected?EDGE._lgEl:(EDGE._lgEl=document.getElementById('log'));
+  if(lg0&&!EDGE._lro&&typeof ResizeObserver==='function'){EDGE._lro=new ResizeObserver(()=>{EDGE._lrect=lg0.children.length?lg0.getBoundingClientRect():null;});EDGE._lro.observe(lg0);}
+  if(!lg0||!lg0.children.length)EDGE._lrect=null;
   if(EDGE._disp!==1){EDGE._disp=1;el.style.display='block';}
   const r=EDGE.rr;
   const L=44,T=96,R=r.width-44,B=r.height-128,cx=(L+R)/2,cy=(T+B)/2,hw=(R-L)/2,hh=(B-T)/2;
-  const lr=EDGE.lr;let putN=0;   // keep clear of the radio feed and of each other
+  const lr=(lg0&&lg0.children.length)?(EDGE._lrect||{right:380,bottom:54+lg0.children.length*32}):null;let putN=0;   // keep clear of the radio feed and of each other
   for(let ai=0;ai<A.length;ai++){const q=A[ai],p=toScreen0(q.x,groundH(q.x,q.y),q.y,_edgeP);let vx=p.x-cx,vy=p.y-cy;if(p.z>1){vx=-vx;vy=-vy;}
     const on=p.z<=1&&p.x>=0&&p.x<=r.width&&p.y>=0&&p.y<=r.height;
     if(!q.b){const K=EDGE_K[q.kind],b=q.b=document.createElement('button');b.type='button';b.dataset.k=q.kind;b.style.setProperty('--c',K[1]);b.textContent=K[0];b.appendChild(document.createElement('i'));b.onclick=e=>{e.stopPropagation();edgeGo(q);};el.appendChild(b);q._disp=-1;}
@@ -145,6 +149,10 @@ function hudDeclutter(){hudDeclutterCss();const on=!!(G&&!G.over&&G.teams&&G.tea
 /* sweepfixB (2026-11-13): Settings and the Victory / Defeat screen cover the whole battle HUD. The HUD floaters (money /
    supply / opinion bar, its feed, the setup-phase banner, quick powers, hints, town card) sit above the overlay layer
    on purpose during play, so they step aside while one of those two windows is open. */
+function ovHudWatch(){if(ovHudWatch.on||typeof document==='undefined')return;const s=document.getElementById('settings'),e=document.getElementById('end');if(!s&&!e)return;ovHudWatch.on=1;
+  const sync=()=>document.body.classList.toggle('ovOpen',!!((s&&!s.hidden)||(e&&!e.hidden)));
+  sync();const mo=new MutationObserver(sync);if(s)mo.observe(s,{attributes:true,attributeFilter:['hidden']});if(e)mo.observe(e,{attributes:true,attributeFilter:['hidden']});}
 (function(){if(typeof document==='undefined')return;const st=document.createElement('style');st.id='ovHudCss';
  const H=':is(#hudBar,#hudFeed,#hudLyM,#cqBn,#swBanner,#wxchip,#sancB,#mournB,#mwScore,#qpow,#qptip,#ctip,#zhPow,#zhPromo,#fhint,#tut,#tutHL,#pwPlaceTip,#wallHint,#townp,#idToasts,#vcToast,#hlToast,#radPort,#info .orddock)';
- st.textContent='body:has(#settings:not([hidden])) '+H+',body:has(#end:not([hidden])) '+H+'{visibility:hidden!important}';document.head.append(st);})();
+ st.textContent='body.ovOpen '+H+'{visibility:hidden!important}';document.head.append(st);
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ovHudWatch);else ovHudWatch();})();

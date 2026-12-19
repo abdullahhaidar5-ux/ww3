@@ -222,8 +222,8 @@ const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.66,.68,.72],_MB_DG=[.5,.
   _MB_FL=[4,3.4,2.4],_MB_F0=[3.2,1.65,.52],_MB_F1=[1,.3,.08],_MB_FB0=[3.2,1.5,.42],_MB_FB1=[.55,.13,.04],
   _MB_SM0=[2.1,.88,.24],_MB_SMW=[.8,.83,.86],_MB_SM1=[.14,.11,.09],_MB_FR1=[1,.3,.1],_MB_ASH=[3.6,1.8,.45],
   _MSH_C0=[.5,.28,.12],_MSH_C1=[.3,.27,.24],_MSH_C2=[.52,.5,.47],_MSH_C3=[.4,.37,.33],_MSH_C4=[.55,.53,.5],_MSH_C5=[.34,.31,.28],_MSH_C6=[.5,.48,.45];
-let _mbT=0,_mbN=0;
-function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now();if(now-_mbT>25){_mbT=now;_mbN=0;}const burst=++_mbN;
+let _mbT=0,_mbN=0,_mbGT=-1;
+function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now(),_mgt=G?G.t:-1;if((!G||_mgt!==_mbGT)&&now-_mbT>60){_mbT=now;_mbGT=_mgt;_mbN=0;}const burst=++_mbN;
   const SF=typeof impactSurf==='function'?impactSurf(x,y):'desert',wet=SF==='water',ph=fxPH(),S=big?s*1.12:s*1.5,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y),k=(ph?.55:1)*(burst>1?.45:1),th=G&&G.map&&G.map.theme==='snow',wf=wet?.45:1,
     // the wall thrown outward is what the blast hit: white water, grey road dust, snow, or the map's own soil
     dust=wet?_MB_DW:SF==='hard'?_MB_DH:th?_MB_DS:SF==='green'?_MB_DG:_MB_DD,dust2=wet?_MB_W2:SF==='hard'?_MB_H2:th?_MB_S2:SF==='green'?_MB_G2:_MB_D2;

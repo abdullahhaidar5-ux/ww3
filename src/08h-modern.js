@@ -2,7 +2,7 @@
    Effects for Cyber Attack / EMP, the minimap static, the GPS-jam ring (owner only), the "breaking news" picture-in-picture
    (a 3 s corner camera cut to the event, rendered by the main renderer with a scissor, never takes input) and the
    spectators' scoreboard. All view-only: nothing here touches the simulation. The News toggle in Settings covers the PiP too. */
-const MWV={pip:null,pipAt:0,hk:[],dj:[],mm:0,cam:null,vp:null};
+const MWV={pip:null,pipAt:0,hk:[],dj:[],mm:0,cam:null,vp:null,empFl:0};
 /* Cyber attack / EMP keys removed: Battle does not offer those powers (UI audit 2026-11-14) */
 (()=>{const st=document.createElement('style');st.textContent='#mwPip{position:fixed;left:14px;top:62px;width:240px;height:135px;z-index:40;border:2px solid #e23b33;box-shadow:0 4px 16px #000a;pointer-events:none;display:none}#mwPip .t{position:absolute;left:-2px;top:-20px;background:#e23b33;color:#fff;font:800 12px system-ui,sans-serif;letter-spacing:.08em;padding:2px 8px}#mwPip .x{position:absolute;left:0;right:0;bottom:0;background:rgba(8,10,12,.82);color:#fff;font:600 12px system-ui,sans-serif;padding:3px 7px}#mwFlash{position:fixed;inset:0;z-index:39;pointer-events:none;background:#7fd0ff;opacity:0;transition:opacity .5s}#mwScore{position:fixed;left:50%;top:58px;transform:translateX(-50%);z-index:59;background:rgba(10,14,12,.82);border:1px solid #4a5a48;border-radius:8px;padding:5px 10px;color:#e8eadf;font:600 13px system-ui,sans-serif;display:none}#mwScore div{display:flex;gap:10px;align-items:center;white-space:nowrap}#mwScore i{width:10px;height:10px;border-radius:50%;display:inline-block}#mwScore span{min-width:46px;text-align:right}';document.head.appendChild(st);})();
 function mwPipEl(show,label){let el=document.getElementById('mwPip');if(!el){el=document.createElement('div');el.id='mwPip';el.innerHTML='<div class="t">BREAKING NEWS</div><div class="x"></div>';document.body.appendChild(el);}
@@ -40,8 +40,7 @@ FXH.cyb=(x,y,dur,vt,id)=>{PINGS.push({x,y,r:90,t:0,d:1.4,c:0x39ff88});for(let i=
 const _EMP_C=[.5,.8,1];let _mwFEl=null;
 FXH.emp=(x,y,r)=>{PINGS.push({x,y,r,t:0,d:1,c:0x66ccff});setTimeout(()=>{try{PINGS.push({x,y,r:r*.6,t:0,d:.9,c:0xaadfff});}catch(e){}},220);
   if(inView(x,y,.55)){const gh=groundH(x,y);for(let i=0;i<90;i++){const a=rnd(0,6.28),d=rnd(0,r);part({x:x+Math.cos(a)*d,y:y+Math.sin(a)*d,h:gh+rnd(2,34),vh:rnd(-10,40),add:true,c:_EMP_C,s:rnd(2,5),d:rnd(.3,.9),nv:1});}}
-  const f=_mwFEl||(_mwFEl=document.getElementById('mwFlash')||(()=>{const d=document.createElement('div');d.id='mwFlash';document.body.appendChild(d);return d;})());
-  if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist){f.style.transition='none';f.style.opacity='.45';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .6s';f.style.opacity='0';}));}
+  if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist)MWV.empFl=performance.now();
   mwPipShow(x,y,'ELECTROMAGNETIC PULSE',0);};
 FXH.mmst=(vt,dur)=>{if(vt===ME)MWV.mm=performance.now()+dur*1000;};
 {const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}
@@ -62,6 +61,7 @@ function dashPoly(c,pts,d,g,ph,x0,y0,x1,y1){const P=d+g;let pos=((ph%P)+P)%P,n=p
     adv(L-s1);}}
 // HUD: hacked buildings glitch, our own GPS-jam bubbles
 {const _dh=drawHUD;drawHUD=function(){_dh();try{const c=hx,now=performance.now();const _hd=typeof hdpr==='number'?hdpr:dpr;c.setTransform(_hd,0,0,_hd,0,0);
+  if(MWV.empFl){const ef=now-MWV.empFl;if(ef>=0&&ef<600){c.fillStyle='rgba(127,208,255,'+(.45*(1-ef/600)).toFixed(3)+')';c.fillRect(0,0,VW,VH);}else MWV.empFl=0;}
   MWV.hk=MWV.hk.filter(h=>h.until>now);
   for(const h of MWV.hk){const p=toScreen(h.x,18,h.y);if(p.z>1||p.x<-50||p.y<-50||p.x>VW+50||p.y>VH+50)continue;const s=Math.max(26,60*PPU/4);
     c.save();c.strokeStyle='#39ff88';c.fillStyle='#39ff88';c.lineWidth=1.6;c.globalAlpha=.55+.4*Math.random();

@@ -309,33 +309,43 @@ function roadTex(){if(ROADT){ROADT.dispose();ROADT=null;}const w=Math.max(1,Math
 function roadTexRefresh(){if(!ROADT)return;const im=ROADT.image;rdBuilt(im.data,im.width,im.height);ROADT.needsUpdate=true;}
 // Scars: burn (R) and crater height (G, 128 = flat) at 4 units per texel, written when a big explosion lands (crater()
 // and scorch() in 05-fx3d are wrapped below; they stay as they are). Stays for the whole battle; never read by the sim.
-function scarFlush(){if(!SCAR)return;SCAR.due=0;const D=SCAR.dirty;if(!D.length)return;
-  const W=SCAR.W,H=SCAR.H,TS=SCAR.ts,tw=SCAR.tw,d=SCAR.t.image.data,tiles=SCAR.tiles;
-  const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(SCAR.t),wt=tp&&tp.__webglTexture;
-  if(!wt){D.length=0;tiles.fill(0);SCAR.t.needsUpdate=true;return;}
-  if(!SCAR.buf)SCAR.buf=new Uint8Array(TS*TS*2);
-  const sub=SCAR.buf;
-  R3.state.bindTexture(gl.TEXTURE_2D,wt);
-  const ps=R3.state.pixelStorei?((k,v)=>R3.state.pixelStorei(k,v)):((k,v)=>gl.pixelStorei(k,v));
-  ps(gl.UNPACK_ALIGNMENT,1);ps(gl.UNPACK_FLIP_Y_WEBGL,false);ps(gl.UNPACK_ROW_LENGTH,0);ps(gl.UNPACK_SKIP_PIXELS,0);ps(gl.UNPACK_SKIP_ROWS,0);
-  for(let idx=0;idx<D.length;idx++){const ti=D[idx];tiles[ti]=0;const tx=ti%tw,ty=(ti/tw)|0,x0=tx*TS,y0=ty*TS,w=Math.min(TS,W-x0),h=Math.min(TS,H-y0),need=w*h*2;
-    for(let r=0;r<h;r++)sub.set(d.subarray(((y0+r)*W+x0)*2,((y0+r)*W+x0+w)*2),r*w*2);
-    gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
-  D.length=0;}
+function scarFlush(){if(!SCAR)return;SCAR.due=0;
+  if(SCAR.q&&SCAR.q.length){for(let k=0;k<2&&SCAR.q.length>=4;k++){const x=SCAR.q.shift(),y=SCAR.q.shift(),r=SCAR.q.shift(),pit=SCAR.q.shift();scarAdd(x,y,r,pit,true);}}
+  const D=SCAR.dirty;
+  if(D.length){const W=SCAR.W,H=SCAR.H,TS=SCAR.ts,tw=SCAR.tw,d=SCAR.t.image.data,tiles=SCAR.tiles;
+    const gl=typeof R3!=='undefined'&&R3&&R3.getContext(),tp=gl&&R3.properties.get(SCAR.t),wt=tp&&tp.__webglTexture;
+    if(!wt){D.length=0;tiles.fill(0);SCAR.t.needsUpdate=true;}
+    else{if(!SCAR.buf)SCAR.buf=new Uint8Array(TS*TS*2);
+      const sub=SCAR.buf;
+      R3.state.bindTexture(gl.TEXTURE_2D,wt);
+      const ps=R3.state.pixelStorei?((k,v)=>R3.state.pixelStorei(k,v)):((k,v)=>gl.pixelStorei(k,v));
+      ps(gl.UNPACK_ALIGNMENT,1);ps(gl.UNPACK_FLIP_Y_WEBGL,false);ps(gl.UNPACK_ROW_LENGTH,0);ps(gl.UNPACK_SKIP_PIXELS,0);ps(gl.UNPACK_SKIP_ROWS,0);
+      for(let idx=0;idx<D.length;idx++){const ti=D[idx];tiles[ti]=0;const tx=ti%tw,ty=(ti/tw)|0,x0=tx*TS,y0=ty*TS,w=Math.min(TS,W-x0),h=Math.min(TS,H-y0),need=w*h*2;
+        for(let r=0;r<h;r++)sub.set(d.subarray(((y0+r)*W+x0)*2,((y0+r)*W+x0+w)*2),r*w*2);
+        gl.texSubImage2D(gl.TEXTURE_2D,0,x0,y0,w,h,gl.RG,gl.UNSIGNED_BYTE,sub.subarray(0,need));}
+      D.length=0;}}
+  if(SCAR.q&&SCAR.q.length&&!SCAR.due){SCAR.due=1;setTimeout(scarFlush,120);}}
 function scarInit(){if(SCAR)SCAR.t.dispose();const maxT=Math.min(6144,(typeof R3!=='undefined'&&R3&&R3.capabilities)?R3.capabilities.maxTextureSize:4096),sc=Math.max(gfxLow()?4:2,Math.ceil(Math.max(MAPW,MAPH)/maxT)),W=Math.ceil(MAPW/sc),H=Math.ceil(MAPH/sc),d=new Uint8Array(W*H*2);for(let i=1;i<d.length;i+=2)d[i]=128;
-  const TS=128,tw=Math.ceil(W/TS),th=Math.ceil(H/TS),t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;SCAR={t,W,H,sc,due:0,ts:TS,tw,th,tiles:new Uint8Array(tw*th),dirty:[],buf:null};
-  if(typeof crater==='function'&&!crater.__s){const c0=crater;crater=function(x,y,s){c0(x,y,s);scarAdd(x,y,s*.40,1);};crater.__s=1;}
-  if(typeof scorch==='function'&&!scorch.__s){const s0=scorch;scorch=function(x,y,s){s0(x,y,s);scarAdd(x,y,s*.85,0);};scorch.__s=1;}}
-function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;const W=SCAR.W,H=SCAR.H,sc=SCAR.sc||4,d=SCAR.t.image.data,cx=x/sc,cy=y/sc,R=Math.max(2.5,r/sc),invR=1/R,ph=(x*.37+y*.71)%6.28,ph2=(x*.61-y*.43)%6.28,lim=pit?1.45:1.30,E=R*lim,rMax=E/.77,rMax2=rMax*rMax;
+  const TS=128,tw=Math.ceil(W/TS),th=Math.ceil(H/TS),t=new THREE.DataTexture(d,W,H,THREE.RGFormat,THREE.UnsignedByteType);t.magFilter=t.minFilter=THREE.LinearFilter;t.unpackAlignment=1;t.needsUpdate=true;SCAR={t,W,H,sc,due:0,ts:TS,tw,th,tiles:new Uint8Array(tw*th),dirty:[],q:[],buf:null};
+  if(typeof crater==='function'&&!crater.__s){const c0=crater;crater=function(x,y,s){c0(x,y,s);scarAddQ(x,y,s*.40,1);};crater.__s=1;}
+  if(typeof scorch==='function'&&!scorch.__s){const s0=scorch;scorch=function(x,y,s){s0(x,y,s);scarAddQ(x,y,s*.85,0);};scorch.__s=1;}}
+function scarAddQ(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;if(SCAR.q.length<96)SCAR.q.push(x,y,r,pit);if(!SCAR.due){SCAR.due=1;setTimeout(scarFlush,gfxLow()?900:300);}}
+function scarStep(){if(!SCAR||!SCAR.q||!SCAR.q.length)return false;const [x,y,r,pit]=SCAR.q.splice(0,4);scarAdd(x,y,r,pit);return true;}
+function scarAdd(x,y,r,pit,noSched){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;const W=SCAR.W,H=SCAR.H,sc=SCAR.sc||4,d=SCAR.t.image.data,cx=x/sc,cy=y/sc,R=Math.max(2.5,r/sc),invR=1/R,ph=(x*.37+y*.71)%6.28,ph2=(x*.61-y*.43)%6.28,lim=pit?1.45:1.30,E=R*lim,rMax=E/.77,rMax2=rMax*rMax;
   const j0=Math.max(0,Math.floor(cy-E)),j1=Math.min(H-1,Math.ceil(cy+E)),i0=Math.max(0,Math.floor(cx-E)),i1=Math.min(W-1,Math.ceil(cx+E));
   if(i0>i1||j0>j1)return;
+  const cPh=Math.cos(ph),sPh=Math.sin(ph),cPh2=Math.cos(ph2),sPh2=Math.sin(ph2),cPh3=Math.cos(ph*1.3),sPh3=Math.sin(ph*1.3),invLimB=1/(pit?1.38:1.22);
   for(let j=j0;j<=j1;j++){const dy=j-cy,dy2=dy*dy;for(let i=i0;i<=i1;i++){
-    const dx=i-cx,d2=dx*dx+dy2;if(d2>rMax2)continue;const a=Math.atan2(dy,dx),q=Math.sqrt(d2)*invR*(1+.11*Math.sin(a*3+ph)+.08*Math.sin(a*7+ph2)+.04*Math.sin(a*11-ph*1.3));if(q>lim)continue;const k=(j*W+i)*2;
-    const tb=Math.max(0,1-q/(pit?1.38:1.22)),sb=tb*tb*(3-2*tb),burn=pit?sb*128:sb*(52+20*Math.sin(a*3+ph));d[k]=Math.min(185,Math.max(d[k],Math.round(d[k]*.6+burn)));
+    const dx=i-cx,d2=dx*dx+dy2;if(d2>rMax2)continue;let q,sn3;
+    if(d2>0){const dist=Math.sqrt(d2),invD=1/dist,c1=dx*invD,s1=dy*invD,c2=c1*c1-s1*s1,s2=2*s1*c1,c3=c2*c1-s2*s1,s3=s2*c1+c2*s1,c4=c2*c2-s2*s2,s4=2*s2*c2,c7=c4*c3-s4*s3,s7=s4*c3+c4*s3,c11=c4*c7-s4*s7,s11=s4*c7+c4*s7;
+      sn3=s3*cPh+c3*sPh;const sn7=s7*cPh2+c7*sPh2,sn11=s11*cPh3-c11*sPh3;q=dist*invR*(1+.11*sn3+.08*sn7+.04*sn11);}
+    else{q=0;sn3=sPh;}
+    if(q>lim)continue;const k=(j*W+i)*2;
+    const tb=Math.max(0,1-q*invLimB),sb=tb*tb*(3-2*tb),burn=pit?sb*128:sb*(52+20*sn3);d[k]=Math.min(185,Math.max(d[k],Math.round(d[k]*.6+burn)));
     if(pit&&q<.96){const t=Math.max(0,1-q/.96),sp=t*t*(3-2*t),dv=-sp*24*Math.max(0,1-(128-d[k+1])/40);d[k+1]=Math.max(88,Math.min(128,Math.round(d[k+1]+dv)));}}}
   const TS=SCAR.ts,tw=SCAR.tw,tx0=(i0/TS)|0,tx1=(i1/TS)|0,ty0=(j0/TS)|0,ty1=(j1/TS)|0;
   for(let ty=ty0;ty<=ty1;ty++)for(let tx=tx0;tx<=tx1;tx++){const ti=ty*tw+tx;if(!SCAR.tiles[ti]){SCAR.tiles[ti]=1;SCAR.dirty.push(ti);}}
-  if(!SCAR.due){SCAR.due=1;setTimeout(scarFlush,gfxLow()?900:300);}}
+  if(!noSched&&!SCAR.due){SCAR.due=1;setTimeout(scarFlush,gfxLow()?900:300);}}
 // Massive columns: each forest / grass / rock set was ONE instanced mesh spanning the whole map, so the camera could never
 // skip any of it - every tree on the map (3-4 million triangles) was drawn every frame, twice with the shadow pass. Each
 // set is cut into map tiles of its own; tiles outside the view (or the sun's shadow box) are skipped by the GPU culling.
