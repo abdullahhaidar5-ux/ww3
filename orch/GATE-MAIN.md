@@ -57,3 +57,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-19 12:58Z 1a50acc3 **GREEN** (28 gates) — Prevent qualTick and DRS from resizing WebGL render targets during loa
 - 2026-12-19 15:00Z 9d52bafd **RED** (28 gates) failing: superfreeze — Seed initial sim accumulator and finish post-load rAF drain before loa
 - 2026-12-19 17:34Z 8d117501 **GREEN** (28 gates) — Wave 2.1 polish: fix YouTube/Test Range HUD overlap, missile blast/con
+- 2026-12-19 19:44Z 7382a869 **GREEN** (28 gates) — Merge pull request #28 from abdullahhaidar5-ux/orch/mp8-playtest-fixes
