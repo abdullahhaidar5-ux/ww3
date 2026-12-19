@@ -353,8 +353,8 @@ function boomFX(x,y,s,big,h=0,noSfx=false){if(!noSfx)sfxBoom(x,y,s,big);const _b
   recBlast(x,y,s);
   if(s>12&&LIGHTS.length&&!(typeof SET!=='undefined'&&SET&&SET.gfx==='low')&&inView(x,y,.35)){const lim=(typeof fxLv==='function'&&fxLv()>=2)?Math.min(2,LIGHTS.length):LIGHTS.length;let L=LIGHTS[0];for(let i=1;i<lim;i++)if(LIGHTS[i].intensity<L.intensity)L=LIGHTS[i];L.position.set(x,g+20,y);L.intensity=(big?7.8:3.8)*WXFX*LUX;L.distance=big?660:340;L.userData.d=big?.85:.38;L.userData.t=0;}
   if(willMega)megaBoom(x,y,s,big);
-  if(inView(x,y,.3)){const kd=typeof cam!=='undefined'?Math.max(.2,1-Math.hypot(x-cam.x,y-cam.y)/(cam.dist*2.1)):1;if(s>14)shake=Math.min(3.8,shake+s/(big?16:34)*kd);if(big)flash=Math.min(.08,flash+.035);
-    if((big||s>=18)&&typeof cam!=='undefined'){const dx=cam.x-x,dy=cam.y-y,dd=Math.max(1,Math.hypot(dx,dy));if(typeof camKick==='function')camKick(dx/dd,dy/dd,Math.min(3.6,s*(big?.09:.055)*kd));if(typeof postBlast==='function')postBlast(x,y,big?.85:Math.min(.65,s/42),big?.52:.34);if((big||s>=26)&&typeof postConc==='function')postConc(big?.22:.12);}}}
+  else if(inView(x,y,.3)){const kd=typeof cam!=='undefined'?Math.max(.2,1-Math.hypot(x-cam.x,y-cam.y)/(cam.dist*2.1)):1;if(s>14)shake=Math.min(3.8,shake+s/(big?16:34)*kd);if(big)flash=Math.min(.08,flash+.035);
+    if((big||s>=18)&&typeof cam!=='undefined'){const dx=cam.x-x,dy=cam.y-y,dd=Math.max(1,Math.hypot(dx,dy));if(typeof camKick==='function')camKick(dx/dd,dy/dd,Math.min(3.6,s*(big?.09:.055)*kd));if(typeof postBlast==='function')postBlast(x,y,s*2.8,big?.52:.34);if((big||s>=26)&&typeof postConc==='function')postConc(big?.22:.12);}}}
 // timers for effects: ones started while the kill-cam replay runs are dropped if the replay has already ended
 function fxLater(fn,ms){const rp=typeof KC!=='undefined'&&KC.on&&KC.R?KC.R:null;return setTimeout(()=>{if(rp&&KC.R!==rp)return;fn();},ms);}
 let _dieT=0,_dieB=0,_dieD=0,_dieIsB=0;
@@ -779,13 +779,13 @@ function fxUpdate(dt){
   for(let i=FIRES.length-1;i>=0;i--){const F=FIRES[i];F.t+=dt;if(F.t>=F.d){FIRES.splice(i,1);continue;}if(!inView(F.x,F.y,.3))continue;const life=1-F.t/F.d;F.acc+=dt*(F.big?16:9)*(.4+.6*life);
     while(F.acc>=1){F.acc-=1;const a=rnd(0,6.28),r=rnd(0,F.r);const fx=F.x+Math.cos(a)*r,fy=F.y+Math.sin(a)*r;
       // flames always; smoke only while the screen isn't already busy with particles (large smoke is the costliest pixel work)
-      if(Math.random()<.75)part({x:fx,y:fy,h:F.g+rnd(3,7),vh:rnd(14,30),rise:rnd(4,10),add:true,c:Math.random()<.55?[3.2,1.25,.28]:[3.4,2.0,.65],s:rnd(6,10.5)*(.6+.4*life),g:3,d:rnd(.35,.72),a:.9*life});
-      else if(PARTS.length<pBudget()*.6)part({x:fx,y:fy,h:F.g+rnd(8,14),vx:rnd(-4,4),vy:rnd(-4,4),rise:rnd(14,F.big?34:24),c:C_DARK,c2:C_SOOT,ck:.72,s:rnd(8,13)*(F.big?1.35:1),g:F.big?9:5,d:rnd(.85,F.big?1.45:1.15),a:.82*life,fxk:1});}}
+      if(Math.random()<.75)part({x:fx,y:fy,h:F.g+rnd(3,7),vh:rnd(14,30),rise:rnd(4,10),add:true,c:Math.random()<.55?[3.2,1.25,.28]:[3.4,2.0,.65],s:rnd(6,10.5)*(.6+.4*life),g:3,d:rnd(.35,.72),a:.9*life,prio:F.big?2:1});
+      else if(PARTS.length<pBudget()*(F.big?.75:.6))part({x:fx,y:fy,h:F.g+rnd(8,14),vx:rnd(-4,4),vy:rnd(-4,4),rise:rnd(14,F.big?34:24),c:C_DARK,c2:C_SOOT,ck:.72,s:rnd(8,13)*(F.big?1.35:1),g:F.big?9:5,d:rnd(.85,F.big?1.45:1.15),a:.82*life,fxk:1,prio:F.big?2:1});}}
   // smoke columns: thick at the base, spreading and leaning downwind as they climb (gated smoothly with fxLv)
   {const PH=fxPH(),B=pBudget(),lv=(typeof fxLv==='function'&&fxLv())||0,dm=lv===0?1:lv===1?.75:lv===2?.48:lv===3?.25:.12,wx=typeof bfWindX==='function'?bfWindX():9,wy=typeof bfWindY==='function'?bfWindY():1.5;
     for(let i=COLS.length-1;i>=0;i--){const C=COLS[i];C.t+=dt;if(C.t>=C.d||C.G0!==G){COLS.splice(i,1);continue;}if(!inView(C.x,C.y,.35)||PARTS.length>B*.8)continue;
-    const life=1-C.t/C.d;C.acc+=dt*(C.big?9:5)*(PH?.5:1)*dm*life*(PARTS.length>B*.55?.5:1);
-    while(C.acc>=1){C.acc-=1;const fx=C.x+rnd(-6,6),fy=C.y+rnd(-6,6);part({x:fx,y:fy,h:C.g+rnd(8,15),vx:wx*1.05+rnd(-3,3),vy:wy*1.05+rnd(-3,3),vh:rnd(4,10),f:.4,rise:rnd(28,42)*(C.big?1.15:1),c:C_DARK,c2:C_SOOT,ck:.72,s:PH?rnd(7,11):rnd(12,18),g:PH?8:rnd(12,18),d:PH?rnd(.95,1.45):rnd(1.1,1.75),a:.84*life,fxk:1});}}}
+    const life=1-C.t/C.d,cdm=C.big?Math.max(dm,.38):dm;C.acc+=dt*(C.big?9:5)*(PH?.5:1)*cdm*life*(PARTS.length>B*.55?.5:1);
+    while(C.acc>=1){C.acc-=1;const fx=C.x+rnd(-6,6),fy=C.y+rnd(-6,6);part({x:fx,y:fy,h:C.g+rnd(8,15),vx:wx*1.05+rnd(-3,3),vy:wy*1.05+rnd(-3,3),vh:rnd(4,10),f:.4,rise:rnd(28,42)*(C.big?1.15:1),c:C_DARK,c2:C_SOOT,ck:.72,s:PH?rnd(7,11):rnd(12,18),g:PH?8:rnd(12,18),d:PH?rnd(.95,1.45):rnd(1.1,1.75),a:.84*life,fxk:1,prio:C.big?2:1});}}}
   cookoffTick(dt);
   flagTick(dt);
   for(let i=PINGS.length-1;i>=0;i--){const p=PINGS[i];p.t+=dt;if(p.t>=p.d){if(p.m){p.m.visible=false;if(_PGPOOL.length<24)_PGPOOL.push(p.m);else SCN.remove(p.m);p.m=null;}PINGS[i]=PINGS[PINGS.length-1];PINGS.pop();}}
