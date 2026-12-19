@@ -41,7 +41,7 @@ function svFront(){try{if(!G||!G.map||!G.ents||!G.teams[ME])return null;const W=
   const hex=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(c||''));return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):[200,170,80];};
   return {w:W,h:H,d:btoa(d),c:hex(G.teams[ME].color),e:foes?[150,62,50]:null};}catch(e){return null;}}
 function svMeta(id,name,kind){const T=G.teams[ME]||G.teams[0],mp=MAPS[G.mapKey];return {id,name,kind,ts:Date.now(),fmt:SV_FMT,pv:NET_PV,map:G.mapKey,mapName:mp&&mp.name||G.mapKey,fac:T.fac,facName:T.F&&T.F.name||T.fac,
-  t:Math.round(G.t),camp:G.camp?G.camp.id:null,n:G.teams.filter(x=>!x.reb).length,thumb:svThumb(),wt:svFront()};}
+  t:Math.round(G.t),camp:G.camp?G.camp.id:null,n:G.teams.filter(x=>!x.reb&&!x.neutral).length,thumb:svThumb(),wt:svFront()};}
 /* rolling autosave: 3 slots (auto, auto2, auto3) - an empty one is used first, then the oldest is overwritten, so one bad write never costs the only copy (queue "Never lose progress") */
 async function svAutoSlot(){const ids=['auto','auto2','auto3'];let L=[];try{L=(await svList()).filter(m=>m.kind==='auto');}catch(e){}
   const free=ids.find(i=>!L.some(m=>m.id===i));if(free)return free;const old=L.filter(m=>ids.includes(m.id)).sort((x,y)=>x.ts-y.ts)[0];return old?old.id:'auto';}

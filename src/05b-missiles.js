@@ -51,10 +51,10 @@ const _MT_S0=[.92,.91,.89],_MT_S1=[.6,.59,.56],_MT_S2=[.98,.97,.94],_MT_S3=[.93,
 function mslTrail(m,px,py,ph,x,y,h,u,kind){const dx=x-px,dy=y-py,dh=h-ph,len=Math.hypot(dx,dy,dh);if(len<1e-3)return;m.acc=(m.acc||0)+len;const ST=m.sub?20:kind==='bomb'?22:16;let n=0;const ph_=fxPH();
   while(m.acc>=ST&&n<9){m.acc-=ST;n++;const k=1-m.acc/len,tx=px+dx*k,ty=py+dy*k,th=ph+dh*k,early=u<.18;
     if(m.sub){
-      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(-1,1),c:_MT_S0,c2:_MT_S1,ck:.7,s:rnd(2.2,3.6),g:rnd(1.4,2.2),d:rnd(1.1,1.8),a:.18,rise:.5});
+      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(-1,1),c:_MT_S0,c2:_MT_S1,ck:.7,s:rnd(2.2,3.6),g:rnd(1.4,2.2),d:rnd(1.1,1.8),a:.28,rise:.5,fxk:1,prio:2});
       part({x:tx,y:ty,h:th,add:true,c:_MT_SF0,c2:_MT_SF1,ck:.5,s:rnd(7,11),d:.24,a:.85});
     }else{
-      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?_MT_S2:_MT_S3,c2:_MT_S1,ck:.75,s:rnd(3.2,5.4)+(early?2:0),g:rnd(1.8,3),d:rnd(2,3.4),a:early?.28:.2,rise:.6});
+      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?_MT_S2:_MT_S3,c2:_MT_S1,ck:.75,s:rnd(3.2,5.4)+(early?2:0),g:rnd(1.8,3),d:rnd(2,3.4),a:early?.34:.24,rise:.6,fxk:1,prio:2});
       if(kind!=='bomb'){part({x:tx,y:ty,h:th,add:true,c:C_FIRE2,s:rnd(8,11),d:.16});if(!ph_||Math.random()<.5)part({x:tx,y:ty,h:th,add:true,c:_MT_CR,s:rnd(4,6),d:.09});}
       if(kind==='ball'&&u>.7){part({x:tx,y:ty,h:th,add:true,c:_MT_RE0,c2:_MT_RE1,ck:.5,s:rnd(11,16)*(.6+u*.6),d:rnd(.25,.4),a:.8});if(Math.random()<.4)part({x:tx,y:ty,h:th,vx:rnd(-30,30),vy:rnd(-30,30),vh:rnd(-20,20),add:true,c:C_SPARK,s:2,d:rnd(.3,.6),grav:1});}
     }
@@ -75,8 +75,8 @@ function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.
   if(!inView(x,y,.6))return;
   if(SHOCKS.length){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.52;S.r0=8;S.r1=64;S.a0=.48;S.x=x;S.y=y;S.m.position.set(x,g+2.5,y);S.m.visible=true;}
   part({x,y,h:g+m.sh-g,s:34,d:.16,add:true,c:_ML_FL,a:.9});
-  for(let i=0;i<Math.round(14*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22),g:rnd(9,16),d:rnd(2.2,3.6),a:.4});}
-  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14),g:rnd(7,11),d:rnd(1.8,3.0),a:.34});
+  for(let i=0;i<Math.round(12*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22),g:rnd(9,16),d:rnd(2.2,3.6),a:.36,fxk:1,prio:2});}
+  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14),g:rnd(7,11),d:rnd(1.8,3.0),a:.30,fxk:1,prio:2});
   for(let i=0;i<Math.round(6*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
 const MSHAD_MAX=160,MSHAD={im:null,geo:null,mat:null,al:null,tex:null,scn:null};
 const _msP=new THREE.Vector3(),_msS=new THREE.Vector3(),_msQ=new THREE.Quaternion(),_msQ2=new THREE.Quaternion(),_msN=new THREE.Vector3(),_msM=new THREE.Matrix4(),_msUp=new THREE.Vector3(0,1,0);
@@ -156,7 +156,7 @@ function beamTick(dt){if(!BEAM.active.length)return;
 function mslWarm(grp){for(const [k,fl] of [['ball',true],['cruise',true],['bomb',true],['bomb',false],['shell',false]]){const M=mslMake(k,fl,true);M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
   // Pre-populate pooled missile meshes in SCN (hidden) so launch & MIRV split allocate 0 meshes mid-battle
   mslPoolReset();
-  for(const [k,fl,cnt] of [['ball',true,3],['cruise',true,3],['bomb',true,18],['shell',false,4]]){const key=k+(fl?'|f':'');const L=MSL_POOL[key]||(MSL_POOL[key]=[]);while(L.length<cnt){const M=mslMake(k,fl,true);M.g.visible=false;if(SCN&&M.g.parent!==SCN)SCN.add(M.g);L.push(M);}}
+  for(const [k,fl,cnt] of [['ball',true,18],['cruise',true,4],['bomb',true,8],['shell',false,4]]){const key=k+(fl?'|f':'');const L=MSL_POOL[key]||(MSL_POOL[key]=[]);while(L.length<cnt){const M=mslMake(k,fl,true);M.g.visible=false;if(SCN&&M.g.parent!==SCN)SCN.add(M.g);L.push(M);}}
   if(mshadInit()){_msM.makeScale(.01,.01,.01);MSHAD.im.setMatrixAt(0,_msM);MSHAD.al.array[0]=.01;fxUpd(MSHAD.im.instanceMatrix,16);fxUpd(MSHAD.al,1);MSHAD.im.count=1;MSHAD.im.visible=true;}
   beamInit();for(const mat of [BEAM.mdb,BEAM.mmw]){const m=new THREE.Mesh(BEAM.geo,mat);m.scale.set(.01,.01,.01);m.frustumCulled=false;m.renderOrder=3;grp.add(m);}
   mats();for(const g of repStGeo()){const m=mesh(g);m.scale.set(.01,.01,.01);m.frustumCulled=false;grp.add(m);}}
@@ -180,7 +180,7 @@ function mslSplit(mid,mx,my,mh,subs,hyp){
     for(let k=0;k<18;k++){const a=rnd(0,6.28),sp=rnd(45,145);part({x:mx,y:my,h:mh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-55,85),f:.65,grav:1,add:true,c:[3.6,2.7,1.0],s:rnd(1.5,2.8),d:rnd(.45,.95),a:.95});}
   }
   for(let q=0;q+3<subs.length;q+=4){const subMid=subs[q],tx=subs[q+1],ty=subs[q+2],subT=subs[q+3];
-    const M=mslMake('bomb',true);M.g.scale.setScalar(.72);M.g.visible=true;
+    const M=mslMake('ball',true);M.g.scale.setScalar(.58);M.g.visible=true;
     BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(20,52),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null});}}
 function mslCancel(mid){if(!mid)return;for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){mslFree(BMIS[i].M);BMIS.splice(i,1);}}
 function mslCancelMarker(tx,ty){let best=null,bd=24.001;for(let i=0;i<MARKERS.length;i++){const m=MARKERS[i];if(m.t>0){const d=Math.hypot(m.x-tx,m.y-ty);if(d<=24&&d<bd){bd=d;best=m;}}}if(best)best.t=-1;}
@@ -197,7 +197,7 @@ function bmTick(dt){mshadTick();repStTickFX(dt);beamTick(dt);if(!BMIS.length)ret
     const tx=_bmA.x-_bmB.x*m.M.L*.5,ty=_bmA.z-_bmB.z*m.M.L*.5,th=_bmA.y-_bmB.y*m.M.L*.5;
     mslTrail(m,m.px,m.py,m.ph,tx,ty,th,u,m.kind);m.px=tx;m.py=ty;m.ph=th;
     // for the first 0.45 s the motor blasts the ground under it: a spreading white cloud
-    if(!m.sub&&m.t<.45&&(!fxPH()||Math.random()<.5)){const g=groundH(m.sx,m.sy),a=rnd(0,6.28),v=rnd(25,70);part({x:m.sx+rnd(-3,3),y:m.sy+rnd(-3,3),h:g+rnd(1,4),vx:Math.cos(a)*v,vy:Math.sin(a)*v,f:.25,c:[.97,.96,.93],c2:[.7,.69,.66],ck:.8,s:rnd(14,22),g:rnd(10,16),d:rnd(1.0,1.7),a:.34});mlight(m.sx,m.sy,m.sh,2.4*(1-m.t/.45)+.4,260);}
+    if(!m.sub&&m.t<.45&&(!fxPH()||Math.random()<.5)){const g=groundH(m.sx,m.sy),a=rnd(0,6.28),v=rnd(25,70);part({x:m.sx+rnd(-3,3),y:m.sy+rnd(-3,3),h:g+rnd(1,4),vx:Math.cos(a)*v,vy:Math.sin(a)*v,f:.25,c:[.97,.96,.93],c2:[.7,.69,.66],ck:.8,s:rnd(14,22),g:rnd(10,16),d:rnd(1.0,1.7),a:.32,fxk:1,prio:2});mlight(m.sx,m.sy,m.sh,2.4*(1-m.t/.45)+.4,260);}
     BMIS[w++]=m;}BMIS.length=w;}
 function bmPos2(m,u,out){return mslPos(m,u,out);}
 function bmPosT(m,u){return mslPos(m,u,_bmA);}
@@ -217,8 +217,8 @@ function mslFallTick(m,dt){const f=m.fall,FT=f.FT||kind_t(f.kind);
   f.px=x;f.py=y;f.ph=h;}
 function kind_t(k){return k==='shell'?1.05:k==='bomb'?1.6:1.6;}
 // ---- the big blast: layered on top of boomFX() for every strike-sized explosion ----
-const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.86,.88,.9],_MB_DG=[.5,.44,.34],_MB_DD=[.64,.55,.4],
-  _MB_W2=[.7,.78,.86],_MB_H2=[.5,.5,.48],_MB_S2=[.7,.72,.75],_MB_G2=[.38,.33,.26],_MB_D2=[.5,.44,.33],
+const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.66,.68,.72],_MB_DG=[.5,.44,.34],_MB_DD=[.64,.55,.4],
+  _MB_W2=[.7,.78,.86],_MB_H2=[.5,.5,.48],_MB_S2=[.34,.33,.32],_MB_G2=[.38,.33,.26],_MB_D2=[.5,.44,.33],
   _MB_FL=[4,3.4,2.4],_MB_F0=[3.2,1.65,.52],_MB_F1=[1,.3,.08],_MB_FB0=[3.2,1.5,.42],_MB_FB1=[.55,.13,.04],
   _MB_SM0=[2.1,.88,.24],_MB_SMW=[.8,.83,.86],_MB_SM1=[.14,.11,.09],_MB_FR1=[1,.3,.1],_MB_ASH=[3.6,1.8,.45],
   _MSH_C0=[.5,.28,.12],_MSH_C1=[.3,.27,.24],_MSH_C2=[.52,.5,.47],_MSH_C3=[.4,.37,.33],_MSH_C4=[.55,.53,.5],_MSH_C5=[.34,.31,.28],_MSH_C6=[.5,.48,.45];
@@ -241,18 +241,18 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now
   shake=Math.min(4.5,shake+S*.065*kd*(ph?.7:1));
   // full-circle dust wall racing outward
   const emitBody=()=>{
-    {const N=Math.round(32*k);for(let i=0;i<N;i++){const a=i/N*6.2832+rnd(-.1,.1),v=S*rnd(3.8,5.0);part({x:x+Math.cos(a)*S*.25,y:y+Math.sin(a)*S*.25,h:g+rnd(2,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2,9),f:.1,rise:rnd(1,3),c:dust,c2:dust2,ck:.5,s:rnd(S*.48,S*.75),g:S*.65,d:rnd(1.3,2.0),a:.65,nv:1});}}
+    {const N=Math.round(24*k);for(let i=0;i<N;i++){const a=i/N*6.2832+rnd(-.1,.1),v=S*rnd(3.8,5.0);part({x:x+Math.cos(a)*S*.25,y:y+Math.sin(a)*S*.25,h:g+rnd(2,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(2,9),f:.1,rise:rnd(1,3),c:dust,c2:dust2,ck:.5,s:rnd(S*.48,S*.75),g:S*.65,d:rnd(1.4,2.2),a:.64,nv:1,fxk:1,prio:2});}}
     // rolling fireball: many orange puffs that climb and cool
-    for(let i=0;i<Math.round(16*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.35);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.1,S*.55),vx:Math.cos(a)*rnd(2,S*.65),vy:Math.sin(a)*rnd(2,S*.65),vh:rnd(S*.6,S*1.9),f:.2,rise:rnd(9,20),add:true,c:_MB_FB0,c2:_MB_FB1,ck:.55,s:rnd(S*.5,S*.9),g:S*1.2,d:rnd(.75,1.4),a:.82,nv:1});}
-    for(let i=0;i<Math.round(11*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.32);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.2,S*.65),vx:Math.cos(a)*rnd(2,S*.55),vy:Math.sin(a)*rnd(2,S*.55),vh:rnd(S*.45,S*1.3),f:.25,rise:rnd(11,24),c:_MB_SM0,c2:wet?_MB_SMW:_MB_SM1,ck:.45,s:rnd(S*.55,S*.95),g:S*.95,d:rnd(1.0,1.6),a:.84,nv:1});}
+    for(let i=0;i<Math.round(16*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.35);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.1,S*.55),vx:Math.cos(a)*rnd(2,S*.65),vy:Math.sin(a)*rnd(2,S*.65),vh:rnd(S*.6,S*1.9),f:.2,rise:rnd(9,20),add:true,c:_MB_FB0,c2:_MB_FB1,ck:.55,s:rnd(S*.54,S*.96),g:S*1.2,d:rnd(.9,1.55),a:.86,nv:1,prio:2});}
+    for(let i=0;i<Math.round(14*k*wf);i++){const a=rnd(0,6.28),r=rnd(0,S*.32);part({x:x+Math.cos(a)*r,y:y+Math.sin(a)*r,h:g+rnd(S*.2,S*.65),vx:Math.cos(a)*rnd(2,S*.55),vy:Math.sin(a)*rnd(2,S*.55),vh:rnd(S*.45,S*1.3),f:.25,rise:rnd(11,24),c:_MB_SM0,c2:wet?_MB_SMW:_MB_SM1,ck:.45,s:rnd(S*.55,S*.95),g:S*.95,d:rnd(1.3,2.2),a:.86,nv:1,fxk:1,prio:2});}
     // glowing fragments + rising ash embers arcing out, then rocks
-    for(let i=0;i<Math.round(24*k*wf);i++){const a=rnd(0,6.28),v=rnd(35,S*3.4);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(S*2.2,S*6.2),f:.5,grav:1,add:true,c:_MB_F0,c2:_MB_FR1,ck:.6,s:rnd(2.2,4.2),d:rnd(.95,1.9),a:.92,nv:1});}
-    for(let i=0;i<Math.round(14*k*wf);i++)part({x:x+rnd(-S*.25,S*.25),y:y+rnd(-S*.25,S*.25),h:g+rnd(6,S*.6),vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(S*.9,S*2.4),rise:rnd(14,28),add:true,c:_MB_ASH,s:rnd(2.4,4.5),d:rnd(1.2,2.4),a:.92,nv:1});
+    for(let i=0;i<Math.round(24*k*wf);i++){const a=rnd(0,6.28),v=rnd(35,S*3.4);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(S*2.2,S*6.2),f:.5,grav:1,add:true,c:_MB_F0,c2:_MB_FR1,ck:.6,s:rnd(2.2,4.2),d:rnd(.95,1.9),a:.92,nv:1,prio:2});}
+    for(let i=0;i<Math.round(14*k*wf);i++)part({x:x+rnd(-S*.25,S*.25),y:y+rnd(-S*.25,S*.25),h:g+rnd(6,S*.6),vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(S*.9,S*2.4),rise:rnd(14,28),add:true,c:_MB_ASH,s:rnd(2.4,4.5),d:rnd(1.2,2.4),a:.92,nv:1,prio:2});
     if(wet){}else if(!ph)chunks(x,y,S*1.05,SF==='hard'?'#5a5955':'#4a4034',big?15:10);else chunks(x,y,S*.9,'#4a4034',big?7:5);
     // lingering mushroom column (only a few at a time so a whole salvo stays cheap)
     if(!wet&&MUSH.length<6)MUSH.push({x,y,g,S,t:0,acc:0,cap:0});};
   if(burst===1)emitBody();else fxLater(()=>{if(G&&G===gRef&&!G.headless)emitBody();},Math.min(180,(burst-1)*38));}
-function mushTick(dt){if(!MUSH.length)return;const ph=fxPH();for(let i=MUSH.length-1;i>=0;i--){const m=MUSH[i];m.t+=dt;if(m.t>2.6){MUSH.splice(i,1);continue;}if(!inView(m.x,m.y,.5))continue;const S=m.S,TS=2.2,H=S*5.8;
-    if(m.t<TS){m.acc+=dt*(ph?9:18);while(m.acc>=1){m.acc-=1;const q=m.t/TS,h=m.g+q*H*.96,r=S*(.11+.06*Math.sin(q*9));part({x:m.x+rnd(-r,r),y:m.y+rnd(-r,r),h,vx:rnd(-4,4),vy:rnd(-4,4),vh:rnd(0,9),rise:rnd(2,6),c:q<.32?_MSH_C0:_MSH_C1,c2:_MSH_C2,ck:.7,s:rnd(S*.45,S*.68),g:S*.24,d:rnd(2.0,3.1),a:.65,nv:1});}}
-    if(!m.cap&&m.t>=TS*.76){m.cap=1;const top=m.g+H;for(let j=0;j<Math.round(18*(ph?.55:1));j++){const a=j/18*6.28+rnd(-.2,.2),v=S*rnd(.55,1.1);part({x:m.x+Math.cos(a)*S*.2,y:m.y+Math.sin(a)*S*.2,h:top+rnd(-S*.25,S*.25),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,9),f:.35,rise:rnd(3,7),c:_MSH_C3,c2:_MSH_C4,ck:.6,s:rnd(S*.9,S*1.45),g:S*.22,d:rnd(2.4,3.8),a:.6,nv:1});}
-      for(let j=0;j<5;j++)part({x:m.x+rnd(-S*.2,S*.2),y:m.y+rnd(-S*.2,S*.2),h:top+rnd(-S*.2,S*.3),vx:rnd(-6,6),vy:rnd(-6,6),rise:rnd(2,5),c:_MSH_C5,c2:_MSH_C6,ck:.6,s:rnd(S*1.1,S*1.65),g:S*.16,d:rnd(2.6,4.0),a:.64,nv:1});}}}
+function mushTick(dt){if(!MUSH.length)return;const ph=fxPH();for(let i=MUSH.length-1;i>=0;i--){const m=MUSH[i];m.t+=dt;if(m.t>3.4){MUSH.splice(i,1);continue;}if(!inView(m.x,m.y,.5))continue;const S=m.S,TS=2.4,H=S*6.2;
+    if(m.t<TS){m.acc+=dt*(ph?7:13);while(m.acc>=1){m.acc-=1;const q=m.t/TS,h=m.g+q*H*.96,r=S*(.11+.06*Math.sin(q*9));part({x:m.x+rnd(-r,r),y:m.y+rnd(-r,r),h,vx:rnd(-4,4),vy:rnd(-4,4),vh:rnd(0,9),rise:rnd(2,6),c:q<.32?_MSH_C0:_MSH_C1,c2:_MSH_C2,ck:.7,s:rnd(S*.45,S*.68),g:S*.24,d:rnd(2.2,3.4),a:.76,nv:1,fxk:1,prio:2});}}
+    if(!m.cap&&m.t>=TS*.76){m.cap=1;const top=m.g+H,CN=Math.round(14*(ph?.6:1));for(let j=0;j<CN;j++){const a=j/CN*6.28+rnd(-.2,.2),v=S*rnd(.55,1.1);part({x:m.x+Math.cos(a)*S*.2,y:m.y+Math.sin(a)*S*.2,h:top+rnd(-S*.25,S*.25),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,9),f:.35,rise:rnd(3,7),c:_MSH_C3,c2:_MSH_C4,ck:.6,s:rnd(S*.9,S*1.45),g:S*.22,d:rnd(2.6,4.2),a:.72,nv:1,fxk:1,prio:2});}
+      for(let j=0;j<5;j++)part({x:m.x+rnd(-S*.2,S*.2),y:m.y+rnd(-S*.2,S*.2),h:top+rnd(-S*.2,S*.3),vx:rnd(-6,6),vy:rnd(-6,6),rise:rnd(2,5),c:_MSH_C5,c2:_MSH_C6,ck:.6,s:rnd(S*1.1,S*1.65),g:S*.16,d:rnd(2.8,4.2),a:.74,nv:1,fxk:1,prio:2});}}}
