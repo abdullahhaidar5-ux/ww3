@@ -24,7 +24,7 @@ function ambBuild(theme){const c=AU.ctx;ambStop();AMB.cx=c;AMB.k=AMB_BIOME[theme
   const g=c.createGain();g.gain.value=0;g.connect(AU.sfx);const pop=c.createGain();pop.gain.value=0;pop.connect(AU.sfx);AMB.g=g;AMB.pop=pop;AMB.nodes.push(g,pop);
   if(c.createStereoPanner){AMB.pans=[];for(const pv of [-.65,-.22,.22,.65]){const p=c.createStereoPanner();p.pan.value=pv;p.connect(pop);AMB.pans.push(p);AMB.nodes.push(p);}}
   for(const [bk,type,hz,q,lv,gd,gh,sw,sr] of AMB_BIOME[AMB.k]){const s=c.createBufferSource();s.buffer=bk==='brown'?AU.brown:AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;
-    const a=c.createGain();a.gain.value=lv;const l=c.createOscillator(),lg=c.createGain();l.type='sine';l.frequency.value=gh;l.gain.value=gd;l.connect(lg);lg.connect(a.gain);   // slow gusts
+    const a=c.createGain();a.gain.value=lv;const l=c.createOscillator(),lg=c.createGain();l.type='sine';l.frequency.value=gh;lg.gain.value=gd;l.connect(lg);lg.connect(a.gain);   // slow gusts
     s.connect(f);f.connect(a);a.connect(g);s.start(0,Math.random()*1.5);l.start();AMB.nodes.push(s,f,a,l,lg);
     if(sw){const o=c.createOscillator(),og=c.createGain();o.type='sine';o.frequency.value=sr;og.gain.value=sw;o.connect(og);og.connect(f.frequency);o.start();AMB.nodes.push(o,og);}}}
 // called by envAudio every 0.15 s

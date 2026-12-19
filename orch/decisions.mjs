@@ -131,7 +131,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?
   ck(!bad, 'no nuclear/chemical/biological weapons (Abdullah 2026-11-13): found ' + (bad && [...new Set(bad)].join(', ')));
   ck(/SW_NAME=\{/.test(SRC['01-data.js']) && !/nuc|chem|bio/i.test((SRC['01-data.js'].match(/SW_NAME=\{[^}]*\}/) || [''])[0]), 'Strike Center names (SW_NAME) must exist and be conventional');
   // 2. splash-only friendly fire: explode() may hurt allied UNITS at reduced strength; direct fire never reaches friendlies
-  const ex = (SRC['03-sim.js'].match(/function explode\([^]*?\n  if\(G\.civAt\)/) || [''])[0];
+  const ex = (SRC['03-sim.js'].match(/function explode\([^]*?\n  if\(G\.civAt/) || [''])[0];
   ck(/FF_SPLASH=\.5/.test(SRC['03-sim.js']) && /const fr=ally\(e\.team,team\)/.test(ex) && /!e\.isB/.test(ex) && /if\(fr\)m\*=FF_SPLASH/.test(ex), 'splash-only friendly fire: explode() hurts allied units at FF_SPLASH (50%), never buildings');
   const dir = (SRC['03-sim.js'].match(/function updProj[^]*?\n(?=function )/) || [''])[0];
   ck(!/ally\([^)]*\)\s*\)?\s*\{?\s*applyDmg/.test(dir), 'bullets must never hit friendlies');
@@ -269,7 +269,7 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?
 // frame rate), the wheel zooms by moving the zoom TARGET (cam.td) that camTick eases toward (never a jump of cam.dist), one Settings > Mouse
 // "Camera smoothing" switch (mCam), a short pick-up pulse in the ONE ring system (SELR.ts), the clean box-select and the Shift/Alt path preview.
 { const ui = SRC['08-ui.js'] || '', vw = SRC['06-view.js'] || '', of = SRC['06d-orderfeel.js'] || '', all = srcFiles.filter(f => !/^13/.test(f)).map(f => SRC[f]).join('\n');
-  ck(/function camGlide\([\s\S]{0,300}Math\.exp\(-dt\*/.test(ui) && /\[rx,dn\]=camGlide\(/.test(ui), 'controlsfeel: camera pan must glide through camGlide (exp(-dt) easing, frame-rate independent)');
+  ck(/function camGlide\([\s\S]{0,300}Math\.exp\(-dt\*/.test(ui) && /(?:const g=|\[rx,dn\]=)camGlide\(/.test(ui), 'controlsfeel: camera pan must glide through camGlide (exp(-dt) easing, frame-rate independent)');
   ck(/scroll\(Math\.min\(\.25,rawDt\)\)/.test(ui), 'camera pan must run on real frame time (rawDt, cap .25 s), not the .05 s sim-capped dt: slow CI/PC frames made edge scroll crawl (gate/controls lock edge test)');
   ck(/const CAMS=\{/.test(vw) && (all.match(/const CAMS=/g) || []).length === 1, 'controlsfeel: one camera glide state (CAMS in 06-view)');
   { const wh = /cv\.addEventListener\('wheel',[^\n]*/.exec(ui); ck(wh && /cam\.td=nd/.test(wh[0]) && !/cam\.dist=/.test(wh[0]), 'controlsfeel: wheel zoom must move the zoom target (cam.td) so camTick eases it, never set cam.dist directly'); }
@@ -364,8 +364,8 @@ ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?
   ck(/#menu\s*>\s*\.card\s*\{[^}]*display\s*:\s*none/.test(shellStyle), 'menu load flash: index.html shell <style> must hide #menu>.card before scripts run so the legacy menu never flashes on load'); }
 // 0a. Game feel (2026-11-09 22:44): shell impacts match the surface (water spray / road chips / the map's soil) and tanks rock when they fire.
 { const f = SRC['05-fx3d.js'], v = SRC['06-view.js'];
-  ck(/function impactSurf\(/.test(f) && /function splashFX\(/.test(f) && /if\(wet\)splashFX\(x,y,s,big\)/.test(f), 'game feel: explosions no longer check the surface they hit (water spray is gone)');
-  ck(/if\(!wet\)scorch\(x,y,s\)/.test(f), 'game feel: explosions scorch the water surface again');
+  ck(/function impactSurf\(/.test(f) && /function splashFX\(/.test(f) && /if\(wet(?:&&visB)?\)splashFX\(x,y,s,big\)/.test(f), 'game feel: explosions no longer check the surface they hit (water spray is gone)');
+  ck(/if\(!wet\)scorchQ?\(x,y,s\)/.test(f), 'game feel: explosions scorch the water surface again');
   ck(/ud\.rock=fz/.test(v) && /o\.rotation\.z=(?:ud\._)?tp\+ud\.sp\+fz/.test(v), 'game feel: the hull no longer rocks when the gun fires'); }
 // 0c. One look for everything (2026-11-09 22:44): every battle model material goes through the ONE shared material library (src/11c-look.js);
 //     a second place that hands out its own roughness/metalness for borrowed models must not come back.

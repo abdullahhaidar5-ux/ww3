@@ -23032,7 +23032,7 @@ function ambBuild(theme){const c=AU.ctx;ambStop();AMB.cx=c;AMB.k=AMB_BIOME[theme
   const g=c.createGain();g.gain.value=0;g.connect(AU.sfx);const pop=c.createGain();pop.gain.value=0;pop.connect(AU.sfx);AMB.g=g;AMB.pop=pop;AMB.nodes.push(g,pop);
   if(c.createStereoPanner){AMB.pans=[];for(const pv of [-.65,-.22,.22,.65]){const p=c.createStereoPanner();p.pan.value=pv;p.connect(pop);AMB.pans.push(p);AMB.nodes.push(p);}}
   for(const [bk,type,hz,q,lv,gd,gh,sw,sr] of AMB_BIOME[AMB.k]){const s=c.createBufferSource();s.buffer=bk==='brown'?AU.brown:AU.noise;s.loop=true;const f=c.createBiquadFilter();f.type=type;f.frequency.value=hz;f.Q.value=q;
-    const a=c.createGain();a.gain.value=lv;const l=c.createOscillator(),lg=c.createGain();l.type='sine';l.frequency.value=gh;l.gain.value=gd;l.connect(lg);lg.connect(a.gain);   // slow gusts
+    const a=c.createGain();a.gain.value=lv;const l=c.createOscillator(),lg=c.createGain();l.type='sine';l.frequency.value=gh;lg.gain.value=gd;l.connect(lg);lg.connect(a.gain);   // slow gusts
     s.connect(f);f.connect(a);a.connect(g);s.start(0,Math.random()*1.5);l.start();AMB.nodes.push(s,f,a,l,lg);
     if(sw){const o=c.createOscillator(),og=c.createGain();o.type='sine';o.frequency.value=sr;og.gain.value=sw;o.connect(og);og.connect(f.frequency);o.start();AMB.nodes.push(o,og);}}}
 // called by envAudio every 0.15 s
@@ -26270,6 +26270,8 @@ function droneModel(e){const T=G.teams[e.team],isMale=e.kind==='uav'||e.kind==='
 function buildDrone(e){const T=G.teams[e.team],isMale=e.kind==='uav'||e.kind==='tb2',ty=isMale?(['TR','PK','UA','KP'].includes(T.fac)?'tb2':'mq'):droneType(T.fac),o=new THREE.Group(),yaw=new THREE.Group();o.add(yaw);o.userData.parts={body:yaw,props:[]};o.userData.model=true;o.userData.dtype=ty;
   const B=Bld(),dk='#2a2c28',tc=T.color;
   const dDiscG=rotG('d_disc',()=>new THREE.CircleGeometry(1,20)),dDiscM=rotM('d_dmat',()=>new THREE.MeshBasicMaterial({color:0x222222,transparent:true,opacity:.15,depthWrite:false,side:THREE.DoubleSide}));
+  if(!DECAL.sets.d_disc)DECAL.sets.d_disc={geo:dDiscG,mat:dDiscM,ro:2,im:null,cap:0,list:new Set(),col:false};
+  const mkDisc=()=>{const m=new THREE.Object3D();m.name='decal_d_disc';if(typeof SCN!=='undefined'&&SCN&&SCN.userData&&SCN.userData._battleScn){DECAL.sets.d_disc.list.add(m);if(SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;}return m;};
   if(ty==='delta'){
     // Shahed-136 pattern: ~3.5 m long and ~2.5 m span (longer than wide), cylindrical body with a rounded warhead nose,
     // cropped-delta wing running most of the body length, vertical fins at the wingtips reaching above and below the
@@ -26283,7 +26285,7 @@ function buildDrone(e){const T=G.teams[e.team],isMale=e.kind==='uav'||e.kind==='
       const fg=new THREE.ExtrudeGeometry(fin,{depth:.3,bevelEnabled:false});B._p.push({g:fg,m:new THREE.Matrix4().makeTranslation(0,0,8.6*sd-.15),c:lin(sk2)});}
     B.box(1.4,.35,1.1,1.5,1.62,0,tc);B.box(.6,.6,.6,-11.7,0,0,dk);
     const pr=new THREE.Group();const P=Bld();P.box(.35,6.2,.8,0,0,0,dk);P.sph(.45,0,0,0,dk);pr.add(mesh(P.geo()));pr.position.set(-12.1,0,0);pr.name='dprop';pr.userData.ax='x';yaw.add(pr);o.userData.parts.props.push({m:pr,ax:'x'});
-    const disc=new THREE.Mesh(dDiscG,dDiscM);disc.scale.setScalar(3.1);disc.rotation.y=Math.PI/2;disc.position.set(-12.2,0,0);yaw.add(disc);}
+    const disc=mkDisc();disc.scale.setScalar(3.1);disc.rotation.y=Math.PI/2;disc.position.set(-12.2,0,0);yaw.add(disc);}
   else if(ty==='tb2'||ty==='mq'){
     // Bayraktar TB2 (light grey, inverted-V tail) / MQ-9-Hermes style (darker grey, bulbous nose, Y tail): long straight
     // wing, slim fuselage, pusher propeller, sensor ball under the nose
@@ -26296,19 +26298,19 @@ function buildDrone(e){const T=G.teams[e.team],isMale=e.kind==='uav'||e.kind==='
       for(const sd of [-1,1]){B.box(1.1,.68,.24,.2,wy-.42,sd*3.8,dk);B.cyl(.22,.22,2.6,8,.4,wy-.85,sd*3.8,'#dfe3e6',0,0,Math.PI/2);B.cyl(0,.22,.65,8,2.0,wy-.85,sd*3.8,'#2e3338',0,0,-Math.PI/2);B.box(.42,.5,.12,-.55,wy-.85,sd*3.8,tc);}}
     B.sph(.18,.25,0,11,'#c22a1e');B.sph(.18,.25,0,-11,'#c22a1e');B.sph(.18,.6,.75,-11,'#c22a1e');B.sph(.18,.6,.75,11,'#2bc24a');B.sph(.16,-7.9,.4,0,'#f2f2ee');
     const pr=new THREE.Group();const P=Bld();P.box(.3,5,.55,0,0,0,dk);P.sph(.4,0,0,0,dk);pr.add(mesh(P.geo()));pr.position.set(-8.1,0,0);pr.name='dprop';pr.userData.ax='x';yaw.add(pr);o.userData.parts.props.push({m:pr,ax:'x'});
-    const disc=new THREE.Mesh(dDiscG,dDiscM);disc.scale.setScalar(2.6);disc.rotation.y=Math.PI/2;disc.position.set(-8.2,0,0);yaw.add(disc);}
+    const disc=mkDisc();disc.scale.setScalar(2.6);disc.rotation.y=Math.PI/2;disc.position.set(-8.2,0,0);yaw.add(disc);}
   else if(ty==='lancet'){
     // Lancet-style loitering munition: dark slim body with two sets of X wings (front and rear), small pusher prop
     const sk='#9da197',sk2='#6c7067';for(const x of [-3.4,-.4,2.6,5.2])B.cyl(.84,.84,.28,10,x,0,0,'#5d6158',0,0,Math.PI/2);B.cyl(.86,.86,1.1,10,.9,0,0,tc,0,0,Math.PI/2);B.sph(.5,7.6,-.5,0,'#1c1e1d');B.sph(.2,7.95,-.55,0,'#26464f');B.box(1.4,.9,.8,-1.8,.8,0,'#808479');B.cyl(.8,.8,12,10,0,0,0,sk,0,0,Math.PI/2);B.cyl(0,.8,2.2,10,7.1,0,0,sk2,0,0,-Math.PI/2);B.cyl(.8,.4,1.4,10,-6.7,0,0,sk2,0,0,Math.PI/2);B.sph(.35,7.4,-.35,0,'#151515');
     for(const [x,ch,sp] of [[3.2,2.6,3.6],[-4.4,2.8,4.4]])for(let i=0;i<4;i++){const a=Math.PI/4+i*Math.PI/2;B.box(ch,sp,.12,x,Math.cos(a)*(sp/2+.6),Math.sin(a)*(sp/2+.6),sk,a,0,0);}
     B.sph(.16,-4.4,0,5.3,'#2bc24a');B.sph(.16,-4.4,0,-5.3,'#c22a1e');
     const pr=new THREE.Group();const P=Bld();P.box(.25,3.2,.45,0,0,0,dk);pr.add(mesh(P.geo()));pr.position.set(-7.6,0,0);pr.name='dprop';pr.userData.ax='x';yaw.add(pr);o.userData.parts.props.push({m:pr,ax:'x'});
-    const disc=new THREE.Mesh(dDiscG,dDiscM);disc.scale.setScalar(1.7);disc.rotation.y=Math.PI/2;disc.position.set(-7.7,0,0);yaw.add(disc);}
+    const disc=mkDisc();disc.scale.setScalar(1.7);disc.rotation.y=Math.PI/2;disc.position.set(-7.7,0,0);yaw.add(disc);}
   else{const big=ty==='kargu',arm=big?7.5:5.5,bc=big?'#7c8076':'#3b3f37';B.cyl(big?2.4:1.6,big?2.4:1.6,big?3:1.6,10,0,0,0,bc);if(big)B.sph(1.6,2,-.6,0,'#1b1c1a');else B.box(1.4,1.2,1.2,2,.5,0,'#111');B.box(1.6,.6,1.2,0,big?1.8:1.1,0,tc);
     const qBladeG=rotG(big?'d_qb1':'d_qb0',()=>{const P=Bld();P.box(big?6:4.4,.15,.6,0,0,0,'#151515');return P.geo();});
     for(const a of [Math.PI/4,3*Math.PI/4,5*Math.PI/4,7*Math.PI/4]){const x=Math.cos(a)*arm,z=Math.sin(a)*arm;B.box(arm*1.05,.5,.7,x/2,0,z/2,bc,0,-a,0);B.cyl(.7,.7,1.2,8,x,.4,z,dk);
       const pr=new THREE.Group();pr.add(mesh(qBladeG));pr.position.set(x,1.1,z);pr.name='dprop';pr.userData.ax='y';yaw.add(pr);o.userData.parts.props.push({m:pr,ax:'y'});
-      const disc=new THREE.Mesh(dDiscG,dDiscM);disc.scale.setScalar(big?3:2.2);disc.rotation.x=-Math.PI/2;disc.position.set(x,1.15,z);yaw.add(disc);}
+      const disc=mkDisc();disc.scale.setScalar(big?3:2.2);disc.rotation.x=-Math.PI/2;disc.position.set(x,1.15,z);yaw.add(disc);}
     if(big)for(const s of [-1,1])B.box(.4,2.4,.4,0,-1.6,1.4*s,dk);
     if(!big){B.cyl(.55,.55,2.6,8,-.6,1.55,0,'#2d3a52',0,0,Math.PI/2);for(const t of [-.5,.4])B.cyl(.6,.6,.35,8,-.6+t,1.55,0,'#151515',0,0,Math.PI/2);for(const s of [-1,1])B.cyl(.06,.06,3.2,4,-2.6,2.4,.5*s,dk,.3*s,0,1.1);}
     B.sph(.2,arm*.72,.6,arm*.72,'#2bc24a');B.sph(.2,arm*.72,.6,-arm*.72,'#c22a1e');B.sph(.2,-arm*.72,.6,arm*.72,'#e8e8e2');B.sph(.2,-arm*.72,.6,-arm*.72,'#e8e8e2');}
@@ -26664,7 +26666,7 @@ function decalSet(k){let S=DECAL.sets[k];if(S)return S;let geo,mat,ro;
 // battle, not one per unit): each unit only carries an empty marker whose world matrix feeds the instanced mesh
 function kitMarker(id,g){const k='kit:'+id;let S=DECAL.sets[k];if(!S)S=DECAL.sets[k]={geo:g,mat:kitMat(),ro:0,im:null,cap:0,list:new Set(),col:false};
   const m=new THREE.Object3D();m.name='kitInst';m.userData.kid=id;if(typeof SCN!=='undefined'&&SCN&&SCN.userData&&SCN.userData._battleScn){S.list.add(m);if(SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;}return m;}
-function kitAdopt(o){if(typeof SCN==='undefined'||!SCN||!SCN.userData||!SCN.userData._battleScn)return;o.traverse(q=>{if(q.name==='kitInst'&&q.userData.kid){const S=DECAL.sets['kit:'+q.userData.kid];if(S)S.list.add(q);}});}
+function kitAdopt(o){if(typeof SCN==='undefined'||!SCN||!SCN.userData||!SCN.userData._battleScn)return;o.traverse(q=>{if(q.name==='kitInst'&&q.userData.kid){const S=DECAL.sets['kit:'+q.userData.kid];if(S)S.list.add(q);}else if(q.name&&q.name.startsWith('decal_')){const S=DECAL.sets[q.name.slice(6)];if(S)S.list.add(q);}});}
 function decal(k,color){const S=decalSet(k),m=new THREE.Object3D();m.name='decal_'+k;if(color)m.userData.dc=color;
   if(typeof SCN!=='undefined'&&SCN&&SCN.userData&&SCN.userData._battleScn){S.list.add(m);if(SCN.onBeforeRender!==decalUpdate)SCN.onBeforeRender=decalUpdate;}return m;}
 function batchEvict(root){if(!root)return;
@@ -26705,9 +26707,7 @@ function rigbFill(force){if((!RIGB.reg.size&&!RIGB.list.length)||typeof SCN==='u
   const ovr=!!SCN.overrideMaterial;
   let w=0;
   for(let i=0;i<RIGB.list.length;i++){const b=RIGB.list[i];
-    if(!b.n){b.idle=(b.idle||0)+1;if(b.idle<600){if(b.im){b.im.count=0;b.im.visible=false;}RIGB.list[w++]=b;continue;}
-      if(b.im){if(typeof aoUntrack==='function')aoUntrack(b.im);RIGB.root.remove(b.im);b.im.dispose();b.im=null;b.cap=0;}
-      const M=RIGB.by.get(b.geo);if(M){const F=M.get(b.mat);if(F){delete F[b.fl];if(!Object.keys(F).length)M.delete(b.mat);}if(!M.size)RIGB.by.delete(b.geo);}continue;}
+    if(!b.n){if(b.im){b.im.count=0;b.im.visible=false;}RIGB.list[w++]=b;continue;}
     b.idle=0;RIGB.list[w++]=b;
     if(b.n>b.cap){if(b.im){if(typeof aoUntrack==='function')aoUntrack(b.im);RIGB.root.remove(b.im);b.im.dispose();}b.cap=Math.max(32,Math.ceil(b.n*1.5));const im=new THREE.InstancedMesh(b.geo,b.mat,b.cap);im.name='rigBatch';im.frustumCulled=false;im.matrixAutoUpdate=false;im.castShadow=b.cs;im.receiveShadow=b.rs;if(b.nd){im.userData.noDepth=true;if(typeof aoTrack==='function')aoTrack(im);}im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);b.im=im;RIGB.root.add(im);}b.k=0;}
   RIGB.list.length=w;
@@ -26735,7 +26735,7 @@ function decalUpdate(){const force=!!window.LOADING;
         if(fr&&bs){sp.copy(bs).applyMatrix4(m.matrixWorld);sp.radius+=12;if(!fr.intersectsSphere(sp))continue;}
         tmp.push(m);}
       const n=tmp.length;
-      if(!n){if(S.im){if(!S.list.size){SCN.remove(S.im);S.im.dispose();S.im=null;S.cap=0;}else{S.im.count=0;S.im.visible=false;}}continue;}
+      if(!n){if(S.im){S.im.count=0;S.im.visible=false;}continue;}
       if(n>S.cap){if(S.im){SCN.remove(S.im);S.im.dispose();}S.cap=Math.max(64,Math.ceil(n*1.5));const im=new THREE.InstancedMesh(S.geo,S.mat,S.cap);im.name='decals_'+k;im.frustumCulled=false;im.renderOrder=S.ro;im.castShadow=im.receiveShadow=false;im.userData.noDepth=true;im.matrixAutoUpdate=false;im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
         if(S.col){im.setColorAt(0,new THREE.Color(1,1,1));im.instanceColor.setUsage(THREE.DynamicDrawUsage);}S.im=im;SCN.add(im);}
       const im=S.im,ma=im.instanceMatrix.array,ca=S.col&&im.instanceColor?im.instanceColor.array:null;
