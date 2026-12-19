@@ -30,9 +30,9 @@ function initPost(){try{
       vec3 okc(vec3 c){return (c.r==c.r&&c.g==c.g&&c.b==c.b&&max(c.r,max(c.g,c.b))<1e4)?c:vec3(.5);}
       void main(){vec2 px=1./res;float asp=res.x/max(res.y,1.);
         vec2 buv=vUv;vec3 shockHi=vec3(0.);
-        if(uBlast.w>.002){vec2 d=vUv-uBlast.xy;d.x*=asp;float dr=length(d)+1e-5;float band=exp(-pow((dr-uBlast.z)/.042,2.))*uBlast.w;buv=clamp(vUv-(d/vec2(asp,1.)/dr)*(band*.018),vec2(.001),vec2(.999));shockHi=vec3(1.15,.95,.74)*(band*.20);}
+        if(uBlast.w>.002){vec2 d=vUv-uBlast.xy;d.x*=asp;float dr=length(d)+1e-5;float band=exp(-pow((dr-uBlast.z)/.042,2.))*uBlast.w;buv=clamp(vUv-(d/vec2(asp,1.)/dr)*(band*.011),vec2(.001),vec2(.999));shockHi=vec3(1.15,.95,.74)*(band*.14);}
         vec3 c=okc(texture2D(tex,buv).rgb);
-        if(uConc>.005){vec2 co=(buv-.5)*(uConc*.0045);c.r=mix(c.r,okc(texture2D(tex,clamp(buv+co,vec2(.001),vec2(.999))).rgb).r,.65);c.b=mix(c.b,okc(texture2D(tex,clamp(buv-co,vec2(.001),vec2(.999))).rgb).b,.65);}
+        if(uConc>.005){vec2 co=(buv-.5)*(uConc*.0028);c.r=mix(c.r,okc(texture2D(tex,clamp(buv+co,vec2(.001),vec2(.999))).rgb).r,.5);c.b=mix(c.b,okc(texture2D(tex,clamp(buv-co,vec2(.001),vec2(.999))).rgb).b,.5);}
         vec3 tc=ton(c),t0=ton(okc(texture2D(tex,buv+vec2(px.x,0.)).rgb)),t1=ton(okc(texture2D(tex,buv-vec2(px.x,0.)).rgb)),t2=ton(okc(texture2D(tex,buv+vec2(0.,px.y)).rgb)),t3=ton(okc(texture2D(tex,buv-vec2(0.,px.y)).rgb));
         float eA=0.;if(aaK>.002){float L0=dot(tc,vec3(.299,.587,.114)),Le=dot(t0,vec3(.299,.587,.114)),Lw=dot(t1,vec3(.299,.587,.114)),Ln=dot(t2,vec3(.299,.587,.114)),Ls=dot(t3,vec3(.299,.587,.114));
           float lMn=min(L0,min(min(Le,Lw),min(Ln,Ls))),lMx=max(L0,max(max(Le,Lw),max(Ln,Ls)));eA=aaK*smoothstep(0.,.06,(lMx-lMn)-max(.05,lMx*.14));
@@ -52,7 +52,7 @@ function initPost(){try{
           vec3 vRay=normalize((cw*vec4((buv*2.-1.)*tanF,-1.,0.)).xyz);float sDot=max(dot(vRay,uSun),1e-4);float sH=pow(sDot,3.5)*.65+pow(sDot,16.)*.55;vec3 hzC=mix(hz,hz*vec3(1.26,1.06,.82)+vec3(.28,.16,.05),clamp(sH*.72,0.,1.));c=mix(c,hzC*(.78+.42*lf),smoothstep(.36,1.,depA)*.32*lkB.z);}
         if(uSunUV.z>.01&&vm<.5){vec2 sd=(buv-uSunUV.xy)*vec2(asp,1.);float depK=.28+.72*smoothstep(.28,.95,depA);float sGlow=exp(-length(sd)*3.2)*depK;float anam=exp(-abs(buv.y-uSunUV.y)*46.)*exp(-abs(buv.x-uSunUV.x)*3.2)*(.4+.6*smoothstep(.2,1.,depA));c+=vec3(1.15,.84,.48)*(sGlow*.14+anam*.10)*uSunUV.z*lkB.y;}
         vec3 bl=lkB.w>.5?(okc(texture2D(b1,buv).rgb)*.75+okc(texture2D(b2,buv).rgb)*.9):(okc(texture2D(b1,buv).rgb)*1.65);bl=min(bl,vec3(8.));c+=bl*.38*lkB.y;
-        c*=expo*gr*tg*(1.+flash*1.5);float Lr=dot(c,vec3(.2126,.7152,.0722));
+        c*=expo*gr*tg*(1.+min(flash,.12)*.55);float Lr=dot(c,vec3(.2126,.7152,.0722));
         if(vm>1.5){float hot=smoothstep(1.3,3.4,Lr);float cool=.05+.2*pow(clamp(Lr*2.6,0.,1.),.6);float hh=max(cool,hot);c=vec3(hh);}
         else if(vm>.5){float v=1.-exp(-Lr*3.6-.05);c=vec3(.22,1.,.34)*v*1.15;}
         c=aces(c);
@@ -67,7 +67,7 @@ function initPost(){try{
           c=mix(c,c*c*(3.-2.*c),.07);}
         if(film>0.){float fl=dot(c,vec3(.299,.587,.114));c=mix(vec3(fl),c,.9);c=mix(c*vec3(.95,.99,1.05),c*vec3(1.05,1.01,.94),smoothstep(.2,.7,fl));c=clamp((c-.5)*1.02+.5,0.,1.);}
         c=pow(max(c,vec3(0.)),vec3(1./2.2));
-        vec2 q=vUv-.5;c*=1.-dot(q,q)*(.75*lkA.x+uConc*.45);
+        vec2 q=vUv-.5;c*=1.-dot(q,q)*(.75*lkA.x+uConc*.22);
         {float lk=dot(c,vec3(.299,.587,.114));c=(c-.5)*lkB.x+.5;c*=mix(lkS,lkH,smoothstep(.1,.8,lk));vec2 q3=q*vec2(res.x/res.y,1.);c*=1.-lkA.z*smoothstep(.5,.95,length(q3))*(.55+.45*sin(vUv.y*res.y*1.6));}
         c+=(h(vUv*res+t*61.)-.5)*(.012+lkA.y+.07*step(.5,vm)*step(vm,1.5));
         if(vm>1.5){float g=dot(c,vec3(.333));c=vec3(g)+vec3(-.01,-.005,.015)*(1.-g);c=clamp((c-.08)*1.25,0.,1.);}
@@ -90,15 +90,15 @@ function initPost(){try{
   POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aaK={value:1};POST.mFinal.uniforms.aoK={value:.65};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
 const POST_FX={bx:.5,by:.5,br:0,bs:0,bt:0,bd:.65,conc:0,_lt:0};
-function postBlast(wx,wy,wr,str){if(typeof CAM==='undefined'||!CAM||typeof TMP==='undefined')return;const gh=typeof groundH==='function'?groundH(wx,wy):0;TMP.set(wx,gh,wy).project(CAM);if(TMP.z>1)return;const u=TMP.x*.5+.5,v=TMP.y*.5+.5;if(u<-.25||u>1.25||v<-.25||v>1.25)return;const s=Math.min(1,Math.max(.12,str||.5)),cur=POST_FX.bs*Math.max(0,1-POST_FX.bt/Math.max(.1,POST_FX.bd));if(s>=cur*.55){POST_FX.bx=u;POST_FX.by=v;POST_FX.bt=0;POST_FX.bd=Math.max(.45,Math.min(.9,wr/260));POST_FX.bs=s;}}
-function postConc(a){POST_FX.conc=Math.min(1,Math.max(POST_FX.conc,a||0));}
+function postBlast(wx,wy,wr,str){if(typeof CAM==='undefined'||!CAM||typeof TMP==='undefined')return;const gh=typeof groundH==='function'?groundH(wx,wy):0;TMP.set(wx,gh,wy).project(CAM);if(TMP.z>1)return;const u=TMP.x*.5+.5,v=TMP.y*.5+.5;if(u<-.25||u>1.25||v<-.25||v>1.25)return;const s=Math.min(.65,Math.max(.1,str||.35)),cur=POST_FX.bs*Math.max(0,1-POST_FX.bt/Math.max(.1,POST_FX.bd));if(s>=cur*.55){POST_FX.bx=u;POST_FX.by=v;POST_FX.bt=0;POST_FX.bd=Math.max(.42,Math.min(.8,wr/280));POST_FX.bs=s;}}
+function postConc(a){POST_FX.conc=Math.min(.26,Math.max(POST_FX.conc,a||0));}
 function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.floor(VH*dpr));
-  const wgl2=R3.capabilities.isWebGL2!==false,isLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra';
-  const ms=wgl2?(QUAL.lv>=2||isLow?0:(isUltra&&QUAL.lv===0?4:2)):0;
+  const wgl2=R3.capabilities.isWebGL2!==false,isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra';
+  // HalfFloat MSAA resolve stalls ANGLE/D3D11 on Windows laptops; single-pass FXAA handles edge AA at ~0ms on Auto/High/Med/Low, reserving 2x MSAA for Ultra only
+  const ms=wgl2&&isUltra&&QUAL.lv===0?2:0;
   if(w===POST.w&&h===POST.h&&POST.rt&&POST.ms===ms)return;POST.w=w;POST.h=h;POST.ms=ms;
   for(const k of ['rt','bA','bB','bC','bD','dRT','aA','aB'])if(POST[k])POST[k].dispose();
   const opt={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:true};
-  // edge smoothing: 2 samples on Auto/High/Ultra, 0 on Low/Med (r138+ renderTarget samples)
   POST.rt=new THREE.WebGLRenderTarget(w,h,ms?Object.assign({samples:ms},opt):opt);
   const s={type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false};
   POST.dRT=new THREE.WebGLRenderTarget(w>>1,h>>1,{minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter,depthBuffer:true});POST.dRT.depthTexture=new THREE.DepthTexture(w>>1,h>>1);POST.dRT.depthTexture.type=THREE.UnsignedIntType;
@@ -134,19 +134,15 @@ function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;
   _shR.set(0,1,0).cross(_shD);if(_shR.lengthSq()<1e-6)return;_shR.normalize();_shU.crossVectors(_shD,_shR);
   const ts=2*hq/ms,a=tp.dot(_shR),b=tp.dot(_shU);SUN.shadow.bias=-Math.min(.00062,Math.max(.00028,.22/Math.max(400,nFar-nNear)));SUN.shadow.normalBias=Math.max(.42,Math.min(1.85,ts*.75));_shO.copy(_shR).multiplyScalar(Math.round(a/ts)*ts-a).addScaledVector(_shU,Math.round(b/ts)*ts-b);
   SUN.position.add(_shO);tp.add(_shO);SUN.updateMatrixWorld();SUN.target.updateMatrixWorld();}
-// Shadow map refresh: the shadow pass redraws every shadow caster (~2000 in a big battle) and is the biggest single cost of a frame.
-// On phones, and whenever the frame-rate governor has already lowered the picture or frames run under ~45 FPS, it is redrawn every
-// other frame (a 1/60 s old shadow is not visible; the light, map and matrix stay consistent with each other). PCs at full speed redraw every frame.
-/* Medium (effect level 1) with a camera that has not moved for two frames also redraws the shadow every other frame (smoothaudit big, PACK looks 2026-11-18): the light and map stay put, only moving units' shadows are a frame old */
+// Shadow map refresh: never run both the shadow pass and the AO depth pass on the same frame (except Ultra at full speed),
+// keeping every frame to at most 2 full-scene geometry passes instead of 3.
 const _shCam={m:new Float32Array(16),still:0};
 function camStill(){try{const e=CAM.matrixWorld.elements,m=_shCam.m;let same=true;for(let i=0;i<16;i++){if(Math.abs(e[i]-m[i])>1e-4){same=false;}m[i]=e[i];}_shCam.still=same?_shCam.still+1:0;}catch(e){_shCam.still=0;}return _shCam.still>=2;}
-let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv();lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<45||(fxLv()>=1&&still);stagger=POST._aoRan&&(lv>=1||QUAL.fps<55)&&!(typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;return (!lite&&!stagger)||(((_shN&1)===0)&&!POST._aoRan)||_shN<4;}
+let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv(),isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<50||still;stagger=POST._aoRan&&!(isUltra&&lv===0&&QUAL.fps>=55);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;if(stagger)return false;return !lite||((_shN&1)===0)||_shN<4;}
 function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(typeof SCN!=='undefined'&&SCN&&SCN.fog){if(u.fogC)u.fogC.value.copy(SCN.fog.color);if(u.fogNF)u.fogNF.value.set(SCN.fog.near,SCN.fog.far);}if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
-// Ambient occlusion needs a second full pass over the scene (depth). A fast machine at full detail does it every frame; as soon as the
-// machine is struggling (under 50 FPS, or the frame-rate governor has lowered effects) it is redrawn every other frame and the
-// previous result is reused (a 1/60 s old soft shadow in the corners is not visible). View only. (speedS 2026-11-11)
+// Ambient occlusion depth pre-pass: runs on alternating frames (never colliding with shadow pass) and pauses when camera is stationary.
 let _aoN=0,_aoRT=null;
-function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}if(typeof G!=='undefined'&&G&&G.paused&&_shCam.still>=2&&_aoN>=2)return (_aoN&7)===0;let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<50;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&((!lite&&_shCam.still<2)||(_shN&2)===0));}
+function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}if(typeof G!=='undefined'&&G&&G.paused&&_shCam.still>=2&&_aoN>=2)return (_aoN&7)===0;let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<52;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&((!lite&&_shCam.still<2)||(_shN&2)===0));}
 function pass(mat,target){POST.quad.material=mat;R3.setRenderTarget(target);const ac=R3.autoClear;R3.autoClear=false;try{R3.render(POST.scn,POST.cam);}finally{R3.autoClear=ac;}}
 // Maintained hide-set for the AO depth pre-pass (replaces every-frame SCN.traverseVisible(_aoSkip)):
 // tracked when added/removed on SCN (plus WORLD / RIGB batches), pruning detached entries lazily.
@@ -165,24 +161,24 @@ function renderPost0(){POST._aoRan=false;if(!POST.on||!POST.mFinal){softP(false)
   sizePost();if(typeof visionTick==='function')try{visionTick(0);}catch(e){}
   const nowP=performance.now(),nowS=nowP*.001,ty=Math.tan(CAM.fov*.00872664626);
   const fogWas=FOGM?FOGM.visible:false;let postFog=false;
-  const lv=fxLv(),aoLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;
+  const lv=fxLv(),aoLow=typeof SET!=='undefined'&&SET&&SET.gfx==='low',isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone,isHigh=typeof SET!=='undefined'&&SET&&SET.gfx==='high'&&!POST.phone;
   if(POST.mAO&&POST.aoOn!==false&&!aoLow&&!(POST.aoLv!=null&&lv>=POST.aoLv)){if(FOGM&&FOGT){postFog=fogWas;FOGM.visible=false;}if(aoDue()){POST._aoRan=true;_aoHid.length=0;if(typeof SOLB!=='undefined'&&SOLB.root&&SOLB.root.visible){SOLB.root.visible=false;_aoHid.push(SOLB.root);}
       for(const o of _aoSet){let q=o;while(q.parent)q=q.parent;if(q!==SCN){_aoSet.delete(o);continue;}if(o.visible){o.visible=false;_aoHid.push(o);}}
       SCN.overrideMaterial=POST.ovr;R3.setRenderTarget(POST.dRT);R3.render(SCN,CAM);SCN.overrideMaterial=null;if(typeof solbAO==='function')solbAO();for(let i=0;i<_aoHid.length;i++)_aoHid[i].visible=true;_aoHid.length=0;
-      const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=nowS;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);if(A.aoN)A.aoN.value=isUltra&&lv===0?14:lv===0?10:8;
+      const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=nowS;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);if(A.aoN)A.aoN.value=isUltra&&lv===0?12:lv===0?8:6;
       pass(POST.mAO,POST.aA);_blur(POST.aA,POST.aB,POST.aA.width,POST.aA.height,1,0,1);_blur(POST.aB,POST.aA,POST.aB.width,POST.aB.height,0,1,1);}POST.mFinal.uniforms.fogK.value=postFog?1:0;
     POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.65;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
   const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(POST.rt);R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
   POST.mBright.uniforms.tex.value=POST.rt.texture;POST.mBright.uniforms.px.value.set(1/POST.w,1/POST.h);pass(POST.mBright,POST.bA);
   _blur(POST.bA,POST.bB,POST.bA.width,POST.bA.height,1,0);_blur(POST.bB,POST.bA,POST.bB.width,POST.bB.height,0,1);
-  const hiBloom=!aoLow&&lv<3;
+  const hiBloom=(isUltra||isHigh)&&lv===0;
   if(hiBloom){_blur(POST.bA,POST.bC,POST.bA.width,POST.bA.height,.5,.5);
   _blur(POST.bC,POST.bD,POST.bC.width,POST.bC.height,1.5,0);_blur(POST.bD,POST.bC,POST.bD.width,POST.bD.height,0,1.5);}
   const F=POST.mFinal.uniforms;F.tex.value=POST.rt.texture;F.b1.value=POST.bA.texture;F.b2.value=hiBloom?POST.bC.texture:POST.bA.texture;F.t.value=nowS%100;F.flash.value=flash;F.film.value=(!POST.phone&&lv>=3)?1:0;if(typeof WXSUN!=='undefined'&&WXSUN&&WXSUN.value&&F.uSun)F.uSun.value.copy(WXSUN.value);if(typeof CAM!=='undefined'&&CAM&&F.cw){F.cw.value.copy(CAM.matrixWorld);F.tanF.value.set(ty*CAM.aspect,ty);}
   {const pdt=Math.min(.05,Math.max(.001,(nowP-(POST_FX._lt||nowP))*.001));POST_FX._lt=nowP;
    if(POST_FX.bs>.005){POST_FX.bt+=pdt;const q=POST_FX.bt/Math.max(.1,POST_FX.bd);if(q>=1){POST_FX.bs=0;F.uBlast.value.set(.5,.5,0,0);}else F.uBlast.value.set(POST_FX.bx,POST_FX.by,q*.52,POST_FX.bs*(1-q)*(1-q));}else F.uBlast.value.w=0;
-   if(POST_FX.conc>.001)POST_FX.conc=Math.max(0,POST_FX.conc*Math.exp(-pdt*4.5));F.uConc.value=POST_FX.conc;
+   if(POST_FX.conc>.001)POST_FX.conc=Math.max(0,POST_FX.conc*Math.exp(-pdt*6.5));F.uConc.value=POST_FX.conc;
    if(typeof CAM!=='undefined'&&CAM&&typeof WXSUN!=='undefined'&&WXSUN&&WXSUN.value){const ce=CAM.matrixWorld.elements,sv=WXSUN.value,fd=-(ce[8]*sv.x+ce[9]*sv.y+ce[10]*sv.z);
     if(fd>.08){TMP.copy(CAM.position).addScaledVector(sv,4000).project(CAM);const vk=(typeof WXI!=='undefined'&&WXI===4)?.14:(typeof WXI!=='undefined'&&WXI===2)?.22:1;F.uSunUV.value.set(TMP.x*.5+.5,TMP.y*.5+.5,TMP.z<1?Math.max(0,Math.min(1,(fd-.08)/.65))*vk:0);}else F.uSunUV.value.z=0;}}
-  postGrade(F);lookPost(F);F.lkB.value.w=hiBloom?1:0;/* edge smoothing in the final pass: full where the scene has no multisampling (Medium/Low, or Auto under load), half on top of 2x MSAA, off with 4x */F.aaK.value=POST.ms>=4?0:POST.ms>=2?.5:1;F.res.value.set(POST.w,POST.h);pass(POST.mFinal,null);}
+  postGrade(F);lookPost(F);F.lkB.value.w=hiBloom?1:0;/* edge smoothing in the final pass: full FXAA where MSAA is off, half on 2x MSAA */F.aaK.value=POST.ms>=4?0:POST.ms>=2?.5:1;F.res.value.set(POST.w,POST.h);pass(POST.mFinal,null);}
 

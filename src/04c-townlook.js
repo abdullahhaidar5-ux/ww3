@@ -14,7 +14,7 @@ TL.gable=(()=>{const P=[],a=[-.5,0,-.5],b=[.5,0,-.5],c=[.5,0,.5],d=[-.5,0,.5],r0
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.computeVertexNormals();return g;})();
 const TL_Q=new THREE.Quaternion(),TL_E=new THREE.Euler(),TL_V=new THREE.Vector3(),TL_S=new THREE.Vector3();
 // one primitive: scaled shared geometry at world position (x,y,z), yaw ry, optional pitch (tilt about local x) and roll
-function tlPut(B,g,sx,sy,sz,x,y,z,col,ry=0,tilt=0,roll=0){if(!g.index)g=g.clone();   // merge() transforms non-indexed geometry in place
+function tlPut(B,g,sx,sy,sz,x,y,z,col,ry=0,tilt=0,roll=0){
   TL_E.set(tilt,ry,roll,'YXZ');TL_Q.setFromEuler(TL_E);
   B._p.push({g,m:new THREE.Matrix4().compose(TL_V.set(x,y,z),TL_Q,TL_S.set(sx,sy,sz)),c:typeof col==='string'?lin(col):col});}
 const TL_PLASTER=['#e3d6b8','#d9c7a2','#eadfc8','#cdb48a','#e9e2d3','#d2b98f','#ddd0b6','#c7ae86'];
@@ -194,9 +194,10 @@ function tlLandmarks(){const out=new Map(),M=G.map;if(!M.cities)return out;
   for(const c of M.cities){const k=TL_KIND[c.style];if(c.ham||!k)continue;let bi=-1,bs=1e18;M.cityBlds.forEach((b,i)=>{if(b.w<26||b.h>(k==='me'?34:24)||out.has(i))return;const d=Math.hypot(b.x-c.x,b.y-c.y);if(d>c.r*.7)return;const s=d+(b.h>20?60:0);if(s<bs){bs=s;bi=i;}});if(bi>=0)out.set(bi,k==='me'?'mosque':k==='eu'?'church':'');}
   return out;}
 
-// towns as chunks: every building belongs to its nearest town / hamlet centre (cached per map)
-function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=1000;
-  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0,hk=(isH?'h':k)+':'+tx+','+ty;
+// towns as chunks: every normal town stays 1 merged mesh (only hamlets / mega-cities >420r split across world tiles)
+function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=1400;
+  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0;
+    const hk=(!isH&&k>=0&&cs[k].r<=420)?('c'+k):((isH?'h':k)+':'+tx+','+ty);
     if(!m.has(hk)){const ct=!isH&&k>=0&&!stDone.has(k)?(stDone.add(k),cs[k]):null;m.set(hk,{key:hk,city:ct,items:[]});}m.get(hk).items.push([bi,b]);});
   return M._tlCk=[...m.values()];}
 
@@ -205,7 +206,7 @@ function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[
 
 /* Capturable buildings of Battle: Quarry, Mine, Field Hospital (the Power plant reuses plantObj). Each one merged mesh (Bld) + an owner flag.
    Look only; effects are in 03-sim.js (TB). Real-world detail: stepped rock faces, crusher + conveyor, headframe + wheel, canvas tents. */
-const TL_TECH_G={};let TL_FLAG_G=null,TL_POLE_G26=null,TL_POLE_G24=null;
+const TL_TECH_G={};let TL_FLAG_G=null;
 function _tlKeep(g){return typeof gcKeep==='function'?gcKeep(g):g;}
 function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;return r;}
   const grp=new THREE.Group();
@@ -247,13 +248,11 @@ function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;retu
     for(const x of [2,6,10,14,18,22])B.cyl(.7,.7,.5,8,x,1.9,19.3,dk,Math.PI/2);
     B.box(.6,18,.6,-36,9,-30,'#55595c');B.box(5,2.2,3.6,-30,3.2,24,'#6a6a5a');B.box(3,2,3,-26,3,28,'#7d8a6b');
   }
+  B.cyl(.4,.4,26,6,-41,13,k==='quarry'?-26:-28,'#8a8a84');                                                            // baked flagpole (saves 2 draw calls per building)
   geo=TL_TECH_G[k]=_tlKeep(B.geo());}
-  const base=mesh(geo);base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
+  const base=mesh(geo);base.castShadow=true;base.receiveShadow=true;base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
   const fg=TL_FLAG_G||(TL_FLAG_G=_tlKeep(new THREE.PlaneGeometry(10,6)));
-  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,24,k==='quarry'?-26:-28);flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
-  const pg=TL_POLE_G26||(TL_POLE_G26=_tlKeep(new THREE.CylinderGeometry(.4,.4,26,6)));
-  const pole=new THREE.Mesh(pg,MAT.std);pole.position.set(-41,13,k==='quarry'?-26:-28);pole.updateMatrix();pole.matrixAutoUpdate=false;grp.add(pole);
-  grp.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,24,k==='quarry'?-26:-28);flag.castShadow=false;flag.receiveShadow=false;flag.userData.noDepth=true;flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
   grp.scale.setScalar(1.55);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;grp.updateMatrix();grp.matrixAutoUpdate=false;WORLD.add(grp);return{grp,arm:null,flag,crank:null,tb:1};}
 function plantObj(o){const grp=new THREE.Group();
   let geo=TL_TECH_G.plant;
@@ -266,11 +265,9 @@ function plantObj(o){const grp=new THREE.Group();
   for(const z of [14,19,24]){B.box(4,5,4,18+((z*7)%5),3.5,z-12,dk);B.box(.8,6,.8,22,6,z-12,'#55595c');}   // transformers
   for(const x of [26,-30]){B.box(1.2,30,1.2,x,15,22,'#55595c',0,0,.16);B.box(1.2,30,1.2,x,15,26,'#55595c',0,0,-.16);B.box(1.4,1.4,10,x,26,24,'#55595c');B.box(1.4,1.4,10,x,22,24,'#55595c');}
   for(const sx of [-31,31])B.box(.5,4,48,sx,2,0,'#44484b');for(const sz of [-24,24])B.box(62,4,.5,0,2,sz,'#44484b');   // fence
+  B.cyl(.4,.4,24,6,-41,12,-28,'#8a8a84');                           // baked flagpole (saves 2 draw calls per plant)
   geo=TL_TECH_G.plant=_tlKeep(B.geo());}
-  const base=mesh(geo);base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
+  const base=mesh(geo);base.castShadow=true;base.receiveShadow=true;base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
   const fg=TL_FLAG_G||(TL_FLAG_G=_tlKeep(new THREE.PlaneGeometry(10,6)));
-  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,22,-28);flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
-  const pg=TL_POLE_G24||(TL_POLE_G24=_tlKeep(new THREE.CylinderGeometry(.4,.4,24,6)));
-  const pole=new THREE.Mesh(pg,MAT.std);pole.position.set(-41,12,-28);pole.updateMatrix();pole.matrixAutoUpdate=false;grp.add(pole);
-  grp.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
+  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,22,-28);flag.castShadow=false;flag.receiveShadow=false;flag.userData.noDepth=true;flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
   grp.scale.setScalar(1.6);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;grp.updateMatrix();grp.matrixAutoUpdate=false;WORLD.add(grp);return{grp,arm:null,flag,crank:null,pw:1};}

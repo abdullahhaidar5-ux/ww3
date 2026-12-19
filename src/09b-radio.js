@@ -16,6 +16,7 @@ function vohPlay(fac,key,over){const buf=VOHB[fac],M=VOH[fac];if(!buf||typeof bu
   const prio=over?3:(key==='hsel'||key==='hmove'||key==='hatk')?1:2;
   const [o,d]=ent[Math.floor(Math.random()*ent.length)];
   const play=()=>{const b=VOHB[fac];if(!b||typeof b==='string'||!auOn()||!AU.voiceOn)return false;
+    if(typeof sfxRadioSquelch==='function')sfxRadioSquelch(true);
     const vol=Math.max(0,Math.min(.88,SET.vo/100*.76));
     return typeof voPlayBuf==='function'?voPlayBuf(b,o,d,vol,1,{radio:true}):false;};
   return typeof voEnqueue==='function'?voEnqueue({prio,tag:'rad:'+key,ttl:prio>=2?5500:2600,waitReady:susp,play}):play();}
@@ -83,6 +84,7 @@ function radPortrait(aiId,tgtTeam,key,txt,x,y){
   (el._tx||el.querySelector('.rpTx')).textContent='"'+txt+'"';
   el.onclick=e=>{e.stopPropagation();if(Number.isFinite(x)&&Number.isFinite(y))radGo({x,y});el.hidden=true;};
   el.classList.remove('out');el.hidden=false;
+  if(typeof sfxRadioSquelch==='function')sfxRadioSquelch(true);
   clearTimeout(radPortrait._t);clearTimeout(radPortrait._t2);
   radPortrait._t=setTimeout(()=>{el.classList.add('out');radPortrait._t2=setTimeout(()=>{el.hidden=true;},300);},3800);
 }

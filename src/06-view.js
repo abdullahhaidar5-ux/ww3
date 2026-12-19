@@ -1,6 +1,6 @@
 /* ================= VIEW: scene sync, camera, HUD, fog, minimap ================= */
 const OBJ=new Map();let GHOST=null,GHOSTK=null,RALLY=null,fogT=0,PPU=1;const RV={rc:'',ss:'',fl:0};
-const QUAL={lv:0,fx:0,t:0,wait:10,ema:1/60,bad:0,good:0,caps:[1,.98,.95,.92,.88,.85],hz:60,dts:new Float32Array(180),dtTmp:new Float32Array(180),dtI:0,dtN:0,n:0,cost:1/120,fps:60};  // resolution steps relative to the screen's own pixel density (the old absolute steps 2/1.5/1.25/1 changed nothing on ordinary screens)
+const QUAL={lv:0,fx:0,t:0,wait:10,ema:1/60,bad:0,good:0,caps:[1,.94,.88,.82,.76,.70],hz:60,dts:new Float32Array(180),dtTmp:new Float32Array(180),dtI:0,dtN:0,n:0,cost:1/120,fps:60};  // resolution steps relative to the screen's own pixel density (the old absolute steps 2/1.5/1.25/1 changed nothing on ordinary screens)
 // Frame-rate governor: aims for the chosen target (default 120 FPS) or the screen's own refresh rate if lower (a 60 Hz
 // screen can never show more than 60). Missed frames step the render resolution and effects down; when frames are
 // finishing with plenty of time to spare it steps back up.
@@ -46,25 +46,24 @@ const FJ={n:0};
 function applyQual(){POST.aoOn=fxLv()<2;const k=QUAL.lv+'|'+QUAL.caps[QUAL.lv]+'|'+QDRS.s;if(QUAL.rk===k&&R3)return;QUAL.rk=k;resize();}   // an effects-only step keeps the resolution: no need to rebuild the picture buffers (that cost one long frame per step)
 let CV_RECT=null,hdpr=1;function cvRect(){return CV_RECT||(CV_RECT=cv.getBoundingClientRect());}function cvRectInv(){CV_RECT=null;}
 const _RSZ={w:0,h:0,d:0,r3:null};
-function resize(){const r=cv.getBoundingClientRect();CV_RECT=r;const baseDpr=Math.min(2,window.devicePixelRatio||1);hdpr=baseDpr;let ph=false;try{ph=!!GFX_PHONE;}catch(e){}dpr=Math.max(.5,baseDpr*(ph?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]*QDRS.s));/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); they save on effects instead */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
+function resize(){const r=cv.getBoundingClientRect();CV_RECT=r;const rawDpr=window.devicePixelRatio||1;hdpr=Math.min(2,rawDpr);const _rg=(typeof SET!=='undefined'&&SET)?SET.gfx:'';let ph=false;try{ph=!!GFX_PHONE;}catch(e){}const dprCap=ph?2:(_rg==='ultra'?2:_rg==='high'?1.5:1.25);const baseDpr=Math.min(dprCap,rawDpr);dpr=Math.max(.5,baseDpr*(ph?Math.max(.85,QUAL.caps[QUAL.lv]):QUAL.caps[QUAL.lv]*QDRS.s));/* phones stay sharp (Abdullah 2026-10-29: Low looked bad); Auto caps 3D DPR at 1.25x so 1440p/4K/HiDPI laptops stay silky while HUD stays native hdpr */VW=Math.max(1,r.width);VH=Math.max(1,r.height);
   /* nothing changed (a layout observer firing at the same size): keep the drawing buffers instead of reallocating them (one long frame each time) */
-  const _rg=(typeof SET!=='undefined'&&SET)?SET.gfx:'';
   if(R3&&_RSZ.r3===R3&&_RSZ.w===VW&&_RSZ.h===VH&&_RSZ.d===dpr&&_RSZ.lv===QUAL.lv&&_RSZ.g===_rg&&_RSZ.rt===POST.rt&&hud.width===Math.round(VW*hdpr)&&hud.height===Math.round(VH*hdpr))return;
   if(R3){R3.setPixelRatio(dpr);R3.setSize(VW,VH,false);if(POST.rt)sizePost();CAM.aspect=VW/VH;CAM.updateProjectionMatrix();_RSZ.r3=R3;_RSZ.w=VW;_RSZ.h=VH;_RSZ.d=dpr;_RSZ.lv=QUAL.lv;_RSZ.g=_rg;_RSZ.rt=POST.rt;}
   {const hw=Math.round(VW*hdpr),hh=Math.round(VH*hdpr);if(hud.width!==hw)hud.width=hw;if(hud.height!==hh)hud.height=hh;}}
 // the player can pull the camera higher (ZMAX) and tilt it (cam.tilt: Shift+wheel, Page Up/Down, two fingers up/down) - Abdullah 2026-10-29
 const ZMIN=90;const ZMAX=3400;function zmax(){try{return Math.max(ZMAX,Math.min(6200,Math.round(MAPW*.55)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
-const CAMK={x:0,y:0,vx:0,vy:0};function camKick(dx,dy,s){if(!s)return;CAMK.vx+=dx*s*6.5;CAMK.vy+=dy*s*6.5;}
+const CAMK={x:0,y:0,vx:0,vy:0};function camKick(dx,dy,s){if(!s)return;const len=Math.hypot(dx,dy);if(len<1e-4)return;const cs=Math.min(4.5,Math.abs(s))*(s<0?-1:1);CAMK.vx=Math.max(-24,Math.min(24,CAMK.vx+(dx/len)*cs*2.2));CAMK.vy=Math.max(-24,Math.min(24,CAMK.vy+(dy/len)*cs*2.2));}
 const CAMI={on:0,t:0,d:2.0,x0:0,y0:0,x1:0,y1:0,d0:460,d1:300,yaw0:0,yaw1:0};
 function startCamIntro(x,y){if(typeof KC!=='undefined'&&KC.on)return;CAMI.on=1;CAMI.t=0;CAMI.x1=x;CAMI.y1=y;CAMI.x0=x+65;CAMI.y0=y+95;CAMI.d0=Math.max(460,cam.dist*1.48);CAMI.d1=cam.dist;CAMI.yaw0=CAMI.yaw1=cam.yaw||0;cam.x=cam.tx=CAMI.x0;cam.y=cam.ty=CAMI.y0;cam.dist=cam.td=CAMI.d0;cam.yaw=cam.tyaw=CAMI.yaw0;}
 function cancelCamIntro(){CAMI.on=0;}
 function placeCam(){const d=cam.dist,kz=Math.max(0,Math.min(1,(d-110)/(700-110)));/* cinematic default (presentation, Abdullah 2026-11-13 21:24 "Lower & closer, free zoom"): low pitch up close, the old high view far out; never below ~10 units over the ground */let p=Math.max(.15+kz*.63,Math.asin(Math.min(1,10/d)));p=cam.free?Math.max(.08,Math.min(1.5,cam.pitch)):Math.max(.2,Math.min(1.55,p+(cam.tilt||0)));{const nn=Math.max(2,Math.min(80,d*.04));if(Math.abs(CAM.near-nn)>.25){CAM.near=nn;CAM.updateProjectionMatrix();}}if(typeof SCN!=='undefined'&&SCN&&SCN.fog){const f=SCN.fog,ex=Math.max(0,d-1300)*1.45;if(f._set!==f.near){f.n0=f.near;f.f0=f.far;f._zoomEx=-1;}if(f._zoomEx!==ex){f.near=f.n0+ex;f.far=f.f0+ex;f._set=f.near;f._zoomEx=ex;if(typeof WATER!=='undefined'&&WATER&&WATER.material&&WATER.material.uniforms.fogNF)WATER.material.uniforms.fogNF.value.set(f.near,f.far);}}/* zoomed far out, push the haze back so the battlefield stays clear */cam.x=Math.max(0,Math.min(MAPW,cam.x));cam.y=Math.max(Math.min(60+cam.dist*.5,MAPH/2),Math.min(MAPH+120,cam.y));{const lo=Math.min(cam.dist*.55,MAPW/2);cam.x=Math.max(lo,Math.min(MAPW-lo,cam.x));}
-  const sx=(shake>.3?rnd(-shake,shake):0)+CAMK.x,sy=(shake>.3?rnd(-shake,shake):0)+CAMK.y;
+  const shA=shake>.15?Math.min(4.5,shake)*Math.min(1,d/360):0,sx=(shA>0?rnd(-shA,shA):0)+CAMK.x,sy=(shA>0?rnd(-shA,shA):0)+CAMK.y;
   const gh0=(typeof G!=='undefined'&&G&&G.hgrid&&typeof groundH==='function')?Math.max(0,groundH(cam.x,cam.y)):0;
   {const ry=camYaw(),hd=Math.cos(p)*d,cx=cam.x+sx+Math.sin(ry)*hd,cz=cam.y+Math.cos(ry)*hd+sy;
     const ghC=(typeof G!=='undefined'&&G&&G.hgrid&&typeof groundH==='function')?Math.max(0,groundH(cx,cz)):0;
     CAM.position.set(cx,Math.max(gh0+Math.sin(p)*d,ghC+12),cz);}/* battle view turns with cam.yaw (Q), photo mode orbits with cam.ryaw */CAM.lookAt(cam.x+sx,gh0,cam.y+sy);CAM.updateMatrixWorld();if(window.SKY)SKY.position.copy(CAM.position);
-  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);if(typeof FILL!=='undefined'&&FILL){FILL.position.set(cam.x-SUNOFF[0],Math.max(520,SUNOFF[1]*.85),cam.y-SUNOFF[2]);FILL.target.position.set(cam.x,gh0,cam.y);}const hs=Math.max(380,Math.min(2800,d*1.05)),hq=Math.pow(2,Math.ceil(Math.log2(hs)*8)/8),sc=SUN.shadow.camera;if(sc.right!==hq){sc.left=-hq;sc.right=hq;sc.top=hq;sc.bottom=-hq;sc.updateProjectionMatrix();}
+  SUN.position.set(cam.x+SUNOFF[0],SUNOFF[1],cam.y+SUNOFF[2]);SUN.target.position.set(cam.x,gh0,cam.y);if(typeof FILL!=='undefined'&&FILL){FILL.position.set(cam.x-SUNOFF[0],Math.max(520,SUNOFF[1]*.85),cam.y-SUNOFF[2]);FILL.target.position.set(cam.x,gh0,cam.y);}const hs=d<450?Math.max(150,d*.82+Math.max(0,d-260)*.48):Math.min(2800,d*1.05),hq=Math.pow(2,Math.ceil(Math.log2(hs)*8)/8),sc=SUN.shadow.camera;if(sc.right!==hq){sc.left=-hq;sc.right=hq;sc.top=hq;sc.bottom=-hq;sc.updateProjectionMatrix();SUN.shadow.normalBias=hq<250?.58:.85;}
   {const rv=camVec(100,0);TMP.set(cam.x+sx,gh0,cam.y+sy).project(CAM);const ax=TMP.x,ay=TMP.y;TMP.set(cam.x+sx+rv.x,gh0,cam.y+sy+rv.y).project(CAM);PPU=Math.max(.02,Math.hypot((TMP.x-ax)*VW/2,(TMP.y-ay)*VH/2)/100);}}
 // Smooth camera: jumps (minimap, Home, squad hotkeys), scrolling and zoom set a target and the camera eases toward it
 // every frame (frame-rate independent). Anything that moves the camera directly is respected.
@@ -79,7 +78,7 @@ function centerOn(x,y,instant){cancelCamIntro();camTarget();CAMS.vx=CAMS.vy=0;/*
 function camTarget(){if(cam.tx==null||cam.x!==cam._xl||cam.y!==cam._yl){cam.tx=cam.x;cam.ty=cam.y;}if(cam.td==null||cam.dist!==cam._dl)cam.td=cam.dist;}
 function camTick(dt){if(CAMI.on){CAMI.t+=dt;const k=Math.min(1,CAMI.t/CAMI.d),e=1-Math.pow(1-k,3);cam.x=cam.tx=CAMI.x0+(CAMI.x1-CAMI.x0)*e;cam.y=cam.ty=CAMI.y0+(CAMI.y1-CAMI.y0)*e;cam.dist=cam.td=CAMI.d0+(CAMI.d1-CAMI.d0)*e;cam.yaw=cam.tyaw=CAMI.yaw0+(CAMI.yaw1-CAMI.yaw0)*e;cam._xl=cam.x;cam._yl=cam.y;cam._dl=cam.dist;if(k>=1)CAMI.on=0;}
   camTarget();const k=1-Math.exp(-dt*9),kz=1-Math.exp(-dt*(SET.mCam===0?11:8));/* wheel zoom eases toward the cursor (controlsfeel: a touch softer with Camera smoothing on) */if(cam.tyaw!=null&&cam.tyaw!==cam.yaw){cam.yaw=(cam.yaw||0)+(cam.tyaw-(cam.yaw||0))*(1-Math.exp(-dt*10));if(Math.abs(cam.tyaw-cam.yaw)<.002)cam.yaw=cam.tyaw;}cam.x+=(cam.tx-cam.x)*k;cam.y+=(cam.ty-cam.y)*k;cam.dist+=(cam.td-cam.dist)*kz;
-  if(CAMK.x||CAMK.y||CAMK.vx||CAMK.vy){const kdt=Math.min(dt,.04);CAMK.vx+=(-CAMK.x*52-CAMK.vx*11)*kdt;CAMK.vy+=(-CAMK.y*52-CAMK.vy*11)*kdt;CAMK.x+=CAMK.vx*kdt;CAMK.y+=CAMK.vy*kdt;if(Math.hypot(CAMK.x,CAMK.y,CAMK.vx,CAMK.vy)<.02)CAMK.x=CAMK.y=CAMK.vx=CAMK.vy=0;}
+  if(CAMK.x||CAMK.y||CAMK.vx||CAMK.vy){const kdt=Math.min(dt,.04);CAMK.vx+=(-CAMK.x*64-CAMK.vx*14)*kdt;CAMK.vy+=(-CAMK.y*64-CAMK.vy*14)*kdt;CAMK.x=Math.max(-5.5,Math.min(5.5,CAMK.x+CAMK.vx*kdt));CAMK.y=Math.max(-5.5,Math.min(5.5,CAMK.y+CAMK.vy*kdt));if(Math.hypot(CAMK.x,CAMK.y,CAMK.vx,CAMK.vy)<.02)CAMK.x=CAMK.y=CAMK.vx=CAMK.vy=0;}
   if(Math.abs(cam.tx-cam.x)<.05)cam.x=cam.tx;if(Math.abs(cam.ty-cam.y)<.05)cam.y=cam.ty;if(Math.abs(cam.td-cam.dist)<.05)cam.dist=cam.td;cam._xl=cam.x;cam._yl=cam.y;cam._dl=cam.dist;}
 // which city building is under the cursor (rooftops included)
 const _swV=new THREE.Vector2(),_swO=new THREE.Vector3(),_hudP={x:0,y:0,z:0},_hudP2={x:0,y:0,z:0};
@@ -197,27 +196,50 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
             if(e.busy||(e.q&&e.q.length)){col=0xf2b238;op=.34+.22*(.5+.5*Math.sin(G.t*5.5+e.id));}
             else{col=0x38f278;op=.42+.22*(.5+.5*Math.sin(G.t*3.2+e.id));}}
           pl.bm.color.setHex(col);pl.hm.color.setHex(col);pl.hm.opacity=op;}}}
-    else{const s=e.s,c=s.cls;if(s.dom==='ground'&&s.armor==='heavy'){const ft=G.t-(e.lastFire||-9);if(ft<.2&&ft>=0){const k=(1-ft/.2)*2.4,ang=itang??iva;o.position.x-=Math.cos(ang)*k;o.position.z-=Math.sin(ang)*k;o.rotation.x=0;}}if(s.dom==='naval'){o.rotation.z=Math.sin(G.t*1.1+e.id)*.025;o.rotation.x=Math.sin(G.t*.8+e.id*2)*.02;o.position.y+=Math.sin(G.t*1.4+e.id)*.6;}const mv0=G.t-(e.mv||-9)<.15||(e.mvC>0);let yawT=iva;if(o.userData.model&&!P.turret&&!mv0&&itang!=null&&G.t-(e.lastFire||-9)<4&&s.dom!=='air')yawT=itang;
+    else{const s=e.s,c=s.cls,ud0=o.userData;
+      // Purely visual shot detection & spring-damped recoil/suspension kick for heavy ground vehicles (never mutates sim state)
+      if(s.dom==='ground'&&!_INF_CLS.has(s.cls)){
+        const lf=e.lastFire,cdNow=e.cd||0;
+        const fired=(lf!=null&&lf!==ud0._fireT&&G.t-lf<.28)||(cdNow>.35&&(ud0._pcd??0)<=.12&&G.t-(ud0._fireAt||-9)>.22);
+        ud0._fireT=lf;ud0._pcd=cdNow;
+        if(fired){ud0._fireAt=G.t;const kw=(s.wpn==='cannon'||c==='tank'||c==='arty')?1.0:(s.rocket?.58:s.armor==='heavy'?.72:.22),da=(itang??iva)-iva;
+          ud0._rkPv=(ud0._rkPv||0)+Math.cos(da)*1.28*kw;ud0._rkRv=(ud0._rkRv||0)+Math.sin(da)*1.16*kw;
+          ud0._rkB=Math.max(ud0._rkB||0,2.5*kw);ud0._rkBack=Math.max(ud0._rkBack||0,1.35*kw);ud0._rkDa=da;}
+        if(ud0._rkP||ud0._rkPv||ud0._rkR||ud0._rkRv||ud0._rkB||ud0._rkBack){
+          const kdt=Math.min(dt,.04);
+          ud0._rkPv=(ud0._rkPv||0)+(-(ud0._rkP||0)*54-(ud0._rkPv||0)*9.2)*kdt;ud0._rkP=(ud0._rkP||0)+ud0._rkPv*kdt;
+          ud0._rkRv=(ud0._rkRv||0)+(-(ud0._rkR||0)*54-(ud0._rkRv||0)*9.2)*kdt;ud0._rkR=(ud0._rkR||0)+ud0._rkRv*kdt;
+          ud0._rkB=(ud0._rkB||0)*Math.exp(-kdt*11.5);ud0._rkBack=(ud0._rkBack||0)*Math.exp(-kdt*16);
+          if(Math.abs(ud0._rkP)<1e-4&&Math.abs(ud0._rkPv)<1e-4){ud0._rkP=0;ud0._rkPv=0;}
+          if(Math.abs(ud0._rkR)<1e-4&&Math.abs(ud0._rkRv)<1e-4){ud0._rkR=0;ud0._rkRv=0;}
+          if(ud0._rkB<1e-3)ud0._rkB=0;if(ud0._rkBack<1e-3)ud0._rkBack=0;
+          if(ud0._rkBack){const ang=itang??iva;o.position.x-=Math.cos(ang)*ud0._rkBack;o.position.z-=Math.sin(ang)*ud0._rkBack;}}}
+      if(s.dom==='naval'){o.rotation.z=Math.sin(G.t*1.1+e.id)*.025;o.rotation.x=Math.sin(G.t*.8+e.id*2)*.02;o.position.y+=Math.sin(G.t*1.4+e.id)*.6;}const mv0=G.t-(e.mv||-9)<.15||(e.mvC>0);let yawT=iva;if(o.userData.model&&!P.turret&&!mv0&&itang!=null&&G.t-(e.lastFire||-9)<4&&s.dom!=='air')yawT=itang;
       if(o.userData.yaw==null||o.userData._off){o.userData.yaw=yawT;o.userData._off=0;}else o.userData.yaw=lerpA(o.userData.yaw,yawT,Math.min(1,dt*3.5));o.rotation.y=-o.userData.yaw;
-      if(P.turret){const da=(itang??iva)-iva;P.turret.rotation.y=-da;if(s.dom==='ground'&&s.armor==='heavy'){const ft=G.t-(e.lastFire||-9),tu=P.turret,bx0=tu.userData.bx0??(tu.userData.bx0=tu.position.x),bz0=tu.userData.bz0??(tu.userData.bz0=tu.position.z);if(ft>=0&&ft<.32){const r=Math.sin(Math.min(1,ft/.06)*Math.PI*.5)*Math.exp(-Math.max(0,ft-.05)*10)*1.9;tu.position.x=bx0-Math.cos(da)*r;tu.position.z=bz0-Math.sin(da)*r;}else{tu.position.x=bx0;tu.position.z=bz0;}}}
+      if(P.turret){const da=(itang??iva)-iva;P.turret.rotation.y=-da;if(s.dom==='ground'&&(s.armor==='heavy'||c==='tank'||c==='arty')){const tu=P.barrel||P.turret,bx0=tu.userData.bx0??(tu.userData.bx0=tu.position.x),bz0=tu.userData.bz0??(tu.userData.bz0=tu.position.z),rb=ud0._rkB||0;if(rb>1e-3){const rda=P.barrel?0:da;tu.position.x=bx0-Math.cos(rda)*rb;tu.position.z=bz0-Math.sin(rda)*rb;}else{tu.position.x=bx0;tu.position.z=bz0;}}}
       if(P.rail||P.jacks){const wantDep=(!mv0&&(!!e.target||(G.t-(e.lastFire||-9)<8)||!!e.lastV||((e.icCd||0)>G.t)))?1:0,d0=o.userData.dep??0,dep=o.userData.dep=d0+(wantDep-d0)*Math.min(1,dt*3.2);
         if(P.rail){const r0=P.rail.userData.r0??.14,r1=P.rail.userData.r1??.7;P.rail.rotation.z=r0+(r1-r0)*dep;}
         if(P.jacks&&P.jacks.userData.legs){for(const l of P.jacks.userData.legs)l.g.rotation.x=l.side*1.12*(1-dep);
           if(d0<.85&&dep>=.85&&inView(e.x,e.y,.2))for(let q=0;q<6;q++){const a=q/6*6.283+rnd(-.3,.3),rr=(e.r||14)*.85;part({x:e.x+Math.cos(a)*rr,y:e.y+Math.sin(a)*rr,h:gh+1.5,vx:Math.cos(a)*rnd(12,26),vy:Math.sin(a)*rnd(12,26),rise:rnd(4,10),c:C_DUST,s:rnd(4,7),g:8,d:rnd(.5,.9),a:.38});}}}
       if(P.ramp){const onR=typeof BFX!=='undefined'&&BFX.ramps&&(BFX.ramps.get(e.id)||0)>_syncNow,rmp=o.userData.rmp=(o.userData.rmp||0)+((onR?1:0)-(o.userData.rmp||0))*Math.min(1,dt*(onR?6:2.5));P.ramp.rotation.z=-1.32*rmp;if(!onR&&rmp<.01&&typeof BFX!=='undefined'&&BFX.ramps&&BFX.ramps.has(e.id))BFX.ramps.delete(e.id);}
-      // ground vehicles: follow the terrain slope, squat under acceleration, dip when braking and lean into turns
-      if(s.dom==='ground'&&!_INF_CLS.has(s.cls)&&o.userData.model){const ud=o.userData,v=e.v||0,ft=G.t-(e.lastFire||-9),lv=typeof isLightVeh==='function'&&isLightVeh(e);
-        const needSl=!ud._slOk||((v>=1||Math.abs(ud.sp||0)>1e-3||Math.abs(ud.sr||0)>1e-3||ud.rock||(ft>=0&&ft<.8))&&(d2C<450*450||((e.id^_syncFr)&1)===0));
-        if(needSl){const ca=Math.cos(iva),sa=Math.sin(iva),L=Math.max(10,e.r*1.1);
-          const fr=viewH(e.x+ca*L,e.y+sa*L),bk=viewH(e.x-ca*L,e.y-sa*L),lf=viewH(e.x-sa*L*.7,e.y+ca*L*.7),rt=viewH(e.x+sa*L*.7,e.y-ca*L*.7);
-          ud._tp=Math.atan2(fr-bk,2*L);ud._tr=Math.atan2(lf-rt,1.4*L);ud._slOk=1;
-          const acc=(v-(ud.pv??v))/Math.max(dt,1e-3);ud.pv=v;
-          const yr=angDiff(ud.pyaw2??ud.yaw,ud.yaw)/Math.max(dt,1e-3);ud.pyaw2=ud.yaw;
-          const pm=lv?.08:.055,rm=lv?.075:.055,pk=lv?.0014:.00095,rk=lv?.0013:.00085;
-          ud.sp=(ud.sp||0)+((Math.max(-pm,Math.min(pm,acc*pk)))-(ud.sp||0))*Math.min(1,dt*(lv?7.5:5));ud.sr=(ud.sr||0)+((Math.max(-rm,Math.min(rm,yr*v*rk)))-(ud.sr||0))*Math.min(1,dt*(lv?6.5:4.5));
-          /* GAME FEEL (q-feel): the hull rocks on its suspension when the gun fires - nose kicks up and settles in two swings (a cannon rocks the whole tank, a machine gun barely moves it), sideways when the turret points off to one side. View only. */let fz=0,fx=0;if(ft>=0&&ft<.75){const kw=s.wpn==='cannon'?1:(s.rof||0)>=1?.6:.18,rk2=Math.exp(-ft*6.5)*Math.sin(ft*17)*.05*kw,da=(itang??iva)-iva;fz=rk2*Math.cos(da);fx=rk2*Math.sin(da);}ud.rock=fz;
-          o.rotation.order="YZX";o.rotation.z=ud._tp+ud.sp+fz;o.rotation.x=-ud._tr+ud.sr+fx;}
-        if(v>2)o.position.y+=Math.sin(G.t*(lv?28:20)+e.id)*(lv?.22:.11)*Math.min(1,v/40);}
+      // ground vehicles: follow the terrain slope, squat under acceleration, dip when braking, lean into turns, and rock on recoil spring
+      if(s.dom==='ground'&&!_INF_CLS.has(s.cls)){const ud=o.userData,v=e.v||0,lv=typeof isLightVeh==='function'&&isLightVeh(e),rkOn=!!(ud._rkP||ud._rkR||ud._rkPv||ud._rkRv);
+        if(ud.model){
+          const needSl=!ud._slOk||rkOn||((v>=1||Math.abs(ud.sp||0)>1e-3||Math.abs(ud.sr||0)>1e-3)&&(d2C<450*450||((e.id^_syncFr)&1)===0));
+          if(needSl){const ca=Math.cos(iva),sa=Math.sin(iva),L=Math.max(10,e.r*1.1);
+            const fr=viewH(e.x+ca*L,e.y+sa*L),bk=viewH(e.x-ca*L,e.y-sa*L),lf=viewH(e.x-sa*L*.7,e.y+ca*L*.7),rt=viewH(e.x+sa*L*.7,e.y-ca*L*.7);
+            ud._tp=Math.atan2(fr-bk,2*L);ud._tr=Math.atan2(lf-rt,1.4*L);ud._slOk=1;
+            const acc=(v-(ud.pv??v))/Math.max(dt,1e-3);ud.pv=v;
+            const yr=angDiff(ud.pyaw2??ud.yaw,ud.yaw)/Math.max(dt,1e-3);ud.pyaw2=ud.yaw;
+            const pm=lv?.085:.065,rm=lv?.078:.058,pk=lv?.0015:.00115,rk=lv?.0013:.0009;
+            ud.sp=(ud.sp||0)+((Math.max(-pm,Math.min(pm,acc*pk)))-(ud.sp||0))*Math.min(1,dt*(lv?7.5:5.2));ud.sr=(ud.sr||0)+((Math.max(-rm,Math.min(rm,yr*v*rk)))-(ud.sr||0))*Math.min(1,dt*(lv?6.5:4.5));
+            const hMesh=ud.hull||P.hull;
+            o.rotation.order="YZX";
+            if(hMesh&&hMesh!==o){o.rotation.z=ud._tp+ud.sp;o.rotation.x=-ud._tr+ud.sr;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;}
+            else{o.rotation.z=ud._tp+ud.sp+(ud._rkP||0);o.rotation.x=-ud._tr+ud.sr+(ud._rkR||0);}
+            ud.rock=ud._rkP||0;}
+          if(v>2)o.position.y+=Math.sin(G.t*(lv?28:20)+e.id)*(lv?.22:.11)*Math.min(1,v/40);}
+        else if(rkOn||ud.rock){const hMesh=ud.hull||P.hull||P.body||o;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;ud.rock=ud._rkP||0;}}
       if(P.mods){const md=e.mod|0;for(let mi=0;mi<3;mi++)P.mods[mi].visible=(md===mi+1);}
       if(e.jamSlow>G.t&&inView(e.x,e.y,.25)&&Math.random()<dt*7)part({x:e.x+rnd(-7,7),y:e.y+rnd(-7,7),h:gh+rnd(6,12),vh:rnd(8,18),add:true,c:[.4,1.2,2.8],s:rnd(2,3.4),d:.4,a:.75});
       const hAk=s.cap&&ialt!=null?ialt:(e.landed?0:1),hGnd=e.landed&&hAk<.05;
@@ -226,7 +248,7 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
         const hov=1-Math.min(1,hv/Math.max(40,e.s.spd)),ptT=e.landed?0:Math.max(-.26,Math.min(.28,hv/Math.max(60,e.s.spd)*.22+ha*.0022)),rlT=e.landed?0:Math.max(-.42,Math.min(.42,tr*.36));
         ud.pt=(ud.pt||0)+(ptT-(ud.pt||0))*Math.min(1,dt*2.4);ud.rl=(ud.rl||0)+(rlT-(ud.rl||0))*Math.min(1,dt*3.2);
         o.rotation.z=-ud.pt+(e.landed?0:Math.sin(G.t*1.1+e.id)*.022*hov);o.rotation.x=ud.rl+(e.landed?0:Math.cos(G.t*.9+e.id)*.028*hov);if(!hGnd){o.position.y+=Math.sin(G.t*1.3+e.id)*1.2*hAk;}}
-      if(s.cls==='heli'&&!hGnd){rotorWash(e,o,dt);if(s.cap&&hAk<.65&&hAk>.05&&Math.random()<dt*10)part({x:e.x+rnd(-26,26),y:e.y+rnd(-26,26),h:groundH(e.x,e.y)+1.5,vx:rnd(-55,55),vy:rnd(-55,55),c:C_DUST,s:rnd(3.2,5.5),g:6,d:.55,a:.16});}
+      if((e.kind==='heli'||e.kind==='heavylift'||e.kind==='airlift')&&!hGnd){rotorWash(e,o,dt);if(s.cap&&hAk<.65&&hAk>.05&&Math.random()<dt*10)part({x:e.x+rnd(-26,26),y:e.y+rnd(-26,26),h:groundH(e.x,e.y)+1.5,vx:rnd(-55,55),vy:rnd(-55,55),c:C_DUST,s:rnd(3.2,5.5),g:6,d:.55,a:.16});}
       if(s.dom==='naval')shipWake(e,o,dt);
       if(e.kind==='sub'){const ud=o.userData;ud.sk=(ud.sk||0)+((e.hid?-6:0)-(ud.sk||0))*Math.min(1,dt*1.5);o.position.y+=ud.sk;} // submerged: sinks under the water, surfaces when it fires
       if(s.dom==='ground'&&!_INF_CLS.has(s.cls))dustTrail(e,o,dt);// RF13: every moving ground vehicle, not just heavy armour
@@ -260,7 +282,9 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
         if(sqn>1){ud.sseen=1;ud.sdd=undefined;m.visible=true;if(ud.blob)ud.blob.visible=true;}if(ud.wph===undefined)ud.wph=(e.id*.618+k*.31)%1;
         const isLdr=!!m.userData.ldr,sv=isLdr?1:1+(Math.abs(e.id*13+k*29)%7-3)*.012,runM=isLdr?0:run0,gaM=(isLdr?.26:ga0)*sv,gsM=isLdr?.52:gs0;
         if(wa>0&&W)ud.wph=(ud.wph+dt*(isLdr?Math.min(.72,.34*gv/Math.max(1,gSweep(W,gaM,0))):.90*gsM*gv/Math.max(1,gSweep(W,gaM,runM))))%1;
-        if(ud.dth){ud.dth=null;ud.sdd=undefined;if(W)for(const q in W){const j=W[q];if(j&&j.b)j.b.quaternion.copy(j.q0);}WCH++;}m.position.y=0;m.rotation.x=0;m.rotation.z=0;if(ud.bz!==undefined)m.position.z=ud.bz;const b=br?.003*Math.round(.018*Math.sin(G.t*1.7+e.id+k*2.1)/.003):0;/* breath in 0.003 rad steps (a quarter of a degree: not visible) so a standing soldier is only re-posed every ~0.2 s and can stay rigid in between */const c0=WCH;if(pose&&W&&(wa>0||ud.wl||b!==(ud.pb||0)))m.position.y=ud.py=walkPose(m,ud.wph,wa,gaM,gsM,runM,b);else if(b)m.position.y=ud.py||0;ud.pb=b;ud.wl=wa>0||b!==0;if(pose&&W&&SET_POSTURE()&&postApply(m,ud,e,k,dt,pt,moving,pf))ud.wl=true;const hDt=G.t-(e.lastHit||-9);if(hDt>=0&&hDt<.22)m.rotation.x-=Math.sin((hDt/.22)*Math.PI)*.18;rgTick(m,ud,W,on,c0,o);k++;}}else if(o.userData.cleric){P.body.position.y=moving?Math.abs(Math.sin(G.t*5+e.id))*.22:0;P.body.rotation.x=moving?Math.sin(G.t*5+e.id)*.03:0;}else P.body.position.y=moving&&!o.userData.mixers?Math.abs(Math.sin(G.t*12+e.id))*1.2:0;}
+        if(ud.dth){ud.dth=null;ud.sdd=undefined;if(W)for(const q in W){const j=W[q];if(j&&j.b)j.b.quaternion.copy(j.q0);}WCH++;}m.position.y=0;m.rotation.x=0;m.rotation.z=0;if(ud.bz!==undefined)m.position.z=ud.bz;const b=br?.003*Math.round(.018*Math.sin(G.t*1.7+e.id+k*2.1)/.003):0;/* breath in 0.003 rad steps (a quarter of a degree: not visible) so a standing soldier is only re-posed every ~0.2 s and can stay rigid in between */const c0=WCH;if(pose&&W&&(wa>0||ud.wl||b!==(ud.pb||0)))m.position.y=ud.py=walkPose(m,ud.wph,wa,gaM,gsM,runM,b);else if(b)m.position.y=ud.py||0;ud.pb=b;ud.wl=wa>0||b!==0;if(pose&&W&&SET_POSTURE()&&postApply(m,ud,e,k,dt,pt,moving,pf))ud.wl=true;const hDt=G.t-(e.lastHit||-9);if(hDt>=0&&hDt<.22)m.rotation.x-=Math.sin((hDt/.22)*Math.PI)*.18;rgTick(m,ud,W,on,c0,o);k++;}}else if(o.userData.cleric){P.body.position.y=moving?Math.abs(Math.sin(G.t*5+e.id))*.22:0;P.body.rotation.x=moving?Math.sin(G.t*5+e.id)*.03:0;}else P.body.position.y=moving&&!o.userData.mixers?Math.abs(Math.sin(G.t*12+e.id))*1.2:0;
+        // Infantry suppression dust: pinned/suppressed squads taking fire kick up crisp dirt/concrete puffs around their boots
+        if((e.supp||0)>.48&&((G.t-(e.lastHit||-9)<1.3)||(e.supp||0)>.68)&&fxLv()<2&&typeof suppDustFX==='function'){ud0._supDustT=(ud0._supDustT||0)-dt;if(ud0._supDustT<=0){ud0._supDustT=rnd(.24,.46);suppDustFX(o.position.x+rnd(-9,9),o.position.z+rnd(-9,9),1);}}}
       if(P.eye){const on=!!e.hid&&e.team===ME&&!e.dead;P.eye.visible=on;if(on)P.eye.quaternion.copy(o.quaternion).invert().multiply(CAM.quaternion);}// hidden Infiltrator: its owner (only) sees a small eye above it, always facing the screen
       if(c==='hero'&&P.body&&!o.userData.model){const hid=e.hid;P.body.material=hid?(MAT.stealth||(MAT.stealth=new THREE.MeshStandardMaterial({vertexColors:true,color:0x5a6878})/* hidden: solid, cool-tinted (was 35% see-through) */)):MAT.std;}
       if(c==='jet'&&!e.landed){const ud=o.userData;o.rotation.order='YZX';const tr=angDiff(ud.pjy??e.va,e.va)/Math.max(dt,1e-3);ud.pjy=e.va;ud.bk=(ud.bk||0)+((Math.max(-1.05,Math.min(1.05,tr*.52)))-(ud.bk||0))*Math.min(1,dt*3);
@@ -268,10 +292,14 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
         if(P.glow){const ab=(e.toT!=null&&G.t-e.toT<4)||vy>25,ud2=o.userData,k=ud2.abk=(ud2.abk||0)+((ab?1:0)-(ud2.abk||0))*Math.min(1,dt*4);const sx=.22+.78*k,sr=.75+.25*k;if(P.glow.name==='exhaust'){for(const ch of P.glow.children){const r=ch.userData.r||1;ch.scale.set(r*sx,r*sr,r*sr);}}else P.glow.scale.setScalar(ab?1.6:1);}
         {const yw=e.va||0,cx=Math.cos(yw),sx=Math.sin(yw),hard=Math.abs(ud.bk)>.55||Math.abs(ud.pc)>.35;for(const sd of [-1,1]){if(Math.random()<dt*(hard?24:5)){const wx=e.x-cx*6-sx*sd*15,wy=e.y-sx*6+cx*sd*15;part({x:wx,y:wy,h:gh+sd*Math.sin(ud.bk)*8,c:[.93,.94,.96],s:hard?1.5:1,g:0,d:hard?.42:.22,a:hard?.16:.07,f:0});}}
           if(Math.random()<dt*15)part({x:e.x-cx*24,y:e.y-sx*24,h:gh+1,c:[.55,.54,.52],s:rnd(1.4,2.2),g:0,d:rnd(.2,.35),a:.08,f:0});}}
-      if(c==='heli'&&!e.landed&&gh-groundH(e.x,e.y)<70&&Math.random()<dt*2)part({x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),h:groundH(e.x,e.y)+1,vx:rnd(-40,40),vy:rnd(-40,40),c:C_DUST,s:rnd(2.8,4.5),g:5,d:.45,a:.1});
+      if((e.kind==='heli'||e.kind==='heavylift'||e.kind==='airlift')&&!e.landed&&gh-groundH(e.x,e.y)<70&&Math.random()<dt*2)part({x:e.x+rnd(-20,20),y:e.y+rnd(-20,20),h:groundH(e.x,e.y)+1,vx:rnd(-40,40),vy:rnd(-40,40),c:C_DUST,s:rnd(2.8,4.5),g:5,d:.45,a:.1});
       if(P.ashadow){const gy=Math.max(groundH(e.x,e.y),typeof WL==='number'?WL:0),alt=Math.max(0,o.position.y-gy),bs=P.ashadow.userData.bScale||32,sc=bs*Math.max(.52,1-alt/360);P.ashadow.visible=!e.landed;
         if(P.ashadow.visible){_ashQ.copy(o.quaternion).invert();_ashV.set(0,gy-o.position.y+.75,0).applyQuaternion(_ashQ);P.ashadow.position.copy(_ashV);_ashYq.setFromAxisAngle(_ashUp,o.rotation.y);P.ashadow.quaternion.copy(_ashQ).multiply(_ashYq);P.ashadow.scale.set(sc*1.15,1,sc*.95);}}
       if(moving){const dx=e.x-(e.lx??e.x),dy=e.y-(e.ly??e.y),dd=Math.hypot(dx,dy);e.odo=(e.odo||0)+dd;
+        if(s.dom==='ground'&&(e.kind==='tank'||e.kind==='arty'||e.kind==='dozer'||e.kind==='sam'||e.kind==='ifv'||c==='tank'||c==='arty'||(s.armor==='heavy'&&!_INF_CLS.has(c)&&e.kind!=='harv'&&e.kind!=='ammot'))){
+          const rx=o.position.x,rz=o.position.z;
+          if(ud0._rutX==null){ud0._rutX=rx;ud0._rutZ=rz;ud0._rutD=0;}
+          else{const rd=Math.hypot(rx-ud0._rutX,rz-ud0._rutZ);ud0._rutX=rx;ud0._rutZ=rz;if(rd<80){ud0._rutD=(ud0._rutD||0)+rd;if(ud0._rutD>=20){ud0._rutD%=20;if(typeof stampRut==='function')stampRut(rx,rz,ud0.yaw??iva,Math.max(12,(e.r||12)*1.55),22);}}}}
         if(s.dom==='ground'&&s.armor==='heavy'&&Math.floor(e.odo/8)!==Math.floor((e.odo-dd)/8)){const ca=Math.cos(e.va),sa=Math.sin(e.va),w=e.r*.68;track(e.x-sa*w,e.y+ca*w,e.va);track(e.x+sa*w,e.y-ca*w,e.va);if(Math.random()<.22)for(let q=0;q<2;q++)part({x:e.x-ca*e.r,y:e.y-sa*e.r,h:gh+2,vx:-ca*rnd(20,50)+rnd(-15,15),vy:-sa*rnd(20,50)+rnd(-15,15),vh:rnd(40,90),c:[.25,.2,.14],s:rnd(1.2,2.2),f:.8,grav:1,d:rnd(.35,.6),a:.55});}
         if(s.dom==='ground'&&s.armor==='heavy'&&Math.random()<dt*3.5){const ca=Math.cos(e.va),sa=Math.sin(e.va);part({x:e.x-ca*e.r*1.1,y:e.y-sa*e.r*1.1,h:gh+7,vx:-ca*10,vy:-sa*10,rise:14,c:[.3,.29,.27],c2:[.5,.48,.45],ck:.3,s:rnd(1.4,2.2),g:3.5,d:rnd(.35,.55),a:.12});}
         if(e.kind==='ship'&&dd>0&&Math.random()<dt*(fxPH()?1.5:3)){const ca=Math.cos(e.va),sa=Math.sin(e.va);part({x:e.x-ca*e.r*.1,y:e.y-sa*e.r*.1,h:WL+e.r*.75,vx:-ca*6,vy:-sa*6,rise:rnd(10,16),c:[.36,.35,.34],c2:[.55,.55,.54],ck:.4,s:rnd(2,3.2),g:4,d:rnd(.9,1.5),a:.09});}
@@ -723,8 +751,7 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
     c.save();c.lineCap='round';for(let ai=0;ai<4;ai++){const a=_AIM_ANG[ai],dx=Math.cos(a),dy=Math.sin(a),p1=toScreen0(w.x+dx*ir,groundH(w.x+dx*ir,w.y+dy*ir)+2.5,w.y+dy*ir,_hudP),p2=toScreen0(w.x+dx*r*1.12,groundH(w.x+dx*r*1.12,w.y+dy*r*1.12)+2.5,w.y+dy*r*1.12,_hudP2);
       if(p1.z<=1&&p2.z<=1){c.beginPath();c.moveTo(p1.x,p1.y);c.lineTo(p2.x,p2.y);c.lineWidth=3.6;c.strokeStyle='rgba(0,0,0,.68)';c.stroke();c.lineWidth=1.7;c.strokeStyle=col;c.stroke();}}
     c.restore();}}}
-  try{if(typeof drawLogiWorld==='function')drawLogiWorld(c);}catch(_){}
-  if(flash>0){c.fillStyle=`rgba(255,236,210,${flash*.45})`;c.fillRect(0,0,VW,VH);}}
+  try{if(typeof drawLogiWorld==='function')drawLogiWorld(c);}catch(_){}}
 /* Box select (controlsfeel): a dark outline under a bright line plus corner brackets, so the rectangle reads on sand, snow and grass alike. */
 function selBox(c){const w=Math.abs(mouse.x-drag.x0),h=Math.abs(mouse.y-drag.y0),x=Math.min(drag.x0,mouse.x)+.5,y=Math.min(drag.y0,mouse.y)+.5;
   c.fillStyle='rgba(138,240,166,.12)';c.fillRect(x,y,w,h);c.lineWidth=3;c.strokeStyle='rgba(0,0,0,.5)';c.strokeRect(x,y,w,h);c.lineWidth=1.25;c.strokeStyle='#b8ffcb';c.strokeRect(x,y,w,h);

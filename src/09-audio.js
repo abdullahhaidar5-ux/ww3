@@ -132,27 +132,54 @@ function osc(dst,t,type,f1,f2,dur,gain,att=.003,pri=1){const counted=dst!==AU.ui
   if(counted)SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;if(counted)SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();g.disconnect();}catch(_){}if(AU.ctx===c&&SFX.oscPool.length<24)SFX.oscPool.push(g);};
   o.onended=rel;try{o.start(t);o.stop(t+dur+.05);}catch(_){rel();}}
 function auHeat(v){AU.heat=Math.min(1,(AU.heat||0)+v);}
+function sfxSnap(b,t,sp,heavy,lo){if(typeof cam==='undefined'||!cam||cam.dist>=480||sp.far>.6||sp.v<.14)return;
+  if(SFX.sv>=(lo?12:18)||!limit('snap',lo?2:4,.12,sp.v,.045))return;
+  const zp=Math.max(0,Math.min(1,(480-cam.dist)/260))*Math.max(0,1-sp.far*1.35),sv=Math.min(.26,sp.v*(.11+.15*zp));
+  nz(b,t,.016,'highpass',heavy?2700+Math.random()*900:3400+Math.random()*1100,1800,sv,.9,null,.4);
+  osc(b,t,'triangle',(heavy?1650:2300)+Math.random()*450,520,.018,sv*.42,.0015,.4);}
 function sfxShot(x,y,s){if(!auOn())return;const sp=spatial(x,y);if(!sp||sp.v<.02){if(AU.sfxOn)AU.farH=Math.min(8,(AU.farH||0)+(s>8?.5:.1));return;}auHeat(s>8?.03:s>5?.018:.006);
   const lo=typeof fxPH==='function'&&fxPH(),pw=s>8?1.6:s>5?1.2:.8;
   if(!AU.sfxOn||!limit('all',lo?7:14,.15,sp.v*pw,.008))return;const t=AU.ctx.currentTime+Math.random()*.01;
   const rec=sfxEnsure();
-  if(s<=5){if(!limit('gun',lo?4:6,.14,sp.v,.022))return;const b=bus(sp,.45);const n=SFX.nv>=(SFX.cap*.65)?1:1+(Math.random()*3|0);if(rec){for(let i=0;i<n;i++)sfxClip(n>2&&Math.random()<.5?'mg':'rifle',b,.9,1,i*.075+sp.far*.12);return;}for(let i=0;i<n;i++){const ti=t+i*.075;nz(b,ti,.05,'highpass',1600,0,.5,.7);nz(b,ti,.09,'bandpass',900+Math.random()*400,300,.35,1.2);osc(b,ti,'sine',190,70,.05,.25);}}
-  else if(s<=8){if(!limit('msl',3,.15,sp.v,.032))return;const b=bus(sp,1.0);if(rec){sfxClip('rocket',b,.8,1,sp.far*.15);return;}nz(b,t,.08,'highpass',2500,0,.4);nz(b,t,.9,'bandpass',350,3200,.32,1.6);osc(b,t,'sawtooth',90,40,.5,.06);}
+  if(s<=5){if(!limit('gun',lo?4:6,.14,sp.v,.022))return;const b=bus(sp,.45);sfxSnap(b,t,sp,false,lo);const n=SFX.nv>=(SFX.cap*.65)?1:1+(Math.random()*3|0);if(rec){for(let i=0;i<n;i++)sfxClip(n>2&&Math.random()<.5?'mg':'rifle',b,.9,1,i*.075+sp.far*.12);return;}for(let i=0;i<n;i++){const ti=t+i*.075;nz(b,ti,.05,'highpass',1600,0,.5,.7);nz(b,ti,.09,'bandpass',900+Math.random()*400,300,.35,1.2);osc(b,ti,'sine',190,70,.05,.25);}}
+  else if(s<=8){if(!limit('msl',3,.15,sp.v,.032))return;const b=bus(sp,1.0);if(s<8)sfxSnap(b,t,sp,true,lo);if(rec){sfxClip('rocket',b,.8,1,sp.far*.15);return;}nz(b,t,.08,'highpass',2500,0,.4);nz(b,t,.9,'bandpass',350,3200,.32,1.6);osc(b,t,'sawtooth',90,40,.5,.06);}
   else{if(!limit('can',3,.14,sp.v,.028))return;const b=bus(sp,1.25);if(rec){sfxClip('cannon',b,1.1,s>14?.88:1,sp.far*.2);return;}nz(b,t,.025,'highpass',3000,0,.8);osc(b,t,'sine',95,30,.55,.9);nz(b,t,.5,'lowpass',2200,180,.7,1);nz(b,t+.02,1.2,'lowpass',600,90,.25,.5,AU.brown);}}
 function sfxBoom(x,y,s,big){if(auOn()&&!AU.sfxOn){const sp=spatial(x,y);if(sp&&sp.v>=.02)AU.heat=Math.min(1,AU.heat+(big?.25:.06));return;}if(!auOn())return; // with sound effects off, nearby explosions still tell the music the fighting started
-  const sp=spatial(x,y);if(!sp||sp.v<.02){AU.farH=Math.min(8,(AU.farH||0)+(big?2:.6));return;}if(!limit('boom',big?3:4,.15,sp.v*(big?1.5:1),.032))return;const t=AU.ctx.currentTime,k=Math.min(1,.3+s/40)*(big?1.3:1),d=Math.min(3.2,.65+s/21);const b=bus(sp,Math.min(3.4,d+.6));
+  const sp=spatial(x,y);if(!sp||sp.v<.02){AU.farH=Math.min(8,(AU.farH||0)+(big?2:.6));return;}if(!limit('boom',big?3:4,.15,sp.v*(big?1.5:1),.032))return;
+  const lo=typeof fxPH==='function'&&fxPH(),t=AU.ctx.currentTime,k=Math.min(1,.3+s/40)*(big?1.3:1),d=Math.min(3.2,.65+s/21);
+  const dist=Math.hypot(x-cam.x,y-cam.y),farBig=(big||s>=18)&&dist>420,thDly=farBig?Math.min(1.4,dist/950):0,thDur=Math.min(2.6,Math.max(.9,d*.95));
+  const b=bus(sp,Math.min(4.8,Math.max(d+.6,thDly?thDly+thDur+.15:0)));
+  const playThun=()=>{if(!(big||s>=18))return;
+    if(farBig){if(SFX.sv>=(lo?14:20)||!limit('dthun',lo?1:2,.55,sp.v,.26))return;
+      const tv=Math.min(.52,(.28+.2*sp.far)*k);
+      nz(b,t+thDly,thDur,'lowpass',210+Math.random()*50,52,tv,.45,AU.brown,1);
+      if(!lo&&SFX.sv<18)osc(b,t+thDly,'sine',big?48:58,22,Math.min(1.5,.6+d*.38),Math.min(.38,.22*k),.06,.4);
+    }else if(limit('thun',2,.35,sp.v,.12)){nz(b,t+.22+sp.far*.18,Math.min(2.6,d*.9),'lowpass',280,75,.34*k,.4,AU.brown,1.2);}};
   if(sfxEnsure()){sfxClip(big||s>26?'boomL':'boomS',b,(big?1.1:.9)*Math.min(1.2,.6+k),big?.94:1,sp.far*.3);
-    if((big||s>=18)&&limit('thun',2,.35,sp.v,.12))nz(b,t+.22+sp.far*.18,Math.min(2.6,d*.9),'lowpass',280,75,.34*k,.4,AU.brown,1.2);
+    playThun();
     AU.heat=Math.min(1,AU.heat+(big?.25:.06));return;}
   nz(b,t,.04,'highpass',2000,0,.9*k,.8,null,1.5);osc(b,t,'sine',big?52:78,big?18:22,d*.95,1.15*k,.006,1.5);nz(b,t,d,'lowpass',big?1600:2400,110,.9*k,.7,null,1.4);nz(b,t+.03,d*1.45,'lowpass',460,55,.55*k,.5,AU.brown,1.2);
-  if(big||s>=18)nz(b,t+.24+sp.far*.18,Math.min(2.8,d*1.1),'lowpass',300,65,.36*k,.45,AU.brown,1);
-  const dc=(typeof fxPH==='function'&&fxPH())?(big?4:2):(big?7:4);
+  playThun();
+  const dc=lo?(big?4:2):(big?7:4);
   for(let i=0;i<dc;i++){const ti=t+.08+Math.random()*d*.6;nz(b,ti,.03+Math.random()*.04,'bandpass',1500+Math.random()*3000,0,.12*k*Math.random(),3,null,.3);}
   AU.heat=Math.min(1,AU.heat+(big?.25:.06));}
 function sfxCrack(x,y,heavy){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.14||!limit('crk',3,.04,sp.v,.018))return;const t=AU.ctx.currentTime,b=bus(sp,.12),v=Math.min(.42,sp.v*(heavy?.36:.24));
   nz(b,t,.024,'bandpass',heavy?2900:3800,1400,v,1.3,null,.4);osc(b,t,'triangle',heavy?1300:1800,420,.022,v*.35,.002,.4);}
-function sfxRico(x,y){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.08||!limit('rico',3,.06,sp.v,.024))return;const t=AU.ctx.currentTime,b=bus(sp,.22),v=Math.min(.32,sp.v*.28);
-  osc(b,t,'triangle',2200+Math.random()*500,620+Math.random()*220,.14,v,.003,.4);osc(b,t+.01,'sine',3400,1900,.06,v*.35,.002,.4);}
+function sfxRicochet(x,y,glancing){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.06)return;
+  const nMs=performance.now();if(nMs-(AU._ricoT||0)<90)return;
+  const lo=typeof fxPH==='function'&&fxPH();if(SFX.sv>=(lo?14:20)||!limit('ricochet',lo?2:3,.28,sp.v,.09))return;
+  AU._ricoT=nMs;
+  const zK=(typeof cam!=='undefined'&&cam&&cam.dist)?Math.max(.45,Math.min(1.25,650/Math.max(220,cam.dist))):1;
+  const t=AU.ctx.currentTime,v=Math.min(.55,sp.v*zK);
+  if(glancing!==false){const b=bus(sp,.38);
+    nz(b,t,.065,'bandpass',3600+Math.random()*900,2200,Math.min(.38,v*.48),9.5,null,.4);
+    osc(b,t,'sine',4200+Math.random()*700,2600,.05,Math.min(.24,v*.28),.0015,.4);
+    osc(b,t+.008,'triangle',2650+Math.random()*650,480+Math.random()*180,.24+Math.random()*.08,Math.min(.36,v*.42),.003,.4);
+  }else{const b=bus(sp,.34);
+    osc(b,t,'sine',125+Math.random()*25,32,.22,Math.min(.62,v*.75),.002,1);
+    nz(b,t,.045,'highpass',2400,0,Math.min(.42,v*.52),1.1,null,.4);
+    nz(b,t+.005,.18,'bandpass',1150+Math.random()*350,260,Math.min(.48,v*.58),2.2,null,.8);}}
+function sfxRico(x,y){sfxRicochet(x,y,true);}
 // Live aircraft & drone engines for nearest craft on screen: delta drones putter, quadcopters whine, helicopters chop with blade slap,
 // and jets sweep with Doppler turbine whine & afterburner roar.
 const DRS=new Map(),_drCand=[],_drDist=[],_drKeep=new Set(),_DR_R=[1,2,3.02],_DR_DELTA={IR:1,RS:1,DW:1,TR:1,US:1,IL:1,RU:1};let drT=0;
@@ -197,9 +224,9 @@ function droneTypeA(fac){return _DR_DELTA[fac]?'delta':'fpv';}
 // recorded sounds sound at once, with per-category polyphony budgets and priority stealing. Voices duck music & effects.
 const SFX_CAT={rifle:['arms',.7],mg:['arms',.75],rocket:['heavy',1.0],cannon:['heavy',1.1],boomS:['boom',1.15],boomL:['boom',1.5]};
 const SFX_CAP={arms:10,heavy:8,boom:8},SFX_CAP_LO={arms:6,heavy:5,boom:5};
-const SFX={act:[],free:[],gnPool:[],nzPool:[],oscPool:[],catN:{arms:0,heavy:0,boom:0},st:'',tries:0,at:0,buf:null,man:null,nv:0,sv:0,cap:PHONE?16:28,th:null,loops:{}};
+const SFX={act:[],free:[],gnPool:[],nzPool:[],oscPool:[],catN:{arms:0,heavy:0,boom:0},st:'',tries:0,at:0,buf:null,man:null,nv:0,sv:0,cap:PHONE?16:28,th:null,loops:{},tkSub:null};
 function sfxGet(url,json){return fetch(url).then(r=>{if(!r.ok)throw new Error(url+' '+r.status);return json?r.json():r.arrayBuffer();});}
-function sfxEnsure(){if(!AU.ctx||!G)return false;if(SFX.cx!==AU.ctx){if(SFX.cx){for(const v of SFX.act)v.dead=1;SFX.act.length=0;SFX.nv=0;SFX.catN.arms=SFX.catN.heavy=SFX.catN.boom=0;SFX.gnPool.length=0;SFX.nzPool.length=0;SFX.oscPool.length=0;for(const k in SFX.loops){const L=SFX.loops[k];if(L&&L.s){try{L.s.stop();L.s.disconnect();L.gn.disconnect();}catch(_){}}}}SFX.cx=AU.ctx;SFX.loops={};SFX.th=null;AU.thRev=null;AU.thIn=null;}sfxTheatre();if(SFX.st==='ok')return true;if(SFX.st==='loading'||SFX.tries>=4||performance.now()-SFX.at<4000)return false;
+function sfxEnsure(){if(!AU.ctx||!G)return false;if(SFX.cx!==AU.ctx){if(SFX.cx){for(const v of SFX.act)v.dead=1;SFX.act.length=0;SFX.nv=0;SFX.catN.arms=SFX.catN.heavy=SFX.catN.boom=0;SFX.gnPool.length=0;SFX.nzPool.length=0;SFX.oscPool.length=0;for(const k in SFX.loops){const L=SFX.loops[k];if(L&&L.s){try{L.s.stop();L.s.disconnect();L.gn.disconnect();}catch(_){}}}if(SFX.tkSub){try{SFX.tkSub.o.stop();SFX.tkSub.o.disconnect();SFX.tkSub.f.disconnect();SFX.tkSub.g.disconnect();}catch(_){}SFX.tkSub=null;}}SFX.cx=AU.ctx;SFX.loops={};SFX.th=null;AU.thRev=null;AU.thIn=null;}sfxTheatre();if(SFX.st==='ok')return true;if(SFX.st==='loading'||SFX.tries>=4||performance.now()-SFX.at<4000)return false;
   const c=AU.ctx;SFX.st='loading';SFX.tries++;SFX.at=performance.now();
   Promise.all([sfxGet('sfx/manifest.json',1),sfxGet('sfx/sfx.mp3')]).then(([m,ab])=>decodeAB(c,ab).then(b=>{SFX.man=m;SFX.buf=b;SFX.st='ok';if(G&&!G.over&&!SFX.loops._rain)setTimeout(()=>{try{if(G&&!G.over&&SFX.st==='ok'&&!SFX.loops._rain)envLoop('rain',.01);}catch(_){}},2400);})).catch(e=>{SFX.st='';audioErr('sfx',e);});return false;}
 // voice virtualization & stealing: reap any stale slots, then enforce per-category + global polyphony caps by smoothly fading
@@ -238,12 +265,23 @@ function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loo
   if(Math.abs(g-(L.g||0))>=.002){L.g=g;L.gn.gain.setTargetAtTime(g,c.currentTime,.5);}}
 let envT=0;
 function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)return;envT=.15;const on=AU.sfxOn&&!G.over&&!audioHeld();
-  let tk=0,tr=0,he=0,je=0;
+  let tk=0,tkIdle=0,tr=0,he=0,je=0;
+  const zTk=(typeof cam!=='undefined'&&cam&&cam.dist<420)?Math.max(0,Math.min(1,(420-cam.dist)/240)):0;
   if(on){const R=cam.dist*1.4,R2=R*R,E=G.ents;for(let i=0,en=E.length;i<en;i++){const e=E[i];if(e.dead||e.isB||!(e.team===ME||e.vis))continue;const s=e.s,cl=s.cls;if(cl!=='heli'&&cl!=='jet'&&!(s.dom==='ground'&&s.armor==='heavy'))continue;
       const dx=e.x-cam.x,dy=e.y-cam.y,d2=dx*dx+dy*dy;if(d2>R2)continue;const d=Math.sqrt(d2),w=Math.pow(1-d/R,1.5);
-      if(cl==='heli'){if(!e.landed)he+=w;}else if(cl==='jet'){if(e.state!=='park')je+=w;}else if(G.t-(e.mv||-9)<.5){if(cl==='tank'||cl==='arty'||cl==='aa')tk+=w;else tr+=w;}}}
+      if(cl==='heli'){if(!e.landed)he+=w;}else if(cl==='jet'){if(e.state!=='park')je+=w;}else if(G.t-(e.mv||-9)<.5){if(cl==='tank'||cl==='arty'||cl==='aa')tk+=w;else tr+=w;}else if(zTk>0&&(cl==='tank'||cl==='arty'||cl==='aa'))tkIdle+=w;}}
   const k=G.wx&&G.wx.k||'clear',th=G.map.theme;
-  envLoop('tank',on?Math.min(1,tk*.3)*.55:0);envLoop('truck',on?Math.min(1,tr*.3)*.4:0);envLoop('heli',on?Math.min(1,he*.3)*.6:0);envLoop('jet',on?Math.min(1,je*.3)*.5:0);
+  const tkGain=on?Math.min(1,(tk+tkIdle*zTk*.45)*.3)*(.55+zTk*.28):0;
+  envLoop('tank',tkGain);envLoop('truck',on?Math.min(1,tr*.3)*.4:0);envLoop('heli',on?Math.min(1,he*.3)*.6:0);envLoop('jet',on?Math.min(1,je*.3)*.5:0);
+  const tkNear=tk+tkIdle*.45,subG=(on&&zTk>0&&tkNear>.05)?Math.min(.13,tkNear*.085*zTk):0;
+  if(subG>.002||SFX.tkSub){try{const c=AU.ctx;
+    if(!SFX.tkSub&&subG>.002){const o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+      o.type='sawtooth';o.frequency.value=34;f.type='lowpass';f.frequency.value=105;f.Q.value=1.2;g.gain.value=0;
+      o.connect(f);f.connect(g);g.connect(AU.sfx);o.start();SFX.tkSub={o,f,g,cx:c};}
+    if(SFX.tkSub&&SFX.tkSub.cx===c){SFX.tkSub.g.gain.setTargetAtTime(subG,c.currentTime,.32);
+      SFX.tkSub.f.frequency.setTargetAtTime(92+Math.min(1,tk*.45)*58,c.currentTime,.32);}}catch(_){}}
+  if(on&&zTk>.15&&tk>.15&&SFX.sv<14&&limit('tread',2,.38,zTk,.18)){
+    nz(AU.sfx,AU.ctx.currentTime,.028,'bandpass',560+Math.random()*240,300,Math.min(.042,.024*zTk*Math.min(1,tk)),3.2,null,.3);}
   const wind=k==='blizzard'||k==='sandstorm'?.5:th==='snow'?.2:th==='green'?.08:.12;
   envLoop('wind',on?wind*.5:0);envLoop('rain',on&&k==='rain'?.45:0);envLoop('rumble',on?(.05+Math.min(.45,AU.heat*.45))*.5:0);if(typeof ambTick==='function')ambTick(on);}
 function sfxUI(f){AU.uiT=performance.now();if(!auOn()||!AU.sfxOn)return;AU.uiN=(AU.uiN||0)+1;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;osc(d,t,'sine',f||880,0,.07,.08);osc(d,t+.05,'sine',(f||880)*1.5,0,.08,.05);}
@@ -437,6 +475,25 @@ function voRadioClick(t,isEnd){const c=AU.ctx;if(!c||!AU.sfxOn||!AU.vox||!AU.noi
     g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(lv,t+.003);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
     s.connect(f);f.connect(g);g.connect(AU.vox);s.start(t,Math.random()*1.5);s.stop(t+dur+.01);
     s.onended=()=>{try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};}catch(_){}}
+function sfxRadioSquelch(open){try{
+  if(!auOn()||!AU.sfxOn||!AU.voiceOn||!(SET.vo>0)||!AU.noise)return;
+  const dst=AU.vox||AU.ui;if(!dst)return;
+  const nowMs=performance.now();if(nowMs-(AU._sqT||0)<250)return;AU._sqT=nowMs;
+  const c=AU.ctx,t=c.currentTime,isOpen=open!==false,dur=isOpen?.02:.026,vSc=Math.min(1,(SET.vo||70)/100);
+  const s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=AU.noise;s.loop=true;f.type='bandpass';f.frequency.value=isOpen?2100:1650;f.Q.value=isOpen?2.6:2.1;
+  const nLv=Math.min(.04,.028*vSc*(isOpen?1:.8));
+  g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(nLv,t+.0025);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  s.connect(f);f.connect(g);g.connect(dst);s.start(t,Math.random()*1.5);s.stop(t+dur+.01);
+  s.onended=()=>{try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};
+  const o=c.createOscillator(),og=c.createGain();
+  o.type='sine';o.frequency.setValueAtTime(isOpen?1820:1520,t);o.frequency.exponentialRampToValueAtTime(isOpen?1620:1280,t+.012);
+  const cLv=Math.min(.026,.019*vSc*(isOpen?1:.75));
+  og.gain.setValueAtTime(.0001,t);og.gain.linearRampToValueAtTime(cLv,t+.0018);og.gain.exponentialRampToValueAtTime(.0001,t+.014);
+  o.connect(og);og.connect(dst);o.start(t);o.stop(t+.018);
+  o.onended=()=>{try{o.disconnect();og.disconnect();}catch(_){}};
+}catch(_){}}
+if(typeof window!=='undefined')window.sfxRadioSquelch=sfxRadioSquelch;
 function voPump(){clearTimeout(VOQ.t);VOQ.t=null;if(!VOQ.q.length||!AU.voiceOn)return;
   const nowMs=performance.now();
   while(VOQ.q.length&&nowMs>VOQ.q[0].exp)VOQ.q.shift();
@@ -462,7 +519,7 @@ function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf
   g.gain.setValueAtTime(.0001,t0);g.gain.linearRampToValueAtTime(vol,t0+fi);
   g.gain.setValueAtTime(vol,Math.max(t0+fi+.002,t0+dur-fo));g.gain.linearRampToValueAtTime(.0001,t0+dur);
   src.connect(g);g.connect(AU.vox||c.destination);
-  if(opts&&opts.radio){voRadioClick(Math.max(c.currentTime,t0-.014),false);voRadioClick(t0+dur+.004,true);}
+  if(opts&&opts.radio){sfxRadioSquelch(true);voRadioClick(t0+dur+.004,true);}
   VOQ.src=src;AU.voEnd=t0+dur;duck(dur);
   clearTimeout(VOQ.endT);VOQ.endT=setTimeout(()=>{if(VOQ.src===src){VOQ.src=null;VOQ.endT=null;AU.voEnd=0;if(VOQ.q.length&&!VOQ.t)voPump();}},Math.ceil((dur+.45)*1000));
   src.onended=()=>{try{src.disconnect();g.disconnect();}catch(_){}if(VOQ.src!==src)return;clearTimeout(VOQ.endT);VOQ.endT=null;VOQ.src=null;AU.voEnd=0;if(VOQ.q.length){clearTimeout(VOQ.t);VOQ.t=setTimeout(voPump,Math.round(VOQ.gap*1000));}};
@@ -560,7 +617,7 @@ function menuMusic(){if(!AU.ctx||AU.ctx.state==='suspended'&&G&&G.paused)return;
 // A broken sound call must never break the battle or the interface: every sound entry point used by other modules
 // swallows its own errors (the last one is shown in Settings > Sound check).
 {const safe=(f,n)=>function(){try{return f.apply(this,arguments);}catch(e){audioErr(n,e);}};
-  sfxShot=safe(sfxShot,'shot');sfxBoom=safe(sfxBoom,'boom');sfxUI=safe(sfxUI,'ui');sfxAlarm=safe(sfxAlarm,'alarm');
+  sfxShot=safe(sfxShot,'shot');sfxBoom=safe(sfxBoom,'boom');sfxRicochet=safe(sfxRicochet,'ricochet');if(typeof window!=='undefined')window.sfxRicochet=sfxRicochet;sfxUI=safe(sfxUI,'ui');sfxAlarm=safe(sfxAlarm,'alarm');
   sfxLaunch=safe(sfxLaunch,'launch');sfxWhistle=safe(sfxWhistle,'whistle');sfxFallBomb=safe(sfxFallBomb,'fallbomb');
   sfxInbound=safe(sfxInbound,'inbound');sfxSplit=safe(sfxSplit,'split');sfxIcpt=safe(sfxIcpt,'icpt');sfxMega=safe(sfxMega,'mega');
   speak=safe(speak,'voice');droneAudio=safe(droneAudio,'drones');{const d0=droneAudio;droneAudio=safe(function(dt){d0(dt);envAudio(dt);},'env');}}
