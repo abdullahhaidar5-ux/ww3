@@ -25,7 +25,7 @@ function annLang(){const b=((G&&G.teams[ME]&&G.teams[ME].F&&G.teams[ME].F.lang)|
 // the one gate: returns true (and records it) when `key` may speak at time t (ms)
 function annGate(key,t,test,st){st=st||ANNS;const k=ANN_MIN[key]||ANN_MIN._,gap=k*1000*(test?ANN_TEST_K:1);if(t<st.busy)return false;if(t-(st.last[key]??-1e9)<gap)return false;st.last[key]=t;return true;}
 /* decode the announcer sheet at battle start (first call only fetches and returns false: nothing plays) so no decodeAudioData runs at the first announcement */
-function annWarm(){try{const L=annLang();if(!L)return;const o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
+function annWarm(){try{if(typeof vosWarmAll==='function')vosWarmAll();}catch(_){}try{const L=annLang();if(!L)return;const o=ANN_OFF[L];if(!o||(annClip.B&&annClip.B[L]))return;const k=Object.keys(o)[0];if(k)annClip(L,k,true);}catch(e){}}
 const ANNT={};
 function annSay(key){try{if(!G||!AU.voiceOn||!(SET.ann>0))return false;if(G.battle===false&&!G.sandbox&&!G.camp)return false;const test=!!G.sandbox,L=annLang();if(!L||!ANN_OFF[L]||(annClip.B&&annClip.B[L]==='fail'))return false;const txt=ANN_TXT[L]&&ANN_TXT[L][key];if(!txt)return false;if(test&&key==='baseAtk')return false;
   const t=performance.now();if(!annGate(key,t,test))return false;ANNS.busy=t+900+txt.length*70;

@@ -25,7 +25,7 @@ function wndDrop(i,why){const w=G.wnd[i];G.wnd.splice(i,1);wndBump();if(w.dr){co
 function wndRevive(w){const p=nearestPassXY('ground',w.x,w.y)||[w.x,w.y];const n=addUnit(w.team,w.kind,p[0],p[1]);if(!n)return false;n.rank=w.rank|0;n.xp=w.xp||0;n.hp=Math.max(1,n.max*.45);n.fear=0;n.mv=G.t;
   FXE('txt',[n.x|0,n.y|0,'REVIVED',w.team,-2]);FXE('heal',[n.x|0,n.y|0,40],w.team);return true;}
 // a blast kills the wounded lying in it
-function wndBlast(x,y,r){const L=G.wnd;if(!L||!L.length)return;for(let i=L.length-1;i>=0;i--){const w=L[i];if(Math.hypot(w.x-x,w.y-y)<r*.85)wndDrop(i,'KILLED');}}
+function wndBlast(x,y,r){const L=G.wnd;if(!L||!L.length)return;const rr=r*.85,rr2=rr*rr;for(let i=L.length-1;i>=0;i--){const w=L[i],dx=w.x-x,dy=w.y-y;if(dx*dx+dy*dy<rr2)wndDrop(i,'KILLED');}}
 function wndCoverSpot(w){let b=null,bd=170*170;for(const d of G.dug||[]){if(d.k==='hole'||!ally(d.team,w.team))continue;const q=(d.x-w.x)**2+(d.y-w.y)**2;if(q<bd&&passXY('ground',d.x,d.y)){bd=q;b=[d.x,d.y];}}if(b)return b;
   for(const r of [45,80,115,150])for(let k=0;k<12;k++){const a=k/12*6.283+w.id,x=w.x+Math.cos(a)*r,y=w.y+Math.sin(a)*r;if(x<30||y<30||x>MAPW-30||y>MAPH-30||!passXY('ground',x,y))continue;if((G.dugN&&dugCov(x,y))||(G.rubN&&rubAt(x,y))||coverAt(x,y))return[x,y];}return null;}
 function wndFoes(x,y,team,R){const R2=R*R,nn=nearbyN(x,y,R,BF_NB);for(let i=0;i<nn;i++){const e=BF_NB[i];if(!e.dead&&!e.isB&&e.team!==team&&!ally(e.team,team)&&e.s&&e.s.dmg>0&&e.s.dom==='ground'&&(e.x-x)*(e.x-x)+(e.y-y)*(e.y-y)<R2)return true;}return false;}

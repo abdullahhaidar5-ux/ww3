@@ -68,19 +68,23 @@
   skull:S(R,"<path d='M10 24c0-9 6-16 14-16s14 7 14 16c0 5-2 8-5 10v6H15v-6c-3-2-5-5-5-10z'/><circle cx='18' cy='24' r='3'/><circle cx='30' cy='24' r='3'/><path d='M22 34v6M26 34v6'/>"),
  });
  /* put the icon first in an element: <i class="ic">svg</i>; strips a leading glyph from text buttons. Once per button. */
- window.icoPut=function(el,key,keepText){if(!el||!ICON_SVG[key])return el;let i=el.querySelector(':scope>i.ic');if(!i){i=document.createElement('i');i.className='ic';el.prepend(i);}if(i.dataset.k!==key){i.dataset.k=key;i.innerHTML=ICON_SVG[key];}return el;};
+ const _svgC=Object.create(null);
+ function svgNode(key){let n=_svgC[key];if(!n){const d=document.createElement('div');d.innerHTML=ICON_SVG[key];n=_svgC[key]=d.firstElementChild;}return n?n.cloneNode(true):null;}
+ window.icoPut=function(el,key,keepText){if(!el||!ICON_SVG[key])return el;const fc=el.firstElementChild;let i=(fc&&fc.tagName==='I'&&fc.classList.contains('ic'))?fc:el.querySelector(':scope>i.ic');if(!i){i=document.createElement('i');i.className='ic';el.prepend(i);}if(i.dataset.k!==key){i.dataset.k=key;const s=svgNode(key);if(s)i.replaceChildren(s);else i.innerHTML=ICON_SVG[key];}return el;};
  /* HUD / menu / Test range buttons: id -> icon key (a function when it depends on the label) */
  const HUD={aPause:t=>/Resume/.test(t)?'play':'pause',aPauseM:t=>/Resume/.test(t)?'play':'pause',aMenu:()=>'menu',barGrip:t=>/▴/.test(t)?'up':'down',mmBtn:()=>'map',aMus:()=>'music',aSfx:()=>'sound',aVoc:()=>'voice',aSet:()=>'gear',aRestart:()=>'restart',aQuit:()=>'quit',aPhoto:()=>'camera',
   sbFold:()=>'target',sbNations:()=>'flag',hudAl:()=>'alert',hudHelp:()=>'help',sqMake:()=>'squad',sqAll:()=>'army',sbTargets:()=>'target',sbClear:()=>'trash',sbFight:()=>'swords',resumeBtn:()=>'play',pRestart:()=>'restart',pQuit:()=>'quit'};
  const ICON_ONLY={hudHelp:1,aMenu:1,barGrip:1,mmBtn:1};
- const busy=new WeakSet();
+ const busy=new WeakSet(),_moSeen=new Set();
  window.icoHud=function(){for(const id in HUD){const b=document.getElementById(id);if(!b)continue;icoOne(b,id);}};
- function icoOne(b,id){if(busy.has(b))return;busy.add(b);try{const t=b.textContent||'';const k=HUD[id](t);const keep=b.querySelector(':scope>i.dot');
-   if(!ICON_ONLY[id]){let txt=''; for(const n of b.childNodes)if(n.nodeType===3)txt+=n.nodeValue;txt=txt.replace(/^[^A-Za-z0-9$]+/,'');
-     const had=b.querySelector(':scope>i.ic');if(!had||b.dataset.itx!==txt){b.textContent='';icoPut(b,k);b.append(document.createTextNode(' '+txt));b.dataset.itx=txt;}else icoPut(b,k);}
-   else{const had=b.querySelector(':scope>i.ic');if(!had||had.dataset.k!==k){b.textContent='';icoPut(b,k);if(keep)b.append(keep);}}
-   b.classList.add('hasico');}finally{queueMicrotask(()=>busy.delete(b));}}
- const mo=new MutationObserver(ms=>{for(const m of ms){const b=m.target.nodeType===1?m.target:m.target.parentElement;if(!b)continue;const x=b.closest&&b.closest('button');if(x&&HUD[x.id])icoOne(x,x.id);}});
+ function icoOne(b,id){if(busy.has(b))return;busy.add(b);try{const t=b.textContent||'';const k=HUD[id](t);const keep=ICON_ONLY[id]?b.querySelector(':scope>i.dot'):null;
+   const fc=b.firstElementChild,had=(fc&&fc.tagName==='I'&&fc.classList.contains('ic'))?fc:b.querySelector(':scope>i.ic');
+   if(!ICON_ONLY[id]){let txt='',tn=null,tnCnt=0;for(let n=b.firstChild;n;n=n.nextSibling)if(n.nodeType===3){txt+=n.nodeValue;tn=n;tnCnt++;}txt=txt.replace(/^[^A-Za-z0-9$]+/,'');
+     if(!had){b.textContent='';icoPut(b,k);b.append(document.createTextNode(' '+txt));b.dataset.itx=txt;}
+     else{icoPut(b,k);if(b.dataset.itx!==txt){const want=' '+txt;if(tnCnt===1&&tn){if(tn.nodeValue!==want)tn.nodeValue=want;}else{for(let n=b.firstChild,nx;n;n=nx){nx=n.nextSibling;if(n.nodeType===3)n.remove();}b.append(document.createTextNode(want));}b.dataset.itx=txt;}}}
+   else{if(!had){b.textContent='';icoPut(b,k);if(keep)b.append(keep);}else{if(had.dataset.k!==k)icoPut(b,k);if(t)for(let n=b.firstChild,nx;n;n=nx){nx=n.nextSibling;if(n.nodeType===3)n.remove();}if(keep&&keep.parentNode!==b)b.append(keep);}}
+   if(!b.classList.contains('hasico'))b.classList.add('hasico');}finally{queueMicrotask(()=>busy.delete(b));}}
+ const mo=new MutationObserver(ms=>{_moSeen.clear();for(let i=0;i<ms.length;i++){const mt=ms[i].target,b=mt.nodeType===1?mt:mt.parentElement;if(!b)continue;const x=b.tagName==='BUTTON'?b:(b.closest&&b.closest('button'));if(x&&HUD[x.id]&&!_moSeen.has(x)){_moSeen.add(x);icoOne(x,x.id);}}_moSeen.clear();});
  window.icoWatch=function(){icoHud();for(const id in HUD){const b=document.getElementById(id);if(b&&!b.dataset.icw){b.dataset.icw=1;mo.observe(b,{childList:true,characterData:true,subtree:true});}}};
  const st=document.createElement('style');st.textContent=`i.ic{display:inline-flex;align-items:center;justify-content:center;font-style:normal;pointer-events:none;width:1.2em;height:1.2em;max-width:2.4em;max-height:2.4em;flex:none}i.ic svg{width:100%;height:100%;display:block;filter:drop-shadow(0 1px 1px #000)}
 button.hasico>i.ic,.menuitem>i.ic{width:1.15em;height:1.15em;vertical-align:-.22em;margin-right:.2em}

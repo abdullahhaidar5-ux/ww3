@@ -71,11 +71,11 @@ const st=E('style');st.id='ukCss';st.textContent=`
 #info .ukV{font:600 11px var(--display,sans-serif);letter-spacing:.12em;text-transform:uppercase;color:var(--accent,#e3b341)}
 #info .ukG{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 4px}#info .ukG span{position:relative}#info .ukG img{width:40px;height:30px;border-radius:2px;background:linear-gradient(180deg,#36473d,#141b17)}
 #info .ukG em{position:absolute;right:2px;bottom:0;font:600 11px var(--mono,monospace);font-style:normal;color:#fff;text-shadow:0 1px 2px #000}
-#ukTip{position:fixed;z-index:99990;pointer-events:none;max-width:310px;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid var(--accent,#e8c252);border-radius:8px;padding:9px 12px;color:#cfd8de;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08);opacity:0;transition:opacity .12s}
+#ukTip{position:fixed;left:0;top:0;z-index:99990;pointer-events:none;will-change:transform;max-width:310px;background:linear-gradient(180deg,rgba(19,25,29,.97),rgba(11,15,18,.98));border:1px solid rgba(195,212,224,.2);border-top:2px solid var(--accent,#e8c252);border-radius:8px;padding:9px 12px;color:#cfd8de;font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;box-shadow:0 10px 28px rgba(0,0,0,.58),inset 0 1px 0 rgba(255,255,255,.08);opacity:0;transition:opacity .12s}
 #ukTip.on{opacity:1}#ukTip .t{font:700 14px/1.2 system-ui,sans-serif;letter-spacing:.01em;color:#f6f2e4;margin-bottom:3px}
 #ukTip .d{color:#cfd8de}#ukTip .r{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.1);margin-top:6px;padding-top:5px;color:#f3cf65;font-family:var(--mono,monospace);font-size:12px}
 #ukTip .w{color:#ffa392;margin-top:5px}
-#ctip{position:fixed;z-index:75;left:10px;min-width:220px;max-width:min(368px,calc(100vw - 20px));box-sizing:border-box;padding:11px 14px;border-radius:8px;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-left:1px solid rgba(195,212,224,.2);border-top:2px solid var(--accent,#e8c252);box-shadow:0 12px 32px rgba(0,0,0,.62),0 2px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#cfd8de;pointer-events:none}
+#ctip{position:fixed;z-index:75;left:10px;min-width:220px;max-width:min(368px,calc(100vw - 20px));box-sizing:border-box;padding:11px 14px;border-radius:8px;background:linear-gradient(180deg,rgba(19,25,29,.97),rgba(11,15,18,.98));border:1px solid rgba(195,212,224,.2);border-left:1px solid rgba(195,212,224,.2);border-top:2px solid var(--accent,#e8c252);box-shadow:0 12px 32px rgba(0,0,0,.62),0 2px 8px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,255,255,.08);font:13px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;color:#cfd8de;pointer-events:none}
 #ctip[hidden]{display:none}
 #ctip .ct-hd{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:4px}
 #ctip b{display:block;font:700 15px/1.2 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:.01em;color:#f6f2e4}
@@ -303,26 +303,43 @@ function card(o){const b=E('button','uk-card'+(o.on===false?' off':'')+(o.sel?' 
 function seg(names,cur,fn,tips){const s=E('div','uk-seg');names.forEach((n,i)=>{const b=E('button',i===cur?'on':'',n);b.type='button';if(tips&&tips[i])b.dataset.tt=tips[i];b.onclick=()=>fn(i);s.appendChild(b);});return s;}
 function link(t,fn,tip,dim){const b=E('button','uk-link'+(dim?' dim':''),t);b.type='button';if(tip)b.dataset.tt=tip;b.onclick=fn;return b;}
 /* ---- the one tooltip: any element with data-tt (plain text or JSON {t,d,r:[[k,v]],w}) or a title attribute inside game UI ---- */
-const icC={};let _icCv=null,_icCx=null;
-function icon(k,col,bld,st,fac){fac=fac||curFac();const key=k+'|'+col+'|'+(bld?1:0)+(st&&st.name?'|'+st.name:'')+'|'+(fac||'');let u=icC[key];if(!u){if(!_icCv){_icCv=document.createElement('canvas');_icCv.width=208;_icCv.height=160;_icCx=_icCv.getContext('2d',{willReadFrequently:true});}_icCx.setTransform(1,0,0,1,0,0);_icCx.globalAlpha=1;_icCx.globalCompositeOperation='source-over';_icCx.shadowBlur=0;_icCx.shadowColor='transparent';_icCx.clearRect(0,0,208,160);_icCx.save();try{if(bld)drawBld(_icCx,k,208,160,st,fac,false,col);else drawUnit(_icCx,k,208,160,col||'#7a8a6a',st,fac,false);}catch(e){}finally{_icCx.restore();}u=icC[key]=_icCv.toDataURL();}const im=document.createElement('img');im.src=u;im.alt='';return im;}
-let tipEl=null,tipFor=null;
-function tipShow(el,x,y){let raw=el.dataset.tt;if(raw==null)return;let o;if(raw[0]==='{'){try{o=JSON.parse(raw);}catch(e){o={d:raw};}}else{const L=raw.split(/\n| — | - (?=[A-Z])/);o=L.length>1&&L[0].length<40?{t:L[0],d:L.slice(1).join(' ')}:{d:raw};}
-  if(!o.t&&!o.d)return;if(typeof ctipHide==='function')ctipHide();if(typeof qpTip==='function')qpTip(null);if(!tipEl){tipEl=E('div');tipEl.id='ukTip';document.body.appendChild(tipEl);}
-  tipEl.innerHTML='';if(o.t)tipEl.appendChild(E('div','t',o.t));if(o.d)tipEl.appendChild(E('div','d',o.d));for(const r of (o.r||[])){const d=E('div','r');d.appendChild(E('span','',r[0]));d.appendChild(E('b','',String(r[1])));tipEl.appendChild(d);}if(o.w)tipEl.appendChild(E('div','w',o.w));
-  tipFor=el;tipMove(x,y);tipEl.classList.add('on');}
-function tipMove(x,y){if(!tipEl)return;const w=tipEl.offsetWidth,h=tipEl.offsetHeight;let L=x+16,T=y+18;if(L+w>innerWidth-6)L=x-w-12;if(T+h>innerHeight-6)T=y-h-12;tipEl.style.left=Math.max(4,L)+'px';tipEl.style.top=Math.max(4,T)+'px';}
-function tipHide(){tipFor=null;if(tipEl)tipEl.classList.remove('on');}
-function tipAt(t){if(t&&t.closest&&t.closest('#panel,.orddock,#qpow .qcol'))return null;for(let e=t,i=0;e&&e!==document.body&&i<6;e=e.parentElement,i++){if(e.nodeType!==1)continue;   /* a fresh title (code may rewrite it) wins over an older converted one */
+const icC=new Map();let _icCv=null,_icCx=null;
+function clearCache(){icC.clear();}
+function icon(k,col,bld,st,fac){fac=fac||curFac();const K=bld?bldClass(k,st):iconClass(k,st),cl=col||'#7a8a6a';
+  const extra=!bld&&(K==='lift'||K==='heavylift')&&st&&st.name&&/chinook|ch-47/i.test(String(st.name))?'|ch':'';
+  const key=(bld?'b:':'u:')+K+'|'+cl+'|'+(fac||'')+extra;
+  let u=icC.get(key);
+  if(!u){if(!_icCv){_icCv=document.createElement('canvas');_icCv.width=208;_icCv.height=160;_icCx=_icCv.getContext('2d',{willReadFrequently:true});}_icCx.setTransform(1,0,0,1,0,0);_icCx.globalAlpha=1;_icCx.globalCompositeOperation='source-over';_icCx.shadowBlur=0;_icCx.shadowColor='transparent';_icCx.clearRect(0,0,208,160);_icCx.save();try{if(bld)drawBld(_icCx,k,208,160,st,fac,false,cl);else drawUnit(_icCx,k,208,160,cl,st,fac,false);}catch(e){}finally{_icCx.restore();}u=_icCv.toDataURL();if(icC.size>=256)icC.delete(icC.keys().next().value);icC.set(key,u);}
+  const im=document.createElement('img');im.src=u;im.alt='';return im;}
+let tipEl=null,tipFor=null,tipW=0,tipH=0,tipX=0,tipY=0,tipRaf=0;
+function tipPlace(){tipRaf=0;if(!tipEl||!tipFor)return;let L=tipX+16,T=tipY+18;if(L+tipW>innerWidth-6)L=tipX-tipW-12;if(T+tipH>innerHeight-6)T=tipY-tipH-12;tipEl.style.transform='translate3d('+(L<4?4:L|0)+'px,'+(T<4?4:T|0)+'px,0)';}
+function tipShow(el,x,y){let raw=el.dataset.tt;if(raw==null)return;
+  if(!tipEl){tipEl=E('div');tipEl.id='ukTip';document.body.appendChild(tipEl);}
+  if(tipEl._raw!==raw){let o;if(raw[0]==='{'){try{o=JSON.parse(raw);}catch(e){o={d:raw};}}else{const L=raw.split(/\n| — | - (?=[A-Z])/);o=L.length>1&&L[0].length<40?{t:L[0],d:L.slice(1).join(' ')}:{d:raw};}
+    if(!o.t&&!o.d)return;tipEl._raw=raw;tipEl.textContent='';
+    if(o.t)tipEl.appendChild(E('div','t',o.t));if(o.d)tipEl.appendChild(E('div','d',o.d));
+    for(const r of (o.r||[])){const d=E('div','r');d.appendChild(E('span','',r[0]));d.appendChild(E('b','',String(r[1])));tipEl.appendChild(d);}
+    if(o.w)tipEl.appendChild(E('div','w',o.w));
+    tipW=tipEl.offsetWidth;tipH=tipEl.offsetHeight;}
+  if(typeof ctipHide==='function')ctipHide();if(typeof qpTip==='function')qpTip(null);
+  tipFor=el;tipX=x;tipY=y;tipPlace();tipEl.classList.add('on');}
+function tipMove(x,y){if(!tipEl)return;tipX=x;tipY=y;if(!tipRaf)tipRaf=requestAnimationFrame(tipPlace);}
+function tipHide(){tipFor=null;if(tipRaf){cancelAnimationFrame(tipRaf);tipRaf=0;}if(tipEl)tipEl.classList.remove('on');}
+function tipAt(t){if(!t||t===document.body||t===document.documentElement||t.tagName==='CANVAS')return null;if(t.closest&&t.closest('#panel,.orddock,#qpow .qcol'))return null;for(let e=t,i=0;e&&e!==document.body&&i<6;e=e.parentElement,i++){if(e.nodeType!==1)continue;   /* a fresh title (code may rewrite it) wins over an older converted one */
     if(e.title&&typeof e.title==='string'){e.dataset.tt=e.title;e.removeAttribute('title');return e;}if(e.dataset&&e.dataset.tt!=null)return e;}return null;}
 document.addEventListener('mouseover',e=>{const el=tipAt(e.target);if(!el){if(tipFor)tipHide();return;}if(el!==tipFor)tipShow(el,e.clientX,e.clientY);},true);
 document.addEventListener('mousemove',e=>{if(tipFor){if(!tipFor.isConnected)tipHide();else if(tipFor.title){const el=tipFor;tipFor=null;tipAt(el);tipShow(el,e.clientX,e.clientY);}else tipMove(e.clientX,e.clientY);}},{passive:true});
 document.addEventListener('mousedown',()=>tipHide(),true);
 /* matchup chips (one language, idea 3): BEATS / WEAK TO with unit pictures. Reads matchUp() in 01-data - the one helper. o.mini = the two small rows on a command button. */
-function match(fac,kind,foe,o){o=o||{};let m;try{m=matchUp(fac,kind,foe);if(foe&&foe!==fac&&(!m.weak.length||(m.armed&&!m.beats.length))){const g=matchUp(fac,kind,fac);m={beats:m.beats.length||!m.armed?m.beats:g.beats,weak:m.weak.length?m.weak:g.weak,armed:m.armed};}}catch(e){return null;}   /* this enemy has nothing it beats (e.g. anti-tank vs a nation without tanks): show its general role instead of an empty row */if(!m.beats.length&&!m.weak.length)return null;if(o.mini&&!m.armed)return null;   /* unarmed: the hover card says what hunts it; the button keeps its full name */
+const _muC=new Map();
+function match(fac,kind,foe,o){o=o||{};const mk=(fac||'')+'|'+kind+'|'+(foe||'');let m=_muC.get(mk);
+  if(m===undefined){try{m=matchUp(fac,kind,foe);if(foe&&foe!==fac&&(!m.weak.length||(m.armed&&!m.beats.length))){const g=matchUp(fac,kind,fac);m={beats:m.beats.length||!m.armed?m.beats:g.beats,weak:m.weak.length?m.weak:g.weak,armed:m.armed};}}catch(e){m=null;}
+    if(_muC.size>=512)_muC.clear();_muC.set(mk,m);}   /* this enemy has nothing it beats (e.g. anti-tank vs a nation without tanks): show its general role instead of an empty row */
+  if(!m||(!m.beats.length&&!m.weak.length))return null;if(o.mini&&!m.armed)return null;   /* unarmed: the hover card says what hunts it; the button keeps its full name */
   const w=E('div','uk-mu'+(o.mini?' mini':'')),n=o.n||(o.mini?1:4);w.dataset.k=kind;
   const row=(cls,lab,L)=>{if(!L.length)return;const r=E('div','mr '+cls),ms=o.mini?r:E('div','mul');if(!o.mini){r.appendChild(E('b','',lab));r.appendChild(ms);}for(const x of L.slice(0,n)){const s=E('span','mi');s.appendChild(icon(x.k,cls==='g'?'#9be8a6':'#f3a096',x.b));if(!o.mini)s.appendChild(E('i','',x.n));ms.appendChild(s);}w.appendChild(r);};
   row('g','BEATS',m.beats);row('r','WEAK TO',m.weak);return w;}
-return {E,drawUnit,drawBld,iconBranch,icon,tabs,chip,sec,card,seg,link,tipHide,match};
+return {E,drawUnit,drawBld,iconBranch,icon,clearCache,tabs,chip,sec,card,seg,link,tipHide,match};
 })();
 /* ===== ingameui slice 3: pause menu = one centred panel with a vertical text menu; Settings in tabs; Esc = one step back ===== */
 (function(){const $$=id=>document.getElementById(id);

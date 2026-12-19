@@ -5,14 +5,15 @@
    The class of a unit comes from UK.iconBranch (08j) - one classifier, this file only paints. */
 const CAMEO=(function(){
 const OL='#0a0e0c';
-const hx=h=>{h=String(h||'#777').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');return[0,2,4].map(i=>parseInt(h.substr(i,2),16)||0);};
-const mix=(a,b,t)=>{const x=hx(a),y=hx(b);return'#'+x.map((v,i)=>('0'+Math.round(v+(y[i]-v)*t).toString(16)).slice(-2)).join('');};
+const _mc=new Map(),_palC=new Map();
+const hx=h=>{h=String(h||'#777').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const v=parseInt(h,16)||0;return[(v>>16)&255,(v>>8)&255,v&255];};
+const mix=(a,b,t)=>{const k=a+'|'+b+'|'+t;let r=_mc.get(k);if(r)return r;const x=hx(a),y=hx(b);const c0=Math.round(x[0]+(y[0]-x[0])*t),c1=Math.round(x[1]+(y[1]-x[1])*t),c2=Math.round(x[2]+(y[2]-x[2])*t);r='#'+((1<<24)|(c0<<16)|(c1<<8)|c2).toString(16).slice(1);if(_mc.size>=512)_mc.clear();_mc.set(k,r);return r;};
 const lt=(a,t)=>mix(a,'#ffffff',t),dk=(a,t)=>mix(a,'#000000',t);
 /* vehicle paint per nation (soldier fatigue tint SOLX in 11-models.js is the base; a few nations repaint) */
 const PAINT={IR:'#79774f',RS:'#5d6a42',DW:'#b0a07a',RV:'#4f5838',OB:'#555a46',US:'#9a9170',GB:'#6f7650',FR:'#737a58',DE:'#5a6644',IL:'#8d8a6a',UA:'#6a7a4a',RU:'#566a45',CN:'#4e6640',KP:'#5d6040',IN:'#6f7a4c',JP:'#5e6a47',KR:'#5d6e50',PK:'#7b7753',SA:'#b8a47a',AE:'#c0ad86',TR:'#6b6e48',EG:'#b09b72'};
 const ME=new Set(['IR','RS','DW','RV','OB','SA','AE','EG']);
-function pal(fac,col){let s=null;try{s=typeof solX==='function'?solX(fac):null;}catch(e){}s=s||{u:'#6b7050',h:'#4b5336',s:'west'};const u=s.u,paint=PAINT[fac]||u;return{u,h:s.h,hs:s.s,paint,col:col||'#7a8a6a',me:ME.has(fac),dark:dk(paint,.45),
-  wall:ME.has(fac)?'#c2a876':'#9a9d98',roof:ME.has(fac)?'#9d8860':'#5b6670'};}
+function pal(fac,col){const cl=col||'#7a8a6a',pk=(fac||'')+'|'+cl;let p=_palC.get(pk);if(p)return p;let s=null;try{s=typeof solX==='function'?solX(fac):null;}catch(e){}s=s||{u:'#6b7050',h:'#4b5336',s:'west'};const u=s.u,paint=PAINT[fac]||u;p={u,h:s.h,hs:s.s,paint,col:cl,me:ME.has(fac),dark:dk(paint,.45),
+  wall:ME.has(fac)?'#c2a876':'#9a9d98',roof:ME.has(fac)?'#9d8860':'#5b6670'};if(_palC.size>=128)_palC.clear();_palC.set(pk,p);return p;}
 function draw(c,K,W,H,o){o=o||{};const P=pal(o.fac,o.col),bg=!!o.bld||false;c.save();
   if(o.bg){const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#26333a');g.addColorStop(1,'#0b1015');c.fillStyle=g;c.fillRect(0,0,W,H);
     const r=c.createRadialGradient(W*.2,H*.12,2,W*.2,H*.12,W*.9);r.addColorStop(0,'rgba(255,244,214,.34)');r.addColorStop(.5,'rgba(255,244,214,.07)');r.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=r;c.fillRect(0,0,W,H);

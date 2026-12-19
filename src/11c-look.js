@@ -14,10 +14,10 @@
 const LOOK={on:!(typeof location!=='undefined'&&/[?&]nolook=1/.test(location.search||'')),
   // r roughness, m metalness, ch detail channel (0 metal 1 canvas 2 concrete 3 mud-brick, -1 none), ds detail tile size in world units,
   // da how strongly the photo detail shades the colour, dr how much it moves the roughness, s max saturation, l lightness range (sRGB HSL)
-  cls:{metal:{r:.52,m:.22,ch:0,ds:13,da:.38,dr:.20,s:.44,l:[.18,.74]},canvas:{r:.92,m:0,ch:1,ds:2.6,da:.24,dr:.06,s:.46,l:[.18,.85]},
-    concrete:{r:.90,m:0,ch:2,ds:34,da:.40,dr:.10,s:.24,l:[.28,.80]},mudbrick:{r:.95,m:0,ch:3,ds:26,da:.44,dr:.06,s:.40,l:[.30,.78]},
-    sand:{r:1,m:0,ch:3,ds:18,da:.20,dr:0,s:.42,l:[.22,.84]},rubber:{r:.86,m:0,ch:-1,ds:1,da:0,dr:0,s:.10,l:[.08,.24]},
-    glass:{r:.14,m:.1,ch:-1,ds:1,da:0,dr:0,s:1,l:[0,1]},wood:{r:.88,m:0,ch:1,ds:5,da:.16,dr:.04,s:.46,l:[.18,.68]},foliage:{r:1,m:0,ch:-1,ds:1,da:0,dr:0,s:1,l:[0,1]}},
+  cls:{metal:{r:.44,m:.30,ch:0,ds:13,da:.38,dr:.26,s:.44,l:[.18,.74]},canvas:{r:.94,m:0,ch:1,ds:2.6,da:.26,dr:.08,s:.46,l:[.18,.85]},
+    concrete:{r:.90,m:0,ch:2,ds:34,da:.40,dr:.10,s:.24,l:[.28,.80]},mudbrick:{r:.96,m:0,ch:3,ds:26,da:.44,dr:.06,s:.40,l:[.30,.78]},
+    sand:{r:1,m:0,ch:3,ds:18,da:.20,dr:0,s:.42,l:[.22,.84]},rubber:{r:.88,m:0,ch:-1,ds:1,da:0,dr:0,s:.10,l:[.09,.22]},
+    glass:{r:.10,m:.58,ch:-1,ds:1,da:0,dr:0,s:1,l:[0,1]},wood:{r:.88,m:0,ch:1,ds:5,da:.16,dr:.04,s:.46,l:[.18,.68]},foliage:{r:1,m:0,ch:-1,ds:1,da:0,dr:0,s:1,l:[0,1]}},
   // 15 playable nations' architectural wall color + surface class (concrete vs mudbrick)
   wall:{US:['#bcc2c6','concrete'],IL:['#dfd6c0','concrete'],UA:['#9fa49a','concrete'],RU:['#92988b','concrete'],CN:['#b2b6b0','concrete'],KP:['#80857c','concrete'],IN:['#d4ae7e','mudbrick'],PK:['#a29b76','concrete'],TR:['#cabfa8','concrete'],SA:['#e6d6b4','mudbrick'],IR:['#ccb58c','mudbrick'],RS:['#cfc8b4','concrete'],DW:['#b87c54','mudbrick'],RV:['#7e7c72','concrete'],OB:['#aea796','concrete']},
   SLICE:['IR','RS','DW','RV','IL','SA','US'],det:null,n:{}};
@@ -26,12 +26,12 @@ const LOOK_DET={"metal":"data:image/webp;base64,UklGRrA4AABXRUJQVlA4IKQ4AABwtgCd
 LOOK.pal=function(fac){const L=(typeof FLOOK!=='undefined'&&FLOOK[fac])||{},X=(typeof CAMOX!=='undefined'&&CAMOX[fac])||{},W=LOOK.wall[fac]||null;
   return{paint:L.veh||'#6a6a58',camo:[L.ca||'#4d4b3f',L.cb||'#2a2c20',X.c||L.ca||'#8a8672'],cloth:L.uni||'#6c6b57',wall:W?W[0]:null,wallCls:W?W[1]:null,trim:X.t||null};};
 // the shared photo-detail texture: four greyscale CC0 photos, one per colour channel (filled in as each one decodes)
-function lookDetTex(){if(LOOK.det)return LOOK.det;const N=256,D=new Uint8Array(N*N*4).fill(128);const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true;LOOK.det=t;
+function lookDetTex(){if(LOOK.det)return LOOK.det;const N=256,D=new Uint8Array(N*N*4).fill(128);const t=new THREE.DataTexture(D,N,N,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=typeof modelAniso==='function'?modelAniso():4;t.needsUpdate=true;LOOK.det=t;
   ['metal','canvas','concrete','mudbrick'].forEach((k,ci)=>{try{const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0,N,N);const p=x.getImageData(0,0,N,N).data;for(let i=0;i<N*N;i++)D[i*4+ci]=p[i*4];t.needsUpdate=true;}catch(e){}};im.src=LOOK_DET[k];}catch(e){}});return t;}
 const LOOK_HS={h:0,s:0,l:0};
 function lookClass(c,key,name){const n=(name||'').toLowerCase();
   if(/^tree/.test(key))return'foliage';
-  if((c.transparent&&c.opacity<.9)||/glass|window|windshield|windscreen|canopy|cockpit|lens|visor|optic/.test(n))return'glass';
+  if((c.transparent&&c.opacity<.9)||(c.map&&c.userData.wasGlass)||/glass|window|windshield|windscreen|canopy|cockpit|lens|visor|optic/.test(n))return'glass';
   const rub=/tire|tyre|wheel|rubber|track|tread/.test(n);
   if(/^b_/.test(key))return key==='b_crane'||key==='b_radar'?'metal':null;   /* null = the nation's wall class; one class per building so its parts still merge */
   if(key==='tent'||key==='sandbag')return'canvas';if(key==='crate'||key==='pallet'||key==='fence')return'wood';
@@ -44,7 +44,7 @@ function lookClass(c,key,name){const n=(name||'').toLowerCase();
   return'metal';}
 // tag a material with a surface class; keep=1 leaves its own roughness/metalness and colour alone (materials with their own PBR maps)
 function lookTag(m,cl,keep){if(!m||!LOOK.on||!LOOK.cls[cl])return m;const C=LOOK.cls[cl];m.userData.look=cl;LOOK.n[cl]=(LOOK.n[cl]||0)+1;
-  if(!keep&&m.isMeshStandardMaterial){if(!m.roughnessMap)m.roughness=C.r;if(!m.metalnessMap)m.metalness=C.m;}return m;}
+  if(!keep&&m.isMeshStandardMaterial){if(!m.roughnessMap)m.roughness=C.r;if(!m.metalnessMap)m.metalness=C.m;if(cl==='glass')m.envMapIntensity=Math.max(m.envMapIntensity??1,1.35);}return m;}
 function lookApply(c,key,team,src){if(!LOOK.on||!c||!c.isMeshStandardMaterial||c.userData.look)return;const fac=team&&team.fac,W=fac&&LOOK.wall[fac],isB=/^b_/.test(key);
   let cl=lookClass(c,key,src&&src.name);if(!cl)cl=W?W[1]:(fac&&typeof FACTIONS!=='undefined'&&FACTIONS[fac]&&/mideast|southasia|latin/.test(FACTIONS[fac].music||'')?'mudbrick':'concrete');
   const rubc=cl==='metal+';if(rubc)cl='metal';const C=LOOK.cls[cl],CC=rubc?LOOK.cls.rubber:C,lit=c.emissive&&(c.emissive.r+c.emissive.g+c.emissive.b)>.02||/light|lamp|glow|emis/i.test((src&&src.name)||'');
@@ -58,8 +58,8 @@ function lookShader(m,sh){const C=LOOK.on&&LOOK.cls[m.userData.look];if(!C)retur
   sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vDP;varying vec3 vON;').replace('#include <project_vertex>','#include <project_vertex>\n{float lkS=length(vec3(modelMatrix[0]));\n#ifdef USE_INSTANCING\nlkS*=length(vec3(instanceMatrix[0]));\n#endif\nvDP=position*lkS;vON=objectNormal;}');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D wDet;uniform vec4 wSurf;uniform vec4 wLk;varying vec3 vDP;varying vec3 vON;')
     .replace('#include <color_fragment>','#include <color_fragment>\nfloat _lkD=0.;')
-    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n{vec3 lan=abs(vON);vec2 luv=lan.y>lan.x&&lan.y>lan.z?vDP.xz:(lan.x>lan.z?vDP.zy:vDP.xy);float ld=dot(texture2D(wDet,luv*wLk.x),wSurf)-.5*step(.0001,wLk.y+wLk.z);_lkD=ld;float lr=wLk.w*smoothstep(.05,.022,dot(diffuseColor.rgb,vec3(.3,.59,.11)));float curv=clamp(length(fwidth(vWN))*2.2,0.,1.);float edFade=1.-smoothstep(180000.,480000.,dot(vViewPosition,vViewPosition));float edge=wLk.w*curv*(1.-lr)*smoothstep(-.05,.25,ld)*edFade;diffuseColor.rgb=mix(diffuseColor.rgb*(1.+ld*2.*wLk.y*(1.-lr)),max(diffuseColor.rgb*1.32,vec3(.24,.25,.27)),edge*.32);roughnessFactor=clamp(mix(roughnessFactor-ld*2.*wLk.z,.9,lr)-edge*.24,.08,1.);metalnessFactor=clamp(metalnessFactor*(1.-lr)+edge*.38,0.,1.);}')
-    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float lkN=step(.0001,wLk.y+wLk.z);if(lkN>.5&&dot(vViewPosition,vViewPosition)<360000.){vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition);float bdx=dFdx(_lkD),bdy=dFdy(_lkD);vec3 r1=cross(by,normal),r2=cross(normal,bx);float dt=dot(bx,r1);if(abs(dt)>1e-12){vec3 gr=sign(dt)*(bdx*r1+bdy*r2);normal=normalize(abs(dt)*normal-.06*gr);}}}');}
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\n{vec3 lan=abs(vON);vec2 luv=lan.y>lan.x&&lan.y>lan.z?vDP.xz:(lan.x>lan.z?vDP.zy:vDP.xy);float ld=dot(texture2D(wDet,luv*wLk.x),wSurf)-.5*step(.0001,wLk.y+wLk.z);_lkD=ld;float lr=wLk.w*smoothstep(.05,.022,dot(diffuseColor.rgb,vec3(.3,.59,.11)));float curv=clamp(length(fwidth(vWN))*2.2,0.,1.);float v2d=dot(vViewPosition,vViewPosition);float edFade=1.-smoothstep(180000.,480000.,v2d);float edge=wLk.w*curv*(1.-lr)*smoothstep(-.05,.25,ld)*edFade;float wEdge=(1.-wLk.w)*step(.0001,wLk.y)*curv*smoothstep(-.02,.28,ld)*edFade;diffuseColor.rgb=mix(diffuseColor.rgb*(1.+ld*2.*wLk.y*(1.-lr)),max(diffuseColor.rgb*1.36,vec3(.25,.26,.28)),edge*.38)*(1.+wEdge*.14);roughnessFactor=clamp(mix(roughnessFactor-ld*2.*wLk.z,.9,lr)-edge*.28,.08,1.);metalnessFactor=clamp(metalnessFactor*(1.-lr)+edge*.44,0.,1.);}')
+    .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\n{float lkN=step(.0001,wLk.y+wLk.z);float v2n=dot(vViewPosition,vViewPosition);if(lkN>.5&&v2n<360000.){float nFade=1.-smoothstep(140000.,360000.,v2n);vec3 bx=dFdx(-vViewPosition),by=dFdy(-vViewPosition);float bdx=dFdx(_lkD),bdy=dFdy(_lkD);vec3 r1=cross(by,normal),r2=cross(normal,bx);float dt=dot(bx,r1);if(abs(dt)>1e-12){vec3 gr=sign(dt)*(bdx*r1+bdy*r2);normal=normalize(abs(dt)*normal-.095*nFade*gr);}}}');}
 // the classes of the other weathered materials the game builds itself (called once from their builders)
 (function lookCredits(){try{if(document.getElementById('lkCred'))return;const ps=[...document.querySelectorAll('p.credits')];if(!ps.length)return;
   const p=document.createElement('p');p.className='credits';p.id='lkCred';p.textContent='Unit and building surface detail: PaintedMetal004 and Fabric036 from ambientCG.com (CC0); plaster_grey_04 and clay_block_wall from Poly Haven (CC0).';ps[ps.length-1].insertAdjacentElement('afterend',p);}catch(e){}})();

@@ -189,12 +189,12 @@ async function powerChecks(page, { mode, ck, tap }) {
   await page.waitForTimeout(600); await page.evaluate(() => updateUI());
   const bb2 = await btn('barrage'); await click(bb2.x, bb2.y); ck(mode + ' targeted power arms on button click', await page.evaluate(() => G.aim === 'barrage'), await page.evaluate(() => JSON.stringify({ aim: G.aim, pw: G.teams[ME].pw.barrage, paused: G.paused, el: document.elementFromPoint(innerWidth/2, 60)?.outerHTML.slice(0, 80) })));
   const vp = await page.evaluate(() => { for (let y = innerHeight * .5; y < innerHeight * .9; y += 20) for (let x = innerWidth * .3; x < innerWidth * .7; x += 20) { if (document.elementFromPoint(x, y) === cv && screenToWorld(x, y)) return { width: x * 2, height: y / 0.6 }; } return { width: innerWidth, height: innerHeight }; });
-  if (tap) await click(vp.width / 2, vp.height * 0.6); else await page.mouse.click(vp.width / 2, vp.height * 0.6, { button: 'right' });   // all attacks & specials deploy on RIGHT-click (tap on touch)
-  { const ac = await acts(page); ck(mode + ' targeted power fires after one map ' + (tap ? 'tap' : 'right-click'), pw(ac).includes('barrage') && await page.evaluate(() => !G.aim), JSON.stringify([ac, vp, await page.evaluate(() => [JSON.stringify(window.__pd), MLOCK.on, LASTPT, G.aim, G.place, G.over, mouse.x, mouse.y, !!screenToWorld(mouse.x, mouse.y)])])); }
+  if (tap) await click(vp.width / 2, vp.height * 0.6); else await page.mouse.click(vp.width / 2, vp.height * 0.6);   // Generals Alternative: powers deploy on LEFT-click (tap on touch), right-click cancels
+  { const ac = await acts(page); ck(mode + ' targeted power fires after one map ' + (tap ? 'tap' : 'left-click'), pw(ac).includes('barrage') && await page.evaluate(() => !G.aim), JSON.stringify([ac, vp, await page.evaluate(() => [JSON.stringify(window.__pd), MLOCK.on, LASTPT, G.aim, G.place, G.over, mouse.x, mouse.y, !!screenToWorld(mouse.x, mouse.y)])])); }
   if (!tap) {
     await page.evaluate(() => { G.teams[ME].pw.barrage.cd = 0; updateUI(); window.__acts = []; });
-    await page.keyboard.press('b'); await page.mouse.click(vp.width / 2, vp.height * 0.6, { button: 'right' });
-    ck(mode + ' hotkey + one right-click fires', pw(await acts(page)).includes('barrage'));
+    await page.keyboard.press('b'); await page.mouse.click(vp.width / 2, vp.height * 0.6);
+    ck(mode + ' hotkey + one left-click fires', pw(await acts(page)).includes('barrage'));
     await page.evaluate(() => { G.teams[ME].pw.barrage.cd = 0; updateUI(); });
     await page.keyboard.press('b'); const armed = await page.evaluate(() => { G.paused = false; return G.aim === 'barrage'; }); await page.keyboard.press('Escape');
     ck(mode + ' Esc cancels the armed power', armed && await page.evaluate(() => !G.aim));
@@ -222,8 +222,8 @@ try {
   const { page } = await openGame({ viewport: { width: 1600, height: 900 } },
     { mLG: 'move', mRC: 'cancel', mRDU: 'line', mRDN: 'scroll', mAK: 'a', mRS: 100, mCur: 1, mPing: 1 });
   const scheme = await page.evaluate(() => ({ pre: mPreset(), mAK: SET.mAK, saved: JSON.parse(localStorage.getItem('ww3_settings') || '{}'), hint: $('hint').textContent }));
-  check('default mouse scheme is Standard (old saved Generals default migrated once)', scheme.pre === 'std' && scheme.saved.mRC === 'order' && scheme.saved.ctl2 === 1, JSON.stringify(scheme).slice(0, 200));
-  check('on-screen hint: left selects, right moves/attacks, F attack-move', /Left-click or drag: select/.test(scheme.hint) && /Right-click: move \/ attack/.test(scheme.hint) && /F then right-click: attack-move/.test(scheme.hint), scheme.hint.slice(0, 160));
+  check('default mouse scheme is Standard (old saved default migrated once to Generals Alternative + right-drag scroll)', scheme.pre === 'std' && scheme.saved.mRC === 'order' && scheme.saved.mRDU === 'scroll' && scheme.saved.mRDN === 'scroll' && scheme.saved.ctl3 === 1, JSON.stringify(scheme).slice(0, 220));
+  check('on-screen hint: left selects/builds/fires, right orders/rallies/cancels, right-drag scrolls, F then left-click attack-move', /Left-click or drag: select/.test(scheme.hint) && /Right-click: move \/ attack/.test(scheme.hint) && /Right-drag: scroll camera/.test(scheme.hint) && /F then left-click: attack-move/.test(scheme.hint), scheme.hint.slice(0, 180));
   { const txt = await page.evaluate(() => [...document.querySelectorAll('#hint,#settings,#side,#info')].map(e => e.textContent).join(' '));
     check('no text says A attack-moves or S stops', !/\bA\b[^·]{0,12}(then click|attack-move)|\bS: stop|Attack \(A\)/.test(txt), (txt.match(/.{30}\bA\b.{30}/) || [''])[0]); }
   let V = await view(page);
@@ -283,22 +283,21 @@ try {
     await page.mouse.move(Math.max(...xs) + 25, Math.max(...ys) + 25, { steps: 6 }); await page.mouse.up(); }
   s = await sel(page);
   check('left-drag draws a selection box', s.includes(A) && s.includes(B) && !s.includes(C), JSON.stringify(s));
-  // F + right-click = attack-move; A does nothing
+  // F + left-click = attack-move; right-click cancels; A does nothing
   await setSel([A, B]);
   await page.keyboard.press('a');
   a = await acts(page);
   check('A does nothing (no attack-move, no order)', await page.evaluate(() => !G.amove) && !a.length, JSON.stringify(a));
   await page.keyboard.press('f');
   check('F arms attack-move', await page.evaluate(() => G.amove === true));
-  await page.mouse.click(g[1].x, g[1].y);
+  await page.mouse.click(g[1].x, g[1].y, { button: 'right' });
   a = await acts(page);
-  // unit orders are RIGHT-click (CLAUDE.md Controls, Abdullah 2026-11-14 19:34): F then left-click cancels attack-move, no order
-  check('F then left-click ground cancels attack-move (no order)', !a.length && await page.evaluate(() => !G.amove), JSON.stringify(a));
+  check('F then right-click ground cancels attack-move (no order)', !a.length && await page.evaluate(() => !G.amove), JSON.stringify(a));
   check('…selection kept after the cancel', sameIds(await sel(page), [A, B]));
   await page.keyboard.press('f');
-  await page.mouse.click(g[2].x, g[2].y, { button: 'right' });
+  await page.mouse.click(g[2].x, g[2].y);
   a = await acts(page);
-  check('F then right-click ground = attack-move order', a.some(x => x.t === 'go' && x.mode === 'amove'), JSON.stringify(a));
+  check('F then left-click ground = attack-move order', a.some(x => x.t === 'go' && x.mode === 'amove'), JSON.stringify(a));
   // Ctrl / Alt / G / X
   await page.keyboard.down('Control'); await page.mouse.click(V.E.x, V.E.y); await page.keyboard.up('Control');
   a = await acts(page);
@@ -309,14 +308,18 @@ try {
   check('Ctrl+right-click enemy = force-fire on it', a.some(x => x.t === 'atk' && x.tid === E), JSON.stringify(a));
   check('Ctrl+right-click empty ground does not move the units', !a.some(x => x.t === 'go'), JSON.stringify(a));
   check('…selection kept after Ctrl+right-click', sameIds(await sel(page), [A, B]));
-  await page.keyboard.down('Alt'); await page.mouse.click(g[0].x, g[0].y); await page.keyboard.up('Alt');
+  await page.keyboard.down('Alt'); await page.mouse.click(g[0].x, g[0].y, { button: 'right' }); await page.keyboard.up('Alt');
   a = await acts(page);
-  check('Alt+click = waypoint (queued move)', a.some(x => x.t === 'go' && x.q === 1), JSON.stringify(a));
+  check('Alt+right-click = waypoint (queued move)', a.some(x => x.t === 'go' && x.q === 1), JSON.stringify(a));
   await page.keyboard.press('g');
   check('G arms guard', await page.evaluate(() => G.defm === true));
-  await page.mouse.click(g[2].x, g[2].y, { button: 'right' });
+  await page.mouse.click(g[1].x, g[1].y, { button: 'right' });
   a = await acts(page);
-  check('G then right-click ground = guard-area order', a.some(x => x.t === 'def'), JSON.stringify(a));
+  check('G then right-click cancels guard (no order)', !a.length && await page.evaluate(() => !G.defm), JSON.stringify(a));
+  await page.keyboard.press('g');
+  await page.mouse.click(g[2].x, g[2].y);
+  a = await acts(page);
+  check('G then left-click ground = guard-area order', a.some(x => x.t === 'def'), JSON.stringify(a));
   { // T = Type: every own unit of the selected type(s) on the whole map; nothing selected = all own combat units
     const r = await page.evaluate(([A]) => { const u = G.byId.get(A), far = addUnit(u.team, u.kind, 90, 90); G.sel = [u]; return { id: far.id, kind: u.kind }; }, [A]);
     await page.keyboard.press('t');
@@ -336,32 +339,50 @@ try {
   await page.mouse.click(g[0].x, g[0].y, { button: 'right' });
   a = await acts(page);
   check('right-click cancels building placement (no order)', await page.evaluate(() => !G.place) && !a.length, JSON.stringify(a));
-  // right-drag line / right-drag with nothing selected
+  // Pure Generals right-drag: ALWAYS rapid-scrolls camera (both with units selected and with nothing selected, never triggers a move order)
+  await setSel([A, B, C]);
+  { const c0 = await page.evaluate(() => { camTarget(); return { x: cam.tx, y: cam.ty }; });
+    await page.mouse.move(700, 380); await page.mouse.down({ button: 'right' });
+    await page.mouse.move(960, 380, { steps: 4 });
+    await page.evaluate(() => { for (let i = 0; i < 15; i++) scroll(1 / 30); });
+    await page.mouse.up({ button: 'right' });
+    const c1 = await page.evaluate(() => ({ x: cam.tx, y: cam.ty }));
+    a = await acts(page);
+    check('right-drag with units selected rapid-scrolls the camera (no move order, keeps selection)', Math.hypot(c1.x - c0.x, c1.y - c0.y) > 20 && !a.length && (await sel(page)).length === 3, JSON.stringify({ c0, c1, a })); }
+  await clear(page);
+  { const c0 = await page.evaluate(() => { camTarget(); return { x: cam.tx, y: cam.ty }; });
+    await page.mouse.move(700, 380); await page.mouse.down({ button: 'right' });
+    await page.mouse.move(960, 380, { steps: 4 });
+    await page.evaluate(() => { for (let i = 0; i < 15; i++) scroll(1 / 30); });
+    await page.mouse.up({ button: 'right' });
+    const c1 = await page.evaluate(() => ({ x: cam.tx, y: cam.ty }));
+    a = await acts(page);
+    check('right-drag with nothing selected rapid-scrolls the camera', Math.hypot(c1.x - c0.x, c1.y - c0.y) > 20 && !a.length && !(await sel(page)).length, JSON.stringify({ c0, c1, a })); }
+  // Optional Infantry line setting in Settings > Mouse still works when selected
+  V = await view(page);
+  await page.evaluate(() => { SET.mRDU = 'line'; });
   await setSel([A, B, C]);
   await page.mouse.move(V.line[0].x, V.line[0].y); await page.mouse.down({ button: 'right' });
   await page.mouse.move((V.line[0].x + V.line[1].x) / 2, V.line[0].y + 4, { steps: 4 }); await page.mouse.move(V.line[1].x, V.line[1].y, { steps: 4 });
-  await page.evaluate(() => renderFrame(0.016)); await wait(300);
+  await page.evaluate(() => renderFrame(0.016)); await wait(200);
   try { await page.screenshot({ path: path.join(OUT, 'controls-line.png'), timeout: 120000 }); } catch (e) { console.log('  (screenshot skipped: ' + String(e.message).split('\n')[0] + ')'); }
   await page.mouse.up({ button: 'right' });
   a = await acts(page);
-  check('right-drag with units selected = infantry line formation', a.some(x => x.t === 'line' && x.ids.length === 3), JSON.stringify(a));
-  check('…selection kept after the line order', (await sel(page)).length === 3);
-  await clear(page);
-  { const c0 = await page.evaluate(() => ({ x: cam.tx, y: cam.ty }));
-    await rdrag(page, { x: 800, y: 380 }, { x: 1050, y: 380 }, 600);
-    const c1 = await page.evaluate(() => ({ x: cam.tx, y: cam.ty }));
-    a = await acts(page);
-    check('right-drag with nothing selected does nothing', Math.abs(c1.x - c0.x) < 5 && !a.length && !(await sel(page)).length, JSON.stringify({ c0, c1, a })); }
-  // rally point
+  check('optional Settings > Mouse Infantry line right-drag still works', a.some(x => x.t === 'line' && x.ids.length === 3), JSON.stringify(a));
+  await page.evaluate(() => { SET.mRDU = 'scroll'; });
+  // rally point (Generals Alternative: right-click sets rally & keeps building selected; left-click empty ground deselects)
   V = await view(page, 'hq');
   await clear(page);
+  const hqId = await page.evaluate(() => window.__HQ);
   await page.mouse.click(V.HQ.x, V.HQ.y);
-  check('left-click own building selects it', sameIds(await sel(page), [await page.evaluate(() => window.__HQ)]), JSON.stringify(await sel(page)));
+  check('left-click own building selects it', sameIds(await sel(page), [hqId]), JSON.stringify(await sel(page)));
   check('rally-point ground is clickable', V.hqGround.ok, JSON.stringify(V.hqGround));
-  await page.mouse.click(V.hqGround.x, V.hqGround.y);
+  await page.mouse.click(V.hqGround.x, V.hqGround.y, { button: 'right' });
   a = await acts(page);
-  check('left-click ground with a production building selected sets its rally point', a.some(x => x.t === 'rally'), JSON.stringify(a));
-  check('…and the building is let go', (await sel(page)).length === 0);
+  check('right-click ground with a production building selected sets its rally point', a.some(x => x.t === 'rally'), JSON.stringify(a));
+  check('…and keeps the building selected', sameIds(await sel(page), [hqId]), JSON.stringify(await sel(page)));
+  await page.mouse.click(V.hqGround.x, V.hqGround.y);
+  check('left-click empty ground deselects the building', (await sel(page)).length === 0, JSON.stringify(await sel(page)));
 
   /* ---- mouse kept inside the game window (Pointer Lock) ---- */
   console.log(' mouse kept inside the game window');
@@ -452,7 +473,7 @@ try {
   const gen = await page.evaluate(() => ({ pre: mPreset(), mLG: SET.mLG, mRC: SET.mRC, saved: JSON.parse(localStorage.getItem('ww3_settings') || '{}').mRC, hint: $('hint').textContent, lockRow: !!$('sMLock') }));
   check('Settings > Mouse switches to Generals and saves it', gen.pre === 'gen' && gen.mRC === 'cancel' && gen.saved === 'cancel', JSON.stringify(gen));
   check('Settings > Mouse has the "keep the mouse inside the game window" toggle', gen.lockRow);
-  check('hint shows the Generals controls with F attack-move', /left-click ground to move/.test(gen.hint) && /Right-click: deselect/.test(gen.hint) && /F then click: attack-move/.test(gen.hint), gen.hint.slice(0, 160));
+  check('hint shows the Generals controls with F attack-move', /left-click ground to move/.test(gen.hint) && /Right-click: deselect/.test(gen.hint) && /F then left-click: attack-move/.test(gen.hint), gen.hint.slice(0, 180));
   await press('#sDone');
   V = await view(page);
   await clear(page);
@@ -486,16 +507,16 @@ try {
   await cancelChecks(page, { mode: 'mouse', ck: check });
   await powerChecks(page, { mode: 'mouse', ck: check });
   // army stance was removed on purpose (Abdullah 2026-11-14 18:31 "Remove army stance option"): no stance checks
-  // one-click powers: hotkey + 1 right-click, no-target = 1 press, Esc / left-click cancels
+  // one-click powers: hotkey + 1 left-click, no-target = 1 press, Esc / right-click cancels
   await page.evaluate(() => { const T = G.teams[ME]; T.pw.barrage = { lv: 1, cd: 0 }; T.pw.sanc = { lv: 1, cd: 0 }; updateUI(); });
   await clear(page); await page.keyboard.press('b'); await wait(100);
   check('power: B aims the barrage', await page.evaluate(() => G.aim === 'barrage'));
   await page.keyboard.press('Escape'); await wait(100);
   check('power: Esc cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
-  await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360); await wait(150);
-  check('power: left-click cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
   await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360, { button: 'right' }); await wait(150);
-  { const a = await acts(page); check('power: hotkey + ONE right-click fires the barrage', a.some(x => x.t === 'pow' && x.k === 'barrage') && await page.evaluate(() => !G.aim), JSON.stringify(a)); }
+  check('power: right-click cancels aiming, nothing fired', await page.evaluate(() => !G.aim) && !(await acts(page)).some(x => x.t === 'pow'));
+  await page.keyboard.press('b'); await wait(100); await page.mouse.click(640, 360); await wait(150);
+  { const a = await acts(page); check('power: hotkey + ONE left-click fires the barrage', a.some(x => x.t === 'pow' && x.k === 'barrage') && await page.evaluate(() => !G.aim), JSON.stringify(a)); }
   await clear(page);
   // U is the auto-build list (key table row 'abuild'); Sanctions is not offered in Battle (src/01-data.js POWERS note), so it has no hotkey
   //   (no dead power keys, UI audit 2026-11-14) - a no-target power still fires on one click of its button (powerChecks above)

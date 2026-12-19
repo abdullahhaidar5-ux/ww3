@@ -3,32 +3,33 @@
    (the one log entry point), every overlay flag is read by the draw code it switches (OVL.*), so no second panel is ever needed. ---------- */
 const OVL={sonar:true,mines:true};
 const HUD_OV=[['sonar','Sonar','Submarine contacts on the map and minimap'],['mines','Mines','Mine markers on the map and minimap']];
-const HUDS={al:[],unread:0,open:false,el:null,g:null,t:0,sig:''};
+const HUDS={al:[],unread:0,open:false,el:null,hm:null,hs:null,alBtn:null,ovBtns:null,g:null,t:0,sig:''};
 function hudAlert(m,k){if(!G||!m||(k!=='bad'&&k!=='w'))return;if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;}
   const last=HUDS.al[0];if(last&&last.m===m&&G.t-last.t<2)return;HUDS.al.unshift({m,k,t:G.t});if(HUDS.al.length>30)HUDS.al.length=30;if(!HUDS.open)HUDS.unread=Math.min(99,HUDS.unread+1);HUDS.t=0;}
-function hudBuild(){let b=document.getElementById('hudBar');if(b)return b;b=document.createElement('div');b.id='hudBar';
+function hudBuild(){if(HUDS.el&&HUDS.el.isConnected)return HUDS.el;let b=document.getElementById('hudBar');if(b){HUDS.el=b;return b;}b=document.createElement('div');b.id='hudBar';
   b.style.cssText='position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:56;display:flex;gap:5px;align-items:center;padding:3px 7px;background:linear-gradient(180deg,rgba(16,22,26,.9),rgba(9,13,16,.92));backdrop-filter:blur(8px);border:1px solid rgba(195,212,224,.22);border-radius:8px;box-shadow:0 4px 16px rgba(0,0,0,.45);font:600 13.5px/1.2 system-ui,sans-serif;color:#f4e9c2;text-shadow:0 1px 2px #000;white-space:nowrap;max-width:calc(100vw - 150px)';
   const st=document.createElement('style');st.textContent='#hudBar .hs{padding:3px 9px;border-radius:5px;background:rgba(255,255,255,.07)}#hudBar #hudS{cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}#hudBar #hudS:hover{background:rgba(255,255,255,.13)}#hudBar #hudS.on{background:rgba(77,220,106,.22);border-color:#4ddc6a}#hudBar #hudWx{color:#cfe3ea;background:rgba(111,143,153,.16);border:1px solid rgba(111,143,153,.38);font-size:12.5px;cursor:default}#hudBar button{display:inline-flex;align-items:center;justify-content:center;gap:4px;height:26px;font:600 13px system-ui,sans-serif;color:#cfd8c8;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.16);border-radius:5px;padding:0 8px;cursor:pointer}#hudBar button.on{background:rgba(111,178,255,.28);color:#fff;border-color:#6fb2ff}#hudBar #hudAl.hot{background:rgba(234,90,64,.35);border-color:#ea5a40;color:#fff}#hudFeed{position:fixed;top:44px;left:50%;transform:translateX(-50%);z-index:65;width:min(520px,calc(100vw - 160px));background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid #e8c252;box-shadow:0 12px 32px rgba(0,0,0,.62);border-radius:9px;padding:8px 12px;font:500 13.5px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#dfe7ec;max-height:260px;overflow:auto}#hudFeed div{padding:5px 2px;border-bottom:1px solid rgba(255,255,255,.07)}#hudFeed div:last-child{border-bottom:0}#hudFeed .bad{color:#ff9a8a}#hudFeed .w{color:#f3cf65}';document.head.appendChild(st);
   b.innerHTML='<span class="hs" id="hudM"></span><span class="hs" id="hudS" hidden></span><span class="hs" id="hudWx" hidden></span><button id="hudAl" title="Alerts: missile strikes, sonar contacts and other warnings. Click to read the last ones.">&#9888; 0</button> <button id="hudHelp" title="Show or hide the controls help line (Settings can keep it on)">?</button><span id="hudLy" style="position:relative"><button id="hudLyB" title="Map layers">Layers &#9662;</button><span id="hudOv" style="display:none;position:absolute;top:30px;right:0;flex-direction:column;gap:4px;padding:7px;background:linear-gradient(180deg,rgba(19,25,29,.96),rgba(11,15,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.2);border-top:2px solid #e8c252;border-radius:8px;box-shadow:0 10px 28px rgba(0,0,0,.58);z-index:65"></span></span>';
   document.body.appendChild(b);try{icoWatch();}catch(e){}const ov=b.querySelector('#hudOv');
-  for(const [k,n,t] of HUD_OV){const x=document.createElement('button');x.dataset.o=k;x.textContent=n;x.style.textAlign='left';x.title='Show or hide: '+t;x.onclick=()=>hudToggle(k);ov.appendChild(x);}
+  const ovBtns=[];for(const [k,n,t] of HUD_OV){const x=document.createElement('button');x.dataset.o=k;x.textContent=n;x.style.textAlign='left';x.title='Show or hide: '+t;x.onclick=()=>hudToggle(k);ov.appendChild(x);ovBtns.push(x);}
   const lb=b.querySelector('#hudLyB');lb.onclick=e=>{e.stopPropagation();ov.style.display=ov.style.display==='flex'?'none':'flex';};document.addEventListener('mousedown',e=>{if(ov.style.display==='flex'&&!e.target.closest('#hudLy'))ov.style.display='none';});
   b.querySelector('#hudHelp').onclick=()=>{HUDS.help=!HUDS.help;hudDeclutter();};
-  b.querySelector('#hudAl').onclick=()=>{HUDS.open=!HUDS.open;if(HUDS.open){HUDS.unread=0;if(typeof fhClose==='function')fhClose(false);}HUDS.sig='';hudTick(true);};return b;}
+  b.querySelector('#hudAl').onclick=()=>{HUDS.open=!HUDS.open;if(HUDS.open){HUDS.unread=0;if(typeof fhClose==='function')fhClose(false);}HUDS.sig='';hudTick(true);};
+  HUDS.el=b;HUDS.hm=b.querySelector('#hudM');HUDS.hs=b.querySelector('#hudS');HUDS.alBtn=b.querySelector('#hudAl');HUDS.ovBtns=ovBtns;return b;}
 function hudToggle(k){OVL[k]=!OVL[k];HUDS.sig='';hudTick(true);}
 function hudOn(k){return OVL[k]!==false;}
-function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
-  const n=performance.now();if(!force&&n-HUDS.t<250)return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
-  const b=hudBuild();b.hidden=false;const T=G.teams[ME];
-  const sb=!!G.sandbox,inc=!sb&&typeof teamPassiveInc==='function'?teamPassiveInc(ME):0;const sig=[sb?1:0,Math.floor(T.credits),inc,HUDS.unread,HUDS.open?1:0,HUDS.al.length,HD_KEYS.map(hudOn).join('')].join('|');if(sig===HUDS.sig)return;HUDS.sig=sig;
-  const hm=b.querySelector('#hudM');hm.textContent='$'+Math.floor(T.credits).toLocaleString('en-US')+(inc>0?' (+$'+inc+'/s)':'');hm.title='Money'+(inc>0?' (+$'+inc+'/s passive income)':'')+': supply trucks, oil derricks, quarries, mines and revenue centers pay it.';
-  const s=b.querySelector('#hudS');if(s)s.hidden=true;
-  const a=b.querySelector('#hudAl');{const tx='\u26A0 '+(HUDS.unread||HUDS.al.length);if(a.dataset.tx!==tx){a.dataset.tx=tx;a.textContent=tx;try{if(typeof icoPut==='function')icoPut(a,'alert');}catch(_){}}}a.classList.toggle('hot',!!HUDS.unread);   /* toggle, never overwrite: the icon pass adds .hasico (it sizes the alert icon) */
-  for(const x of b.querySelectorAll('#hudOv button')){x.classList.toggle('on',!!hudOn(x.dataset.o));}
+function hudTick(force){if(!G||!G.teams||!G.teams[ME]||G.over){const o=HUDS.el||document.getElementById('hudBar');if(o&&!o.hidden)o.hidden=true;const f=document.getElementById('hudFeed');if(f)f.remove();if(document.body.classList.contains('helpOn'))document.body.classList.remove('helpOn');return;}
+  const n=performance.now(),age=n-HUDS.t;if(!force&&(age<250||(typeof FJ!=='undefined'&&FJ.n&&age<550)))return;HUDS.t=n;try{hudDeclutter();}catch(e){}if(HUDS.g!==G){HUDS.g=G;HUDS.al.length=0;HUDS.unread=0;HUDS.open=false;}
+  const b=hudBuild();if(b.hidden)b.hidden=false;const T=G.teams[ME];
+  const sb=!!G.sandbox,inc=!sb&&typeof teamPassiveInc==='function'?teamPassiveInc(ME):0;const sig=(sb?1:0)+'|'+Math.floor(T.credits)+'|'+inc+'|'+HUDS.unread+'|'+(HUDS.open?1:0)+'|'+HUDS.al.length+'|'+(OVL.sonar!==false?1:0)+(OVL.mines!==false?1:0);if(sig===HUDS.sig)return;HUDS.sig=sig;if(typeof FJ!=='undefined')FJ.n++;
+  const hm=HUDS.hm||(HUDS.hm=b.querySelector('#hudM'));if(hm){const tx='$'+Math.floor(T.credits).toLocaleString('en-US')+(inc>0?' (+$'+inc+'/s)':'');if(hm.textContent!==tx)hm.textContent=tx;const tt='Money'+(inc>0?' (+$'+inc+'/s passive income)':'')+': supply trucks, oil derricks, quarries, mines and revenue centers pay it.';if(hm.title!==tt)hm.title=tt;}
+  const s=HUDS.hs||(HUDS.hs=b.querySelector('#hudS'));if(s&&!s.hidden)s.hidden=true;
+  const a=HUDS.alBtn||(HUDS.alBtn=b.querySelector('#hudAl'));if(a){const tx='\u26A0 '+(HUDS.unread||HUDS.al.length);if(a.dataset.tx!==tx){a.dataset.tx=tx;a.textContent=tx;try{if(typeof icoPut==='function')icoPut(a,'alert');}catch(_){}}const hot=!!HUDS.unread;if(a.classList.contains('hot')!==hot)a.classList.toggle('hot',hot);}   /* toggle, never overwrite: the icon pass adds .hasico (it sizes the alert icon) */
+  const ovb=HUDS.ovBtns||(HUDS.ovBtns=[...b.querySelectorAll('#hudOv button')]);for(let i=0;i<ovb.length;i++){const x=ovb[i],on=!!hudOn(x.dataset.o);if(x.classList.contains('on')!==on)x.classList.toggle('on',on);}
   let f=document.getElementById('hudFeed');if(!HUDS.open){if(f)f.remove();}else{if(!f){f=document.createElement('div');f.id='hudFeed';document.body.appendChild(f);}
-    f.style.top=(typeof topHudBottom==='function'?topHudBottom()+4:44)+'px';
+    const tp=(typeof topHudBottom==='function'?topHudBottom()+4:44)+'px';if(f.style.top!==tp)f.style.top=tp;
     f.innerHTML='';if(!HUDS.al.length){const d=document.createElement('div');d.textContent='No alerts yet.';f.appendChild(d);}
-    for(const q of HUDS.al.slice(0,12)){const d=document.createElement('div');d.className=q.k;const m=Math.max(0,Math.floor(G.t-q.t));d.textContent=(m<60?m+'s':Math.floor(m/60)+'m')+' ago · '+q.m;f.appendChild(d);}}}
+    for(let i=0,ml=Math.min(12,HUDS.al.length);i<ml;i++){const q=HUDS.al[i],d=document.createElement('div');d.className=q.k;const m=Math.max(0,Math.floor(G.t-q.t));d.textContent=(m<60?m+'s':Math.floor(m/60)+'m')+' ago · '+q.m;f.appendChild(d);}}}
 const HD_KEYS=HUD_OV.map(q=>q[0]);
 /* ---------- Edge alerts (idea 15): when something the alerts report happens OFF screen, a small arrow sits on the screen edge
    pointing at it for ~6 s; a click moves the camera there. ONE event source: pushLog(m,k,x,y) (every positioned log line: base under
@@ -46,27 +47,34 @@ function edgeAlert(m,k,x,y){if(!G||SET.edgeAl===0||!(x>=0)||!(y>=0))return;if(ED
   if(o){o.t=now;if((EDGE_PR[kind]||0)>=(EDGE_PR[o.kind]||0)){o.x=x;o.y=y;o.m=m;if(o.kind!==kind){o.kind=kind;if(o.b){o.b.remove();o.b=null;}}}return;}
   EDGE.a.unshift({m,kind,x,y,t:now,b:null});while(EDGE.a.length>EDGE.MAX){const d=EDGE.a.pop();if(d.b)d.b.remove();}}
 function edgeGo(q){try{centerOn(q.x,q.y);}catch(e){}q.t=-1e15;}
+const _edgeP={x:0,y:0,z:0},_edgePut=[0,0,0,0,0,0];
 function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=performance.now();
   const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu');
   for(let i=A.length-1;i>=0;i--)if(off||now-A[i].t>EDGE.LIFE){if(A[i].b)A[i].b.remove();A.splice(i,1);}
-  if(!A.length){if(EDGE.el)EDGE.el.style.display='none';return;}
-  let el=EDGE.el;if(!el){const st=document.createElement('style');st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6)}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);
+  if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
+  let el=EDGE.el;if(!el){const st=document.createElement('style');st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6);will-change:transform}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);
     el=EDGE.el=document.createElement('div');el.id='edgeAl';document.body.appendChild(el);}
   /* smoothaudit: the screen and radio-feed rectangles are read 4x a second, not every frame (each read forced a page layout) */
-  if(!EDGE.rr||now-EDGE.rt>250||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.rt=now;EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=cv.getBoundingClientRect();const lg0=document.getElementById('log');EDGE.lr=lg0&&lg0.children.length?lg0.getBoundingClientRect():null;
-    el.style.display='block';el.style.left=EDGE.rr.left+'px';el.style.top=EDGE.rr.top+'px';el.style.width=EDGE.rr.width+'px';el.style.height=EDGE.rr.height+'px';}else if(el.style.display!=='block')el.style.display='block';
+  if(!EDGE.rr||now-EDGE.rt>250||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.rt=now;EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=typeof cvRect==='function'?cvRect():cv.getBoundingClientRect();const lg0=document.getElementById('log');EDGE.lr=lg0&&lg0.children.length?lg0.getBoundingClientRect():null;
+    const rr=EDGE.rr,rk=rr.left+'|'+rr.top+'|'+rr.width+'|'+rr.height;if(EDGE._rk!==rk){EDGE._rk=rk;el.style.left=rr.left+'px';el.style.top=rr.top+'px';el.style.width=rr.width+'px';el.style.height=rr.height+'px';}}
+  if(EDGE._disp!==1){EDGE._disp=1;el.style.display='block';}
   const r=EDGE.rr;
   const L=44,T=96,R=r.width-44,B=r.height-128,cx=(L+R)/2,cy=(T+B)/2,hw=(R-L)/2,hh=(B-T)/2;
-  const lr=EDGE.lr,put=[];   // keep clear of the radio feed and of each other
-  for(const q of A){const p=toScreen(q.x,groundH(q.x,q.y),q.y);let vx=p.x-cx,vy=p.y-cy;if(p.z>1){vx=-vx;vy=-vy;}
+  const lr=EDGE.lr;let putN=0;   // keep clear of the radio feed and of each other
+  for(let ai=0;ai<A.length;ai++){const q=A[ai],p=toScreen0(q.x,groundH(q.x,q.y),q.y,_edgeP);let vx=p.x-cx,vy=p.y-cy;if(p.z>1){vx=-vx;vy=-vy;}
     const on=p.z<=1&&p.x>=0&&p.x<=r.width&&p.y>=0&&p.y<=r.height;
-    if(!q.b){const K=EDGE_K[q.kind],b=q.b=document.createElement('button');b.type='button';b.dataset.k=q.kind;b.style.setProperty('--c',K[1]);b.textContent=K[0];b.appendChild(document.createElement('i'));b.onclick=e=>{e.stopPropagation();edgeGo(q);};el.appendChild(b);}
-    if(on){q.b.style.display='none';continue;}
+    if(!q.b){const K=EDGE_K[q.kind],b=q.b=document.createElement('button');b.type='button';b.dataset.k=q.kind;b.style.setProperty('--c',K[1]);b.textContent=K[0];b.appendChild(document.createElement('i'));b.onclick=e=>{e.stopPropagation();edgeGo(q);};el.appendChild(b);q._disp=-1;}
+    if(on){if(q._disp!==0){q._disp=0;q.b.style.display='none';}continue;}
     const k=1/Math.max(Math.abs(vx)/hw,Math.abs(vy)/hh,1e-6);let x=cx+vx*k,y=cy+vy*k;
     if(lr&&x<lr.right-r.left+26&&y<lr.bottom-r.top+26){x=L;y=lr.bottom-r.top+26;}
-    for(let n=0;n<3;n++){const h=put.find(o=>Math.abs(o[0]-x)<40&&Math.abs(o[1]-y)<40);if(!h)break;if(x<=L+1||x>=R-1)y=h[1]+(h[1]>cy?-40:40);else x=h[0]+(h[0]>cx?-40:40);}
-    put.push([x,y]);const fade=Math.min(1,(EDGE.LIFE-(now-q.t))/600);
-    q.b.style.display='';q.b.title=EDGE_K[q.kind][2]+': '+q.m+' - click to look';q.b.style.opacity=fade.toFixed(2);q.b.style.transform='translate('+x.toFixed(0)+'px,'+y.toFixed(0)+'px)';q.b.style.setProperty('--r',Math.atan2(vy,vx).toFixed(2)+'rad');}}
+    for(let n=0;n<3;n++){let hit=-1;for(let j=0;j<putN;j+=2)if(Math.abs(_edgePut[j]-x)<40&&Math.abs(_edgePut[j+1]-y)<40){hit=j;break;}if(hit<0)break;if(x<=L+1||x>=R-1)y=_edgePut[hit+1]+(_edgePut[hit+1]>cy?-40:40);else x=_edgePut[hit]+(_edgePut[hit]>cx?-40:40);}
+    if(putN<6){_edgePut[putN++]=x;_edgePut[putN++]=y;}
+    const fade=Math.min(1,(EDGE.LIFE-(now-q.t))/600),ix=(x+.5)|0,iy=(y+.5)|0,op=fade>=.995?'1':fade.toFixed(2),rot=Math.atan2(vy,vx).toFixed(2)+'rad';
+    if(q._disp!==1){q._disp=1;q.b.style.display='';}
+    const tit=EDGE_K[q.kind][2]+': '+q.m+' - click to look';if(q._tit!==tit){q._tit=tit;q.b.title=tit;}
+    if(q._op!==op){q._op=op;q.b.style.opacity=op;}
+    if(q._ix!==ix||q._iy!==iy){q._ix=ix;q._iy=iy;q.b.style.transform=`translate3d(${ix}px,${iy}px,0)`;}
+    if(q._rot!==rot){q._rot=rot;q.b.style.setProperty('--r',rot);}}}
 /* ---------- What's new (one screen, newest first) ---------- */
 const WHATS_NEW=[
  ['Zero Hour Visuals, IADS Network & Intuitive Command Pass', 'Brighter, readable terrain with crisp unit separation; dark-rimmed selection circles, aircraft ground shadows, and team-color HP pips; heavier glowing ballistic tracers, denser missile plumes, and battle-wide particle priority; regionally distinct Mobile Radar (CBR) hulls linking SAM/AA/Iron Domes within 480 m into an IADS (range boost, decoy bypass, SAM retargeting, +20% missile intercept), Active Radar Scan [E] cone exposing stealth, CIWS artillery intercepts, 3-beat tactical strike reports, green +$ bounty popups, rank-up gold shock rings & fanfare, idle dozer cycler, and General rank-up toast.'],
@@ -109,7 +117,8 @@ function uiConfirm(msg,yes,cb,danger){return uiDialog(msg,{yes,danger},cb);}
 /* ---------- declutter (Abdullah 2026-11-06 "Terrible clutter"): one place that decides what is shown ----------
    Controls help line hidden unless asked (? button, Settings, or the first 45 s of a player's first battle). */
 HUDS.help=false;
-function hudDeclutterCss(){if(document.getElementById('hudDcCss'))return;const st=document.createElement('style');st.id='hudDcCss';
+let _hudDcDone=false;
+function hudDeclutterCss(){if(_hudDcDone)return;_hudDcDone=true;if(document.getElementById('hudDcCss'))return;const st=document.createElement('style');st.id='hudDcCss';
   st.textContent='#hint{display:none!important}body.helpOn #hint{display:block!important}#lgBtn{display:none!important}#wxchip{display:none!important}'
   +'#hudBar,#hudFeed .hf,#swBanner,#docPick{background:linear-gradient(180deg,rgba(28,37,44,.86),rgba(12,17,21,.90))!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-color:rgba(165,194,216,.24)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 6px 20px rgba(0,0,0,.46)!important}'
   +'#docPick{top:auto!important;left:auto!important;transform:none!important;right:10px!important;bottom:262px!important;opacity:.92;padding:4px 6px!important;max-width:380px!important}#docPick button{min-height:26px!important;font-size:12px!important;padding:2px 6px!important}#docPick>div:first-child{font-size:11px!important;margin-bottom:3px!important}#townp{max-height:calc(100vh - 560px)!important;min-height:120px}'

@@ -205,8 +205,12 @@ function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[
 
 /* Capturable buildings of Battle: Quarry, Mine, Field Hospital (the Power plant reuses plantObj). Each one merged mesh (Bld) + an owner flag.
    Look only; effects are in 03-sim.js (TB). Real-world detail: stepped rock faces, crusher + conveyor, headframe + wheel, canvas tents. */
+const TL_TECH_G={};let TL_FLAG_G=null,TL_POLE_G26=null,TL_POLE_G24=null;
+function _tlKeep(g){return typeof gcKeep==='function'?gcKeep(g):g;}
 function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;return r;}
-  const grp=new THREE.Group(),B=Bld(),dk='#2c2e2c',tent='#9c9468',red='#b3322a',wh='#f1ede2',rk='#c2ad82',rk2='#a8946b',rk3='#8a7a58',gv='#a39b86';
+  const grp=new THREE.Group();
+  let geo=TL_TECH_G[k];
+  if(!geo){const B=Bld(),dk='#2c2e2c',tent='#9c9468',red='#b3322a',wh='#f1ede2',rk='#c2ad82',rk2='#a8946b',rk3='#8a7a58',gv='#a39b86';
   if(k==='hosp'){
     B.box(70,1.6,50,0,.8,0,'#8a8474');                                                                            // packed-earth pad
     for(const z of [-9,12]){B.box(28,8,14,-8,5,z,tent);B.cyl(7.4,7.4,28,3,-8,12.6,z,tent,0,0,Math.PI/2);B.box(.8,6,6,-22.4,4.5,z,'#5a5648');B.box(28,.8,.8,-8,9.4,z+7.2,'#8a846f');
@@ -243,12 +247,17 @@ function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;retu
     for(const x of [2,6,10,14,18,22])B.cyl(.7,.7,.5,8,x,1.9,19.3,dk,Math.PI/2);
     B.box(.6,18,.6,-36,9,-30,'#55595c');B.box(5,2.2,3.6,-30,3.2,24,'#6a6a5a');B.box(3,2,3,-26,3,28,'#7d8a6b');
   }
-  const base=mesh(B.geo());grp.add(base);
-  const flag=new THREE.Mesh(new THREE.PlaneGeometry(10,6),new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,24,k==='quarry'?-26:-28);grp.add(flag);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,26,6),MAT.std);pole.position.set(-41,13,k==='quarry'?-26:-28);grp.add(pole);
+  geo=TL_TECH_G[k]=_tlKeep(B.geo());}
+  const base=mesh(geo);base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
+  const fg=TL_FLAG_G||(TL_FLAG_G=_tlKeep(new THREE.PlaneGeometry(10,6)));
+  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,24,k==='quarry'?-26:-28);flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
+  const pg=TL_POLE_G26||(TL_POLE_G26=_tlKeep(new THREE.CylinderGeometry(.4,.4,26,6)));
+  const pole=new THREE.Mesh(pg,MAT.std);pole.position.set(-41,13,k==='quarry'?-26:-28);pole.updateMatrix();pole.matrixAutoUpdate=false;grp.add(pole);
   grp.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
-  grp.scale.setScalar(1.55);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;WORLD.add(grp);return{grp,arm:null,flag,crank:null,tb:1};}
-function plantObj(o){const grp=new THREE.Group(),B=Bld(),cn='#9a978d',cd='#6f6c63',dk='#2c2e2c',st='#b8b5aa';
+  grp.scale.setScalar(1.55);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;grp.updateMatrix();grp.matrixAutoUpdate=false;WORLD.add(grp);return{grp,arm:null,flag,crank:null,tb:1};}
+function plantObj(o){const grp=new THREE.Group();
+  let geo=TL_TECH_G.plant;
+  if(!geo){const B=Bld(),cn='#9a978d',cd='#6f6c63',dk='#2c2e2c';
   B.box(64,2,50,0,1,0,'#7c796f');                                   // slab
   B.box(40,15,22,-6,9.5,-6,cn);B.box(40,1.6,23,-6,17.8,-6,cd);B.box(40,3,.8,-6,12,5.1,'#5d7380');B.box(8,10,.8,-20,6,5.1,dk);   // turbine hall, roof lip, window band, door
   B.box(14,7,12,-24,5,12,'#8d8a80');B.box(10,5,8,-4,4,13,'#8d8a80');   // boiler annexes
@@ -257,8 +266,11 @@ function plantObj(o){const grp=new THREE.Group(),B=Bld(),cn='#9a978d',cd='#6f6c6
   for(const z of [14,19,24]){B.box(4,5,4,18+((z*7)%5),3.5,z-12,dk);B.box(.8,6,.8,22,6,z-12,'#55595c');}   // transformers
   for(const x of [26,-30]){B.box(1.2,30,1.2,x,15,22,'#55595c',0,0,.16);B.box(1.2,30,1.2,x,15,26,'#55595c',0,0,-.16);B.box(1.4,1.4,10,x,26,24,'#55595c');B.box(1.4,1.4,10,x,22,24,'#55595c');}
   for(const sx of [-31,31])B.box(.5,4,48,sx,2,0,'#44484b');for(const sz of [-24,24])B.box(62,4,.5,0,2,sz,'#44484b');   // fence
-  const base=mesh(B.geo());grp.add(base);
-  const flag=new THREE.Mesh(new THREE.PlaneGeometry(10,6),new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,22,-28);grp.add(flag);
-  const pole=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,24,6),MAT.std);pole.position.set(-41,12,-28);grp.add(pole);
+  geo=TL_TECH_G.plant=_tlKeep(B.geo());}
+  const base=mesh(geo);base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);
+  const fg=TL_FLAG_G||(TL_FLAG_G=_tlKeep(new THREE.PlaneGeometry(10,6)));
+  const flag=new THREE.Mesh(fg,new THREE.MeshBasicMaterial({color:0x888888,side:THREE.DoubleSide}));flag.position.set(-36,22,-28);flag.updateMatrix();flag.matrixAutoUpdate=false;grp.add(flag);
+  const pg=TL_POLE_G24||(TL_POLE_G24=_tlKeep(new THREE.CylinderGeometry(.4,.4,24,6)));
+  const pole=new THREE.Mesh(pg,MAT.std);pole.position.set(-41,12,-28);pole.updateMatrix();pole.matrixAutoUpdate=false;grp.add(pole);
   grp.traverse(c=>{if(c.isMesh){c.castShadow=true;c.receiveShadow=true;}});
-  grp.scale.setScalar(1.6);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;WORLD.add(grp);return{grp,arm:null,flag,crank:null,pw:1};}
+  grp.scale.setScalar(1.6);grp.position.set(o.x,groundH(o.x,o.y),o.y);grp.rotation.y=(o.x*.01)%6;grp.updateMatrix();grp.matrixAutoUpdate=false;WORLD.add(grp);return{grp,arm:null,flag,crank:null,pw:1};}

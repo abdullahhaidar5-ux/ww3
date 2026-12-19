@@ -25,8 +25,8 @@ function dugAdd(team,k,x,y,a){dugInit();if(G.dug.length>=DUG_MAX){let o=-1;for(l
   const a0=+a.toFixed(2),d={id:G.dugId++,x:Math.round(x),y:Math.round(y),a:a0,ca:Math.cos(a0),sa:Math.sin(a0),k,team,hp:DUG[k].hp,max:DUG[k].hp};G.dug.push(d);dugBump();return d;}
 function dugKill(d){const i=G.dug.indexOf(d);if(i<0)return;G.dug.splice(i,1);dugBump();FXE('boom',[d.x,d.y,9,0]);}
 // shells, bombs and missiles tear up fortifications near the blast
-function dugBlast(x,y,r,dmg,wpn){const L=G.dug;if(!L||!L.length)return;const K=wpn==='bomb'||wpn==='super'?1.3:wpn==='shell'||wpn==='missile'||wpn==='boom'?1:.7;
-  for(let i=L.length-1;i>=0;i--){const d=L[i],dist=Math.hypot(d.x-x,d.y-y);if(d.k==='hole'||d.k==='vpos'||dist>r+14)continue;d.hp-=dmg*K*(1-.5*Math.max(0,dist-8)/(r+14));if(d.hp<=0){L.splice(i,1);FXE('boom',[d.x,d.y,9,0]);G.dugBd=1;}}
+function dugBlast(x,y,r,dmg,wpn){const L=G.dug;if(!L||!L.length)return;const K=wpn==='bomb'||wpn==='super'?1.3:wpn==='shell'||wpn==='missile'||wpn==='boom'?1:.7,lim=r+14,lim2=lim*lim;
+  for(let i=L.length-1;i>=0;i--){const d=L[i];if(d.k==='hole'||d.k==='vpos')continue;const dx=d.x-x,dy=d.y-y,d2=dx*dx+dy*dy;if(d2>lim2)continue;const dist=Math.sqrt(d2);d.hp-=dmg*K*(1-.5*Math.max(0,dist-8)/lim);if(d.hp<=0){L.splice(i,1);FXE('boom',[d.x,d.y,9,0]);G.dugBd=1;}}
   if(G.dugBd){G.dugBd=0;dugBump();}}
 // vehicles driving over them: slowed (about half), and tanks flatten them
 function dugVeh(u){const L=G.dug;let s=1;if(!L)return;const crush=u.s.cls==='tank'||u.s.cls==='arty'||u.s.r>=13;

@@ -204,8 +204,8 @@ function baseDroneHub(e,o,T){const BP=basePal(e),fac=BP.fac||'',dk=fac+'|'+BP.co
     if(fac==='UA'){B.box(8.8,.28,8.8,0,9.8,0,'#3b3e3a');for(const [cx,cz] of [[-3.8,-3.8],[3.8,-3.8],[-3.8,3.8],[3.8,3.8]])B.cyl(.2,.2,3.4,5,cx,8.0,cz,'#3b3e3a');}
     D.cyl(.28,.32,2.6,6,0,1.3,0,'#3a3d37');D.cyl(2.2,.35,.85,12,0,2.8,0,'#d8dcd4',.8,0,0);D.cyl(.12,.12,1.6,4,0,3.3,.5,'#2b2d28',.8,0,0);
     const bg=B.geo(),dg=D.geo();if(typeof gcKeep==='function'){gcKeep(bg);gcKeep(dg);}cached=[bg,dg];DHUB_C.set(dk,cached);}
-  const hg=new THREE.Group();hg.position.set(7,2.2,-17);
-  const bm=mesh(cached[0]);bm.castShadow=true;bm.receiveShadow=true;hg.add(bm);
+  const hg=new THREE.Group();hg.position.set(7,2.2,-17);hg.updateMatrix();hg.matrixAutoUpdate=false;
+  const bm=mesh(cached[0]);bm.castShadow=true;bm.receiveShadow=true;bm.updateMatrix();bm.matrixAutoUpdate=false;hg.add(bm);
   const dm=mesh(cached[1]);dm.position.set(1.6,6.4,0);dm.userData.noRig=1;hg.add(dm);
   o.add(hg);o.userData.parts.dish=dm;}
 

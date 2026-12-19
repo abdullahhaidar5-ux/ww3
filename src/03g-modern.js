@@ -48,7 +48,7 @@ const _SM_N=[];
   const s=e.s;if(!e.isB&&s){
     if(s.aps&&wpn==='at'&&!(src&&src.s&&src.s.dom==='air')&&G.t>=(e.apsT||0)){e.apsT=G.t+s.aps;m*=.05;FXE('boom',[e.x|0,e.y|0,8,0]);}   // APS soaks one anti-tank hit per 8 s
     else if(e.mod===2&&(wpn==='at'||wpn==='missile')&&G.t>=(e.apsT||0)){e.apsT=G.t+10;m*=.15;FXE('boom',[e.x|0,e.y|0,8,0]);FXE('txt',[e.x|0,e.y|0,'APS',e.team,-2]);}
-    if(s.mass){let n=0;const rr=SIG.massR+1e-6,rr2=rr*rr;for(const v of nearby(e.x,e.y,SIG.massR,_SM_N))if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass){const dx=v.x-e.x,dy=v.y-e.y;if(dx*dx+dy*dy<rr2&&Math.hypot(dx,dy)<SIG.massR&&++n>=SIG.massN)break;}if(n>=SIG.massN)m*=SIG.massK;}}
+    if(s.mass){let n=0;const rr=SIG.massR+1e-6,rr2=rr*rr,sn=nearbyN(e.x,e.y,SIG.massR,_SM_N);for(let si=0;si<sn;si++){const v=_SM_N[si];if(v!==e&&!v.dead&&!v.isB&&v.team===e.team&&v.s&&v.s.mass){const dx=v.x-e.x,dy=v.y-e.y;if(dx*dx+dy*dy<rr2&&++n>=SIG.massN)break;}}if(n>=SIG.massN)m*=SIG.massK;}}
   return m;};}
 
 /* ---- Drone Link Counterplay (Phase 3): comms loss + EW jamming degrade drones/UAVs/FPVs ---- */
@@ -89,10 +89,11 @@ function mwActiveTick(dt){if(!G||G.t<(G._mwT||0))return;G._mwT=G.t+0.5;
   const E=G.ents;for(let ei=0;ei<E.length;ei++){const u=E[ei];if(u.dead||u.isB||u.kind!=='ew'||u.inTun||u.stun>G.t||u.dis>G.t)continue;
     const rng=(u.s&&u.s.mwRng)||250;let tg=null;
     if(u.order&&u.order.type==='mw'&&u.order.target&&!u.order.target.dead&&u.order.target.isB&&!ally(u.order.target.team,u.team)){const mt=u.order.target,mr=rng+(mt.r||18),dx=mt.x-u.x,dy=mt.y-u.y;if(dx*dx+dy*dy<=mr*mr)tg=mt;}
-    if(!tg){let bd=1e18;const nn=nearbyN(u.x,u.y,rng+50,_AI_N);for(let i=0;i<nn;i++){const b=_AI_N[i];if(!b.isB||b.dead||b.team<0||ally(b.team,u.team)||!MW_B[b.kind]||(b.built<1))continue;
+    if(!tg&&!((u.v||0)>10)){let bd=1e18;const nn=nearbyN(u.x,u.y,rng+50,_AI_N);for(let i=0;i<nn;i++){const b=_AI_N[i];if(!b.isB||b.dead||b.team<0||ally(b.team,u.team)||!MW_B[b.kind]||(b.built<1))continue;
       const dx=b.x-u.x,dy=b.y-u.y,d=Math.sqrt(dx*dx+dy*dy)-(b.r||18);if(d<=rng&&d<bd){bd=d;tg=b;}}}
     if(!tg)continue;
-    koSet(tg,3.0,'emp');
+    if(tg.kind==='uplink'){if(G.t-(tg._mwAt||-9)>1.2)tg._mwU=0;tg._mwAt=G.t;tg._mwU=(tg._mwU||0)+0.5;if(tg._mwU>=1.0)koSet(tg,3.0,'emp');}
+    else koSet(tg,3.0,'emp');
     if(tg.kind==='garrison'&&tg.civ&&tg.civ.occ&&tg.civ.occ.length){
       tg._mwT=(tg._mwT||0)+0.5;
       if(tg._mwT>=2.5){tg._mwT=0;const vt=tg.team,bx=tg.x|0,by=tg.y|0,out=leaveGarrison(tg.civ);

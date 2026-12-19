@@ -49,7 +49,8 @@ const PFM={bat:null};try{if(navigator.getBattery)navigator.getBattery().then(b=>
 function perfMach(){let br='?';try{const ua=navigator.userAgent;br=/Edg\//.test(ua)?'Edge '+(ua.match(/Edg\/(\d+)/)||[])[1]:/OPR\//.test(ua)?'Opera':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome '+(ua.match(/Chrome\/(\d+)/)||[])[1]:'other';}catch(e){}
   const b=PFM.bat,bat=b?(b.charging?'plugged in':'ON BATTERY')+' '+Math.round((b.level||0)*100)+'%':'battery unknown';
   const fr=QUAL.ema?QUAL.ema*1000:0,js=QUAL.cost?QUAL.cost*1000:0;
-  return 'Machine: '+br+' · '+bat+' · screen '+Math.round(QUAL.hz||60)+' Hz · frame '+fr.toFixed(1)+' ms (game code '+js.toFixed(1)+' ms, rest '+Math.max(0,fr-js).toFixed(1)+' ms) · detail '+(QUAL.lv|0)+'/'+(QUAL.fx|0)+(document.hidden?' · page hidden':'')+'\n';}
+  const drs=typeof QDRS!=='undefined'&&QDRS.s<1?' · res '+Math.round(QDRS.s*100)+'%':'';
+  return 'Machine: '+br+' · '+bat+' · screen '+Math.round(QUAL.hz||60)+' Hz · frame '+fr.toFixed(1)+' ms (game code '+js.toFixed(1)+' ms, rest '+Math.max(0,fr-js).toFixed(1)+' ms) · detail '+(QUAL.lv|0)+'/'+(QUAL.fx|0)+drs+(document.hidden?' · page hidden':'')+'\n';}
 function perfText(){let v='';try{v=typeof BUILD!=='undefined'?' build '+BUILD:'';}catch(e){}
   return 'World War 3 performance log'+v+'\nGraphics card: '+perfGpu()+'\nScreen: '+Math.round(innerWidth)+'×'+Math.round(innerHeight)+' @'+(window.devicePixelRatio||1)+'  '+Math.round(QUAL.fps||0)+' FPS now\n'+perfMach()+perfLoad()+perfProgs()+
     (PERF.log.length?'Frames over '+PERF.slow+' ms (battle time, length, before→after):\n'+PERF.log.map(perfLine).join('\n'):'No frame over '+PERF.slow+' ms recorded in this session.');}

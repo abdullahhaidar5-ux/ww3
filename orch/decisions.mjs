@@ -119,11 +119,11 @@ ck(/m\.customProgramCacheKey=\(\)=>'wxb'\+\(camo\?1:0\)\+\(typeof LOOK/.test(SRC
 ck(/now-EDGE\.rt>250/.test(SRC['08i-hud.js'] || '') && !/function edgeTick\(\)[^]*?const r=cv\.getBoundingClientRect\(\)/.test(SRC['08i-hud.js'] || ''), 'smoothaudit: edgeTick (off-screen alert arrows) reads the screen rect every frame again');
 // upgicons 2026-11-15 (Abdullah 00:23 "Buttons were still missing icons"): the bar's hide-everything rule must spare the upgrade / power icon (.zhIc)
 ck(/#panel \.btn>\*:not\(\.q\):not\(\.p\):not\(\.n\):not\(\.ic\):not\(\.zhIc\)(?::not\(\.qx\))?\{display:none/.test(SRC['08o-zhbar.js'] || ''), 'upgicons: the command-bar rule that hides button children also hides the upgrade/power icons (.zhIc)');
-// special deployment: specials/powers and the Strike LAUNCH deploy on right-click (left-click or Esc cancels; Classic left-click deploys on left-click); buildings deploy on left-click (right-click cancels); road jobs run on right-click (left cancels)
+// Generals Alternative Mouse Setup: buildings (G.place), powers/Strike (G.aim), specials (G.uaim), Attack-Move/Guard, and road jobs (G.lgM) deploy on left-click; right-click cancels any armed mode first without ordering or deselecting
 { const u = SRC['08-ui.js'] || '', l = SRC['08c-logi.js'] || '';
-  ck(/function orderClick\(sh,ctrl\)[^]*?if\(G\.place\)\{G\.place=null;updateUI\(\);return;\}if\(G\.aim\)\{placeOrAim\(w,sh\);return;\}/.test(u), 'specials: right-click on the map (orderClick) must deploy G.aim (placeOrAim) and cancel G.place');
-  ck(/if\(G\.place\)\{placeOrAim\(w,e\.shiftKey\);return;\}[\s\S]{0,160}if\(G\.aim\)\{if\(leftOrders\(\)\)\{placeOrAim\(w,e\.shiftKey\);return;\}G\.aim=null;/.test(u), 'specials: left-click deploys buildings (G.place), deploys powers only in leftOrders(), and cancels G.aim in Standard mode');
-  ck(/function lgPointer\(e\)\{[\s\S]{0,200}if\(e\.button===0(?:&&e\.pointerType!=='touch')?\)\{[^}]*G\.lgM=null/.test(l), 'rclaunch: left-click must cancel a road job (right-click does it)'); }
+  ck(/function orderClick\(sh,ctrl(?:,alt)?\)[\s\S]{0,220}if\(G\.place\|\|G\.aim\|\|G\.uaim\|\|G\.defm\|\|G\.amove\|\|G\.lgM\)\{[^}]*G\.place=null;G\.aim=null;/.test(u), 'specials: right-click on the map (orderClick) must cancel armed targeting/placement modes without issuing orders');
+  ck(/if\(G\.place\)\{placeOrAim\(w,e\.shiftKey\);return;\}[\s\S]{0,140}if\(G\.aim\)\{placeOrAim\(w,e\.shiftKey\);return;\}/.test(u), 'specials: left-click must deploy both buildings (G.place) and powers/Strike (G.aim)');
+  ck(/function lgPointer\(e\)\{[\s\S]{0,200}if\(e\.button===2(?:&&e\.pointerType!=='touch')?\)\{[^}]*G\.lgM=null/.test(l), 'rclaunch: right-click must cancel a road job (left-click executes it)'); }
 // battlerules2 (Abdullah 2026-11-13 21:28): realistic superweapons only, splash-only friendly fire, Brutal AI never cheats.
 { const game = Object.entries(SRC).filter(([f]) => !f.startsWith('13')).map(([, t]) => t).join('\n');
   // 1. no nuclear / chemical / biological weapon anywhere in the game code or data (names, text, effects)

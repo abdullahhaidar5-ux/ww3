@@ -24,15 +24,15 @@ function bfInit(){if(G.bfD&&G.bfD.g===G)return;G.bfW=Math.ceil(MAPW/BF_SC);G.bfH
   G.bfFire=G.bfFire||[];G.bfScorch=G.bfScorch||[];G.bfHulk=G.bfHulk||[];G.bfT=G.bfT||0;G.bfFN=G.bfFire.length;}
 // ---------- smoke grid ----------
 function bfSmokeAt(x,y){const D=G.bfD;if(!D)return 0;const i=Math.floor(x/BF_SC),j=Math.floor(y/BF_SC);return i>=0&&j>=0&&i<G.bfW&&j<G.bfH?D[j*G.bfW+i]:0;}
-function inSmoke(x,y){if(G.smokes&&G.smokes.length)for(const S of G.smokes)if(S.t>G.t){const r=S.r*.96,dx=x-S.x,dy=y-S.y;if(dx*dx+dy*dy<=r*r)return true;}return !!(G.bfN&&bfSmokeAt(x,y)>=.48);}
+function inSmoke(x,y){const SM=G.smokes;if(SM&&SM.length)for(let i=0;i<SM.length;i++){const S=SM[i];if(S.t>G.t){const r=S.r*.96,dx=x-S.x,dy=y-S.y;if(dx*dx+dy*dy<=r*r)return true;}}return !!(G.bfN&&bfSmokeAt(x,y)>=.48);}
 // optical depth along a segment; true when a spotter cannot see through it (close targets are always visible)
-function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy;if(L2<4224)return false;const hasSm=G.smokes&&G.smokes.length;if(!hasSm&&!G.bfN)return false;const L=Math.hypot(dx,dy);if(L<65)return false;
-  if(hasSm){const LL=L*L;for(const S of G.smokes){if(S.t<=G.t)continue;const r=S.r*.94,r2=r*r;if((x0-S.x)**2+(y0-S.y)**2<=r2||(x1-S.x)**2+(y1-S.y)**2<=r2)return true;
-    const u=Math.max(0,Math.min(1,((S.x-x0)*dx+(S.y-y0)*dy)/LL)),cx=x0+dx*u-S.x,cy=y0+dy*u-S.y;if(cx*cx+cy*cy<=r2)return true;}}
+function smokeBlock(x0,y0,x1,y1){const dx=x1-x0,dy=y1-y0,L2=dx*dx+dy*dy;if(L2<4225)return false;const SM=G.smokes,hasSm=SM&&SM.length;if(!hasSm&&!G.bfN)return false;
+  if(hasSm){const gt=G.t;for(let i=0;i<SM.length;i++){const S=SM[i];if(S.t<=gt)continue;const r=S.r*.94,r2=r*r,ax=x0-S.x,ay=y0-S.y;if(ax*ax+ay*ay<=r2)return true;const bx=x1-S.x,by=y1-S.y;if(bx*bx+by*by<=r2)return true;
+    const u=Math.max(0,Math.min(1,(-ax*dx-ay*dy)/L2)),cx=ax+dx*u,cy=ay+dy*u;if(cx*cx+cy*cy<=r2)return true;}}
   if(!G.bfN)return false;const D=G.bfD;if(D&&D._x1>=D._x0){const mnX=x0<x1?x0:x1,mxX=x0>x1?x0:x1,mnY=y0<y1?y0:y1,mxY=y0>y1?y0:y1;
     if(mxX+1<D._x0*BF_SC||mnX-1>(D._x1+1)*BF_SC||mxY+1<D._y0*BF_SC||mnY-1>(D._y1+1)*BF_SC)return false;}
   if(bfSmokeAt(x0,y0)>=.55||bfSmokeAt(x1,y1)>=.55)return true;
-  const n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
+  const L=Math.sqrt(L2),n=Math.min(24,Math.ceil(L/50)),st=L/n/BF_SC;let sum=0;
   for(let i=0;i<=n;i++){sum+=bfSmokeAt(x0+dx*i/n,y0+dy*i/n)*st;if(sum>=.52)return true;}return false;}
 function bfSmkStep(dt,w){const W=G.bfW,H=G.bfH,A=G.bfD,B=G.bfD2;
   if(B._x1>=B._x0){const bx0=Math.max(0,B._x0),bx1=Math.min(W-1,B._x1),by0=Math.max(0,B._y0),by1=Math.min(H-1,B._y1);for(let j=by0;j<=by1;j++)B.fill(0,j*W+bx0,j*W+bx1+1);}
@@ -85,7 +85,7 @@ function fireTick(dt,w){const L=G.bfFire;if(!L.length)return;const B=bfBurning()
     L[j++]=f;const rem=Math.max(0,Math.min(1,(f.e-G.t)/2.2));bfSmkAdd(x,y,.22*dt*(f.h>=3?1.3:1)*rem);
     if(dry>.05&&(f.g|0)<1)for(let n=0;n<8;n++){const nb=_BF_NB8[n],cx=(f.k%GW)+nb[0],cy=((f.k/GW)|0)+nb[1];if(cx<0||cy<0||cx>=GW||cy>=GH)continue;const k=cy*GW+cx;if(!F[k]||B.has(k))continue;
       const dl=Math.hypot(nb[0],nb[1]),al=(nb[0]*ux+nb[1]*uy)/dl,wf=Math.max(.12,1+.95*al*ws),pr=.032*F[k]/dl*dry*wf*dt;if(bfRnd(k,100+f.k+n)<pr)fireIgnite(k,(f.g|0)+1);}
-    const bn=nearbyN(x,y,34,BF_NB);for(let bi=0;bi<bn;bi++){const e=BF_NB[bi];if(e.dead||e.isB||!e.s||e.s.dom!=='ground'||Math.hypot(e.x-x,e.y-y)>30)continue;if(isInf(e.s)){applyDmg(e,5*dt,'gun',null,null,false);e.fear=(e.fear||0)+.05*dt;}else if(e.s.armor==='light')applyDmg(e,1.5*dt,'gun',null,null,false);}}
+    const bn=nearbyN(x,y,34,BF_NB);for(let bi=0;bi<bn;bi++){const e=BF_NB[bi];if(e.dead||e.isB||!e.s||e.s.dom!=='ground')continue;const dx=e.x-x,dy=e.y-y;if(dx*dx+dy*dy>900)continue;if(isInf(e.s)){applyDmg(e,5*dt,'gun',null,null,false);e.fear=(e.fear||0)+.05*dt;}else if(e.s.armor==='light')applyDmg(e,1.5*dt,'gun',null,null,false);}}
   L.length=j;G.bfFN=j;}
 // ---------- hulks ----------
 function hulkAdd(e){if(MODE==='client'||!e.s)return;const bl=!!e.isB&&!e.civ&&e.kind!=='garrison'&&e.built>=1&&(e.size||0)>=24;if(!bl&&(e.s.dom!=='ground'||!isVeh(e.s)))return;   // a fallen base building leaves a rubble pile that is cover (destruction, 2026-11-14)
@@ -102,7 +102,7 @@ function hulkGone(k,fade){const L=G.bfHulk;if(!L)return;const i=L.findIndex(h=>h
 function bfSync(){G.bfD=null;bfInit();G.bfFN=G.bfFire.length;G.bfBurn=null;G.bfFuel=null;const S=G.bfSmS||[],D=G.bfD,W=G.bfW;let n=0,x0=1e9,x1=-1,y0=1e9,y1=-1;for(let i=0;i+1<S.length;i+=2){const idx=S[i],val=S[i+1];D[idx]=val;if(val>0){const cx=idx%W,cy=(idx/W)|0;if(cx<x0)x0=cx;if(cx>x1)x1=cx;if(cy<y0)y0=cy;if(cy>y1)y1=cy;}if(val>.08)n++;}D._x0=x0;D._x1=x1;D._y0=y0;D._y1=y1;G.bfN=n;
   if(!G.bfHulk.length)return;if(!G.rub||G.rub.length!==GW*GH){G.rub=new Uint8Array(GW*GH);G.rubN=0;}let c=0;for(const h of G.bfHulk){if(!G.rub[h.k]){G.rub[h.k]=1;G.rubN++;c++;}if(G.cover)G.cover[h.k]=Math.min(255,G.cover[h.k]+3);}if(c)G.rubV=(G.rubV|0)+1;}
 // ---------- the one tick (1 s steps) ----------
-function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
+function bfeelTick(dt){if(MODE==='client'||!G||G.over||!G.ents)return;bfInit();if(!G.bfFuel||G.bfFuel.g!==G)bfFuel();G.bfT+=dt;if(G.bfT<1)return;const st=G.bfT;G.bfT=0;const w=bfWind();G.bfWd=w;
   // grenade/screen smoke drifts with the wind (its disc is what hides units inside it) and feeds the grid
   if(G.smokes&&G.smokes.length)for(const S of G.smokes){if(S.t<=G.t)continue;S.x=Math.max(0,Math.min(MAPW,S.x+w.x*st*.7));S.y=Math.max(0,Math.min(MAPH,S.y+w.y*st*.7));const R=Math.ceil(S.r/BF_SC);
     for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++)if(i*i+j*j<=R*R+1)bfSmkAdd(S.x+i*BF_SC*.9,S.y+j*BF_SC*.9,.75*st);}
@@ -125,13 +125,13 @@ function shout(e,type){if(MODE==='client'||!e||e.dead||e.isB||e.team==null||G.no
   T._shT=t;e._shT=t;m[type]=t;FXE('shout',[ty,e.x|0,e.y|0,e.team]);}
 // called at the top of fire(): infantry callouts
 function bfShoutFire(src,t,wpn,splash){if(src.isB||!src.s||!isInf(src.s)||G.noShout)return;
-  if(wpn==='at'){shout(src,'rpg');if(t&&!t.isB&&t.s&&isVeh(t.s)&&t.team!==src.team)for(const o of nearby(src.x,src.y,120,DS_N))if(!o.dead&&!o.isB&&o!==src&&o.team===src.team&&isInf(o.s)){shout(o,'tank');break;}return;}
+  if(wpn==='at'){shout(src,'rpg');if(t&&!t.isB&&t.s&&isVeh(t.s)&&t.team!==src.team){const dn=nearbyN(src.x,src.y,120,DS_N);for(let di=0;di<dn;di++){const o=DS_N[di];if(!o.dead&&!o.isB&&o!==src&&o.team===src.team&&isInf(o.s)){shout(o,'tank');break;}}}return;}
   if(splash&&src.s.cls!=='arty'){shout(src,'grenade');return;}
   if(src.am!==undefined&&src.am===0)shout(src,'reload');
   else if(t&&!t.isB&&t.s&&isVeh(t.s)&&t.team!==src.team)shout(src,'tank');
   else if(t&&!t.isB&&G.t-(src._lfS||-99)>5&&G.t-(src.lastFire||-99)>4){src._lfS=G.t;shout(src,'contact');}
   else src._lfS=G.t;}
-function bfShoutDown(e){if(e.isB||!e.s||!isInf(e.s)||e.crew||G.noShout||MODE==='client')return;for(const o of nearby(e.x,e.y,150,DS_N))if(!o.dead&&!o.isB&&o!==e&&o.team===e.team&&o.s&&isInf(o.s)&&!o.s.noAttack){shout(o,'manDown');return;}}
+function bfShoutDown(e){if(e.isB||!e.s||!isInf(e.s)||e.crew||G.noShout||MODE==='client')return;const dn=nearbyN(e.x,e.y,150,DS_N);for(let di=0;di<dn;di++){const o=DS_N[di];if(!o.dead&&!o.isB&&o!==e&&o.team===e.team&&o.s&&isInf(o.s)&&!o.s.noAttack){shout(o,'manDown');return;}}}
 // ---------- smart auto-build ----------
 function bfAuPack(T){const A=T.auto;return A&&A.list&&A.list.length?[A.on?1:0,A.list.map(i=>[i.k,i.n])]:0;}
 function bfAuUnpack(d){if(!d||!Array.isArray(d[1]))return null;return{on:!!d[0],list:d[1].map(([k,n])=>({k,n}))};}

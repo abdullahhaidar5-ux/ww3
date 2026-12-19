@@ -77,7 +77,7 @@ function sdAtlas(){if(SD.tex)return SD.tex;const N=512,C=128,cv=document.createE
   nx.putImageData(ni,0,0);
   const T=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.anisotropy=4;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t;};
   return SD.tex={map:T(cv,1),n:T(nc,0),orm:T(ov,0)};}
-function sdMat(){if(SD.mat)return SD.mat;const A=sdAtlas();SD.mat=new THREE.MeshStandardMaterial({vertexColors:true,map:A.map,normalMap:A.n,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.orm,metalnessMap:A.orm,roughness:1,metalness:1,alphaTest:.5});
+function sdMat(){if(SD.mat)return SD.mat;const A=sdAtlas();SD.mat=new THREE.MeshStandardMaterial({vertexColors:true,map:A.map,normalMap:A.n,normalScale:new THREE.Vector2(1.1,1.1),roughnessMap:A.orm,metalnessMap:A.orm,roughness:1,metalness:1});
   if(typeof weather==='function')weather(SD.mat,.6);return SD.mat;}
 // Geometry kit: chamfered boxes, drums, sandbags, draped cloth. Every polygon gets a flat normal, atlas UVs and a vertex colour
 // with ground grime; parts are grouped into items with a key (low key = written first = used up last; -1 = always stays).

@@ -26,7 +26,7 @@ const FL={
  SE:(r,x,c,W,H)=>{r('#006aa7',0,0,W,H);r('#fecc00',W*.3,0,W*.12,H);r('#fecc00',0,H*.42,W,H*.16);}};
 for(const f of A2){Object.defineProperty(FLAGTEX,f,{configurable:true,enumerable:true,
   get(){const W=typeof FLAG_W==='number'?FLAG_W:300,H=typeof FLAG_H==='number'?FLAG_H:180,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');const r=(col,a,b,w,h)=>{x.fillStyle=col;x.fillRect(a,b,w,h);};const ci=(cx,cy,rad,col)=>{x.fillStyle=col;x.beginPath();x.arc(cx,cy,rad,0,7);x.fill();};
-    x.save();x.scale(W/120,H/72);FL[f](r,x,ci,120,72);x.restore();if(typeof applyFlagFabric==='function')applyFlagFabric(x,W,H);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;
+    x.save();x.scale(W/120,H/72);FL[f](r,x,ci,120,72);x.restore();if(typeof applyFlagFabric==='function')applyFlagFabric(x,W,H);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=typeof modelAniso==='function'?modelAniso():4;
     Object.defineProperty(FLAGTEX,f,{value:t,writable:true,configurable:true,enumerable:true});return t;},
   set(v){Object.defineProperty(FLAGTEX,f,{value:v,writable:true,configurable:true,enumerable:true});}});}
 // names (militia, radio, adjective), home maps

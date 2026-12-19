@@ -8,9 +8,56 @@
    Local "My music" uploads still take priority when chosen with imported tracks, victory/defeat stings still play
    at battle end, and if YouTube is offline, blocked, or disabled in Settings > Audio, playback falls back silently
    to the built-in shared soundtrack (mus/st/) without raising AU.err. */
+// Curated Shia battle soundtrack: ZERO sad/crying latmiyas — interleaves epic Iranian war symphonies
+// (Majid Entezami & Tehran Symphonic Orchestra, Farya Faraji, Ali Aref) with high-energy hamasi/martial latmiyas.
+const SHIA_EPIC_VIDS=[
+  'n2ZrQpkkWCw', // Majid Entezami & Tehran Symphonic Orchestra — 3. Mvt. Preparation for War (Live)
+  'C1ZujKAa2Bo', // Sayed Faqid Al-Mousawi — Qital Al-Arab (epic hamasi)
+  '5qQkTGqZeTk', // Majid Entezami — Epic of Khorramshahr (Live)
+  '9ukKVOCH4I4', // Morteza Harb — Kulluhum Mithl Abbas (رايتنا ما تطيح, epic hamasi)
+  'w1GyakG2zxQ', // Farya Faraji — Immortals (Epic Iranian Music)
+  'uEskvUIOoLQ', // Sayed Faqid Al-Mousawi & Sajjad Mohammadi — Hubb Haidar (epic hamasi)
+  'yRfpkg4MaL4', // Majid Entezami — The Symphony of Resistance, 4th Mvt.
+  '8uk7nvx3HOM', // Morteza Harb — Rayat Al-Imam Al-Abbas (epic martial)
+  'Hu877fewFK4', // Farya Faraji — The Safavids (Epic Music of Iran)
+  'hDxLyTNEaag', // Hassan Malallah — Ghadab Sarakh Min Ayn Al-Mafar (explosive faza'iya hamasiya)
+  'eziF3uA_Oww', // Majid Entezami & Tehran Symphonic Orchestra — 6. Mvt. Victory and Celebration (Live)
+  'L0b9Sh6kLRM', // Sayed Faqid Al-Mousawi — Shia Ali (يا حيدر مدد, rallying anthem)
+  'ezPXLi5WYVs', // Ali Aref — Immortal Warriors Clash (Persian Epic Orchestral Warfare)
+  'GhJUYlEH1Tg', // Ya Abbas Ya Sitr Al-Fawatim — Shayyal Al-Raya (high-energy hamasiya)
+  'Q4vyFOyGyJ8', // Farya Faraji — Shapur the Great (Epic Iranian Music)
+  'bFhH0uWm7qA', // Abbas Al-Mohammadawi — Ana Al-Wakif Hirasa Ana Al-Abbas (fierce martial)
+  'y5eA2Zt78Rs', // Majid Entezami — The Symphony of Karoon, 4th Mvt.
+  '3aClssmVRzE', // Morteza Harb — Abbas Qoom Li-Zainab (high-energy)
+  'xZ7U5x4r5K4', // Farya Faraji — Valerian's Doom (Epic Iranian Music)
+  'by1P3jpGrrI', // Emad Al-Hasnawi — Ajmal Latmiya Hamasiya
+  'tX2XvmlZ4OY', // Farya Faraji — Glory of Persepolis (Epic Iranian Music)
+  'JUES8MDqEZY', // Sayed Faqid Al-Mousawi — Abbas Hatha Nazla (hamasiya)
+  'FGmCPjhh-QM', // Morteza Harb — Ya Abbas Al-Khiyam (hamasiya)
+  'd47kfPTcCoI'  // Ali Al-Delfi & Haidar Al-Aboudi — Hamasiya
+];
+const SHIA_STAND_VIDS=[
+  'n2ZrQpkkWCw', // Majid Entezami — 3. Mvt. Preparation for War (Live)
+  'yRfpkg4MaL4', // Majid Entezami — The Symphony of Resistance, 4th Mvt.
+  '5qQkTGqZeTk', // Majid Entezami — Epic of Khorramshahr (Live)
+  'w1GyakG2zxQ', // Farya Faraji — Immortals
+  '9ukKVOCH4I4', // Morteza Harb — Kulluhum Mithl Abbas (رايتنا ما تطيح)
+  'Q4vyFOyGyJ8', // Farya Faraji — Shapur the Great
+  'C1ZujKAa2Bo', // Sayed Faqid Al-Mousawi — Qital Al-Arab
+  'Hu877fewFK4'  // Farya Faraji — The Safavids
+];
+const YT_SAD_RX=/حزين|حزينة|حزنه|مبكي|مبكية|بكاء|بكية|نعي|دموع|فقدك|مصيبة|لطمية حزين|مؤثر|مؤثرة|\bsad\b|\bcry(?:ing)?\b|\bweep(?:ing)?\b|\bmourn(?:ing)?\b|\blament\b|\belegy\b|\bsorrow\b|\bheartbreak\b/i;
+function ytIsSadTitle(t){return !!(t&&YT_SAD_RX.test(String(t)));}
+function ytOrderVids(vids){
+  if(!vids||vids.length<=1)return vids;
+  const a=vids.slice();
+  // Keep Preparation for War (or an epic opener) upfront occasionally, otherwise shuffle rest so every battle sounds fresh
+  const keepFirst=Math.random()<0.45?1:0;
+  for(let i=a.length-1;i>keepFirst;i--){const j=keepFirst+Math.floor(Math.random()*(i-keepFirst+1));const t=a[i];a[i]=a[j];a[j]=t;}
+  return a;}
 const YT_PLAYLISTS={
-  shia:{list:'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ',vid:'',url:'https://www.youtube.com/playlist?list=PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ',label:'Shia playlist'},
-  shia_sad:{list:'',vid:'YiK3BulNaWQ',vids:['YiK3BulNaWQ','g_sBIuxoSXw','bnuiKoJigFA','tOmGR3lA4Js','hF7Jdk_vq4Q','5199-J-NETs','yvKwHD8FBkk'],url:'https://www.youtube.com/watch?v=YiK3BulNaWQ',label:'Sad latmiya'},
+  shia:{list:'',vid:'n2ZrQpkkWCw',vids:SHIA_EPIC_VIDS,url:'https://www.youtube.com/watch?v=n2ZrQpkkWCw',label:'Epic Latmiya & Iranian Orchestral'},
+  shia_sad:{list:'',vid:'n2ZrQpkkWCw',vids:SHIA_STAND_VIDS,url:'https://www.youtube.com/watch?v=n2ZrQpkkWCw',label:'Iranian War Orchestral & Heroic Stand'},
   gen:{list:'RDGUDgc5_MJj0',vid:'GUDgc5_MJj0',url:'https://www.youtube.com/playlist?list=RDGUDgc5_MJj0&playnext=1',label:'Main soundtrack'}
 };
 const SHIA_YT_LIST=YT_PLAYLISTS.shia.list;
@@ -82,7 +129,7 @@ function ytSlotConfig(slotKey){
     return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:'sad|'+p.list+'|'+p.vid}:{list:d.list,vid:d.vid,vids:d.vids,url:d.url,label:d.label,sig:'sad|'+d.vids.join(',')};}
   if(slotKey==='shia'){
     const p=s&&ytParseUrl(s.ytShiaCombat),d=YT_PLAYLISTS.shia;
-    return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:p.list+'|'+p.vid}:{list:d.list,vid:d.vid,url:d.url,label:d.label,sig:d.list+'|'+d.vid};}
+    return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:p.list+'|'+p.vid}:{list:d.list,vid:d.vid,vids:d.vids,url:d.url,label:d.label,sig:'shia|'+d.vids.join(',')};}
   const p=s&&ytParseUrl(s.ytGenCombat),d=YT_PLAYLISTS.gen;
   return p?{list:p.list,vid:p.vid,url:p.url,label:d.label,sig:p.list+'|'+p.vid}:{list:d.list,vid:d.vid,url:d.url,label:d.label,sig:d.list+'|'+d.vid};}
 
@@ -209,8 +256,9 @@ function ytEnsurePlayer(){
   const frame=document.createElement('div');frame.id='ytFrame';YT_MUS.wrap.appendChild(frame);
   const canPlay=typeof AU!=='undefined'&&AU.musicOn&&typeof SET!=='undefined'&&SET.mus>0&&!(typeof audioHeld==='function'&&audioHeld())&&!YT_MUS.userPaused;
   const pv={autoplay:canPlay?1:0,controls:1,loop:1,rel:0,modestbranding:1,playsinline:1,enablejsapi:1,origin:location.origin};
+  const playVids=(!P.list&&P.vids&&P.vids.length>1)?ytOrderVids(P.vids):null;
   if(P.list){pv.listType='playlist';pv.list=P.list;}
-  else if(P.vids&&P.vids.length>1){pv.playlist=P.vids.join(',');}
+  else if(playVids){pv.playlist=playVids.join(',');}
   else if(P.vid){pv.playlist=P.vid;}
   const opts={
     width:'240',height:'200',
@@ -241,6 +289,14 @@ function ytEnsurePlayer(){
         if(ev.data===S.PLAYING){
           if(!YT_MUS.want||YT_MUS.standby||(!YT_MUS.calm&&typeof onMenu==='function'&&onMenu())||(typeof audioHeld==='function'&&audioHeld())||typeof AU==='undefined'||!AU.musicOn||typeof SET==='undefined'||!(SET.mus>0)){
             try{ev.target.pauseVideo();}catch(e){}YT_MUS.playing=false;ytUI();return;}
+          // Filter out sad/crying latmiyas automatically even if a custom Shia playlist is supplied
+          try{
+            const vd0=ev.target.getVideoData&&ev.target.getVideoData();
+            if(vd0&&vd0.title&&(YT_MUS.kind==='shia'||YT_MUS.kind==='shia_sad')&&ytIsSadTitle(vd0.title)&&(YT_MUS._sadSkips||0)<8){
+              YT_MUS._sadSkips=(YT_MUS._sadSkips||0)+1;
+              if(typeof ev.target.nextVideo==='function'){ev.target.nextVideo();return;}}
+            else YT_MUS._sadSkips=0;
+          }catch(e){}
           YT_MUS.playing=true;YT_MUS.userPaused=false;YT_MUS.held=false;YT_MUS.needTap=false;YT_MUS.skips=0;YT_MUS.st='playing';
           if(YT_MUS.xfade){
             YT_MUS.xfade=false;
@@ -315,7 +371,8 @@ function ytEnsurePlayer(){
           try{ev.target.loadVideoById({videoId:EP.vid});}catch(e){YT_MUS.failKind[ek]=performance.now();ytFallback('seed error');}
         }else{
           YT_MUS.failKind[ek]=performance.now();ytFallback('playlist error '+ev.data);}}}};
-  if(P.vid||(P.vids&&P.vids.length))opts.videoId=P.vid||P.vids[0];
+  if(playVids)opts.videoId=playVids[0];
+  else if(P.vid||(P.vids&&P.vids.length))opts.videoId=P.vid||P.vids[0];
   YT_MUS.loadedKind=k;YT_MUS.loadedSig=sig;YT_MUS.seedFallback=false;YT_MUS.pt0=performance.now();YT_MUS.pticks=0;YT_MUS.readyAt=0;YT_MUS.errIdx=0;
   try{
     YT_MUS.player=new window.YT.Player(frame,opts);
@@ -334,14 +391,18 @@ function ytShiaLosing(){
   if(!isShiaMusicFac(fac))return false;
   if((G.t||0)<12)return false;
   let H=YT_MUS.loseHist;
-  if(!H||H.g!==G){H={g:G,peakTotal:0,hadHq:false,lastT:0,prevHp:0,dropFlash:0};YT_MUS.loseHist=H;}
+  if(!H||H.g!==G){H={g:G,peakTotal:0,hadHq:false,lastT:0,prevHp:0,dropFlash:0,evalAt:0,res:false};YT_MUS.loseHist=H;}
+  const now=performance.now();
+  if(H.evalAt&&now-H.evalAt<1250)return H.res;
+  H.evalAt=now;
   let myHp=0,foeHp=0,myB=0,myHq=0,hqLow=false;
   const al=typeof ally==='function'?ally:(a,b)=>a===b;
-  for(let i=0;i<G.ents.length;i++){
-    const e=G.ents[i];
+  const E=G.ents;
+  for(let i=0,n=E.length;i<n;i++){
+    const e=E[i];
     if(!e||e.dead||e.team<0)continue;
     if(e.isB&&e.built<1)continue;
-    const hp=Math.max(0,e.hp||0);
+    const hp=e.hp>0?e.hp:0;
     if(al(e.team,ME)){
       myHp+=hp;
       if(e.isB&&!e.civ){myB++;if(e.kind==='hq'){myHq++;if(e.max&&hp<e.max*0.45)hqLow=true;}}
@@ -349,18 +410,13 @@ function ytShiaLosing(){
       foeHp+=hp;}}
   if(myHq>0)H.hadHq=true;
   if(myHp>H.peakTotal)H.peakTotal=myHp;
-  const now=performance.now();
   if(!H.lastT){H.lastT=now;H.prevHp=myHp;}
   else if(now-H.lastT>=5000){
     if(H.prevHp>0&&myHp<H.prevHp*0.68&&foeHp>myHp*1.1)H.dropFlash=now+YT_DWELL.losing;
     H.prevHp=myHp;H.lastT=now;}
   const underHeat=(typeof AU!=='undefined'&&AU&&(AU.heat||0)>=0.22);
-  if(H.hadHq&&myHq===0&&foeHp>0)return true;
-  if(H.dropFlash>now)return true;
-  if(H.peakTotal>400&&myHp<H.peakTotal*0.45&&foeHp>myHp*1.25)return true;
-  if(foeHp>Math.max(800,myHp*2.1))return true;
-  if((hqLow||myB<=1)&&myHp<foeHp*0.9&&underHeat)return true;
-  return false;}
+  H.res=(H.hadHq&&myHq===0&&foeHp>0)||H.dropFlash>now||(H.peakTotal>400&&myHp<H.peakTotal*0.45&&foeHp>myHp*1.25)||(foeHp>Math.max(800,myHp*2.1))||((hqLow||myB<=1)&&myHp<foeHp*0.9&&underHeat);
+  return H.res;}
 
 function ytEnterLosing(){
   const fac=(YT_MUS.fac||(typeof G!=='undefined'&&G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US');
@@ -714,7 +770,7 @@ function ytEnsureUI(){
   if(typeof document==='undefined'||!document.body)return;
   if(!document.getElementById('ytMusCss')){
     const st=document.createElement('style');st.id='ytMusCss';
-    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:linear-gradient(180deg,rgba(19,25,29,.90),rgba(11,15,18,.92));backdrop-filter:blur(8px);border:1px solid rgba(195,212,224,.22);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#e6eef2;text-shadow:0 1px 2px #000;max-width:min(280px,calc(100vw - 40px));box-shadow:0 4px 16px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 4px 16px rgba(235,96,42,.38)}#ytMus.sad{border-color:rgba(176,120,232,.78);box-shadow:0 4px 16px rgba(130,70,210,.36)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytMus.sad #ytTit{color:#dfc8ff}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}';
+    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:linear-gradient(180deg,rgba(19,25,29,.95),rgba(11,15,18,.96));border:1px solid rgba(195,212,224,.22);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#e6eef2;text-shadow:0 1px 2px #000;max-width:min(280px,calc(100vw - 40px));box-shadow:0 4px 16px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 4px 16px rgba(235,96,42,.38)}#ytMus.sad{border-color:rgba(176,120,232,.78);box-shadow:0 4px 16px rgba(130,70,210,.36)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytMus.sad #ytTit{color:#dfc8ff}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}';
     document.head.appendChild(st);}
   const el=document.createElement('div');el.id='ytMus';el.hidden=true;
   el.innerHTML='<button id="ytPrev" type="button" title="Previous track" aria-label="Previous track"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 3h2v10H3zm3.5 5L14 3v10z"/></svg></button>'+
@@ -747,7 +803,7 @@ function ytUI(){
   const txt=show?(YT_MUS.standby?('Calm · '+P.label+' ready')
     :YT_MUS.needTap?'Tap ▶ for music'
     :YT_MUS.title||(YT_MUS.api==='loading'||!YT_MUS.ready?'Loading '+P.label+'…':P.label)):'';
-  const sig=[show?1:0,hot?1:0,sad?1:0,calm?1:0,hideWrap?1:0,openWrap?1:0,pbOn?1:0,vbOn?1:0,txt].join('|');
+  const sig=(show?1:0)+'|'+(hot?1:0)+(sad?1:0)+(calm?1:0)+(hideWrap?1:0)+(openWrap?1:0)+(pbOn?1:0)+(vbOn?1:0)+'|'+txt;
   if(YT_MUS._uiSig!==sig){
     YT_MUS._uiSig=sig;
     if(YT_MUS.el.hidden!==!show)YT_MUS.el.hidden=!show;
@@ -769,27 +825,30 @@ function ytUI(){
   ytSetUI();}
 
 function ytSetUI(){
-  const g=id=>typeof $==='function'&&$(id);
-  const seg=g('sYtMus'),dyn=g('sYtDyn'),nx=g('ytSetNext'),og=g('ytOpenGen'),os=g('ytOpenShia'),st=g('ytMusSt');
-  if(!seg&&!dyn&&!nx&&!og&&!os&&!st)return;
+  let E=YT_MUS._sEls;
+  if(!E||!(E.seg&&E.seg.isConnected)){
+    const g=id=>typeof $==='function'&&$(id);
+    const seg=g('sYtMus'),dyn=g('sYtDyn'),nx=g('ytSetNext'),og=g('ytOpenGen'),os=g('ytOpenShia'),st=g('ytMusSt');
+    if(!seg&&!dyn&&!nx&&!og&&!os&&!st)return;
+    E=YT_MUS._sEls={seg,dyn,nx,og,os,st,segB:seg?[...seg.querySelectorAll('button')]:null,dynB:dyn?[...dyn.querySelectorAll('button')]:null};}
   const en=ytEnabled()?1:0,dn=ytDynOn()?1:0,nxDis=!(YT_MUS.want&&(YT_MUS.ready||YT_MUS.standby));
   const P=ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen;
   const ogUrl=(ytSlotConfig('gen')||YT_PLAYLISTS.gen).url,osUrl=(ytSlotConfig('shia')||YT_PLAYLISTS.shia).url;
   const facs=YT_MUS._facs||(YT_MUS._facs=Object.keys(SHIA_YT_FAC).map(k=>(typeof FACTIONS!=='undefined'&&FACTIONS[k])?FACTIONS[k].name:k).join(', '));
-  const moodTag=YT_MUS.phase==='losing'?'Losing · Sad Latmiya':(YT_MUS.phase==='combat'&&!YT_MUS.calm?(YT_MUS.kind==='shia'?'Action Latmiya':'Combat'):'Playing');
+  const moodTag=YT_MUS.phase==='losing'?'Last Stand · Iranian War Orchestral':(YT_MUS.phase==='combat'&&!YT_MUS.calm?(YT_MUS.kind==='shia'?'Epic Latmiya & Orchestral':'Combat'):'Playing');
   const stTxt=!en?'Off — built-in score plays everywhere'
     :YT_MUS.standby?('Calm (built-in score) · '+P.label+' ready for combat')
     :YT_MUS.want?(YT_MUS.playing&&YT_MUS.title?moodTag+' ('+P.label+'): '+YT_MUS.title:P.label+' ('+YT_MUS.st+')')
     :/^fallback/.test(YT_MUS.st||'')?(P.label+': '+YT_MUS.st+' · Built-in score playing')
-    :'Menus & other factions: Main soundtrack · '+facs+': Action / Sad Latmiya';
-  const sig=[en,dn,nxDis?1:0,ogUrl,osUrl,stTxt,!!seg,!!dyn,!!nx,!!og,!!os,!!st].join('|');
+    :'Menus & other factions: Main soundtrack · '+facs+': Epic Latmiya & Iranian Orchestral';
+  const sig=en+'|'+dn+'|'+(nxDis?1:0)+'|'+ogUrl+'|'+osUrl+'|'+stTxt;
   if(YT_MUS._setSig===sig)return;YT_MUS._setSig=sig;
-  if(seg)for(const b of seg.querySelectorAll('button')){const on=+b.dataset.v===en;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
-  if(dyn)for(const b of dyn.querySelectorAll('button')){const on=+b.dataset.v===dn;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
-  if(nx&&nx.disabled!==nxDis)nx.disabled=nxDis;
-  if(og&&og.getAttribute('href')!==ogUrl)og.href=ogUrl;
-  if(os&&os.getAttribute('href')!==osUrl)os.href=osUrl;
-  if(st&&st.textContent!==stTxt)st.textContent=stTxt;}
+  if(E.segB)for(let i=0;i<E.segB.length;i++){const b=E.segB[i],on=+b.dataset.v===en;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
+  if(E.dynB)for(let i=0;i<E.dynB.length;i++){const b=E.dynB[i],on=+b.dataset.v===dn;if(b.classList.contains('on')!==on)b.classList.toggle('on',on);}
+  if(E.nx&&E.nx.disabled!==nxDis)E.nx.disabled=nxDis;
+  if(E.og&&E.og.getAttribute('href')!==ogUrl)E.og.href=ogUrl;
+  if(E.os&&E.os.getAttribute('href')!==osUrl)E.os.href=osUrl;
+  if(E.st&&E.st.textContent!==stTxt)E.st.textContent=stTxt;}
 
 (function ytSettingsUI(){
   try{
@@ -800,12 +859,12 @@ function ytSetUI(){
       '<div class="seg" id="sYtDyn" style="margin-top:6px"><button type="button" data-v="1">Match action</button><button type="button" data-v="0">Always YouTube</button></div>'+
       '<div class="myrow" style="margin-top:6px"><button type="button" id="ytSetNext" class="btn2">Next track</button>'+
       '<a id="ytOpenGen" class="btn2" href="'+YT_PLAYLISTS.gen.url+'" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Main playlist</a>'+
-      '<a id="ytOpenShia" class="btn2" href="'+YT_PLAYLISTS.shia.url+'" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Shia playlist</a></div>'+
+      '<a id="ytOpenShia" class="btn2" href="'+YT_PLAYLISTS.shia.url+'" target="_blank" rel="noopener noreferrer" style="text-decoration:none">Shia epic playlist</a></div>'+
       '<details id="ytCustomBox"><summary>Custom Calm / Combat YouTube links</summary>'+
       '<div id="ytCustGrid">'+
       '<label>Shia Calm (optional — blank uses built-in calm)<input id="ytInShiaCalm" type="text" placeholder="Built-in calm score (default)"></label>'+
-      '<label>Shia Combat / Action Latmiya<input id="ytInShiaComb" type="text" placeholder="Default: PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ"></label>'+
-      '<label>Shia Losing / Sad Latmiya<input id="ytInShiaSad" type="text" placeholder="Default: 7 Sad Latmiya playlist"></label>'+
+      '<label>Shia Combat / Epic Latmiya &amp; Iranian Orchestral<input id="ytInShiaComb" type="text" placeholder="Default: 24 Epic Latmiyas &amp; Iranian Symphonies"></label>'+
+      '<label>Shia Last Stand / Heroic Orchestral<input id="ytInShiaSad" type="text" placeholder="Default: Preparation for War &amp; Resistance Symphonies"></label>'+
       '<label>Main / Menu Calm (optional — blank uses built-in calm)<input id="ytInGenCalm" type="text" placeholder="Built-in calm score (default)"></label>'+
       '<label>Main / Menu Combat<input id="ytInGenComb" type="text" placeholder="Default: RDGUDgc5_MJj0"></label>'+
       '</div><div class="myrow"><button type="button" id="ytCustApply" class="btn2">Apply links</button>'+

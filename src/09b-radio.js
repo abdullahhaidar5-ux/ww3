@@ -70,16 +70,17 @@ function radPortrait(aiId,tgtTeam,key,txt,x,y){
       +'#radPort .rpTx{margin-top:2px;font-style:italic;color:#dce6df}#radPort .rpGo{margin-top:2px;font:600 10px system-ui,sans-serif;color:#93a99c;letter-spacing:.02em}';
     document.head.append(st);
   }
-  let el=document.getElementById('radPort');
+  let el=radPortrait._el||document.getElementById('radPort');
   if(!el){
     el=document.createElement('div');el.id='radPort';el.hidden=true;
     el.innerHTML='<div class="rpAv"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13v-2a8 8 0 0 1 16 0v2"/><rect x="2" y="13" width="4" height="6" rx="1.5"/><rect x="18" y="13" width="4" height="6" rx="1.5"/><path d="M18 19a4 4 0 0 1-4 3h-2"/><circle cx="12" cy="11" r="2.2"/></svg></div><div class="rpBd"><div class="rpHd"></div><div class="rpTx"></div><div class="rpGo">Click to inspect sector ▸</div></div>';
-    document.body.append(el);
+    el._hd=el.querySelector('.rpHd');el._tx=el.querySelector('.rpTx');
+    document.body.append(el);radPortrait._el=el;
   }
   const pNm=(typeof PERS!=='undefined'&&T.ai&&PERS[T.ai.p|0]&&PERS[T.ai.p|0].n)||'Commander';
   el.style.setProperty('--rpc',T.color||'#c9a227');
-  el.querySelector('.rpHd').textContent=T.F.name+' · '+pNm;
-  el.querySelector('.rpTx').textContent='"'+txt+'"';
+  (el._hd||el.querySelector('.rpHd')).textContent=T.F.name+' · '+pNm;
+  (el._tx||el.querySelector('.rpTx')).textContent='"'+txt+'"';
   el.onclick=e=>{e.stopPropagation();if(Number.isFinite(x)&&Number.isFinite(y))radGo({x,y});el.hidden=true;};
   el.classList.remove('out');el.hidden=false;
   clearTimeout(radPortrait._t);clearTimeout(radPortrait._t2);

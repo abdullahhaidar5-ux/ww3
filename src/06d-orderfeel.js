@@ -54,21 +54,27 @@ function ofDone(M,n){M.count=n;M.visible=n>0;if(!n)return;fxUpd(M.instanceMatrix
 function ofReset(){for(const o of [SELR,ORDM])if(o.m){SCN.remove(o.m);o.m.geometry.dispose();o.m.material.dispose();o.m=null;}ORDM.list.length=0;}
 /* ---- selection rings ---- */
 let HOVE=null;   // the unit / building under the mouse (set by cursorIntent in 08-ui, which already picks it)
+const _selSh=[0,0,0,0,0],_selColC={};
 function selShape(e){   // [shape, half-size x (along the facing), half-size z, line px, tilt]
-  if(e.isB){const h=e.size*.5+5;return[1,h,h,2.8,1];}
-  const s=e.s,air=s.dom==='air'&&!e.landed;
-  if(air||isInf(s))return[SET.cb?0:7,e.r+(air?7:4),e.r+(air?7:4),1.5,!air];
-  return[SET.cb?0:7,e.r*1.2+5,e.r*.78+4.5,1.6,s.dom!=='naval'];}
-function selRingCol(e){const T=G.teams[e.team];_OF.c.set(T&&T.color||'#8af0a6');return _OF.c.lerp(_OFW,.3).getHex();}const _OFW=new THREE.Color(1,1,1);
-function selRings(){if(!SCN||!G)return;if(!SELR.m)SELR.m=ofMesh(SELR.max);const M=SELR.m;let n=0;
-  const put=(e,a,q)=>{if(n>=SELR.max||!e||e.dead||!vis(e))return;let[sh,sx,sz,wpx,tilt]=selShape(e),o=OBJ.get(e.id),yaw=e.isB?(o?o.rotation.y:0):(o?o.rotation.y:-(e.va||0));
-    if(q>0){const g=1+.45*q*q;sx*=g;sz*=g;a+=(1-a)*q;}   // pick-up pulse: the ring starts a little wider and brighter and settles in ~0.3 s
-    const rx=o?o.position.x:e.x,ry=o?o.position.z:e.y;
-    const h=e.isB||tilt?groundH(rx,ry)+1.4:unitH(e)+1.2;ofPut(M,n++,rx,ry,h,yaw,Math.max(sx,sz),tilt,selRingCol(e),a,sh,SET.cb&&!e.isB?idRingSeg(e.team):0,wpx,sx,sz,0);};
+  const o=_selSh;
+  if(e.isB){const h=e.size*.5+5;o[0]=1;o[1]=h;o[2]=h;o[3]=2.8;o[4]=1;return o;}
+  const s=e.s,air=s.dom==='air'&&!e.landed,sh=SET.cb?0:7;
+  if(air||isInf(s)){const r=e.r+(air?7:4);o[0]=sh;o[1]=r;o[2]=r;o[3]=1.5;o[4]=air?0:1;return o;}
+  o[0]=sh;o[1]=e.r*1.2+5;o[2]=e.r*.78+4.5;o[3]=1.6;o[4]=s.dom!=='naval'?1:0;return o;}
+const _OFW=new THREE.Color(1,1,1);
+function selRingCol(e){const T=G.teams[e.team],k=(T&&T.color)||'#8af0a6';let h=_selColC[k];if(h===undefined){_OF.c.set(k);h=_selColC[k]=_OF.c.lerp(_OFW,.3).getHex();}return h;}
+function _selPut(M,n,e,a,q){if(n>=SELR.max||!e||e.dead||!vis(e))return n;const shA=selShape(e);let sh=shA[0],sx=shA[1],sz=shA[2],wpx=shA[3],tilt=shA[4];const o=OBJ.get(e.id),yaw=e.isB?(o?o.rotation.y:0):(o?o.rotation.y:-(e.va||0));
+  if(q>0){const g=1+.45*q*q;sx*=g;sz*=g;a+=(1-a)*q;}   // pick-up pulse: the ring starts a little wider and brighter and settles in ~0.3 s
+  const rx=o?o.position.x:e.x,ry=o?o.position.z:e.y;
+  const h=e.isB||tilt?groundH(rx,ry)+1.4:unitH(e)+1.2;ofPut(M,n,rx,ry,h,yaw,Math.max(sx,sz),tilt,selRingCol(e),a,sh,SET.cb&&!e.isB?idRingSeg(e.team):0,wpx,sx,sz,0);return n+1;}
+function selRings(){if(!SCN||!G)return;
+  const selLen=G.sel.length,hv=mouse.in&&!drag&&HOVE&&!HOVE.dead&&!(typeof _selSet!=='undefined'?_selSet.has(HOVE):G.sel.includes(HOVE))?HOVE:null;
+  if(!selLen&&!hv){if(SELR.ts.size)SELR.ts.clear();if(SELR.n){SELR.n=0;if(SELR.m)ofDone(SELR.m,0);}return;}
+  if(!SELR.m)SELR.m=ofMesh(SELR.max);const M=SELR.m;let n=0;
   const now=performance.now()/1000,TS=SELR.ts,fr=++SELR.fr;
-  for(const e of G.sel){let r=TS.get(e.id);if(!r){r={t:now,f:fr};TS.set(e.id,r);}else r.f=fr;const q=Math.max(0,1-(now-r.t)/SELR.pulse);put(e,e.team===ME?.8:.65,q);}
-  if(TS.size>G.sel.length)for(const [id,r] of TS)if(r.f!==fr)TS.delete(id);   // let go = forget, so selecting it again pulses again
-  const hv=mouse.in&&!drag&&HOVE&&!HOVE.dead&&!G.sel.includes(HOVE)?HOVE:null;if(hv)put(hv,.42);
+  for(let i=0;i<selLen;i++){const e=G.sel[i];let r=TS.get(e.id);if(!r){r={t:now,f:fr};TS.set(e.id,r);}else r.f=fr;const q=Math.max(0,1-(now-r.t)/SELR.pulse);n=_selPut(M,n,e,e.team===ME?.8:.65,q);}
+  if(TS.size>selLen)for(const [id,r] of TS)if(r.f!==fr)TS.delete(id);   // let go = forget, so selecting it again pulses again
+  if(hv)n=_selPut(M,n,hv,.42,0);
   SELR.n=n;ofDone(M,n);}
 /* (2026-12 user decision) no role-coloured ground markers: every unit's ground ring looks identical (team colour,
    same shape); roles read only from model gear/accents (ROLE_ACC in 11-models). */
@@ -89,14 +95,16 @@ function ordLineGhost(){   // right-drag: where each soldier of the line will st
   const S=fmLayout('line',cnt,sp2,per,L/Math.max(1,per-1)),mx=(a.x+w1.x)/2,my=(a.y+w1.y)/2,px=-ny,py=nx,out=[];
   for(const r in S)for(const k of S[r]){const u=rs.find(q=>q[0]===r);out.push({x:mx+nx*k[0]+px*k[1],y:my+ny*k[0]+py*k[1],r:u?u[1].r+3:7,veh:u&&!isInf(u[1].s)});}
   return{pts:out,am:!!(RDRAG.am||G.amove),a,b:w1};}
-function ordMarks(){if(!SCN||!G)return;if(!ORDM.m)ORDM.m=ofMesh(ORDM.cap+ORDM.gmax+2,1);const M=ORDM.m,now=performance.now(),L=ORDM.list;let n=0;
+function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!=='undefined'&&!!(RDRAG&&RDRAG.moved);
+  if(!L.length&&!hasDrag){if(ORDM.n){ORDM.n=0;if(ORDM.m)ofDone(ORDM.m,0);}return;}
+  if(!ORDM.m)ORDM.m=ofMesh(ORDM.cap+ORDM.gmax+2,1);const M=ORDM.m,now=performance.now();let n=0;
   for(let i=L.length-1;i>=0;i--){const m=L[i],K=OFK[m.k],k=(ORDM.age!=null?ORDM.age:(now-m.t)/1000)/K[3];if(k>=1||(m.e&&m.e.dead&&k>.3)){L.splice(i,1);continue;}}
-  for(const m of L){const K=OFK[m.k],k=Math.min(1,(ORDM.age!=null?ORDM.age:(now-m.t)/1000)/K[3]),a=(k<.4?1:Math.pow(1-(k-.4)/.6,1.5))*Math.min(1,k*14+.4);   /* hold, then fade */
+  for(let i=0;i<L.length;i++){const m=L[i],K=OFK[m.k],k=Math.min(1,(ORDM.age!=null?ORDM.age:(now-m.t)/1000)/K[3]),a=(k<.4?1:Math.pow(1-(k-.4)/.6,1.5))*Math.min(1,k*14+.4);   /* hold, then fade */
     let x=m.x,y=m.y,yaw=0,sx=m.r,sz=m.r;if(m.e&&!m.e.dead){const mo=OBJ.get(m.e.id);x=mo?mo.position.x:m.e.x;y=mo?mo.position.z:m.e.y;}
     if(K[1]===6&&m.x2!=null){const dx=m.x2-m.x,dy=m.y2-m.y;x=(m.x+m.x2)/2;y=(m.y+m.y2)/2;yaw=-Math.atan2(dy,dx);sx=Math.max(6,Math.hypot(dx,dy)/2);sz=7;}
     const air=m.e&&m.e.s&&m.e.s.dom==='air'&&!m.e.landed;
     ofPut(M,n++,x,y,(air?unitH(m.e):groundH(x,y))+1.6,yaw,K[1]===6?20:sx,!air,m.c||K[0],a*.95,K[1],0,K[2],sx,sz,k);}
-  if(SET.mPing!==0){const gh=ordLineGhost();if(gh){const col=gh.am?OFK.am[0]:OFK.mv[0],dx=gh.b.x-gh.a.x,dy=gh.b.y-gh.a.y;
+  if(SET.mPing!==0&&hasDrag){const gh=ordLineGhost();if(gh){const col=gh.am?OFK.am[0]:OFK.mv[0],dx=gh.b.x-gh.a.x,dy=gh.b.y-gh.a.y;
     ofPut(M,n++,(gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2,groundH((gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2)+1.6,-Math.atan2(dy,dx),20,true,col,.9,6,0,2.4,Math.max(6,Math.hypot(dx,dy)/2),6,0);
     for(const p of gh.pts){if(n>=M.instanceMatrix.count)break;ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,0,p.r,true,col,.95,0,0,2.2,p.r,p.r,0);}}}
   ORDM.n=n;ofDone(M,n);}

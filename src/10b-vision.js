@@ -16,8 +16,9 @@ function visionPts(){if(VISN.pts)return VISN.pts;const N=VISN.cap,g=new THREE.Bu
     fragmentShader:'varying float vH;void main(){vec2 q=gl_PointCoord-.5;float d=length(q)*2.;float a=smoothstep(1.,.15,d);gl_FragColor=vec4(vec3(1.)*vH*a,a);}'});
   const p=new THREE.Points(g,m);p.frustumCulled=false;p.visible=false;p.renderOrder=40;p.userData.noDepth=true;SCN.add(p);VISN.pts=p;return p;}
 // heat of a unit: engines and aircraft glow most, riflemen a little, parked buildings only when they produce (factories)
-function heatOf(e){if(e.isB)return e.built>=1&&(e.kind==='power'||e.kind==='factory'||e.kind==='airfield')?[1.3,26]:null;const c=e.s&&e.s.cls;if(c==='jet'||c==='heli')return[4.5,48];if(c==='tank'||c==='veh'||c==='art'||c==='apc'||c==='truck'||c==='naval'||e.s.dom==='naval')return[3.8,42];if(c==='drone')return[3,20];return[3.4,15];}
-function visionTick(dt){visionBtn();const dk=visionDark();if(VISN.btn){const show=dk>=.3||VISN.mode>0;VISN.btn.hidden=!(G&&show&&$('menu')&&$('menu').hidden);}
+const HEAT_B=[1.3,26],HEAT_AIR=[4.5,48],HEAT_VEH=[3.8,42],HEAT_DRN=[3,20],HEAT_INF=[3.4,15];   // shared read-only pairs: no per-unit garbage every frame in thermal view
+function heatOf(e){if(e.isB)return e.built>=1&&(e.kind==='power'||e.kind==='factory'||e.kind==='airfield')?HEAT_B:null;const c=e.s&&e.s.cls;if(c==='jet'||c==='heli')return HEAT_AIR;if(c==='tank'||c==='veh'||c==='art'||c==='apc'||c==='truck'||c==='naval'||e.s.dom==='naval')return HEAT_VEH;if(c==='drone')return HEAT_DRN;return HEAT_INF;}
+function visionTick(dt){visionBtn();const dk=visionDark();if(VISN.btn){const show=dk>=.3||VISN.mode>0;let hid=true;if(G&&show){const m=VISN._menu||(VISN._menu=$('menu'));hid=!(m&&m.hidden);}if(VISN.btn.hidden!==hid)VISN.btn.hidden=hid;}   // DOM write only when it changes; skips DOM lookup in daytime
   if(VISN.mode&&dk<.3){visionSet(0);}
   const F=POST.mFinal&&POST.mFinal.uniforms;if(F&&F.vm)F.vm.value=G?VISN.mode:0;if(VISN.pts)VISN.pts.visible=!!G&&VISN.mode===2;if(!G||VISN.mode!==2){return;}
   const P=visionPts();P.visible=true;const pos=P.geometry.attributes.position,sz=P.geometry.attributes.size,ht=P.geometry.attributes.heat;let n=0;
@@ -25,5 +26,6 @@ function visionTick(dt){visionBtn();const dk=visionDark();if(VISN.btn){const sho
     const x=o?o.position.x:e.x,y=o?o.position.y:groundH(e.x,e.y),z=o?o.position.z:e.y;if(!isFinite(x+y+z))continue;
     const mv=e.mv!=null&&G.t-e.mv<1.5,fire=e.lastFire>0&&G.t-e.lastFire<2;const k=(mv||fire?1:.62)*(e.hp<e.max*.35?1.25:1);
     pos.setXYZ(n,x,y+(e.isB?10:h[1]*.4),z);sz.setX(n,h[1]);ht.setX(n,h[0]*k);n++;}
-  pos.needsUpdate=sz.needsUpdate=ht.needsUpdate=true;P.geometry.setDrawRange(0,n);VISN.n=n;
-  const ty=Math.tan(CAM.fov*Math.PI/360);P.material.uniforms.sc.value=(typeof VH!=='undefined'?VH:800)*(typeof dpr!=='undefined'?dpr:1)/(2*ty);}
+  if(n>0){if(pos.clearUpdateRanges){pos.clearUpdateRanges();pos.addUpdateRange(0,n*3);sz.clearUpdateRanges();sz.addUpdateRange(0,n);ht.clearUpdateRanges();ht.addUpdateRange(0,n);}pos.needsUpdate=sz.needsUpdate=ht.needsUpdate=true;}
+  P.geometry.setDrawRange(0,n);VISN.n=n;
+  const ty=Math.tan(CAM.fov*.00872664626);P.material.uniforms.sc.value=(typeof VH!=='undefined'?VH:800)*(typeof dpr!=='undefined'?dpr:1)/(2*ty);}
