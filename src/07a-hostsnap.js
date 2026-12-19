@@ -188,10 +188,11 @@ function snapDrops(dr){if(!dr.length)return null;let c=NET.dyC;if(!c||c.t!==G.t|
 // changed since what they last got, or once a second as a refresh - it was resent to everyone 4x a second
 const _TG_EMPTY=[];
 function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>{const cp=o.cp,cn=cp.length,ocp=new Array(cn);for(let i=0;i<cn;i++)ocp[i]=+cp[i].toFixed(1);return[o.owner,ocp,o.dead?1:0,Math.round(o.hp)];}),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');
+    const bc=new Array(G.teams.length).fill(0);vsLists();const _tgB=G.vsB||G.ents;for(let i=0;i<_tgB.length;i++){const e=_tgB[i];if(!e.dead&&e.isB&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&e.team<bc.length)bc[e.team]++;}
     let rs=_TG_EMPTY;const rSrc=G.repSt;if(rSrc&&rSrc.length){for(let i=0;i<rSrc.length;i++){const R=rSrc[i];if(!R.dead&&R.t>G.t){if(rs===_TG_EMPTY)rs=[];rs.push([R.team,R.x|0,R.y|0,R.r|0,+(R.t-G.t).toFixed(1)]);}}}
     let wpz=_TG_EMPTY;const wSrc=G.wpZones;if(wSrc&&wSrc.length){for(let i=0;i<wSrc.length;i++){const Z=wSrc[i];if(Z.t>G.t){if(wpz===_TG_EMPTY)wpz=[];wpz.push([Z.team,Z.x|0,Z.y|0,Z.r|0,+(Z.t-G.t).toFixed(1)]);}}}
     let rds=_TG_EMPTY;const r2=G.radScans;if(r2&&r2.length){for(let i=0;i<r2.length;i++){const S=r2[i];if(S.t>G.t){if(rds===_TG_EMPTY)rds=[];rds.push([S.team,S.x|0,S.y|0,S.r|0,+S.a.toFixed(2),+S.arc.toFixed(2),+(S.t-G.t).toFixed(1)]);}}}
-    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,rs,wpz,rds},js:JSON.stringify([fa,oil,out,lg,sf,gd,rs,wpz,rds])};}
+    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds])};}
   const C=NET.tgC,S=NET.tgS||(NET.tgS={}),last=S[k];if(last&&last.js===C.js&&G.t-last.t<1)return null;S[k]={js:C.js,t:G.t};return C.v;}
 // EW minimap data for this team only (enemy bubbles over its units, ghost contacts, own spoof cooldowns); null when empty
 function ewPack(k){const v=ewView(k);return v.j.length||v.g.length||v.cd.length?{j:v.j,g:v.g,cd:v.cd}:null;}

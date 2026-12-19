@@ -107,7 +107,7 @@ class GameState{
     this.vsT=undefined;this.vsN=undefined;this.vsB=undefined;this.vsD=undefined;this.hqC=undefined;this.bs=undefined;this.real=undefined;
     this.pcP=undefined;this.reb=undefined;this.cover=undefined;this.wood=undefined;this.wxB=undefined;this.fixWx=undefined;this.sandbox=undefined;
     this.todM=undefined;this.live=undefined;this.todH0=undefined;this.tod=undefined;this.wxv=undefined;this.treePos=undefined;this.roadMask=undefined;this.roadV=undefined;
-    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
+    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this.bcd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
     this.battle=undefined;this.camp=undefined;this.pfTok=undefined;this.pfMs=undefined;this.pfN=undefined;this.mines=undefined;this.mineV=undefined;
     this.nextSid=undefined;this.nextMid=undefined;this.curSid=undefined;this.aur=undefined;this.mban=undefined;this.mbanN=undefined;this.cbrTeams=undefined;
     this.mT=undefined;this.prT=undefined;this.bg=undefined;this.bgSig=undefined;this.sg=undefined;this.ecT=undefined;this.aiTT=undefined;

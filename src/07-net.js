@@ -464,6 +464,7 @@ function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Arra
   if(Array.isArray(d.dcg)&&G.lgd)G.lgd.ch=d.dcg.map(([id,x,y,team,bi,det])=>({id,x,y,team,bi,dt:det?{[ME]:1e9}:{}}));
   if(d.lg&&G.lgd)lgApply(d.lg);
   if(Array.isArray(d.sf))G.sfd=d.sf;
+  if(Array.isArray(d.bc))G.bcd=d.bc;
   if(Array.isArray(d.rs))G.repSt=d.rs.map(([team,x,y,r,t])=>({team,x,y,r,t:G.t+t}));
   if(Array.isArray(d.wpz))G.wpZones=d.wpz.map(([team,x,y,r,t])=>({team,x,y,r,t:G.t+t}));
   if(Array.isArray(d.rds))G.radScans=d.rds.map(([team,x,y,r,a,arc,t])=>({team,x,y,r,a,arc,t:G.t+t}));
