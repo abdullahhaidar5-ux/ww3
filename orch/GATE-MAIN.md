@@ -55,3 +55,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-14 03:49Z 8c0fdab0 **RED** (28 gates) failing: ew — Zero Hour visuals, IADS network, combat FX, and intuitive UX pass
 - 2026-12-16 12:58Z 7f950371 **RED** (28 gates) failing: ew,superfreeze — AAA engine, right-click specials, deterministic zero-GC sim & visuals 
 - 2026-12-19 12:58Z 1a50acc3 **GREEN** (28 gates) — Prevent qualTick and DRS from resizing WebGL render targets during loa
+- 2026-12-19 15:00Z 9d52bafd **RED** (28 gates) failing: superfreeze — Seed initial sim accumulator and finish post-load rAF drain before loa
