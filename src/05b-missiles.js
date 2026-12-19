@@ -150,7 +150,8 @@ function beamTick(dt){if(!BEAM.active.length)return;
 // shader warm-up: one of each missile kind (with motor flame) drawn once at load so the first strike doesn't compile them mid-battle
 function mslWarm(grp){for(const [k,fl] of [['ball',true],['cruise',true],['bomb',true],['bomb',false],['shell',false]]){const M=mslMake(k,fl,true);M.g.visible=true;M.g.position.set(0,10,0);M.g.traverse(c=>{c.frustumCulled=false;});grp.add(M.g);}
   // Pre-populate pooled missile meshes in SCN (hidden) so launch & MIRV split allocate 0 meshes mid-battle
-  for(const [k,fl,cnt] of [['ball',true,3],['cruise',true,3],['bomb',true,18],['shell',false,4]]){const key=k+(fl?'|f':'');mslPoolReset();const L=MSL_POOL[key]||(MSL_POOL[key]=[]);while(L.length<cnt)L.push(mslMake(k,fl,false));}
+  mslPoolReset();
+  for(const [k,fl,cnt] of [['ball',true,3],['cruise',true,3],['bomb',true,18],['shell',false,4]]){const key=k+(fl?'|f':'');const L=MSL_POOL[key]||(MSL_POOL[key]=[]);while(L.length<cnt){const M=mslMake(k,fl,true);M.g.visible=false;if(SCN&&M.g.parent!==SCN)SCN.add(M.g);L.push(M);}}
   if(mshadInit()){_msM.makeScale(.01,.01,.01);MSHAD.im.setMatrixAt(0,_msM);MSHAD.al.array[0]=.01;fxUpd(MSHAD.im.instanceMatrix,16);fxUpd(MSHAD.al,1);MSHAD.im.count=1;MSHAD.im.visible=true;}
   beamInit();for(const mat of [BEAM.mdb,BEAM.mmw]){const m=new THREE.Mesh(BEAM.geo,mat);m.scale.set(.01,.01,.01);m.frustumCulled=false;m.renderOrder=3;grp.add(m);}
   mats();for(const g of repStGeo()){const m=mesh(g);m.scale.set(.01,.01,.01);m.frustumCulled=false;grp.add(m);}}
