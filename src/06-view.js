@@ -83,7 +83,7 @@ function camTick(dt){if(CAMI.on){CAMI.t+=dt;const k=Math.min(1,CAMI.t/CAMI.d),e=
 // which city building is under the cursor (rooftops included)
 const _swV=new THREE.Vector2(),_swO=new THREE.Vector3(),_hudP={x:0,y:0,z:0},_hudP2={x:0,y:0,z:0};
 function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
-  if(G.civAt){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
+  if(G.civAt&&CAM){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
     if(d.y<-1e-4){const t0=Math.max(0,(150-o.y)/d.y),t1=Math.max(t0,(-20-o.y)/d.y),dt=(t1-t0)/18;
       for(let i=0;i<=18;i++){const t=t0+dt*i,px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t;
         if(px<0||pz<0||px>=MAPW||pz>=MAPH)continue;const c=civAtXY(px,pz);
@@ -91,12 +91,12 @@ function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
   return w?civAtXY(w.x,w.y):null;}
 // the ground point under a screen pixel. orderfeel 2026-11-13: it used to hit a flat plane at height 0, so on raised ground a
 // click (and its order marker) landed well beyond the cursor; now it walks the ray down onto the real terrain height
-function screenToWorld(sx,sy){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
+function screenToWorld(sx,sy){if(!CAM)return null;_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
   const o=RAY.ray.origin,d=RAY.ray.direction;if(d.y>-1e-4)return{x:_swO.x,y:_swO.z};let h=0,x=_swO.x,y=_swO.z;
   for(let i=0;i<8;i++){const g=Math.max(groundH(x,y),typeof WL==="number"?WL:-1e9);if(!isFinite(g))break;const nh=h+(g-h)*.85;if(Math.abs(nh-h)<.3)break;h=nh;const t=(h-o.y)/d.y;if(!(t>0))break;x=o.x+d.x*t;y=o.z+d.z*t;}
   return{x,y};}
-function toScreen0(x,h,y,out){TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
-function toScreen(x,h,y){TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
+function toScreen0(x,h,y,out){if(!CAM){out.x=-1e9;out.y=-1e9;out.z=2;return out;}TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
+function toScreen(x,h,y){if(!CAM)return{x:-1e9,y:-1e9,z:2};TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
 function vis(e){return e.team===ME||e.vis;}
 function entHeightMid(e){return e.isB?BH[e.kind]*.6:(e.s.dom==='air'?10:6);}
 const _OS=new THREE.Vector3();function onScr(x,h,y,m){if(!CAM)return true;_OS.set(x,h,y).project(CAM);return _OS.z<1&&Math.abs(_OS.x)<1+m&&Math.abs(_OS.y)<1+m;}

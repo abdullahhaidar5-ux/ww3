@@ -14527,7 +14527,7 @@ function camTick(dt){if(CAMI.on){CAMI.t+=dt;const k=Math.min(1,CAMI.t/CAMI.d),e=
 // which city building is under the cursor (rooftops included)
 const _swV=new THREE.Vector2(),_swO=new THREE.Vector3(),_hudP={x:0,y:0,z:0},_hudP2={x:0,y:0,z:0};
 function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
-  if(G.civAt){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
+  if(G.civAt&&CAM){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
     if(d.y<-1e-4){const t0=Math.max(0,(150-o.y)/d.y),t1=Math.max(t0,(-20-o.y)/d.y),dt=(t1-t0)/18;
       for(let i=0;i<=18;i++){const t=t0+dt*i,px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t;
         if(px<0||pz<0||px>=MAPW||pz>=MAPH)continue;const c=civAtXY(px,pz);
@@ -14535,12 +14535,12 @@ function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
   return w?civAtXY(w.x,w.y):null;}
 // the ground point under a screen pixel. orderfeel 2026-11-13: it used to hit a flat plane at height 0, so on raised ground a
 // click (and its order marker) landed well beyond the cursor; now it walks the ray down onto the real terrain height
-function screenToWorld(sx,sy){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
+function screenToWorld(sx,sy){if(!CAM)return null;_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
   const o=RAY.ray.origin,d=RAY.ray.direction;if(d.y>-1e-4)return{x:_swO.x,y:_swO.z};let h=0,x=_swO.x,y=_swO.z;
   for(let i=0;i<8;i++){const g=Math.max(groundH(x,y),typeof WL==="number"?WL:-1e9);if(!isFinite(g))break;const nh=h+(g-h)*.85;if(Math.abs(nh-h)<.3)break;h=nh;const t=(h-o.y)/d.y;if(!(t>0))break;x=o.x+d.x*t;y=o.z+d.z*t;}
   return{x,y};}
-function toScreen0(x,h,y,out){TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
-function toScreen(x,h,y){TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
+function toScreen0(x,h,y,out){if(!CAM){out.x=-1e9;out.y=-1e9;out.z=2;return out;}TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
+function toScreen(x,h,y){if(!CAM)return{x:-1e9,y:-1e9,z:2};TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
 function vis(e){return e.team===ME||e.vis;}
 function entHeightMid(e){return e.isB?BH[e.kind]*.6:(e.s.dom==='air'?10:6);}
 const _OS=new THREE.Vector3();function onScr(x,h,y,m){if(!CAM)return true;_OS.set(x,h,y).project(CAM);return _OS.z<1&&Math.abs(_OS.x)<1+m&&Math.abs(_OS.y)<1+m;}
@@ -18686,8 +18686,8 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=
     if(G&&(TC.glide||TC.touch))tcTick(dt);
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
   if(!window.LOADING)QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
-  if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
-  if(typeof pqPos==='function')pqPos();   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
+  try{if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
+    if(typeof pqPos==='function')pqPos();}catch(err){console.error(err);}   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
   requestAnimationFrame(loop);}
 // Hosting from a hidden or minimized window. Browsers stop drawing frames for a page you can't see (requestAnimationFrame
 // pauses completely, and ordinary timers slow to about once a second), and the host's browser runs the whole battle, so
@@ -20683,7 +20683,7 @@ function edgeAlert(m,k,x,y){if(!G||SET.edgeAl===0||!(x>=0)||!(y>=0))return;if(ED
 function edgeGo(q){try{centerOn(q.x,q.y);}catch(e){}q.t=-1e15;}
 const _edgeP={x:0,y:0,z:0},_edgePut=[0,0,0,0,0,0];
 function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=performance.now();
-  const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu');
+  const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu')||!CAM||window.LOADING;
   for(let i=A.length-1;i>=0;i--)if(off||now-A[i].t>EDGE.LIFE){if(A[i].b)A[i].b.remove();A.splice(i,1);}
   if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
   let el=EDGE.el;if(!el){const st=document.createElement('style');st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6);will-change:transform}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);
@@ -21677,7 +21677,7 @@ function pqRender(force){if(!G||G.over){if(PQ.el)PQ.el.hidden=true;return;}pqEns
   if(PQ.el&&!PQ.el.hidden)for(let i=0;i<PQ.pqp.length;i++){const pb=PQ.pqp[i],b=G.byId.get(+pb.dataset.b);if(b){const w=Math.round(pqProg(b)*100)+'%';if(pb._w!==w){pb._w=w;pb.style.width=w;}}}}
 // per-frame GPU-composited positioning of active production badges (zero layout, zero allocations)
 function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
-  if(!G||G.over||!PQ.map){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
+  if(!G||G.over||!PQ.map||!CAM||window.LOADING){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
   const vw=typeof VW==='number'&&VW>0?VW:innerWidth,vh=typeof VH==='number'&&VH>0?VH:innerHeight;
   for(let i=0;i<n;i++){const it=A[i],e=it.e,d=PQ.mapEls[i];
     if(!e||e.dead||!e.q||!e.q.length){if(d._disp!==0){d._disp=0;d.style.display='none';}continue;}
@@ -21687,7 +21687,7 @@ function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
     const px=(p.x+.5)|0,py=(p.y+.5)|0;
     if(d._px!==px||d._py!==py){d._px=px;d._py=py;d.style.transform=`translate3d(${px-15}px,${py-15}px,0)`;}}}
 // floating badge + progress ring over each producing building of mine (contents at ~8 Hz; position tracks camera every frame in pqPos)
-function pqMap(){if(!G||G.over||!PQ.map){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
+function pqMap(){if(!G||G.over||!PQ.map||!CAM||window.LOADING){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
   for(let i=0,bn=B.length;i<bn;i++){const e=B[i];if(!e.isB||e.team!==ME||e.dead||!e.q||!e.q.length||!CATS.includes(e.kind))continue;
     let d=PQ.mapEls[n];if(!d){d=document.createElement('div');d.innerHTML='<i></i><b></b>';PQ.map.append(d);PQ.mapEls[n]=d;}
     const h=(typeof groundH==='function'?groundH(e.x,e.y):0)+46;

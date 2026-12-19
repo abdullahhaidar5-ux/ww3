@@ -1920,8 +1920,8 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=
     if(G&&(TC.glide||TC.touch))tcTick(dt);
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
   if(!window.LOADING)QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
-  if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
-  if(typeof pqPos==='function')pqPos();   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
+  try{if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
+    if(typeof pqPos==='function')pqPos();}catch(err){console.error(err);}   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
   requestAnimationFrame(loop);}
 // Hosting from a hidden or minimized window. Browsers stop drawing frames for a page you can't see (requestAnimationFrame
 // pauses completely, and ordinary timers slow to about once a second), and the host's browser runs the whole battle, so
