@@ -119,13 +119,17 @@ const MOCK_YT_JS = `(() => {
   const M = window.__YT_MOCK = window.__YT_MOCK || { apiLoads: 0, ctor: 0, destroys: 0, opts: [], calls: [], players: [] };
   M.apiLoads++;
   const PS = { UNSTARTED: -1, ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
-  function setListFor(p, listId, videoId) {
+  function setListFor(p, listId, videoId, playlistCsv) {
     if (listId === 'RDGUDgc5_MJj0') {
       p._playlist = ['gen_vid_1', 'gen_vid_2'];
       p._titles = ['Main Track 1', 'Main Track 2'];
     } else if (listId === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ') {
       p._playlist = ['shia_vid_1', 'shia_vid_2', 'shia_vid_3'];
       p._titles = ['Shia Track 1', 'Shia Track 2', 'Shia Track 3'];
+    } else if (!listId && playlistCsv && String(playlistCsv).includes(',')) {
+      const ids = String(playlistCsv).split(',').map(s => s.trim()).filter(Boolean);
+      p._playlist = ids;
+      p._titles = ids.map((id, i) => 'Shia Track ' + (i + 1) + ' (' + id + ')');
     } else if (listId) {
       p._playlist = [listId + '_v1', listId + '_v2'];
       p._titles = ['Custom List ' + listId + ' 1', 'Custom List ' + listId + ' 2'];
@@ -147,7 +151,7 @@ const MOCK_YT_JS = `(() => {
       this._ifr = document.createElement('div');
       this._ifr.id = 'mockYtIfr_' + M.ctor;
       if (this._el && this._el.parentNode) this._el.parentNode.replaceChild(this._ifr, this._el);
-      setListFor(this, (opts.playerVars && opts.playerVars.list) || '', opts.videoId || '');
+      setListFor(this, (opts.playerVars && opts.playerVars.list) || '', opts.videoId || '', (opts.playerVars && opts.playerVars.playlist) || '');
       this._idx = 0;
       this._state = PS.UNSTARTED;
       this._vol = 100;
@@ -441,6 +445,8 @@ try {
   ok('A4) OB battle stays on main YouTube mix', obSt.ctor === 1 && obSt.kind === 'gen' && obSt.loadedKind === 'gen' && obSt.playing && obSt.st === null, JSON.stringify(obSt));
 
   // 5) IR starts in calm standby (destroying stale gen player), then combat crossfades into fresh Shia player; RS/DW/RV reuse it
+  const REMOVED_ORCH = ['n2ZrQpkkWCw','5qQkTGqZeTk','yRfpkg4MaL4','eziF3uA_Oww','y5eA2Zt78Rs','ezPXLi5WYVs','Hu877fewFK4','Q4vyFOyGyJ8','tX2XvmlZ4OY'];
+  const VERIFIED_ORCH = ['YQBxw8Hs6Bg','w1GyakG2zxQ','ivtSZjipgAk','xZ7U5x4r5K4'];
   await cdp.ev(`AU.heat=0; YT_MUS.manualCombat=false; G.teams[ME].fac='IR'; startMusic('IR');`);
   const irCalmOk = await until(cdp, `YT_MUS.want&&YT_MUS.standby&&YT_MUS.kind==='shia'&&!YT_MUS.player&&ST.pool==='calm'`, 5000);
   await cdp.ev(`pushLog('Our base is under attack!','r:base');`);
@@ -449,11 +455,117 @@ try {
     if (i > 0) await cdp.ev(`window.__YT_MOCK.calls.length=0; G.teams[ME].fac=${JSON.stringify(fac)}; startMusic(${JSON.stringify(fac)});`);
     const p = await until(cdp, `YT_MUS.want&&!YT_MUS.standby&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&!YT_MUS.xfade&&ST.mode===null`, 10000);
     const sInfo = await cdp.ev(`({tit:document.getElementById('ytTit').textContent, ctor:window.__YT_MOCK.ctor, destroys:window.__YT_MOCK.destroys, opt:window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1]})`);
+    const csvIds = (sInfo.opt && sInfo.opt.playerVars && sInfo.opt.playerVars.playlist ? sInfo.opt.playerVars.playlist.split(',').filter(Boolean) : []);
+    const curatedOk = csvIds.length === 47 &&
+      new Set(csvIds).size === 47 &&
+      ['yt8gGhjz5DQ','D5XZ8PrK3FY','fb6ZgnoRLJE','YQBxw8Hs6Bg','w1GyakG2zxQ'].every(id => csvIds.includes(id)) &&
+      REMOVED_ORCH.every(id => !csvIds.includes(id)) &&
+      sInfo.opt.videoId && csvIds[0] === sInfo.opt.videoId && csvIds.includes(sInfo.opt.videoId);
     const freshCheck = i === 0
-      ? (!!irCalmOk && sInfo.ctor === 2 && sInfo.destroys === 1 && sInfo.opt && sInfo.opt.videoId === '' && sInfo.opt.playerVars && sInfo.opt.playerVars.list === 'PLreyAaM31kZdPOp3JmoIlBzHbdw6a8sYJ')
+      ? (!!irCalmOk && sInfo.ctor === 2 && sInfo.destroys === 1 && curatedOk)
       : (sInfo.ctor === 2);
-    ok(`A5) ${fac} switches to Shia YouTube playlist`, !!p && freshCheck && /Shia Track/.test(sInfo.tit), JSON.stringify(sInfo));
+    ok(`A5) ${fac} switches to curated 47-track Shia YouTube pool`, !!p && freshCheck && /Shia Track/.test(sInfo.tit), JSON.stringify({ fac, len: csvIds.length, vid: sInfo.opt && sInfo.opt.videoId, ctor: sInfo.ctor, destroys: sInfo.destroys }));
   }
+
+  // 5d) 3-way Shia mode toggle (orch / latmiya / mix) & curated sad-title filter bypass
+  await cdp.ev(`ytCycleShiaMode('orch');`);
+  const orchOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&YT_MUS.shiaMode==='orch'`, 8000);
+  const orchIds = await cdp.ev(`(window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1].playerVars.playlist||'').split(',').filter(Boolean)`);
+  await cdp.ev(`ytCycleShiaMode('latmiya');`);
+  const latOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&YT_MUS.shiaMode==='latmiya'`, 8000);
+  const latIds = await cdp.ev(`(window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1].playerVars.playlist||'').split(',').filter(Boolean)`);
+  // Curated RDyt8gGhjz5DQ track with sad title must NOT be auto-skipped; uncurated ID MUST be auto-skipped
+  const sadBypass = await cdp.ev(`(() => {
+    const p = window.__YT_MOCK.players.at(-1);
+    const oldPl = p._playlist.slice(), oldTi = p._titles.slice(), oldIx = p._idx;
+    window.__YT_MOCK.calls.length = 0; YT_MUS._sadSkips = 0;
+    p._idx = 0; p._playlist[0] = 'yt8gGhjz5DQ'; p._titles[0] = 'sad lament test';
+    p._opts.events.onStateChange({ target: p, data: 1 });
+    const curatedSkipped = window.__YT_MOCK.calls.some(c => c[0] === 'nextVideo');
+    window.__YT_MOCK.calls.length = 0; YT_MUS._sadSkips = 0;
+    p._idx = 0; p._playlist[0] = 'uncurated99'; p._titles[0] = 'sad lament test';
+    p._opts.events.onStateChange({ target: p, data: 1 });
+    const uncuratedSkipped = window.__YT_MOCK.calls.some(c => c[0] === 'nextVideo');
+    p._playlist = oldPl; p._titles = oldTi; p._idx = oldIx; YT_MUS._sadSkips = 0;
+    return { curatedSkipped, uncuratedSkipped };
+  })()`);
+  await cdp.ev(`ytCycleShiaMode('mix');`);
+  const mixOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia'&&YT_MUS.loadedKind==='shia'&&YT_MUS.playing&&YT_MUS.shiaMode==='mix'`, 8000);
+  const mixIds = await cdp.ev(`(window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1].playerVars.playlist||'').split(',').filter(Boolean)`);
+  ok('A5d) 3-way Shia mode toggle switches orch(4)/latmiya(43)/mix(47) and bypasses sad-filter for curated IDs only',
+    !!orchOk && orchIds.length === 4 && VERIFIED_ORCH.every(id => orchIds.includes(id)) &&
+    !!latOk && latIds.length === 43 && ['yt8gGhjz5DQ','WiGaf_RbxT0','D5XZ8PrK3FY','k1lD6wSA5xg','vKwUSgYTb8c','C1ZujKAa2Bo'].every(id => latIds.includes(id)) &&
+    VERIFIED_ORCH.every(id => !latIds.includes(id)) &&
+    !!mixOk && mixIds.length === 47 &&
+    !sadBypass.curatedSkipped && sadBypass.uncuratedSkipped,
+    JSON.stringify({ orchLen: orchIds.length, latLen: latIds.length, mixLen: mixIds.length, sadBypass }));
+
+  // 5e) Intelligent on-screen adaptive soundtrack (fog safety, tension, combat/strike boost, cool-down, Last Stand)
+  const adap = await cdp.ev(`(() => {
+    window.__a5eSaved = { ents: G.ents, strikes: G.strikes, proj: G.proj, t: G.t, heat: AU.heat, scrHeat: YT_MUS.scrHeat };
+    G.t = 20; G.ents = []; G.strikes = []; G.proj = []; AU.heat = 0; YT_MUS.scrHeat = 0;
+    YT_MUS.imp = { strike: 0, siege: 0, push: 0, loss: 0 }; YT_MUS.manualCombat = false; YT_MUS.loseHist = null;
+    ytResetMood('calm'); SET.ytDyn = 1; G.teams[ME].fac = 'IR'; startMusic('IR');
+    return { standby: YT_MUS.standby, phase: YT_MUS.phase, camX: cam.x, camY: cam.y };
+  })()`);
+  await until(cdp, `YT_MUS.want&&YT_MUS.standby&&YT_MUS.phase==='calm'`, 5000);
+  const a5e1 = await cdp.ev(`(() => {
+    // 1) Fog-hidden enemy far from camera must keep scrHeat === 0
+    G.ents = [{ team: 1, vis: false, dead: false, x: cam.x + 9000, y: cam.y + 9000, lastFire: G.t, lastHit: G.t, s: { dom: 'ground', cls: 'tank' } }];
+    AU.heat = 0; ytHeatTick();
+    const fogHeat = YT_MUS.scrHeat, fogAu = AU.heat;
+    // 2) Visible friendly + enemy units near camera (not firing yet) -> tension
+    G.ents = [
+      { team: ME, vis: true, dead: false, x: cam.x - 40, y: cam.y, lastFire: 0, lastHit: 0, s: { dom: 'ground', cls: 'tank' } },
+      { team: ME, vis: true, dead: false, x: cam.x + 40, y: cam.y, lastFire: 0, lastHit: 0, s: { dom: 'ground', cls: 'tank' } },
+      { team: 1, vis: true, dead: false, x: cam.x - 40, y: cam.y + 50, lastFire: 0, lastHit: 0, s: { dom: 'ground', cls: 'tank' } },
+      { team: 1, vis: true, dead: false, x: cam.x + 40, y: cam.y + 50, lastFire: 0, lastHit: 0, s: { dom: 'ground', cls: 'tank' } }
+    ];
+    AU.heat = 0; YT_MUS.scrHeat = 0; ytHeatTick();
+    const tensionMood = YT_MUS.mood;
+    const tensionCls = document.getElementById('ytMus').classList.contains('tension');
+    const tensionTit = document.getElementById('ytTit').textContent;
+    // 3) Active on-screen combat + strike
+    for (const e of G.ents) { e.lastFire = G.t; e.lastHit = G.t; }
+    G.strikes = [{ x: cam.x, y: cam.y, team: ME, r: 100 }];
+    ytHeatTick(); ytHeatTick(); ytHeatTick();
+    YT_MUS.phaseAt -= 6000;
+    return { fogHeat, fogAu, tensionMood, tensionCls, tensionTit, scrHeatHot: YT_MUS.scrHeat, auHot: AU.heat, preMood: YT_MUS.mood };
+  })()`);
+  const a5eCombOk = await until(cdp, `YT_MUS.want&&!YT_MUS.standby&&YT_MUS.phase==='combat'&&YT_MUS.playing`, 8000);
+  const a5e3 = await cdp.ev(`(() => {
+    ytHeatTick();
+    const hotMood = YT_MUS.mood, hotScr = YT_MUS.scrHeat, hotE = ytDesiredEnergy();
+    // 4) Remove combat/strikes -> scrHeat & desired energy drop
+    G.ents = []; G.strikes = []; G.proj = []; AU.heat = 0;
+    ytHeatTick(); ytHeatTick();
+    const coolMood = YT_MUS.mood, coolScr = YT_MUS.scrHeat, coolE = ytDesiredEnergy();
+    // 5) Trigger ytShiaLosing() -> Last Stand (shia_sad)
+    YT_MUS.loseHist = null; G.t = 25;
+    G.ents = [
+      { team: ME, hp: 100, max: 1000, isB: true, kind: 'hq', built: 1, dead: false, vis: true, x: cam.x, y: cam.y },
+      { team: 1, hp: 5000, max: 5000, isB: true, built: 1, dead: false, vis: true, x: cam.x + 200, y: cam.y }
+    ];
+    const isLosing = ytShiaLosing();
+    if (isLosing) ytEnterLosing();
+    return { hotMood, hotScr, hotE, coolMood, coolScr, coolE, isLosing };
+  })()`);
+  const a5eSadOk = await until(cdp, `YT_MUS.want&&YT_MUS.kind==='shia_sad'&&YT_MUS.loadedKind==='shia_sad'&&YT_MUS.playing`, 8000);
+  const a5eSadIds = await cdp.ev(`(window.__YT_MOCK.opts[window.__YT_MOCK.opts.length-1].playerVars.playlist||'').split(',').filter(Boolean)`);
+  await cdp.ev(`(() => {
+    const sv = window.__a5eSaved;
+    if (sv) { G.ents = sv.ents; G.strikes = sv.strikes; G.proj = sv.proj; G.t = sv.t; delete window.__a5eSaved; }
+    AU.heat = 0; YT_MUS.loseHist = null; YT_MUS.manualCombat = false; ytResetMood('calm'); SET.ytDyn = 1;
+  })()`);
+  ok('A5e) Adaptive on-screen soundtrack honors fog, tension, combat/strike boost, cool-down, and Last Stand pool',
+    a5e1.fogHeat === 0 && a5e1.fogAu === 0 &&
+    a5e1.tensionMood === 'tension' && a5e1.tensionCls && /tension/i.test(a5e1.tensionTit) &&
+    !!a5eCombOk && a5e3.hotScr > 0 && ['battle','climax','siege','push'].includes(a5e3.hotMood) && a5e3.hotE > 0.84 &&
+    a5e3.coolScr < a5e3.hotScr && a5e3.coolE < a5e3.hotE &&
+    a5e3.isLosing && !!a5eSadOk &&
+    ['yt8gGhjz5DQ','ixdTcdErp-Y','cYjer9zOzIM','YQBxw8Hs6Bg'].every(id => a5eSadIds.includes(id)) &&
+    REMOVED_ORCH.every(id => !a5eSadIds.includes(id)),
+    JSON.stringify({ adap, a5e1, a5e3, sadLen: a5eSadIds.length }));
 
   // 5b) Switching gen -> shia while gen onReady is still pending still switches to Shia playlist cleanly
   await cdp.ev(`SET.ytDyn=0; ytDestroyPlayer(); ytStop(); window.__YT_MOCK_DELAY_READY=250; G.teams[ME].fac='US'; startMusic('US');`);
@@ -594,15 +706,15 @@ try {
     err1.want && err1.skipped && !err1.auErr && !errFall.want && errFall.st === 'battle' && !errFall.auErr,
     JSON.stringify({ err1, errFall }));
 
-  // 9b) Shia error 150 with null getPlaylist() still skips via playVideoAt before falling back
+  // 9b) Shia error 150 with null getPlaylist() still skips via playVideoAt/loadVideoById before falling back
   await cdp.ev(`window.__YT_MOCK.calls.length=0; window.__YT_MOCK.players.at(-1)._nullPlaylist=true; window.__YT_MOCK.players.at(-1)._fireError(150);`);
   await sleep(450);
   const nullErr1 = await cdp.ev(`({want:YT_MUS.want, calls:window.__YT_MOCK.calls.slice(), auErr:AU.err||''})`);
   await cdp.ev(`for(let i=0;i<6;i++) if(YT_MUS.want) window.__YT_MOCK.players.at(-1)._fireError(150);`);
   await until(cdp, `!YT_MUS.want&&ST.mode==='battle'`, 5000);
   const nullFall = await cdp.ev(`({want:YT_MUS.want, st:ST.mode, auErr:AU.err||''})`);
-  ok('A9b) Shia error 150 with null getPlaylist() skips via playVideoAt before falling back to ST',
-    nullErr1.want && nullErr1.calls.some(c => c[0] === 'playVideoAt' && c[1] === 1) && !nullErr1.auErr &&
+  ok('A9b) Shia error 150 with null getPlaylist() skips via playVideoAt/loadVideoById before falling back to ST',
+    nullErr1.want && nullErr1.calls.some(c => (c[0] === 'playVideoAt' && c[1] === 1) || c[0] === 'loadVideoById') && !nullErr1.auErr &&
     !nullFall.want && nullFall.st === 'battle' && !nullFall.auErr,
     JSON.stringify({ nullErr1, nullFall }));
   await cdp.ev(`YT_MUS.api='idle'; YT_MUS.failKind={}; startMusic('IR');`);
