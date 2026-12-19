@@ -88,9 +88,9 @@ function lgHint(){const h=typeof wallHintEl==='function'?wallHintEl():null;if(!h
   h.hidden=false;let y=typeof topHudBottom==='function'?topHudBottom()+6:104;
   const tt=document.getElementById('tut');if(tt&&!tt.hidden){const tr=tt.getBoundingClientRect();if(tr.height>0)y=Math.max(y,Math.ceil(tr.bottom+6));}
   h.style.top=y+'px';
-  if(G.lgM==='fixb')h.textContent=`Repair bridge ($${LGC.fixb} collapsed / $${Math.round(LGC.fixb*.4)} damaged): ${TOUCHUI?'tap':'left-click'} a damaged or destroyed bridge · ${TOUCHUI?'tap ✕':'right-click or Esc'} to cancel`;
-  else if(G.lgM==='demo')h.textContent=`Rig remote demolition charge ($${LGC.demo}): ${TOUCHUI?'tap':'left-click'} a bridge, building or chokepoint · ${TOUCHUI?'tap ✕':'right-click or Esc'} to cancel`;
-  else h.textContent=`Lay anti-tank mine ($${LGC.mine}): ${TOUCHUI?'tap':'left-click'} passable ground · ${TOUCHUI?'tap ✕':'right-click or Esc'} to cancel`;}
+  if(G.lgM==='fixb')h.textContent=`Repair bridge ($${LGC.fixb} collapsed / $${Math.round(LGC.fixb*.4)} damaged): ${TOUCHUI?'tap':'right-click'} a damaged or destroyed bridge · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;
+  else if(G.lgM==='demo')h.textContent=`Rig remote demolition charge ($${LGC.demo}): ${TOUCHUI?'tap':'right-click'} a bridge, building or chokepoint · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;
+  else h.textContent=`Lay anti-tank mine ($${LGC.mine}): ${TOUCHUI?'tap':'right-click'} passable ground · ${TOUCHUI?'tap ✕':'left-click or Esc'} to cancel`;}
 function lgRow(el,s){if(!G)return;const own=s.filter(u=>u.team===ME&&!u.dead);
   const dep=own.length===1&&own[0].isB&&own[0].kind==='depot'&&!(own[0].built<1)?own[0]:null;
   const doz=own.filter(u=>!u.isB&&u.kind==='dozer'),sap=own.filter(u=>!u.isB&&u.kind==='sapper'),eng=own.filter(u=>!u.isB&&(u.kind==='dozer'||u.kind==='sapper'));
@@ -105,24 +105,24 @@ function lgRow(el,s){if(!G)return;const own=s.filter(u=>u.team===ME&&!u.dead);
   const r=document.createElement('div');r.className='cmdrow lgr';el.append(r);
   if(dep){const b=document.createElement('button');b.textContent='⚑ Rally here';b.title='New units from your barracks and factories gather at this depot.';
     b.onclick=()=>{doAct({t:'rally',x:dep.x,y:dep.y});try{mark({x:dep.x,y:dep.y,r:22,t:0,d:.8,c:0x7ee88f});sfxUI(560);}catch(e){}};r.append(b);}
-  if(doz.length){const b=document.createElement('button');b.textContent='✹ Lay mine';b.title=`Lay an anti-tank landmine ($${LGC.mine}, max ${LG_MINE_CAP} per team): left-click passable ground. Triggers on enemy ground vehicles for 260 anti-tank damage.`;
+  if(doz.length){const b=document.createElement('button');b.textContent='✹ Lay mine';b.title=`Lay an anti-tank landmine ($${LGC.mine}, max ${LG_MINE_CAP} per team): right-click passable ground. Triggers on enemy ground vehicles for 260 anti-tank damage.`;
     if(G.lgM==='mine')b.classList.add('on');b.onclick=()=>lgMode('mine');r.append(b);}
-  if(sap.length){const b=document.createElement('button');b.textContent=`💣 Rig charge ($${LGC.demo})`;b.title=`Rig a remote demolition charge ($${LGC.demo}, max 4 per team): left-click a bridge, building or chokepoint, then detonate on demand [E].`;
+  if(sap.length){const b=document.createElement('button');b.textContent=`💣 Rig charge ($${LGC.demo})`;b.title=`Rig a remote demolition charge ($${LGC.demo}, max 4 per team): right-click a bridge, building or chokepoint, then detonate on demand [E].`;
     if(G.lgM==='demo')b.classList.add('on');b.onclick=()=>lgMode('demo');r.append(b);}
   if(ch.length){const b=document.createElement('button');b.textContent=`💥 Detonate (${ch.length})`;b.className='on';
     b.style.cssText='border-color:rgba(245,176,65,.95);box-shadow:0 0 10px rgba(234,90,64,.6);color:#ffe4a8';
     b.title='Detonate all armed remote demolition charges now (collapses rigged bridges & wrecks nearby units).';
     b.onclick=()=>{doAct({t:'lg',k:'det'});try{sfxUI(420);}catch(e){}};r.append(b);}
-  if(eng.length&&hasBr){const b=document.createElement('button');b.textContent='🌉 Repair bridge';b.title=`Repair a damaged ($${Math.round(LGC.fixb*.4)}) or destroyed ($${LGC.fixb}) bridge: click then left-click the bridge. Combat Engineers repair 45% faster.`;
+  if(eng.length&&hasBr){const b=document.createElement('button');b.textContent='🌉 Repair bridge';b.title=`Repair a damaged ($${Math.round(LGC.fixb*.4)}) or destroyed ($${LGC.fixb}) bridge: click then right-click the bridge. Combat Engineers repair 45% faster.`;
     if(G.lgM==='fixb')b.classList.add('on');b.onclick=()=>lgMode('fixb');r.append(b);}}
 function lgPointer(e){if(!G||G.over||!G.lgM)return;if(e.button===1)return;
-  if(e.button===2&&e.pointerType!=='touch'){e.stopImmediatePropagation();e.preventDefault();G.lgM=null;updateUI();return;}
-  if(e.button!==0&&e.pointerType!=='touch')return;
+  if(e.button===0&&e.pointerType!=='touch'){e.stopImmediatePropagation();e.preventDefault();G.lgM=null;updateUI();return;}
+  if(e.button!==2&&e.pointerType!=='touch')return;
   e.stopImmediatePropagation();e.preventDefault();mpos(e);const w=screenToWorld(mouse.x,mouse.y);if(!w)return;
   if(G.lgM==='fixb'){
     const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&(u.kind==='dozer'||u.kind==='sapper')&&!u.dead).map(u=>u.id);
     const bi=typeof lgNearBr==='function'?lgNearBr(w.x,w.y,260):-1;
-    if(bi<0){pushLog('Left-click near a damaged or destroyed bridge to repair it.','w');G.lgM=null;updateUI();return;}
+    if(bi<0){pushLog('Right-click near a damaged or destroyed bridge to repair it.','w');G.lgM=null;updateUI();return;}
     const b=G.map.bridges[bi];
     doAct({t:'lg',k:'fixb',bi,ids,x:w.x,y:w.y});
     try{speak(1);mark({x:b.x,y:b.y,r:28,t:0,d:.8,c:0x74d08f});}catch(_){}

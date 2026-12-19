@@ -300,7 +300,7 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
   /* the strike building gets its own LAUNCH button (Abdullah 18:26 "Missile city ... there is no way to use it") */
   {const pnL=$('panel');if(pnL){let lb=$('zhLaunch');if(!lb||lb.parentNode!==pnL){lb=document.createElement('button');lb.id='zhLaunch';lb.type='button';lb.className='btn zhL';lb.dataset.tab='upg';lb.dataset.from='uplink';lb.innerHTML='<span class="n"></span>';try{icoPut(lb,'rocket');}catch(_){}lb.onclick=()=>{const sb=$('supbtn');if(sb&&!sb.disabled)sb.click();};pnL.prepend(lb);}
     const sb=$('supbtn'),T0=G.teams[ME],_bl=G.vsB||G.ents;let upB=null;for(let i=0;i<_bl.length;i++){const e=_bl[i];if(e.isB&&e.team===ME&&e.kind==='uplink'&&!e.dead&&e.built>=1&&!(e.dis>G.t)){upB=e;break;}}
-    const swF=(upB&&upB.ofac)||(T0&&T0.fac)||'US',swDesc=(typeof swKindOf==='function'&&typeof SW_DESC!=='undefined'&&SW_DESC[swKindOf(swF)])||'Fire your strike: click LAUNCH, then left-click the target on the map.';
+    const swF=(upB&&upB.ofac)||(T0&&T0.fac)||'US',swDesc=(typeof swKindOf==='function'&&typeof SW_DESC!=='undefined'&&SW_DESC[swKindOf(swF)])||'Fire your strike: click LAUNCH, then right-click the target on the map.';
     const nm=(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),dis=!sb||sb.disabled,lbl='LAUNCH '+nm+(st?' · '+st:'');if(lb.dataset.k!==lbl+dis+swF){lb.dataset.k=lbl+dis+swF;lb.querySelector('.n').textContent=dis?nm+(st?' · '+st:''):'LAUNCH '+nm;lb.dataset.nm=lb.querySelector('.n').textContent;lb.dataset.desc=swDesc;lb.disabled=dis;lb.classList.toggle('rdy',!dis);}}}
   const pn=$('panel');
   if(pn&&(ZH_R.pnEl!==pn||ZH_R.pnN!==pn.childElementCount||ZH_R.pnFirst!==pn.firstElementChild||ZH_R.pnLast!==pn.lastElementChild)){ZH_R.pnEl=pn;ZH_R.pnN=pn.childElementCount;ZH_R.pnFirst=pn.firstElementChild;ZH_R.pnLast=pn.lastElementChild;ZH_R.upgs.length=0;ZH_R.tabs.length=0;ZH_R.hasics.length=0;ZH_R.upgK='';ZH_R.zhEmpty=null;
@@ -463,7 +463,7 @@ if(typeof updateUI==='function'){const _iU=updateUI;updateUI=function(){_iU.appl
 
 /* STRIKE ON THE LEFT RAIL:
    one rail button above the generals' powers, shown immediately once your Strike Center / Mountain Rocket Silo finishes building;
-   it fills up as the Strike charges, glows when READY, one click arms it, then left-click the target (right-click or Esc cancels). */
+   it fills up as the Strike charges, glows when READY, one click arms it, then right-click the target (left-click or Esc cancels). */
 /* the ready column sits in the top-left corner (clear of the right-side Test range panel) */
 function qpPlace(){const Q=document.getElementById('qpow');if(Q&&Q.style.right)Q.style.right='';}
 function qpStrike(){const Q=document.getElementById('qpow'),sb=$('supbtn');if(!Q)return;qpPlace();let b=document.getElementById('qpStrike'),sc=(Q._sc&&Q._sc.isConnected)?Q._sc:(Q._sc=Q.querySelector('.qstr'));
@@ -473,7 +473,7 @@ function qpStrike(){const Q=document.getElementById('qpow'),sb=$('supbtn');if(!Q
   if(!b){b=document.createElement('button');b.id='qpStrike';b.type='button';b.innerHTML='<div class="qf"></div>'+(ICON_SVG.missile||'')+'<span class="qc"></span>';b.onclick=()=>{const T0=G&&G.teams&&G.teams[ME];if(!T0||!T0.sup||(T0.charge||0)<T0.sup.charge)return;G.place=null;G.uaim=null;G.amove=false;G.defm=false;G.lgM=null;G._supDrag=null;G.aim='sup';try{sfxUI(620);}catch(_){}try{updateUI();}catch(_){}};
     if(!sc){sc=document.createElement('div');sc.className='qstr';Q.insertBefore(sc,Q.firstChild);Q._sc=sc;}sc.append(b);}
   Q.hidden=false;if(sc)sc.hidden=false;b.hidden=false;const T=G.teams[ME],nm=(T&&T.sup&&T.sup.name)||(($('supname')||{}).textContent||'Strike'),st=(($('supt')||{}).textContent||''),c=T&&T.sup&&T.sup.charge?Math.min(1,(T.charge||0)/T.sup.charge):1,rdy=sRdy,k=nm+st+rdy+(G.aim==='sup')+Math.round(c*40);
-  if(b.dataset.k===k)return;b.dataset.k=k;b.disabled=!rdy;b.title=nm+(st?' - '+st:'')+(rdy?' - click, then left-click the target':'');b.setAttribute('aria-label',nm);
+  if(b.dataset.k===k)return;b.dataset.k=k;b.disabled=!rdy;b.title=nm+(st?' - '+st:'')+(rdy?' - click, then right-click the target':'');b.setAttribute('aria-label',nm);
   b.className=(G.aim==='sup'?'arm ':'')+(rdy?'rdy':'chg');const f=b.querySelector('.qf');f.style.background=c<1?'conic-gradient(rgba(0,0,0,.68) '+Math.round(360*(1-c))+'deg,transparent 0)':'none';b.querySelector('.qc').textContent=rdy?'READY':Math.round(c*100)+'%';}
 {const st=document.createElement('style');st.textContent=`#qpow .qstr{display:flex;flex-direction:column;gap:6px}
 #qpStrike{pointer-events:auto;position:relative;overflow:hidden;width:56px;height:56px;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:6px;border:1px solid #c97a3a;background:linear-gradient(160deg,#3a2418,#1a100a);color:#ffb07a;cursor:pointer}

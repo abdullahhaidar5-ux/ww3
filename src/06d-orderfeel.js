@@ -112,16 +112,18 @@ function ordMark(k,x,y,e,o){if(!G||SET.mPing===0||!OFK[k]||!isFinite(x)||!isFini
   for(let i=L.length-1;i>=0;i--)if(L[i].k===k&&k!=='wp')L.splice(i,1);while(L.length>=ORDM.cap)L.shift();
   let r=o.r||(e&&e.r?Math.max(14,e.isB?e.size*.5:e.r+8):16);if(k!=='gd'&&k!=='ln'&&k!=='lna')r=Math.max(r,15/Math.max(PPU,.05));
   L.push({k,x,y,e:e||null,r,x2:o.x2,y2:o.y2,c:o.c,t:performance.now()});}
-function ordLineGhost(){   // right-drag: where each soldier of the line will stand (the same layout the order uses, fmLayout in 03-sim)
+function ordLineGhost(){   // right-drag: where each unit of the line will stand (matches case 'line' / fmApply in 03-sim)
   if(typeof RDRAG==='undefined'||!RDRAG||!RDRAG.moved||!(!RDRAG.gen||RDRAG.line)||!RDRAG.w0)return null;const w1=screenToWorld(mouse.x,mouse.y);if(!w1)return null;
-  const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.s&&u.s.spd>0&&u.kind!=='harv'&&u.kind!=='dozer');if(!us.length)return null;
+  const us=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.s&&u.s.spd>0&&u.kind!=='harv');if(!us.length)return null;
   const a=RDRAG.w0,dx=w1.x-a.x,dy=w1.y-a.y,L=Math.max(1,Math.hypot(dx,dy)),ux=dx/L,uy=dy/L;let cx=0,cy=0;for(const u of us){cx+=u.x;cy+=u.y;}cx/=us.length;cy/=us.length;
   let nx=-uy,ny=ux;if(((a.x+w1.x)/2-cx)*nx+((a.y+w1.y)/2-cy)*ny<0){nx=-nx;ny=-ny;}
-  const gnd=us.filter(u=>u.s.dom==='ground'),sp=Math.max(18,...us.map(u=>u.r*2.6)),per=Math.max(2,Math.floor(L/sp)+1),sp2=Math.max(18,...gnd.map(u=>u.r*2.6),20);
-  const cnt={S:0,A:0,I:0,F:0,R:0};const rs=[];for(const u of gnd){const r=fmRole(u);cnt[r]++;rs.push([r,u]);}
-  const S=fmLayout('line',cnt,sp2,per,L/Math.max(1,per-1)),mx=(a.x+w1.x)/2,my=(a.y+w1.y)/2,px=-ny,py=nx,out=[];
-  for(const r in S)for(const k of S[r]){const u=rs.find(q=>q[0]===r);out.push({x:mx+nx*k[0]+px*k[1],y:my+ny*k[0]+py*k[1],r:u?u[1].r+3:7,veh:u&&!isInf(u[1].s)});}
-  return{pts:out,am:!!(RDRAG.am||G.amove),a,b:w1};}
+  const sp=Math.max(18,...us.map(u=>u.r*2.6),20),per=Math.max(2,Math.floor(L/sp)+1);
+  const by={S:[],A:[],I:[],F:[],R:[]};for(const u of us)by[fmRole(u)].push(u);const cnt={};for(const r in by)cnt[r]=by[r].length;
+  const S=fmLayout('line',cnt,sp,per,L/Math.max(1,per-1)),mx=(a.x+w1.x)/2,my=(a.y+w1.y)/2,px=-ny,py=nx,out=[];
+  for(const r in by){const us2=by[r];if(!us2.length)continue;const sl=S[r].slice().sort((p,q)=>p[1]-q[1]||q[0]-p[0]);
+    const q=us2.map(u=>[u,(u.x-cx)*px+(u.y-cy)*py]).sort((p,v)=>p[1]-v[1]||p[0].id-v[0].id);
+    q.forEach(([u],i)=>{const k=sl[i];out.push({x:mx+nx*k[0]+px*k[1],y:my+ny*k[0]+py*k[1],r:u.r+3,veh:!isInf(u.s)});});}
+  return{pts:out,am:!!(RDRAG.am||G.amove),a,b:w1,nx,ny};}
 function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!=='undefined'&&!!(RDRAG&&RDRAG.moved),now=performance.now();
   const T=G.teams&&G.teams[ME],selBs=_OFB;selBs.length=0;let hasRally=false;
   for(let i=0,sl=G.sel.length;i<sl;i++){const b=G.sel[i];if(b&&b.isB&&b.team===ME&&!b.dead&&b.built>=1&&CATS.includes(b.kind)){selBs.push(b);if(b.rally||(T&&T.rally))hasRally=true;}}
@@ -145,7 +147,7 @@ function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!==
           if(ofPutSeg(M,n,ax,groundH(ax,ay)+2.2,ay,bx,groundH(bx,by)+2.2,by,rCol,.88,dist,2.4,tSec%100))n++;dist+=Math.hypot(bx-ax,by-ay);}}
       putBeacon(rr.x,rr.y,.92);}}
     else if(rFlash&&T&&T.rally){const fa=Math.min(1,(RV.fl-now)/400);putBeacon(T.rally.x,T.rally.y,.9*fa);}}
-  if(SET.mPing!==0&&hasDrag){const gh=ordLineGhost();if(gh&&n<maxN){const col=gh.am?OFK.am[0]:OFK.mv[0],dx=gh.b.x-gh.a.x,dy=gh.b.y-gh.a.y;
+  if(SET.mPing!==0&&hasDrag){const gh=ordLineGhost();if(gh&&n<maxN){const col=gh.am?OFK.am[0]:OFK.mv[0],dx=gh.b.x-gh.a.x,dy=gh.b.y-gh.a.y,fYaw=-Math.atan2(gh.ny,gh.nx);
     ofPut(M,n++,(gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2,groundH((gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2)+1.6,-Math.atan2(dy,dx),20,true,col,.9,6,0,2.4,Math.max(6,Math.hypot(dx,dy)/2),6,0);
-    for(const p of gh.pts){if(n>=maxN)break;ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,0,p.r,true,col,.95,0,0,2.2,p.r,p.r,0);}}}
+    for(const p of gh.pts){if(n>=maxN)break;if(p.veh)ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,fYaw,p.r,true,col,.95,0,0,2.2,p.r*1.22,p.r*.80,0);else ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,0,p.r,true,col,.95,0,0,2.2,p.r,p.r,0);}}}
   ORDM.n=n;ofDone(M,n);}
