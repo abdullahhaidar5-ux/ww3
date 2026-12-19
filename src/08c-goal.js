@@ -35,4 +35,4 @@ function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn'
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}
   if(GOAL.top!==topPx){GOAL.top=topPx;b.style.top=topPx+'px';}}
 function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return (1-f/100)*T.sup.charge/.5;}
-setInterval(()=>{try{if(G&&!G.camp&&(!G.battle||G.paused))cqBanner();}catch(e){}},400);
+setInterval(()=>{try{if(G&&!G.camp&&(!G.battle||G.paused||(!window.LOADING&&!document.getElementById('cqBn'))))cqBanner();}catch(e){}},400);
