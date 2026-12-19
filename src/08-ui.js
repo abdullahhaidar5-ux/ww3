@@ -1898,7 +1898,7 @@ let last=performance.now();
 const FT=new Float32Array(900),_ftTmp=new Float32Array(900);let FT_N=0,FT_I=0;function lowPct(){if(FT_N<120)return 0;const s=_ftTmp.subarray(0,FT_N);s.set(FT.subarray(0,FT_N));s.sort();const n=Math.max(1,Math.floor(FT_N*.01));let t=0;for(let i=FT_N-n;i<FT_N;i++)t+=s[i];return n/t;}/* 1% low FPS: average of the slowest 1% of the last ~900 frames */
 let _fpsT=0,_visResume=false,_fpsOn=false,_fpsOnT=-1e9;function fpsHud(){const now=performance.now();if(now-_fpsT<500)return;_fpsT=now;const el=$('fpsHud');if(!el)return;if(now-_fpsOnT>2000){_fpsOnT=now;let on=false;try{on=localStorage.getItem('ww3_fpsShow')==='1';}catch(e){}_fpsOn=on;}const hid=!_fpsOn||!G;if(el.hidden!==hid)el.hidden=hid;if(hid)return;
   const lp=lowPct(),tx=Math.round(QUAL.fps)+' FPS'+(lp?' · 1% low '+Math.round(lp):'')+(fxLv()?' · detail −'+fxLv():'')+(typeof QDRS!=='undefined'&&QDRS.s<1?' · res '+Math.round(QDRS.s*100)+'%':'')+(MODE==='client'&&NET.ping?' · ping '+Math.round(NET.ping)+' ms':MODE==='host'&&NET.pings&&Object.keys(NET.pings).length?' · ping '+Object.values(NET.pings).map(v=>Math.round(v)).join('/')+' ms':'');if(el.textContent!==tx)el.textContent=tx;}
-function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=0;const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;const vr=_visResume;_visResume=false;if(G&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
+function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=0;const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;const vr=_visResume;_visResume=false;if(G&&!window.LOADING&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
   try{if(G&&!G.over&&!G.paused){if(MODE==='client'){if(RP.on)rpTick(dt);else{clientTick(dt);if(NET.spec)specTick(dt);}}else{let sdt=dt;if(Math.abs(rawDt-1/60)<.0012)sdt=1/60;else if(Math.abs(rawDt-1/75)<.001)sdt=1/75;else if(Math.abs(rawDt-1/90)<.0009)sdt=1/90;else if(Math.abs(rawDt-1/120)<.0008)sdt=1/120;else if(Math.abs(rawDt-1/144)<.0007)sdt=1/144;else if(Math.abs(rawDt-1/165)<.0006)sdt=1/165;else if(Math.abs(rawDt-1/240)<.0005)sdt=1/240;const sd=sdt*GSPD;
     // fixed 60 Hz simulation decoupled from rendering: bounded accumulator prevents spiral of death while interpolating smoothly
     const ST=1/60;
@@ -1908,7 +1908,7 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=
     if(G&&!G.over)try{rpRecTick();}catch(e){}
     if(G&&(TC.glide||TC.touch))tcTick(dt);
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
-  QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
+  if(!window.LOADING)QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
   if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
   if(typeof pqPos==='function')pqPos();   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
   requestAnimationFrame(loop);}

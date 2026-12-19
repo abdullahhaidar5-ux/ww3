@@ -20,7 +20,7 @@ function fpsTarget(inv){if(inv===true){_fpsTCache=null;return;}if(_fpsTCache==nu
   if(Q.good>wait&&(fx>0||Q.lv>(Q.min||0))){if(fx>0)Q.fx=fx-1;else Q.lv--;Q.good=0;Q.stepAt=Q.upAt=Q.t;return true;}
   return false;}/*QUALGOV*/
 function fxLv(){return Math.max(QUAL.lv,QUAL.fx||0);}   // effect level: what particles, shadows and ambient occlusion follow
-function qualTick(dt){if(!(dt>0))return;QUAL.dts[QUAL.dtI]=dt;QUAL.dtI=(QUAL.dtI+1)%180;if(QUAL.dtN<180)QUAL.dtN++;if(QUAL.dtN>=60&&(++QUAL.n%30)===0){const s=QUAL.dtTmp.subarray(0,QUAL.dtN);s.set(QUAL.dts.subarray(0,QUAL.dtN));s.sort();QUAL.hz=Math.max(30,Math.min(360,1/s[Math.floor(QUAL.dtN*.1)]));}
+function qualTick(dt){if(!(dt>0)||window.LOADING)return;QUAL.dts[QUAL.dtI]=dt;QUAL.dtI=(QUAL.dtI+1)%180;if(QUAL.dtN<180)QUAL.dtN++;if(QUAL.dtN>=60&&(++QUAL.n%30)===0){const s=QUAL.dtTmp.subarray(0,QUAL.dtN);s.set(QUAL.dts.subarray(0,QUAL.dtN));s.sort();QUAL.hz=Math.max(30,Math.min(360,1/s[Math.floor(QUAL.dtN*.1)]));}
   QUAL.ema+=(dt-QUAL.ema)*.05;QUAL.fps=1/QUAL.ema;if(QUAL.lock){if(QDRS.s<1){QDRS.s=1;applyQual();}return;}
   if(QDRS.s<1)QUAL.good=0;   /* the governor only climbs back up once dynamic resolution is back at full size (no tug of war between the two) */
   if(qualGov(QUAL,dt,fpsTarget())){const down=QUAL.stepAt!==QUAL.upAt;applyQual();if(down&&!QUAL.hinted&&G&&!G.over){QUAL.hinted=1;try{pushLog('Switched to lighter graphics to stay smooth');}catch(e){}}}
