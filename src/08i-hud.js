@@ -36,7 +36,7 @@ const HD_KEYS=HUD_OV.map(q=>q[0]);
    attack, troops under fire, unit lost, unit / building finished) and the team ping (FXH.mping) - any other display (the commander's
    radio) can read the same EDGE.last. View only: nothing here touches the simulation. Max 3, newest wins; Settings switch SET.edgeAl (default on), never over the command bar
    or the minimap (arrows stay inside the battlefield canvas, clear of the top bar and the bottom panels). ---------- */
-const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3};
+const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3,rt:0};
 /* the arrow carries the SAME icon as the radio line of that report (radKind, 09b-radio.js): one sign language for both displays */
 const EDGE_K={atk:['⚠','#ff6a55','Under attack'],eye:['◉','#ffd27a','Enemy spotted'],lost:['✖','#ffb0a0','Unit lost'],done:['✔','#8fe38f','Ready'],plus:['✚','#8fc7ff','Reinforcements'],msg:['›','#d5ddd6','Report'],ping:['◆','#7fbcff','Ally ping']};
 const EDGE_PR={atk:3,lost:2,eye:1};
@@ -56,7 +56,7 @@ function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=perfo
   if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
   edgeCss();let el=EDGE.el;if(!el){el=EDGE.el=document.createElement('div');el.id='edgeAl';document.body.appendChild(el);}
   /* avoid forced layout inside renderFrame: canvas rect only on resize, #log rect via ResizeObserver */
-  if(!EDGE.rr||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=(typeof VW==='number'&&VW>0&&typeof VH==='number'&&VH>0)?{left:0,top:0,width:VW,height:VH}:(typeof cvRect==='function'?cvRect():cv.getBoundingClientRect());
+  if(!EDGE.rr||((EDGE.iw!==innerWidth||EDGE.ih!==innerHeight)&&now-EDGE.rt>250)){EDGE.rt=now;EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=(typeof VW==='number'&&VW>0&&typeof VH==='number'&&VH>0)?{left:0,top:0,width:VW,height:VH}:(typeof cvRect==='function'?cvRect():cv.getBoundingClientRect());
     const rr=EDGE.rr,rk=rr.left+'|'+rr.top+'|'+rr.width+'|'+rr.height;if(EDGE._rk!==rk){EDGE._rk=rk;el.style.left=rr.left+'px';el.style.top=rr.top+'px';el.style.width=rr.width+'px';el.style.height=rr.height+'px';}}
   const lg0=EDGE._lgEl&&EDGE._lgEl.isConnected?EDGE._lgEl:(EDGE._lgEl=document.getElementById('log'));
   if(lg0&&!EDGE._lro&&typeof ResizeObserver==='function'){EDGE._lro=new ResizeObserver(()=>{EDGE._lrect=lg0.children.length?lg0.getBoundingClientRect():null;});EDGE._lro.observe(lg0);}

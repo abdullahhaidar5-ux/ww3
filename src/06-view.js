@@ -380,7 +380,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
    View only: FOGC.x remembers what has been seen (painted every 5th refresh, ~1.6x the old cost at most); FOGC.b is the live mask that becomes the fog texture. Fog alpha: 255 = black, FOG_SEEN = grey. */
 const FOG_SEEN=140;
 /* Superweapon warning + countdown for everybody (Generals style, view only): one line per Strike Center in the match, red for an enemy's, green for yours or an ally's. Reads sim state, keeps none. */
-let SWB={el:null,t:-9,h:'',top:-1,disp:'none',rt:0,iw:0,ih:0,cqH:'',hbHid:null,cqVis:'',topC:40};
+let SWB={el:null,t:-9,h:'',top:-1,disp:'none',rt:0,iw:0,ih:0,cqH:'',hbHid:null,cqVis:'',topC:40,ro:null,cqBot:0};
 function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=='undefined'&&document.body&&document.body.classList.contains('inMenu'))){if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
   const now=performance.now(),age=now-SWB.t;if(age<400||(FJ.n&&age<750))return;SWB.t=now;const L=[];
   if(typeof vsLists==='function')vsLists();const _sb=G.vsB||G.ents;
@@ -389,11 +389,20 @@ function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=
     L.push(`<div style="color:${mine?'#9fe3a0':'#ff8a7a'};font-weight:${left>0?500:800};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${mine?'':'\u26A0 '}${T.F.name} \u00b7 ${T.sup.name} \u00b7 ${txt}</div>`);}
   const h=L.join('');
   if(!h){if(SWB.h!==''){SWB.h='';if(SWB.el)SWB.el.innerHTML='';}if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
-  const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar'),cqH=cq?cq.dataset.h||'':'',hbHid=!(hb&&!hb.hidden),cqVis=cq?cq.style.visibility||'':'';let topPx=SWB.topC;
-  if(now-SWB.rt>1000||SWB.iw!==innerWidth||SWB.ih!==innerHeight||SWB.cqH!==cqH||SWB.hbHid!==hbHid||SWB.cqVis!==cqVis){SWB.rt=now;SWB.iw=innerWidth;SWB.ih=innerHeight;SWB.cqH=cqH;SWB.hbHid=hbHid;SWB.cqVis=cqVis;topPx=40;
-    if(!hbHid){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
-    if(cq&&cq.firstChild&&cqVis!=='hidden'){const r=cq.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+  const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar'),cqH=cq?cq.dataset.h||'':'',hbHid=!(hb&&!hb.hidden),cqVis=cq?cq.style.visibility||'':'';
+  if(cq&&!SWB.ro&&typeof ResizeObserver==='function'){SWB.ro=new ResizeObserver(()=>{SWB.cqBot=(cq.firstChild&&cq.style.visibility!=='hidden')?Math.ceil(cq.getBoundingClientRect().bottom+4):0;});SWB.ro.observe(cq);}
+  const cqOn=!!(cq&&cq.firstChild&&cqVis!=='hidden');
+  if(!cqOn)SWB.cqBot=0;
+  let topPx=40;
+  if(!hbHid)topPx=Math.max(topPx,typeof GOAL!=='undefined'&&GOAL.hbTop>40?GOAL.hbTop:40);
+  if(cqOn)topPx=Math.max(topPx,SWB.cqBot||40);
+  if(SWB.iw!==innerWidth||SWB.ih!==innerHeight||SWB.hbHid!==hbHid||SWB.cqVis!==cqVis||(cqOn&&!SWB.cqBot)){
+    SWB.iw=innerWidth;SWB.ih=innerHeight;SWB.hbHid=hbHid;SWB.cqVis=cqVis;SWB.cqH=cqH;
+    if(!hbHid&&!(typeof GOAL!=='undefined'&&GOAL.hbTop>40)){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+    if(cqOn&&!SWB.cqBot){const r=cq.getBoundingClientRect();if(r.height>0){SWB.cqBot=Math.ceil(r.bottom+4);topPx=Math.max(topPx,SWB.cqBot);}}
     SWB.topC=topPx;}
+  else if(SWB.topC>topPx&&cqOn&&SWB.cqBot)topPx=Math.max(40,typeof GOAL!=='undefined'&&GOAL.hbTop>40?GOAL.hbTop:40,SWB.cqBot);
+  SWB.topC=topPx;
   if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:54;pointer-events:none;text-align:center;display:none;flex-direction:column;align-items:center;gap:2px;max-width:min(680px,calc(100vw - 260px));font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.04em;padding:4px 14px;border-radius:6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:linear-gradient(180deg,rgba(24,33,40,.86),rgba(11,16,20,.90));border:1px solid rgba(165,194,216,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.48);text-shadow:0 1px 2px #000';document.body.appendChild(d);SWB.el=d;}
   if(h!==SWB.h){SWB.h=h;SWB.el.innerHTML=h;}
   if(SWB.top!==topPx){SWB.top=topPx;SWB.el.style.top=topPx+'px';}

@@ -14834,7 +14834,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
    View only: FOGC.x remembers what has been seen (painted every 5th refresh, ~1.6x the old cost at most); FOGC.b is the live mask that becomes the fog texture. Fog alpha: 255 = black, FOG_SEEN = grey. */
 const FOG_SEEN=140;
 /* Superweapon warning + countdown for everybody (Generals style, view only): one line per Strike Center in the match, red for an enemy's, green for yours or an ally's. Reads sim state, keeps none. */
-let SWB={el:null,t:-9,h:'',top:-1,disp:'none',rt:0,iw:0,ih:0,cqH:'',hbHid:null,cqVis:'',topC:40};
+let SWB={el:null,t:-9,h:'',top:-1,disp:'none',rt:0,iw:0,ih:0,cqH:'',hbHid:null,cqVis:'',topC:40,ro:null,cqBot:0};
 function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=='undefined'&&document.body&&document.body.classList.contains('inMenu'))){if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
   const now=performance.now(),age=now-SWB.t;if(age<400||(FJ.n&&age<750))return;SWB.t=now;const L=[];
   if(typeof vsLists==='function')vsLists();const _sb=G.vsB||G.ents;
@@ -14843,11 +14843,20 @@ function swBanner(){if(!G||!G.battle||G.over||window.LOADING||(typeof document!=
     L.push(`<div style="color:${mine?'#9fe3a0':'#ff8a7a'};font-weight:${left>0?500:800};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%">${mine?'':'\u26A0 '}${T.F.name} \u00b7 ${T.sup.name} \u00b7 ${txt}</div>`);}
   const h=L.join('');
   if(!h){if(SWB.h!==''){SWB.h='';if(SWB.el)SWB.el.innerHTML='';}if(SWB.el&&SWB.disp!=='none'){SWB.disp='none';SWB.el.style.display='none';}return;}
-  const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar'),cqH=cq?cq.dataset.h||'':'',hbHid=!(hb&&!hb.hidden),cqVis=cq?cq.style.visibility||'':'';let topPx=SWB.topC;
-  if(now-SWB.rt>1000||SWB.iw!==innerWidth||SWB.ih!==innerHeight||SWB.cqH!==cqH||SWB.hbHid!==hbHid||SWB.cqVis!==cqVis){SWB.rt=now;SWB.iw=innerWidth;SWB.ih=innerHeight;SWB.cqH=cqH;SWB.hbHid=hbHid;SWB.cqVis=cqVis;topPx=40;
-    if(!hbHid){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
-    if(cq&&cq.firstChild&&cqVis!=='hidden'){const r=cq.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+  const cq=document.getElementById('cqBn'),hb=document.getElementById('hudBar'),cqH=cq?cq.dataset.h||'':'',hbHid=!(hb&&!hb.hidden),cqVis=cq?cq.style.visibility||'':'';
+  if(cq&&!SWB.ro&&typeof ResizeObserver==='function'){SWB.ro=new ResizeObserver(()=>{SWB.cqBot=(cq.firstChild&&cq.style.visibility!=='hidden')?Math.ceil(cq.getBoundingClientRect().bottom+4):0;});SWB.ro.observe(cq);}
+  const cqOn=!!(cq&&cq.firstChild&&cqVis!=='hidden');
+  if(!cqOn)SWB.cqBot=0;
+  let topPx=40;
+  if(!hbHid)topPx=Math.max(topPx,typeof GOAL!=='undefined'&&GOAL.hbTop>40?GOAL.hbTop:40);
+  if(cqOn)topPx=Math.max(topPx,SWB.cqBot||40);
+  if(SWB.iw!==innerWidth||SWB.ih!==innerHeight||SWB.hbHid!==hbHid||SWB.cqVis!==cqVis||(cqOn&&!SWB.cqBot)){
+    SWB.iw=innerWidth;SWB.ih=innerHeight;SWB.hbHid=hbHid;SWB.cqVis=cqVis;SWB.cqH=cqH;
+    if(!hbHid&&!(typeof GOAL!=='undefined'&&GOAL.hbTop>40)){const r=hb.getBoundingClientRect();if(r.height>0)topPx=Math.max(topPx,Math.ceil(r.bottom+4));}
+    if(cqOn&&!SWB.cqBot){const r=cq.getBoundingClientRect();if(r.height>0){SWB.cqBot=Math.ceil(r.bottom+4);topPx=Math.max(topPx,SWB.cqBot);}}
     SWB.topC=topPx;}
+  else if(SWB.topC>topPx&&cqOn&&SWB.cqBot)topPx=Math.max(40,typeof GOAL!=='undefined'&&GOAL.hbTop>40?GOAL.hbTop:40,SWB.cqBot);
+  SWB.topC=topPx;
   if(!SWB.el){const d=document.createElement('div');d.id='swBanner';d.style.cssText='position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:54;pointer-events:none;text-align:center;display:none;flex-direction:column;align-items:center;gap:2px;max-width:min(680px,calc(100vw - 260px));font:600 12px/1.3 system-ui,sans-serif;letter-spacing:.04em;padding:4px 14px;border-radius:6px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);background:linear-gradient(180deg,rgba(24,33,40,.86),rgba(11,16,20,.90));border:1px solid rgba(165,194,216,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 6px 20px rgba(0,0,0,.48);text-shadow:0 1px 2px #000';document.body.appendChild(d);SWB.el=d;}
   if(h!==SWB.h){SWB.h=h;SWB.el.innerHTML=h;}
   if(SWB.top!==topPx){SWB.top=topPx;SWB.el.style.top=topPx+'px';}
@@ -20696,7 +20705,7 @@ const HD_KEYS=HUD_OV.map(q=>q[0]);
    attack, troops under fire, unit lost, unit / building finished) and the team ping (FXH.mping) - any other display (the commander's
    radio) can read the same EDGE.last. View only: nothing here touches the simulation. Max 3, newest wins; Settings switch SET.edgeAl (default on), never over the command bar
    or the minimap (arrows stay inside the battlefield canvas, clear of the top bar and the bottom panels). ---------- */
-const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3};
+const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3,rt:0};
 /* the arrow carries the SAME icon as the radio line of that report (radKind, 09b-radio.js): one sign language for both displays */
 const EDGE_K={atk:['⚠','#ff6a55','Under attack'],eye:['◉','#ffd27a','Enemy spotted'],lost:['✖','#ffb0a0','Unit lost'],done:['✔','#8fe38f','Ready'],plus:['✚','#8fc7ff','Reinforcements'],msg:['›','#d5ddd6','Report'],ping:['◆','#7fbcff','Ally ping']};
 const EDGE_PR={atk:3,lost:2,eye:1};
@@ -20716,7 +20725,7 @@ function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=perfo
   if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
   edgeCss();let el=EDGE.el;if(!el){el=EDGE.el=document.createElement('div');el.id='edgeAl';document.body.appendChild(el);}
   /* avoid forced layout inside renderFrame: canvas rect only on resize, #log rect via ResizeObserver */
-  if(!EDGE.rr||EDGE.iw!==innerWidth||EDGE.ih!==innerHeight){EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=(typeof VW==='number'&&VW>0&&typeof VH==='number'&&VH>0)?{left:0,top:0,width:VW,height:VH}:(typeof cvRect==='function'?cvRect():cv.getBoundingClientRect());
+  if(!EDGE.rr||((EDGE.iw!==innerWidth||EDGE.ih!==innerHeight)&&now-EDGE.rt>250)){EDGE.rt=now;EDGE.iw=innerWidth;EDGE.ih=innerHeight;EDGE.rr=(typeof VW==='number'&&VW>0&&typeof VH==='number'&&VH>0)?{left:0,top:0,width:VW,height:VH}:(typeof cvRect==='function'?cvRect():cv.getBoundingClientRect());
     const rr=EDGE.rr,rk=rr.left+'|'+rr.top+'|'+rr.width+'|'+rr.height;if(EDGE._rk!==rk){EDGE._rk=rk;el.style.left=rr.left+'px';el.style.top=rr.top+'px';el.style.width=rr.width+'px';el.style.height=rr.height+'px';}}
   const lg0=EDGE._lgEl&&EDGE._lgEl.isConnected?EDGE._lgEl:(EDGE._lgEl=document.getElementById('log'));
   if(lg0&&!EDGE._lro&&typeof ResizeObserver==='function'){EDGE._lro=new ResizeObserver(()=>{EDGE._lrect=lg0.children.length?lg0.getBoundingClientRect():null;});EDGE._lro.observe(lg0);}
@@ -23392,12 +23401,8 @@ function radPortCss(){
     +'#radPort .rpTx{margin-top:2px;font-style:italic;color:#dce6df}#radPort .rpGo{margin-top:2px;font:600 10px system-ui,sans-serif;color:#93a99c;letter-spacing:.02em}';
   document.head.append(st);
 }
-if(typeof document!=='undefined'){const _init=()=>{radCss();radPortCss();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_init);else _init();}
-function radPortrait(aiId,tgtTeam,key,txt,x,y){
-  if(!G||G.over||SET.radio===0||typeof document==='undefined')return;
-  if(tgtTeam!==ME&&!(typeof NET!=='undefined'&&NET.spec))return;
-  const T=G.teams[aiId];if(!T||!T.F)return;
-  radPortCss();
+function radPortEl(){
+  if(typeof document==='undefined'||!document.body)return null;
   let el=radPortrait._el||document.getElementById('radPort');
   if(!el){
     el=document.createElement('div');el.id='radPort';el.hidden=true;
@@ -23405,6 +23410,15 @@ function radPortrait(aiId,tgtTeam,key,txt,x,y){
     el._hd=el.querySelector('.rpHd');el._tx=el.querySelector('.rpTx');
     document.body.append(el);radPortrait._el=el;
   }
+  return el;
+}
+if(typeof document!=='undefined'){const _init=()=>{radCss();radPortCss();radPortEl();};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',_init);else _init();}
+function radPortrait(aiId,tgtTeam,key,txt,x,y){
+  if(!G||G.over||SET.radio===0||typeof document==='undefined')return;
+  if(tgtTeam!==ME&&!(typeof NET!=='undefined'&&NET.spec))return;
+  const T=G.teams[aiId];if(!T||!T.F)return;
+  radPortCss();
+  const el=radPortEl();if(!el)return;
   const pNm=(typeof PERS!=='undefined'&&T.ai&&PERS[T.ai.p|0]&&PERS[T.ai.p|0].n)||'Commander';
   el.style.setProperty('--rpc',T.color||'#c9a227');
   (el._hd||el.querySelector('.rpHd')).textContent=T.F.name+' · '+pNm;
@@ -24398,7 +24412,7 @@ function ytEnsureUI(){
   if(typeof document==='undefined'||!document.body)return;
   if(!document.getElementById('ytMusCss')){
     const st=document.createElement('style');st.id='ytMusCss';
-    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:linear-gradient(180deg,rgba(19,25,29,.95),rgba(11,15,18,.96));border:1px solid rgba(195,212,224,.22);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#e6eef2;text-shadow:0 1px 2px #000;max-width:min(360px,calc(100vw - 32px));box-shadow:0 4px 16px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 4px 16px rgba(235,96,42,.38)}#ytMus.sad{border-color:rgba(176,120,232,.78);box-shadow:0 4px 16px rgba(130,70,210,.36)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus button#ytMode{width:auto;padding:0 7px;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;color:#f5d97e;border-color:rgba(242,203,92,.38);background:rgba(242,203,92,.12)}#ytMus button#ytMode:hover{background:rgba(242,203,92,.26);border-color:rgba(242,203,92,.7)}#ytMus button#ytMode[hidden]{display:none}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytMus.sad #ytTit{color:#dfc8ff}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{top:42px;right:10px;opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}body:not(.inMenu) #sbx,body:not(.inMenu) #allyBox{transition:top .16s ease}body:not(.inMenu):has(#ytMus:not([hidden])) #sbx,body:not(.inMenu):has(#ytMus:not([hidden])) #allyBox{top:46px!important;z-index:54}body:not(.inMenu):has(#ytWrap.open) #sbx,body:not(.inMenu):has(#ytWrap.open) #allyBox{top:194px!important}';
+    st.textContent='#ytMus{position:fixed;top:6px;right:10px;z-index:55;display:flex;align-items:center;gap:4px;padding:3px 7px;background:linear-gradient(180deg,rgba(19,25,29,.95),rgba(11,15,18,.96));border:1px solid rgba(195,212,224,.22);border-radius:8px;font:600 12.5px/1.2 system-ui,sans-serif;color:#e6eef2;text-shadow:0 1px 2px #000;max-width:min(360px,calc(100vw - 32px));box-shadow:0 4px 16px rgba(0,0,0,.45)}#ytMus.hot{border-color:rgba(240,122,58,.85);box-shadow:0 4px 16px rgba(235,96,42,.38)}#ytMus.sad{border-color:rgba(176,120,232,.78);box-shadow:0 4px 16px rgba(130,70,210,.36)}#ytMus.calm{border-color:rgba(120,178,198,.48)}#ytMus[hidden]{display:none}#ytMus button{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border-radius:5px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#f4e9c2;cursor:pointer;flex:none}#ytMus button:hover{background:rgba(242,203,92,.22);border-color:rgba(242,203,92,.55)}#ytMus button.on{background:rgba(242,203,92,.28);border-color:#f2cb5c;color:#fff}#ytMus button#ytMode{width:auto;padding:0 7px;font:700 10.5px/1 system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;color:#f5d97e;border-color:rgba(242,203,92,.38);background:rgba(242,203,92,.12)}#ytMus button#ytMode:hover{background:rgba(242,203,92,.26);border-color:rgba(242,203,92,.7)}#ytMus button#ytMode[hidden]{display:none}#ytMus #ytTit{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:148px;padding:0 3px;color:#e7dfc0}#ytMus.sad #ytTit{color:#dfc8ff}#ytWrap{position:fixed;top:40px;right:10px;width:200px;height:200px;opacity:.01;pointer-events:none;z-index:1;overflow:hidden;border-radius:6px}#ytWrap iframe{width:100%;height:100%;border:0;display:block}#ytWrap.off{opacity:0;z-index:-1;left:-9999px;right:auto}#ytWrap.open{top:42px;right:10px;opacity:1;pointer-events:auto;z-index:57;width:256px;height:144px;background:#000;border:1px solid rgba(242,203,92,.45);box-shadow:0 8px 24px rgba(0,0,0,.7)}body.inMenu #ytMus{top:14px;left:16px;right:auto;bottom:auto;z-index:25}body.inMenu #ytWrap{top:48px;left:16px;right:auto;bottom:auto;z-index:21}body.inMenu #ytWrap.open{top:48px;left:16px;right:auto;bottom:auto;z-index:26}body.phOn #ytMus,body.phOn #ytWrap{visibility:hidden!important;pointer-events:none!important}#ytCustomBox{margin-top:6px;font-size:12px}#ytCustomBox summary{cursor:pointer;color:#e3d49b;opacity:.9}#ytCustGrid{display:grid;gap:5px;margin:6px 0}#ytCustGrid label{display:flex;flex-direction:column;gap:2px;font-size:11.5px;opacity:.88}#ytCustGrid input{background:rgba(0,0,0,.35);color:#f4e9c2;border:1px solid rgba(255,255,255,.2);border-radius:4px;padding:4px 6px;font:12px monospace;min-width:0;width:100%}body:not(.inMenu) #sbx,body:not(.inMenu) #allyBox{transition:top .16s ease}body:not(.inMenu).ytBarOn #sbx,body:not(.inMenu).ytBarOn #allyBox{top:46px!important;z-index:54}body:not(.inMenu).ytWrapOpen #sbx,body:not(.inMenu).ytWrapOpen #allyBox{top:194px!important}';
     document.head.appendChild(st);}
   const el=document.createElement('div');el.id='ytMus';el.hidden=true;
   el.innerHTML='<button id="ytPrev" type="button" title="Previous track" aria-label="Previous track"><svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M3 3h2v10H3zm3.5 5L14 3v10z"/></svg></button>'+
@@ -24418,6 +24432,7 @@ function ytEnsureUI(){
   document.body.appendChild(el);YT_MUS.el=el;
   const wrap=document.createElement('div');wrap.id='ytWrap';wrap.className='off';
   document.body.appendChild(wrap);YT_MUS.wrap=wrap;}
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ytEnsureUI);else ytEnsureUI();}
 
 function ytUI(){
   const show=!!YT_MUS.want;
@@ -24447,6 +24462,9 @@ function ytUI(){
     if(YT_MUS.wrap){
       if(YT_MUS.wrap.classList.contains('off')!==hideWrap)YT_MUS.wrap.classList.toggle('off',hideWrap);
       if(YT_MUS.wrap.classList.contains('open')!==openWrap)YT_MUS.wrap.classList.toggle('open',openWrap);}
+    if(typeof document!=='undefined'&&document.body){
+      if(document.body.classList.contains('ytBarOn')!==show)document.body.classList.toggle('ytBarOn',show);
+      if(document.body.classList.contains('ytWrapOpen')!==openWrap)document.body.classList.toggle('ytWrapOpen',openWrap);}
     if(show){
       const pb=YT_MUS._pb||(YT_MUS._pb=YT_MUS.el.querySelector('#ytPlay'));
       if(pb&&YT_MUS._pbOn!==pbOn){YT_MUS._pbOn=pbOn;pb.innerHTML=pbOn
