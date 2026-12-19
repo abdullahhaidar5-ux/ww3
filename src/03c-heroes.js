@@ -44,9 +44,9 @@ function aiHero(id,T,mine,en){
 const RAD_GAP={air:45,armL:35,armR:35,msl:0,base:25,lost:12,town_lost:8,town_taken:8,hero:0,hab:0};
 function radioScan(){
   if(G.t-(G.radT||-9)<1.5)return;G.radT=G.t;
-  let anyH=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];if(T&&!T.reb&&!T.ai&&!T.out&&!T.dummy){anyH=true;break;}}if(!anyH)return;
+  let anyH=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];if(T&&!T.reb&&!T.neutral&&!T.ai&&!T.out&&!T.dummy){anyH=true;break;}}if(!anyH)return;
   vsLists();const B=G.vsB,E=G.ents,gt=G.t,R=G.rad||(G.rad={});
-  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.ai||T.out||T.dummy)continue;
+  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.neutral||T.ai||T.out||T.dummy)continue;
     let hq=null;for(let i=0;i<B.length;i++){const e=B[i];if(e.team===T.id&&e.kind==='hq'&&!e.dead){hq=e;break;}}if(!hq)continue;
     const last=R[T.id]||(R[T.id]={});if(gt-(last.any||-99)<6)continue;
     // axis from our HQ toward the enemy: "left"/"right" flank is seen from our side looking at them

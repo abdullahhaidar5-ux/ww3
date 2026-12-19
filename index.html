@@ -7649,10 +7649,10 @@ function stLost(e){const T=e&&e.team!=null&&G.teams[e.team];if(!T)return;const s
 function stDt(){const T=G.teams[0],s=T&&T.st;return s&&s.dt||10;}
 function stSample(f){if(!G||!G.teams)return;if(!f&&G.stT!=null&&G.t<G.stT+stDt()-.01)return;G.stT=G.t;const n=G.teams.map(()=>0),v=G.teams.map(()=>0);
   for(const e of G.ents){if(e.dead||e.isB||e.team==null||e.team<0||!e.s||e.civ||e.inTun)continue;if(n[e.team]==null)continue;n[e.team]++;v[e.team]+=e.s.cost||0;}
-  G.teams.forEach((T,i)=>{const s=stOf(T);if(n[i]>s.pk)s.pk=n[i];const m=s.mr||(s.mr=s.ar.map(()=>0));if(s.ar.length>=720){const h=[],hm=[];for(let k=0;k+1<s.ar.length;k+=2){h.push(Math.round((s.ar[k]+s.ar[k+1])/2));hm.push(m[k+1]|0);}s.ar=h;s.mr=hm;s.dt=(s.dt||10)*2;}else{s.ar.push(Math.round(v[i]/100));m.push(Math.max(0,Math.round(((T.credits||0)-(s.c0!=null?s.c0:3000)+s.sp+(T.gave||0)-s.got)/100)));}});}
+  G.teams.forEach((T,i)=>{if(T.reb||T.neutral)return;const s=stOf(T);if(n[i]>s.pk)s.pk=n[i];const m=s.mr||(s.mr=s.ar.map(()=>0));if(s.ar.length>=720){const h=[],hm=[];for(let k=0;k+1<s.ar.length;k+=2){h.push(Math.round((s.ar[k]+s.ar[k+1])/2));hm.push(m[k+1]|0);}s.ar=h;s.mr=hm;s.dt=(s.dt||10)*2;}else{s.ar.push(Math.round(v[i]/100));m.push(Math.max(0,Math.round(((T.credits||0)-(s.c0!=null?s.c0:3000)+s.sp+(T.gave||0)-s.got)/100)));}});}
 /* endscreen 2026-11-18: mr = money earned so far (/100) at each army sample, for the score screen's Money timeline; counters only, rides in T.st (checkpointed with the team) */
 // ghostslot 2026-11-14: only real participants are listed - the hidden local-militia team (T.reb, always last) is never a scoreboard column
-function endStats(w){const N=G.teams.length,TS=G.teams.filter(T=>!T.reb);return{v:1,t:Math.round(G.t),w,bt:G.battle?1:0,dt:stDt(),p:TS.map(T=>{const s=stOf(T),c0=s.c0!=null?s.c0:3000;
+function endStats(w){const N=G.teams.length,TS=G.teams.filter(T=>!T.reb&&!T.neutral);return{v:1,t:Math.round(G.t),w,bt:G.battle?1:0,dt:stDt(),p:TS.map(T=>{const s=stOf(T),c0=s.c0!=null?s.c0:3000;
   let pk='',pn=0,pt=0;for(const k in s.pw){pt+=s.pw[k];if(s.pw[k]>pn){pn=s.pw[k];pk=k;}}
   return{f:T.fac,gd:T.gdoc||'',n:(typeof NET!=='undefined'&&NET.pnames&&NET.pnames[T.id]?String(NET.pnames[T.id]).slice(0,24):undefined),c:T.color,tm:T.tm,ai:T.ai?1:0,b:T.built|0,lu:Math.max(0,(T.lost|0)-s.lb),lb:s.lb,ku:s.ku,kb:s.kb,
     me:Math.max(0,Math.round((T.credits||0)-c0+s.sp+(T.gave||0)-s.got)),ms:Math.round(s.sp),r:T.rank|0,ta:Math.round(T.out&&s.out!=null?s.out:G.t),
@@ -7702,10 +7702,10 @@ function pcApply(pc){const P=pcClean(pc,G.teams.length)||G.teams.map(()=>-1);G.p
 function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.keepMap&&typeof battleMapFix==='function'&&MAPS[o.map]&&!MAPS[o.map].custom)o.map=battleMapFix(o.map,N);const mk=MAPS[o.map]&&(N<=(MAPS[o.map].maxFull||MAPS[o.map].max)||o.camp)?o.map:'strait';setWorld(worldScaleFor(N,mk));setBases(N,mk,mk===o.map?(Array.isArray(o.st)?o.st:o.slot):-1);if(o.camp)while(BASES.length<N)BASES.push(BASES[BASES.length-1]);
   const ssn=wxSsn(o.w)||seasonOf(mk),wB=condFit(wxBase(o.w),condTheme(mk,o.w),o.seed);if(o.sandbox)o.battle=1;/* Test range = a Battle game with test tools on top (Abdullah 2026-11-14 13:51) */NO_TOWNS=!!o.battle&&!o.camp&&!o.grand;let M;try{M=mkMap(o.seed,mk,ssn);}finally{NO_TOWNS=false;}
   G=new GameState(ssn,M,mk,o.seed,N);ffcClear();initCiv();initDams();initRoads();for(let i=0;i<G.oil.length;i++){const ol=G.oil[i];ol.i=i;ol.hp=ol.max=OIL_HP;ol.dead=false;ol.burn=0;ol.rep=0;ol.tg=oilTarget(ol);}G.battle=!o.camp;if(G.battle)tbAdd(M,N);
-  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
+  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.neutral=true;R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb||T.neutral?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{if(T.reb||T.neutral)T.tm=900;else T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
   {const ALT=['#e8e8e8','#d98c3a','#36c2c9','#d94fa0','#a3d13a','#8b6cf6','#f2d14a','#e2483d','#4a80e8','#3fae5c','#c97b4a'];const cd=(p,q)=>{const a=hexRGB(p),b=hexRGB(q);return Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);};
    /* a picked player colour (G.pcP) is never changed; the other teams move away from it (and from earlier teams) when too close */
-   for(let i=0;i<N;i++){if(G.pcP[i]>=0)continue;const T=G.teams[i],pv=G.teams.filter((_,k)=>k!==i&&(G.pcP[k]>=0||k<i));if(pv.some(P=>cd(P.color,T.color)<.45)){const c=ALT.find(c=>pv.every(P=>cd(P.color,c)>=.45))||ALT[i%ALT.length];T.color=c;T.dark=shade(c,.45);}}}
+   for(let i=0;i<N;i++){if(G.pcP[i]>=0)continue;const T=G.teams[i],pv=G.teams.filter((Q,k)=>k!==i&&!Q.reb&&!Q.neutral&&(G.pcP[k]>=0||k<i));if(pv.some(P=>cd(P.color,T.color)<.45)){const c=ALT.find(c=>pv.every(P=>cd(P.color,c)>=.45))||ALT[i%ALT.length];T.color=c;T.dark=shade(c,.45);}}}
   paintTerrain(M);
   G.cover=new Uint8Array(GW*GH);for(const [x,y] of (G.treePos||[])){const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);if(cx>=0&&cy>=0&&cx<GW&&cy<GH)G.cover[cy*GW+cx]=Math.min(255,G.cover[cy*GW+cx]+1);}
   G.wood=G.cover.slice(); // trees per cell (before city cover is added): woods slow vehicles
@@ -7731,7 +7731,7 @@ class GameState{
     this.vsT=undefined;this.vsN=undefined;this.vsB=undefined;this.vsD=undefined;this.hqC=undefined;this.bs=undefined;this.real=undefined;
     this.pcP=undefined;this.reb=undefined;this.cover=undefined;this.wood=undefined;this.wxB=undefined;this.fixWx=undefined;this.sandbox=undefined;
     this.todM=undefined;this.live=undefined;this.todH0=undefined;this.tod=undefined;this.wxv=undefined;this.treePos=undefined;this.roadMask=undefined;this.roadV=undefined;
-    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
+    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this.bcd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
     this.battle=undefined;this.camp=undefined;this.pfTok=undefined;this.pfMs=undefined;this.pfN=undefined;this.mines=undefined;this.mineV=undefined;
     this.nextSid=undefined;this.nextMid=undefined;this.curSid=undefined;this.aur=undefined;this.mban=undefined;this.mbanN=undefined;this.cbrTeams=undefined;
     this.mT=undefined;this.prT=undefined;this.bg=undefined;this.bgSig=undefined;this.sg=undefined;this.ecT=undefined;this.aiTT=undefined;
@@ -7903,7 +7903,7 @@ function unitCount(team,kind){let n=0;const E=G.ents;for(let i=0;i<E.length;i++)
 /* Population cap (Battle, Generals-style): infantry 1, light vehicles 2, tanks/heavy 3, aircraft 3 (small drones 1), boats 2, ships 3. Supply trucks and construction vehicles are free. Derived from live units + queues, so it needs no saved state and stays identical on host, clients and after a checkpoint. */
 const POP_CAP=300,POP_CAP_SMALL=500;   /* Abdullah 2026-11-14 14:38 "Raise unit cap to 300"; 2026-11-19 05:58 500 per player in battles of up to 4 players (8 players at 500 not smooth yet) */
 function popOf(s){if(!s||s.cls==='harv'||s.cls==='dozer')return 0;if(s.dom==='air')return s.uav?2:s.cls==='drone'?1:3;if(s.dom==='naval')return s.cls==='boat'?2:3;if(isInf(s))return 1;return(s.cls==='tank'||s.cls==='arty'||s.cost>=800)?3:2;}
-function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
+function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb&&!ts[i].neutral)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
 function popUsed(team,noQ){const T=G.teams[team];let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&!e.dead&&e.team===team&&!e.popFree)n+=popOf(e.s);}if(!noQ){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.team===team&&b.built>=1&&!b.dead&&b.q)for(let j=0;j<b.q.length;j++)n+=popOf(stats(b.ofac||T.fac,b.q[j].kind));}}return n;}
 function popFull(T,kind,noQ,fac){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(fac||T.fac,kind))>c;}
 function popWarn(T){if(T.ai)return;if((T._popMsg||-99)>G.t-8)return;T._popMsg=G.t;log(T.id,'Unit limit reached ('+popCap()+').','w');}
@@ -9564,7 +9564,7 @@ function forceOf(T){let bv=0,bn=0,uv=0,un=0,dz=0;for(const e of G.ents){if(e.dea
 /* Conquest win rule: a side's BASE is its Command HQ plus every barracks, war factory, airfield and shipyard. When none of them is
    left standing (and none is under construction) the side is defeated at once, whatever units it still has. */
 function baseDestroyed(T){for(const e of G.ents)if(!e.dead&&e.isB&&e.team===T.id&&(e.kind==='hq'||e.kind==='barracks'||e.kind==='factory'||e.kind==='airfield'||e.kind==='shipyard'))return false;return true;}
-function capitulate(T,why){T.out=true;stOf(T).out=G.t;T.whyOut=why;for(const O of G.teams)log(O.id,O.id===T.id?`We have capitulated: ${why}`:`${T.F.name} has capitulated - ${why}`,O.id===T.id?'bad':'w');
+function capitulate(T,why){T.out=true;stOf(T).out=G.t;T.whyOut=why;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?`We have capitulated: ${why}`:`${T.F.name} has capitulated - ${why}`,O.id===T.id?'bad':'w');
   for(const e of G.ents)if(!e.dead&&e.team===T.id&&e.kind!=='garrison'){if(e.isB)kill(e,null);else{e.dead=true;G.byId.delete(e.id);FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),0,e.team]);}}
   if(T.tun)for(const u of T.tun)u.dead=true;for(const f of G.ents)if((f.kind==='fort'||f.kind==='tunnel')&&f.team===T.id&&f.gar){for(const u of f.gar)u.dead=true;f.gar=[];}if(G.civ)for(const c of G.civ)if(c.occ&&c.occ.some(u=>u.team===T.id)){for(const u of c.occ)if(u.team===T.id)u.dead=true;c.occ=c.occ.filter(u=>!u.dead);}FXE('elim',[T.id]);G.lastWhy=why;}
 const _CE_FF=[],_CE_FALL=[];
@@ -9576,26 +9576,26 @@ function checkEnd(){if(G.sandbox||G.camp)return;_CE_FALL.length=0;const fall=_CE
     if((e.kind==='fort'||e.kind==='tunnel'||e.kind==='bunker')&&e.gar&&F)for(let j=0;j<e.gar.length;j++){const u=e.gar[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   for(let i=0;i<N;i++){const T=G.teams[i],F=FF[i];if(T.tun)for(let j=0;j<T.tun.length;j++){const u=T.tun[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   if(G.civ)for(let i=0;i<G.civ.length;i++){const c=G.civ[i];if(!c.dead&&c.occ)for(let j=0;j<c.occ.length;j++){const u=c.occ[j];if(!u.dead&&FF[u.team]){FF[u.team].uv+=u.s.cost||300;FF[u.team].un++;}}}
-  for(const T of G.teams){if(T.out||T.reb)continue;const F=FF[T.id];let lf=T.lastF;if(!lf)lf=T.lastF={bv:0,bn:0,uv:0,un:0,dz:0};lf.bv=F.bv;lf.bn=F.bn;lf.uv=F.uv;lf.un=F.un;lf.dz=F.dz;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
+  for(const T of G.teams){if(T.out||T.reb||T.neutral)continue;const F=FF[T.id];let lf=T.lastF;if(!lf)lf=T.lastF={bv:0,bn:0,uv:0,un:0,dz:0};lf.bv=F.bv;lf.bn=F.bn;lf.uv=F.uv;lf.un=F.un;lf.dz=F.dz;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
     if(!F.bn&&!F.dz&&!F.un){fall.push([T,'every unit and building has been destroyed.']);continue;}
     if(G.battle&&!F.bn){fall.push([T,'every building has been destroyed.']);continue;}   /* Battle (Generals rule): lose your last structure and you are out */
     const baseGone=(T.pkB||0)>=2000&&F.bv<=T.pkB*.1,armyGone=F.un<=4||F.uv<=(T.pkU||0)*.12;
     let cond=null,limit=0;if(!F.bn&&!F.dz){cond=`no base left and no way to rebuild - its last ${F.un} unit${F.un===1?'':'s'} ran out of supplies.`;limit=45;}
     else if(baseGone&&armyGone){cond=`${Math.round(100-F.bv/T.pkB*100)}% of its base destroyed and only ${F.un} combat unit${F.un===1?'':'s'} left.`;limit=30;}
-    if(cond){if(T.colT==null){T.colT=G.t;for(const O of G.teams)log(O.id,O.id===T.id?(F.bn||F.dz?`Our nation is collapsing! 90% of our base is destroyed and our army is nearly gone - rebuild and reinforce within ${limit} seconds or we capitulate.`:`We have lost every building and bulldozer! Our army will surrender in ${limit} seconds.`):`${T.F.name} is collapsing and will capitulate in ${limit} seconds unless it recovers.`,O.id===T.id?'bad':'w');}
+    if(cond){if(T.colT==null){T.colT=G.t;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?(F.bn||F.dz?`Our nation is collapsing! 90% of our base is destroyed and our army is nearly gone - rebuild and reinforce within ${limit} seconds or we capitulate.`:`We have lost every building and bulldozer! Our army will surrender in ${limit} seconds.`):`${T.F.name} is collapsing and will capitulate in ${limit} seconds unless it recovers.`,O.id===T.id?'bad':'w');}
       else{const left=limit-(G.t-T.colT);if(T.id===ME&&left>0&&left<=10&&Math.abs(left-Math.round(left/5)*5)<.6&&T.colW!==Math.round(left)){T.colW=Math.round(left);log(T.id,`Capitulation in ${Math.round(left)} seconds!`,'bad');}if(left<=0)fall.push([T,cond]);}}
-    else if(T.colT!=null){T.colT=null;T.colW=null;for(const O of G.teams)log(O.id,O.id===T.id?'We have recovered - the collapse is averted.':`${T.F.name} has recovered from the brink.`,O.id===T.id?'g':'w');}}
+    else if(T.colT!=null){T.colT=null;T.colW=null;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?'We have recovered - the collapse is averted.':`${T.F.name} has recovered from the brink.`,O.id===T.id?'g':'w');}}
   // Decide every fall first, then apply them. If the last sides standing would all go down on the same tick (two
   // armies bleeding out together, both 45 s timers expiring at once), nobody may lose the war together: the side with
   // the most left on the field (base + army value, then kills, then the bigger peak force, then slot order) holds on
   // and wins. Pure sim state, no RNG, so host and every client agree.
-  if(fall.length&&!G.teams.some(T=>!T.out&&!T.reb&&!fall.some(f=>f[0]===T))){
+  if(fall.length&&!G.teams.some(T=>!T.out&&!T.reb&&!T.neutral&&!fall.some(f=>f[0]===T))){
     const sc=T=>{const F=T.lastF||{bv:0,uv:0,dz:0};return F.bv+F.uv+F.dz*500;};
     const better=(a,b)=>sc(a)!==sc(b)?sc(a)>sc(b):(a.kills|0)!==(b.kills|0)?(a.kills|0)>(b.kills|0):((a.pkB||0)+(a.pkU||0))>((b.pkB||0)+(b.pkU||0));
     let best=fall[0][0];for(const [T] of fall)if(better(T,best))best=T;
     for(const f of fall)if(ally(f[0].id,best.id)){f[2]=1;f[0].colT=null;f[0].colW=null;}}
   for(const [T,why,spared] of fall)if(!spared)capitulate(T,why);
-  const alive=G.teams.filter(T=>!T.out&&!T.reb).map(T=>T.id);
+  const alive=G.teams.filter(T=>!T.out&&!T.reb&&!T.neutral).map(T=>T.id);
   if(alive.length<=1||alive.every(t=>sameTm(t,alive[0])))endGame(alive.length?alive[0]:-1,G.lastWhy?`The last enemy capitulated: ${G.lastWhy}`:'');}
 
 function specialTick(u,dt,o){const s=u.s;u.spT=(u.spT||0)-dt;if(u.spT>0)return;u.spT=1.2;if(s.minelay||s.sweep)navy2Special(u,o);
@@ -10069,9 +10069,9 @@ function aiHero(id,T,mine,en){
 const RAD_GAP={air:45,armL:35,armR:35,msl:0,base:25,lost:12,town_lost:8,town_taken:8,hero:0,hab:0};
 function radioScan(){
   if(G.t-(G.radT||-9)<1.5)return;G.radT=G.t;
-  let anyH=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];if(T&&!T.reb&&!T.ai&&!T.out&&!T.dummy){anyH=true;break;}}if(!anyH)return;
+  let anyH=false;const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];if(T&&!T.reb&&!T.neutral&&!T.ai&&!T.out&&!T.dummy){anyH=true;break;}}if(!anyH)return;
   vsLists();const B=G.vsB,E=G.ents,gt=G.t,R=G.rad||(G.rad={});
-  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.ai||T.out||T.dummy)continue;
+  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.neutral||T.ai||T.out||T.dummy)continue;
     let hq=null;for(let i=0;i<B.length;i++){const e=B[i];if(e.team===T.id&&e.kind==='hq'&&!e.dead){hq=e;break;}}if(!hq)continue;
     const last=R[T.id]||(R[T.id]={});if(gt-(last.any||-99)<6)continue;
     // axis from our HQ toward the enemy: "left"/"right" flank is seen from our side looking at them
@@ -14527,7 +14527,7 @@ function camTick(dt){if(CAMI.on){CAMI.t+=dt;const k=Math.min(1,CAMI.t/CAMI.d),e=
 // which city building is under the cursor (rooftops included)
 const _swV=new THREE.Vector2(),_swO=new THREE.Vector3(),_hudP={x:0,y:0,z:0},_hudP2={x:0,y:0,z:0};
 function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
-  if(G.civAt){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
+  if(G.civAt&&CAM){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
     if(d.y<-1e-4){const t0=Math.max(0,(150-o.y)/d.y),t1=Math.max(t0,(-20-o.y)/d.y),dt=(t1-t0)/18;
       for(let i=0;i<=18;i++){const t=t0+dt*i,px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t;
         if(px<0||pz<0||px>=MAPW||pz>=MAPH)continue;const c=civAtXY(px,pz);
@@ -14535,12 +14535,12 @@ function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
   return w?civAtXY(w.x,w.y):null;}
 // the ground point under a screen pixel. orderfeel 2026-11-13: it used to hit a flat plane at height 0, so on raised ground a
 // click (and its order marker) landed well beyond the cursor; now it walks the ray down onto the real terrain height
-function screenToWorld(sx,sy){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
+function screenToWorld(sx,sy){if(!CAM)return null;_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);if(!RAY.ray.intersectPlane(GPLANE,_swO))return null;
   const o=RAY.ray.origin,d=RAY.ray.direction;if(d.y>-1e-4)return{x:_swO.x,y:_swO.z};let h=0,x=_swO.x,y=_swO.z;
   for(let i=0;i<8;i++){const g=Math.max(groundH(x,y),typeof WL==="number"?WL:-1e9);if(!isFinite(g))break;const nh=h+(g-h)*.85;if(Math.abs(nh-h)<.3)break;h=nh;const t=(h-o.y)/d.y;if(!(t>0))break;x=o.x+d.x*t;y=o.z+d.z*t;}
   return{x,y};}
-function toScreen0(x,h,y,out){TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
-function toScreen(x,h,y){TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
+function toScreen0(x,h,y,out){if(!CAM){out.x=-1e9;out.y=-1e9;out.z=2;return out;}TMP.set(x,h,y).project(CAM);out.x=(TMP.x+1)/2*VW;out.y=(1-TMP.y)/2*VH;out.z=TMP.z;return out;}
+function toScreen(x,h,y){if(!CAM)return{x:-1e9,y:-1e9,z:2};TMP.set(x,h,y).project(CAM);return{x:(TMP.x+1)/2*VW,y:(1-TMP.y)/2*VH,z:TMP.z};}
 function vis(e){return e.team===ME||e.vis;}
 function entHeightMid(e){return e.isB?BH[e.kind]*.6:(e.s.dom==='air'?10:6);}
 const _OS=new THREE.Vector3();function onScr(x,h,y,m){if(!CAM)return true;_OS.set(x,h,y).project(CAM);return _OS.z<1&&Math.abs(_OS.x)<1+m&&Math.abs(_OS.y)<1+m;}
@@ -15706,7 +15706,7 @@ try{addEventListener('keydown',kbRemap,true);addEventListener('keyup',kbRemap,tr
 const WW3_SERVER_URL='https://ww3-servers.abdullah-haidar5.workers.dev';
 // Multiplayer messages need at least Contributor access to this game: anyone the owner invited from the Share menu
 // as Contributor or Editor can play; plain view-only visitors can watch the lobby but cannot join or host.
-function cancelHost(){leaveNet();renderGames();}
+function cancelHost(){leaveNet();if(NET._prevMap&&MAPS[NET._prevMap]){const pm=NET._prevMap;setup.map=pm;setup.slot=-1;setup.st=[];setup.stK=null;const ms=$('mapSel');if(ms&&[...ms.options].some(o=>o.value===pm))ms.value=pm;}NET._prevMap=null;renderGames();}
 function noPerm(){$('mpstatus').innerHTML='';const d=document.createElement('div');d.className='empty';d.textContent='Starting a battle needs edit access to this game. You can still join a battle someone else started: pick it from the list and press Join. To start one, ask the game\'s owner to give you Editor access from the Share menu.';$('mpstatus').append(d);}
 // the multiplayer buttons: Play online / New battle while on the menu, Leave while in a battle's lobby
 function mpIn(on){for(const id of ['host','playOnline'])if($(id))$(id).hidden=!!on;if($('cancelHost'))$('cancelHost').hidden=!on;}
@@ -15786,10 +15786,19 @@ function wireHost(g){
 }
 // hostGame: start a battle in this browser (the artifact edition's way, and what the browser tests drive directly)
 async function hostGame(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;return hostBrowser();}
+const MP_DEFAULT_MAP='oasis';
+function mpDefaultMap(){
+  if(setup.map&&MAPS[setup.map]&&MAPS[setup.map].custom)return setup.map;
+  try{const m=SET&&SET.mpmap;if(m&&MAPS[m]&&(MAPS[m].custom||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(m))))return m;}catch(e){}
+  if(setup.map&&MAPS[setup.map]&&(MAPS[setup.map].max||0)>=8&&(typeof BM_KEYS==='undefined'||BM_KEYS.includes(setup.map)))return setup.map;
+  if(MAPS[MP_DEFAULT_MAP])return MP_DEFAULT_MAP;
+  const k=(typeof BM_KEYS!=='undefined'?BM_KEYS:Object.keys(MAPS)).find(q=>MAPS[q]&&(MAPS[q].max||0)>=8);
+  return k||setup.map||'strait';
+}
 // "New battle": on the game's servers (Cloudflare) when they are configured; if they can't take it, quietly in this
 // browser with exactly the same lobby. The player never chooses and is never told where it runs.
 // A password typed under the buttons (online edition) makes it a private battle: only friends who know it can join.
-async function newBattle(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;if(cfOK())return hostCF();return hostBrowser();}
+async function newBattle(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;const dm=mpDefaultMap();if(dm&&MAPS[dm]&&setup.map!==dm){NET._prevMap=setup.map;setup.map=dm;setup.slot=-1;setup.st=[];setup.stK=null;const ms=$('mapSel');if(ms&&[...ms.options].some(o=>o.value===dm))ms.value=dm;}else NET._prevMap=null;if(cfOK())return hostCF();return hostBrowser();}
 // "Play online": join the open battle with the most players (one tap); if there is none (or it can't be joined), start
 // a new one with the player's nation and map from the menu. A typed password means a new private battle: never join
 // someone else's game then; password-protected games are joined from the list only (with their password).
@@ -15860,7 +15869,7 @@ async function renderLobby(){const cfb=NET.cf&&NET.cf.own&&NET.cf.blob;if(MODE!=
   {const cv=document.createElement('canvas');cv.id='lobSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');spotsDraw(cv,mk,sides,stv);cv.onclick=e=>{const k=spotsHit(cv,e,mk,nn);if(k<0)return;try{sfxUI(700);}catch(_){}lobSet(spotsCycle(lobSt(),k));};spots=cv;}
   const notes=[];if(NET.hostNote)notes.push(NET.hostNote);if(NET.pw)notes.push('🔒 Password protected');{const sw=cfb?cfb.ns|0:(NET.lobbySpec||[]).length;if(sw)notes.push('👁 '+sw+' watching');}
   const ui=mplShow({code:lobbyCode(),mk,mx,nn,rows,all:lobbyTeams(),spots,spotNote:spotsNote(stv,sides),w:setup.w,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(e){}push();},
-    onMap:ms&&typeof mapPickerOpen==='function'?()=>mapPickerOpen(ms,()=>{try{renderLobby();}catch(e){}}):null,
+    onMap:ms&&typeof mapPickerOpen==='function'?()=>mapPickerOpen(ms,()=>{try{SET.mpmap=setup.map;NET._prevMap=null;saveSet();}catch(e){}try{renderLobby();}catch(e){}}):null,
     invite:LK.invite(lobbyCode(),inviteLink(),inviteText()),net:cfNetText(),notes,
     start:{label:nn>=2?`PLAY GAME · ${nn}`:'PLAY GAME',disabled:blocked0||waitN>0,glow:!(blocked0||waitN>0)&&rdys.length>0,fn:()=>launchMP(),anyway:waitN>0&&!blocked0?()=>launchMP():null,hint},
     back:()=>cancelHost()});
@@ -16165,6 +16174,7 @@ function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Arra
   if(Array.isArray(d.dcg)&&G.lgd)G.lgd.ch=d.dcg.map(([id,x,y,team,bi,det])=>({id,x,y,team,bi,dt:det?{[ME]:1e9}:{}}));
   if(d.lg&&G.lgd)lgApply(d.lg);
   if(Array.isArray(d.sf))G.sfd=d.sf;
+  if(Array.isArray(d.bc))G.bcd=d.bc;
   if(Array.isArray(d.rs))G.repSt=d.rs.map(([team,x,y,r,t])=>({team,x,y,r,t:G.t+t}));
   if(Array.isArray(d.wpz))G.wpZones=d.wpz.map(([team,x,y,r,t])=>({team,x,y,r,t:G.t+t}));
   if(Array.isArray(d.rds))G.radScans=d.rds.map(([team,x,y,r,a,arc,t])=>({team,x,y,r,a,arc,t:G.t+t}));
@@ -16214,7 +16224,7 @@ function teamOfPeer(peer){if(NET.peerTeam&&NET.peerTeam.has(peer))return NET.pee
 function netForgetPeer(peer){if(!peer)return;for(const k of ['seen','lastHi','lastPg','lastKr','lastKrT','edOf','hpOf','ldOf','pings','cseq','vp','isSpec','cs'])if(NET[k])delete NET[k][peer];
   if(NET.peerTeam)NET.peerTeam.delete(peer);if(NET.coPeers)for(const [k,S] of NET.coPeers){S.delete(peer);if(!S.size)NET.coPeers.delete(k);}
   const ck='c:'+peer,sk='s:'+peer;for(const m of ['sc','kf','kt','sseq'])if(NET[m]){delete NET[m][peer];delete NET[m][ck];delete NET[m][sk];}}
-function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(!(slot>=0&&slot<G.teams.length)||slot===ME)return false;
+function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)return false;if(!(slot>=0&&slot<G.teams.length)||G.teams[slot].reb||G.teams[slot].neutral||slot===ME)return false;
   if(!NET.peerTeam)NET.peerTeam=new Map();if(!NET.coPeers)NET.coPeers=new Map();NET.peerTeam.set(peer,slot);let S=NET.coPeers.get(slot);if(!S)NET.coPeers.set(slot,S=new Set());S.add(peer);
   const ck='c:'+peer;if(NET.cs)delete NET.cs[peer];if(NET.sc)delete NET.sc[ck];if(NET.kf)NET.kf[ck]=0;if(NET.kt)NET.kt[ck]=0;if(NET.sseq)delete NET.sseq[ck];if(NET.lastKrT)delete NET.lastKrT[peer];
   const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
@@ -16228,8 +16238,8 @@ function hostRejoin(peer,tok){if(!tok||!NET.toks||!G)return;const ix=tokIx(tok);
   if(hostP2P()){(NET.gq=NET.gq||[])[ix]=[];(NET.civQ=NET.civQ||[])[ix]=(G.civ||[]).map((c,i)=>c.dead?i:-1).filter(i=>i>=0);}}
 function discTick(){if(!NET.peers||!G)return;const now=performance.now();if(NET._dtLast&&now-NET._dtLast<250)return;NET._dtLast=now;
   // the host's own page froze (loading, a slow PC): what queued up meanwhile is not the players' silence, so that gap is not counted
-  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k];if(k===ME||!p)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!G.teams[k].discT&&!G.teams[k].ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
-function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai)return;T.discT=G.t;for(const O of G.teams)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
+  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k],T=G.teams[k];if(k===ME||!p||!T||T.reb||T.neutral)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!T.discT&&!T.ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&!T.reb&&!T.neutral&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
+function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai||T.reb||T.neutral)return;T.discT=G.t;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
 /* ---------- host: what players send (shared by the browser host's wireHost and the server host) ----------
    A server-hosted battle has no side of its own (ME=-1), so every slot is a player; a browser host is slot ME=0. */
 // a player's order (their presence order queue, or a 'cmd' message): only for their own side, while it is in the battle
@@ -16366,11 +16376,12 @@ function snapDrops(dr){if(!dr.length)return null;let c=NET.dyC;if(!c||c.t!==G.t|
 // map-wide state (resource fields, oil derricks, who is out) is built once per flush and sent to a player only when it
 // changed since what they last got, or once a second as a refresh - it was resent to everyone 4x a second
 const _TG_EMPTY=[];
-function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>{const cp=o.cp,cn=cp.length,ocp=new Array(cn);for(let i=0;i<cn;i++)ocp[i]=+cp[i].toFixed(1);return[o.owner,ocp,o.dead?1:0,Math.round(o.hp)];}),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');
+function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(f=>f.amt|0),oil=G.oil.map(o=>{const cp=o.cp,cn=cp.length,ocp=new Array(cn);for(let i=0;i<cn;i++)ocp[i]=+cp[i].toFixed(1);return[o.owner,ocp,o.dead?1:0,Math.round(o.hp)];}),out=G.teams.map(O=>O.out?1:0),lg=lgPack(),sf=G.teams.map(T=>T.reb||T.neutral||!T._upl||!T.sup?-1:Math.round(100*T.charge/T.sup.charge)),gd=G.teams.map(O=>O.gdoc||'');
+    const bc=new Array(G.teams.length).fill(0);vsLists();const _tgB=G.vsB||G.ents;for(let i=0;i<_tgB.length;i++){const e=_tgB[i];if(!e.dead&&e.isB&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&e.team<bc.length&&!G.teams[e.team].reb&&!G.teams[e.team].neutral)bc[e.team]++;}
     let rs=_TG_EMPTY;const rSrc=G.repSt;if(rSrc&&rSrc.length){for(let i=0;i<rSrc.length;i++){const R=rSrc[i];if(!R.dead&&R.t>G.t){if(rs===_TG_EMPTY)rs=[];rs.push([R.team,R.x|0,R.y|0,R.r|0,+(R.t-G.t).toFixed(1)]);}}}
     let wpz=_TG_EMPTY;const wSrc=G.wpZones;if(wSrc&&wSrc.length){for(let i=0;i<wSrc.length;i++){const Z=wSrc[i];if(Z.t>G.t){if(wpz===_TG_EMPTY)wpz=[];wpz.push([Z.team,Z.x|0,Z.y|0,Z.r|0,+(Z.t-G.t).toFixed(1)]);}}}
     let rds=_TG_EMPTY;const r2=G.radScans;if(r2&&r2.length){for(let i=0;i<r2.length;i++){const S=r2[i];if(S.t>G.t){if(rds===_TG_EMPTY)rds=[];rds.push([S.team,S.x|0,S.y|0,S.r|0,+S.a.toFixed(2),+S.arc.toFixed(2),+(S.t-G.t).toFixed(1)]);}}}
-    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,rs,wpz,rds},js:JSON.stringify([fa,oil,out,lg,sf,gd,rs,wpz,rds])};}
+    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds])};}
   const C=NET.tgC,S=NET.tgS||(NET.tgS={}),last=S[k];if(last&&last.js===C.js&&G.t-last.t<1)return null;S[k]={js:C.js,t:G.t};return C.v;}
 // EW minimap data for this team only (enemy bubbles over its units, ghost contacts, own spoof cooldowns); null when empty
 function ewPack(k){const v=ewView(k);return v.j.length||v.g.length||v.cd.length?{j:v.j,g:v.g,cd:v.cd}:null;}
@@ -16411,7 +16422,7 @@ function netTick(dt){if(!hostP2P()||MODE!=='host'||!NET.game||!NET.peers)return 
   if(NET.ckOut)ckFlush();}
 function netTick0(dt){if(MODE!=='host'||!NET.game||!G||!NET.peers)return;discTick();NET.snapT-=dt;NET.evT-=dt;NET.teamT-=dt;NET.bT-=dt;
   const live=[],coOn=NET.coPeers&&NET.coPeers.size>0;let hasLive=false,liveM=0;
-  for(let k=0;k<NET.peers.length;k++){if(k===ME||!G.teams[k]||G.teams[k].ai||G.teams[k].reb)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
+  for(let k=0;k<NET.peers.length;k++){if(k===ME||!G.teams[k]||G.teams[k].ai||G.teams[k].reb||G.teams[k].neutral)continue;const p=NET.peers[k],co=coOn&&NET.coPeers.get(k);if(p||(co&&co.size)){live.push(k);hasLive=true;if(k>=0&&k<31)liveM|=1<<k;}}
   const SP=NET.specs&&NET.specs.length?NET.specs:null;if(!hasLive&&!SP){if(G.out.length>400)G.out.length=0;return;}try{ckTick(dt,live);}catch(e){}
   // The room allows each sender about 40 messages a second, so with many players the host BROADCASTS one snapshot and
   // one event stream to everyone (each entity tagged with which players can see it, each client keeps only its own)
@@ -16595,7 +16606,7 @@ function specGone(peer){if(NET.isSpec)delete NET.isSpec[peer];if(!NET.specs)retu
 function specPres(q,pr){const peer=q.peer;if(!pr||typeof pr!=='object')return;const now=performance.now();
   if(pr.hi&&typeof pr.hi==='object'&&(NET.lastHi||{})[peer]!==pr.hi.n){(NET.lastHi=NET.lastHi||{})[peer]=pr.hi.n;if(NET.onSpec)NET.onSpec(peer);else if(MODE==='host')specJoin(peer);}
   if(typeof pr.pg==='number'&&Number.isFinite(pr.pg)&&(NET.lastPg||{})[peer]!==pr.pg&&NET.game){(NET.lastPg=NET.lastPg||{})[peer]=pr.pg;NET.game.emit('pong',{to:peer,t:pr.pg}).catch(()=>{});}
-  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length){const nv=pr.sv|0;if(s.sv!==nv){s.sv=nv;if(NET.tgS)delete NET.tgS['sp:'+nv];}}
+  const s=specOf(peer);if(!s)return;if(typeof pr.sv==='number'&&Number.isInteger(pr.sv)&&G&&pr.sv>=0&&pr.sv<G.teams.length&&!G.teams[pr.sv].reb&&!G.teams[pr.sv].neutral){const nv=pr.sv|0;if(s.sv!==nv){s.sv=nv;if(NET.tgS)delete NET.tgS['sp:'+nv];}}
   if(pr.vp!==undefined){const vp=parseVp(pr.vp);if(vp)(NET.vp=NET.vp||{})[peer]=vp;}
   if(typeof pr.kr==='number'&&Number.isFinite(pr.kr)&&(NET.lastKr||{})[peer]!==pr.kr){(NET.lastKr=NET.lastKr||{})[peer]=pr.kr;const lkt=(NET.lastKrT=NET.lastKrT||{})[peer]||0;if(now-lkt>=1500){NET.lastKrT[peer]=now;if(NET.kf)NET.kf['s:'+peer]=0;}}}
 // every effect to every spectator (same ~3.4 KB budget per flush as a player's stream: muzzle flashes / tracers go first)
@@ -16747,8 +16758,8 @@ async function promoteToHost(){let ck;try{ck=await ckUnpack(NET.lastCk);}catch(e
   for(let k=0,kn=(typeof window!=='undefined'&&!!window.WW3_P2P)?4:10;k<kn&&!rival();k++){g.presence({cl}).catch(()=>{});await new Promise(r=>setTimeout(r,200));}
   if(rival()||MODE!=='client'||!G||G.over){console.info('takeover: another player is taking over');NET.code='join';try{g.leave().catch(()=>{});}catch(e){}return false;}
   try{ckRestore(ck);}catch(e){console.warn('checkpoint restore',e);NET.code='join';try{g.leave().catch(()=>{});}catch(_){}return false;}
-  MODE='host';ME=me;NET.gen=gen;NET.toks=ck.toks||[];NET.startInfo=ck.start;NET.peers=new Array(G.teams.length).fill(null);NET.cseq={};NET.cseqSlot=Array.isArray(ck.cs)?ck.cs.slice():[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.sc={};NET.kt={};NET.kf={};NET.snapT=0;NET.evT=.05;NET.teamT=.125;NET.ckT=4.03;NET.isStandby=false;NET.lastCk=null;NET.edOf={};try{if(NET.room&&NET.startInfo)NET.room.presence({g:{c:NET.baseCode||NET.jcode,f:G.teams[me].fac,s:'full',n:G.teams.length,m:NET.startInfo.map}}).catch(()=>{});}catch(e){}
-  const oldHost=ck.me|0;for(let k=0;k<G.teams.length;k++){const T=G.teams[k];if(k===ME){T.ai=null;T.discT=0;continue;}if(k===oldHost){if(!T.ai){T.ai=mkAI(1);T.aiTook=1;}continue;}if(!T.ai&&!T.out)T.discT=G.t;}
+  const pN=G.teams.filter(T=>!T.reb&&!T.neutral).length;MODE='host';ME=me;NET.gen=gen;NET.toks=ck.toks||[];NET.startInfo=ck.start;NET.peers=new Array(pN).fill(null);NET.cseq={};NET.cseqSlot=Array.isArray(ck.cs)?ck.cs.slice():[];NET.ckAk=null;NET.ckOut=null;NET.sbSlot=null;NET.iaDev=0;NET.tgC=null;NET.tgS=null;NET.ver=null;NET.sk=null;NET.gq=[];NET.civQ=[];NET.snapTo=[];NET.sc={};NET.kt={};NET.kf={};NET.snapT=0;NET.evT=.05;NET.teamT=.125;NET.ckT=4.03;NET.isStandby=false;NET.lastCk=null;NET.edOf={};try{if(NET.room&&NET.startInfo)NET.room.presence({g:{c:NET.baseCode||NET.jcode,f:G.teams[me].fac,s:'full',n:pN,m:NET.startInfo.map}}).catch(()=>{});}catch(e){}
+  const oldHost=ck.me|0;for(let k=0;k<G.teams.length;k++){const T=G.teams[k];if(T.reb||T.neutral)continue;if(k===ME){T.ai=null;T.discT=0;continue;}if(k===oldHost){if(!T.ai){T.ai=mkAI(1);T.aiTook=1;}continue;}if(!T.ai&&!T.out)T.discT=G.t;}
   // the host flag goes out again each second for 10 s, so a claimant that only reaches the room now still sees it
   // In its first 10 s a new host that sees another host with a better claim (the two never saw each other's claims in
   // time) steps down: it leaves and rejoins that host as a player, so the battle doesn't split in two.
@@ -16778,12 +16789,12 @@ function pushLog(m,k,x,y){if(!G)return;try{ytOnLogHeat(m,k);}catch(e){}try{if(an
     try{tkFeed(m,k);}catch(e){}}
   else{try{tkFeed(m,k);}catch(e){}if(k&&k.length===2&&k[0]==='v'){try{speak(+k[1]);}catch(e){}return;}if(!(typeof ANNS!=='undefined'&&ANNS.said))try{if(/ ready\.$/.test(m))speak(3);else if(/under attack/i.test(m))speak(4);}catch(e){}}
   G.msgs.unshift({m,k});G.msgs.length=Math.min(G.msgs.length,5);try{radFeed(m,k,x,y,nat);}catch(e){}}
-function rivals(){return G.teams.filter(T=>!T.reb&&!ally(T.id,ME)).map(T=>T.F.name);}
+function rivals(){return G.teams.filter(T=>!T.reb&&!T.neutral&&!ally(T.id,ME)).map(T=>T.F.name);}
 function vsText(){const r=rivals();return r.length<=2?r.join(' and '):`${r.length} rivals`;}
 /* the mode's name for the HUD, pause and end screens */
 function modeName(){return !G?'':G.battle?'Battle':G.camp?'Mission':G.sandbox?'Test range':'';}
 function modeTag(){const n=modeName();return n?n+' · ':'';}
-function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(q=>!q.reb),me=T[ME],m=Math.floor(G.t/60),s=Math.floor(G.t%60);
+function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(q=>!q.reb&&!q.neutral),me=T[ME],m=Math.floor(G.t/60),s=Math.floor(G.t%60);
   const won=winner>=0&&ally(winner,ME);try{idFinish(winner,won);}catch(e){console.warn('medals',e);}
   // the sim's reason is written from the winner's side ("The last enemy capitulated: …"); the losers read their own fall
   if(!won&&reason&&/^The last enemy capitulated/.test(reason)){const why=me.whyOut||String(reason).replace(/^The last enemy capitulated:\s*/,'');reason=`${me.F.name} has been defeated${why?': '+why:'.'}`;if(!/[.!]$/.test(reason))reason+='.';}
@@ -16792,7 +16803,7 @@ function showEnd(winner,reason){if(!G)return;G.over=true;const T=G.teams.filter(
   // the kill-cam replays the battle's biggest moment first (Skip: tap, click or Esc), then this score screen
   const g0=G,show=()=>{$('end').hidden=false;try{esDraw();}catch(e){}};let kc=false;try{kc=kcStart(()=>{if(G===g0&&G.over)show();});}catch(e){console.warn('kill-cam',e);}if(!kc)show();}
 function showElim(){if(!G||G.over)return;   // (the 'out' list can arrive after the battle's end: keep the summary)
-  const left=G.teams.filter(T=>!T.out&&!T.reb&&T.id!==ME).length;$('endt').textContent='Defeat';const why=G.teams[ME].whyOut;$('ends').textContent=`${G.teams[ME].F.name} has capitulated${why?': '+why:'.'} ${left} rival${left===1?'':'s'} still fighting. You can keep watching the battle.`;
+  const left=G.teams.filter(T=>!T.out&&!T.reb&&!T.neutral&&T.id!==ME).length;$('endt').textContent='Defeat';const why=G.teams[ME].whyOut;$('ends').textContent=`${G.teams[ME].F.name} has capitulated${why?': '+why:'.'} ${left} rival${left===1?'':'s'} still fighting. You can keep watching the battle.`;
   $('again').hidden=MODE!=='single';if($('watch'))$('watch').hidden=false;try{esPage(null);}catch(e){}$('end').hidden=false;}
 /* ---------- end-of-match summary page: scoreboard, awards, army-strength graph and a Share picture ----------
    Every player sees the same numbers: the host (or the Cloudflare server) builds them in endStats() (03-sim) when the
@@ -18148,7 +18159,7 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
     const og=el.querySelector('.lo-qo');og.textContent=Q.o||'';og.hidden=!Q.o;og.lang=Q.l||'';og.dir=/^(ar|fa|he|ur)$/.test(Q.l||'')?'rtl':'ltr';el.querySelector('.lo-qa').textContent=(Q.at?'attributed to ':'')+Q.a;void qe.offsetWidth;qe.classList.add('in');}}
   if(el.hidden){LOAD.tipI=Math.floor(Math.random()*LOAD_TIPS.length);clearInterval(LOAD.tipT);const tip=()=>{el.querySelector('.lo-tip span').textContent=LOAD_TIPS[LOAD.tipI++%LOAD_TIPS.length];};tip();LOAD.tipT=setInterval(tip,4500);}
   el.hidden=false;window.LOADING=true;}
-function loadFromG(mode){if(!G)return;loadShow({mode,map:G.mapKey,facs:G.teams.filter(T=>!T.reb).map(T=>T.fac),tm:G.teams.filter(T=>!T.reb).map(T=>T.tm),me:ME,cols:G.teams.filter(T=>!T.reb).map(T=>T.color),ai:G.teams.filter(T=>!T.reb).map(T=>!!T.ai),bases:BASES.slice(0,G.N||G.teams.length)});}
+function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map(T=>!!T.ai),bases:BASES.slice(0,G.N||pt.length)});}
 function loadStep(label,p){const el=LOAD.el;if(!el)return;const s=el.querySelectorAll('.lo-s span');s[0].textContent=label;s[1].textContent=Math.round(p*100)+'%';el.querySelector('.lo-bar i').style.width=(p*100).toFixed(1)+'%';}
 function loadHide(){clearInterval(LOAD.tipT);LOAD.tipT=null;if(LOAD.el)LOAD.el.hidden=true;window.LOADING=false;
   // a battle hosted on Cloudflare waits (up to 20 s) until every player is past the loading screen ('rd' in their presence)
@@ -18160,14 +18171,14 @@ function loadFrame(){return new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r()
 const LOAD_WD=20000,LOAD_WDMAX=60000;   // a step is given up after 20 s without progress (LOAD.beat; only the shader warm-up beats) and after 60 s in any case (his RTX 2070 needed 30 s one-at-a-time)
 async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(_){}try{idBattleReset();idStart();}catch(e){console.warn('identity',e);}const tok=++LOAD.tok,g=G,mode=MODE==='single'?(g.sandbox?'sandbox':'single'):MODE;
   // the 3D models of the shared scenery and of the nations in this battle (only those) download while the ground is painted
-  const mp=modelsFor(g.teams.map(T=>T.fac),(d,n)=>{if(tok===LOAD.tok)loadStep('Loading 3D models… '+d+' of '+n,.08+.3*d/n);});
+  const mp=modelsFor(g.teams.filter(T=>!T.reb&&!T.neutral).map(T=>T.fac),(d,n)=>{if(tok===LOAD.tok)loadStep('Loading 3D models… '+d+' of '+n,.08+.3*d/n);});
   mp.then(r=>setTimeout(()=>{if(G!==g||typeof pushLog!=='function')return;if(!MODELS.ready)pushLog('Detailed 3D models could not load on this device ('+(MODELS.err||'unknown')+'). Showing simple shapes.','bad');
     else if(r.bad.length)pushLog(r.bad.length+' of '+r.n+' 3D models did not load ('+r.bad.join(', ')+'). Those units show simpler shapes.','bad');},500));
   initAudio();loadFromG(mode);g.paused=true;
   const live=()=>tok===LOAD.tok&&G===g;let tc=null;
   // [label, progress, work, is3dStart]; the battle clock stays held through every step
   // (the painted ground is held back from G.terrain until the end: the view draws nothing while G.terrain is unset)
-  const steps=[['Generating terrain…',.08,()=>{paintTerrainNow();tc=g.terrain;g.terrain=null;loadMap(g.mapKey,BASES.slice(0,g.teams.length),g.teams.map(T=>T.color),ME,g.thumb);
+  const steps=[['Generating terrain…',.08,()=>{paintTerrainNow();tc=g.terrain;g.terrain=null;const pt=g.teams.filter(T=>!T.reb&&!T.neutral);loadMap(g.mapKey,BASES.slice(0,pt.length),pt.map(T=>T.color),ME,g.thumb);
       // bake the tactical map's ground now, while the GPU is idle: baked on the first battle frame it has to read pixels
       // back after all the 3D work queued ahead of it, which froze that frame for seconds on phones and slow PCs
       try{if(G===g&&g.thumb&&!g.mmBase)g.mmBase=mmBase();}catch(e){}}],
@@ -18686,8 +18697,8 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=
     if(G&&(TC.glide||TC.touch))tcTick(dt);
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
   if(!window.LOADING)QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
-  if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
-  if(typeof pqPos==='function')pqPos();   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
+  try{if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}
+    if(typeof pqPos==='function')pqPos();}catch(err){console.error(err);}   /* production badges follow the camera every frame (their contents still refresh ~8x a second) */
   requestAnimationFrame(loop);}
 // Hosting from a hidden or minimized window. Browsers stop drawing frames for a page you can't see (requestAnimationFrame
 // pauses completely, and ordinary timers slow to about once a second), and the host's browser runs the whole battle, so
@@ -18793,7 +18804,7 @@ function tkPublic(k,a,b,tx){try{if(!G||!TK.on||KC.on||MODE==='replay')return;con
   if(k==='oil')tkHead(`${nm(a)} forces seize an oil derrick${b>=0&&T[b]?' from the '+nm(b)+' side':''}`,1);
   else if(k==='pow'&&tx)tkHead(`${nm(a)} forces unleash ${String(tx).slice(0,40)}`,2);}catch(e){}}
 function tkPoll(){try{if(!G||!TK.on||TK.G!==G){if(!G||TK.G!==G)clearInterval(TK.tm);return;}
-  for(const T of G.teams){if(T.out&&!TK.out[T.id]){TK.out[T.id]=1;const nm=T.F.name;tkHead(T.id===ME?`${tkOwn()} has capitulated`:`${nm} eliminated${T.whyOut?': '+String(T.whyOut).replace(/\.$/,''):''}`,2);}}
+  for(const T of G.teams){if(T.reb||T.neutral)continue;if(T.out&&!TK.out[T.id]){TK.out[T.id]=1;const nm=T.F.name;tkHead(T.id===ME?`${tkOwn()} has capitulated`:`${nm} eliminated${T.whyOut?': '+String(T.whyOut).replace(/\.$/,''):''}`,2);}}
 }catch(e){}}
 if(typeof window!=='undefined'){window.__tk=TK;}
 try{tkApply();}catch(e){}
@@ -18887,13 +18898,13 @@ function idPeer(peer){try{const q=NET.game&&NET.game.peers().find(x=>x.peer===pe
 function idLobbyIds(){return [idSelf(),...NET.lobby.map(p=>idPeer(p.peer))].concat((NET.ais||[]).map(()=>null)).map(x=>x||0);}
 // Paint the teams of the battle that is starting (before any model is built): chosen colours first, then a de-clash pass
 function idStart(){const ids=IDS_PEND;IDS_PEND=null;if(!G||!G.teams)return;const N=G.teams.length,cd=(p,q)=>{const a=hexRGB(p),b=hexRGB(q);return Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);};
-  const want=G.teams.map((T,i)=>{const d=idClean(ids?ids[i]:(i===ME&&MODE==='single'?idSelf():null));T.emb=d&&d.e||'';return d&&d.c||'';});
+  const want=G.teams.map((T,i)=>{if(T.reb||T.neutral)return'';const d=idClean(ids?ids[i]:(i===ME&&MODE==='single'?idSelf():null));T.emb=d&&d.e||'';return d&&d.c||'';});
   const ALT=['#e8e8e8','#d98c3a','#36c2c9','#d94fa0','#a3d13a','#8b6cf6','#f2d14a','#e2483d','#4a80e8','#3fae5c','#c97b4a'],out=[];
-  if(SET.cb){G.teams.forEach((T,i)=>{T.color=ID_CB[i%ID_CB.length];T.dark=shade(T.color,.45);});return;}
-  const PK=G.pcP||[];for(let i=0;i<N;i++)if(PK[i]>=0)out[i]=G.teams[i].color;   // a colour picked in the lobby wins over the profile colour and is never moved
-  for(let i=0;i<N;i++)if(!out[i]&&want[i]&&!out.some(c=>c&&cd(c,want[i])<.45))out[i]=want[i];
-  for(let i=0;i<N;i++){if(out[i])continue;let c=G.teams[i].color;if(out.some(q=>q&&cd(q,c)<.45))c=ALT.find(a=>out.every(q=>!q||cd(q,a)>=.45))||ALT[i%ALT.length];out[i]=c;}
-  G.teams.forEach((T,i)=>{if(T.color!==out[i]){T.color=out[i];T.dark=shade(out[i],.45);}});}
+  if(SET.cb){G.teams.forEach((T,i)=>{if(T.reb||T.neutral)return;T.color=ID_CB[i%ID_CB.length];T.dark=shade(T.color,.45);});return;}
+  const PK=G.pcP||[];for(let i=0;i<N;i++)if(!G.teams[i].reb&&!G.teams[i].neutral&&PK[i]>=0)out[i]=G.teams[i].color;   // a colour picked in the lobby wins over the profile colour and is never moved
+  for(let i=0;i<N;i++)if(!G.teams[i].reb&&!G.teams[i].neutral&&!out[i]&&want[i]&&!out.some(c=>c&&cd(c,want[i])<.45))out[i]=want[i];
+  for(let i=0;i<N;i++){if(G.teams[i].reb||G.teams[i].neutral||out[i])continue;let c=G.teams[i].color;if(out.some(q=>q&&cd(q,c)<.45))c=ALT.find(a=>out.every(q=>!q||cd(q,a)>=.45))||ALT[i%ALT.length];out[i]=c;}
+  G.teams.forEach((T,i)=>{if(T.reb||T.neutral)return;if(T.color!==out[i]){T.color=out[i];T.dark=shade(out[i],.45);}});}
 /* ---------- emblems ---------- */
 function idDrawEmb(c,key,cx,cy,r,col){c.save();c.translate(cx,cy);c.lineJoin='round';c.fillStyle=col||'#fff';c.strokeStyle='rgba(0,0,0,.85)';c.lineWidth=Math.max(1,r*.14);const P=(pts)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0]*r,p[1]*r):c.moveTo(p[0]*r,p[1]*r));c.closePath();c.fill();c.stroke();};
   switch(key){
@@ -18938,7 +18949,7 @@ function idTick(){if(!G||!G.ents||G.over)return;if(G.t<IDR.lastT||G.t-IDR.lastT<
   for(const id of IDR.tank)if(!alive.has(id)){IDR.tank.delete(id);IDR.lost++;}
   if(fort){IDR.fortT+=Math.min(dt,5);if(IDR.fortT>IDR.fortBest)IDR.fortBest=IDR.fortT;}else IDR.fortT=0;}
 function idFinish(winner,won){if(!G||G.sandbox||G.idDone)return;G.idDone=1;const T=G.teams[ME];if(!T)return;idTick();const s=idStore(),st=T.st||{},S=G.endStats,P=S&&S.p&&S.p[ME];
-  const foes=G.teams.filter(Q=>!Q.reb&&!ally(Q.id,ME)).length,mates=G.teams.filter(Q=>ally(Q.id,ME)).length;const hard=G.teams.some(Q=>!ally(Q.id,ME)&&Q.ai&&Q.ai.d>=2)||(MODE==='single'&&setup.d>=2);
+  const foes=G.teams.filter(Q=>!Q.reb&&!Q.neutral&&!ally(Q.id,ME)).length,mates=G.teams.filter(Q=>!Q.reb&&!Q.neutral&&ally(Q.id,ME)).length;const hard=G.teams.some(Q=>!Q.reb&&!Q.neutral&&!ally(Q.id,ME)&&Q.ai&&Q.ai.d>=2)||(MODE==='single'&&setup.d>=2);
   const lu=P?P.lu:Math.max(0,(T.lost|0)-(st.lb|0)),secs=Math.round(G.t);
   s.n++;s.hist.unshift({t:Date.now(),f:T.fac,won:won?1:0,s:secs,foes,mates,map:G.mapKey,m:MODE==='single'?'solo':'online',lu,ku:P?P.ku:st.ku|0});s.hist.length=Math.min(s.hist.length,40);
   const got=[],add=k=>{if(!s.earned[k]){s.earned[k]=Date.now();got.push(k);}};
@@ -19407,10 +19418,13 @@ function pwView(){const k=Math.floor(G.t*2),c=G._pwv;if(c&&c.k===k)return c;cons
    Battle: Destroy every enemy building (N left). Missions: the current objective with its check state (replaces the old
    mission objectives box). Missile / uplink countdowns stay as a small second line under it. */
 const GOAL={pk:{},key:'',fl:0,top:-1,hbT:0,hbW:0,hbH:0,hbHid:null,hbTop:40};
-function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}const me=G.teams[ME];if(!me)return null;const enemy=T=>!T.reb&&!T.out&&!ally(T.id,ME);const B=['hq','barracks','factory','airfield','shipyard'];
+function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}const me=G.teams[ME];if(!me)return null;const enemy=T=>!T.reb&&!T.neutral&&!T.out&&!ally(T.id,ME);const B=['hq','barracks','factory','airfield','shipyard'];
   if(G.camp){const c=G.camp,m=c.m,done=m.obj.filter(o=>c.o[o[0]]).length,cur=m.obj.find(o=>!c.o[o[0]]);
     return{k:'m'+done+(cur?cur[0]:''),h:`<b>${m.title}</b><i>·</i>`+(cur?`<span class="gb">☐</span> ${cur[1]}`:`<span class="gk">☑</span> All objectives complete`)+`<i>·</i><span class="gn">${done} of ${m.obj.length} done</span>`+(c.status?`<i>·</i><span class="gs">${c.status}</span>`:'')};}
-  if(G.battle&&!G.sandbox){let n=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&G.teams[e.team]&&enemy(G.teams[e.team]))n++;
+  if(G.battle&&!G.sandbox){let n;
+    if(MODE==='client'){if(!Array.isArray(G.bcd))return{k:'bu',h:`<b>Battle</b><i>·</i>Destroy every enemy building`};
+      n=0;for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T&&enemy(T))n+=(G.bcd[i]|0);}}
+    else{n=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&G.teams[e.team]&&enemy(G.teams[e.team]))n++;}
     return{k:'b'+n,h:`<b>Battle</b><i>·</i>Destroy every enemy building <span class="gn">(${n} left)</span>`};}
   return null;}
 function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn');if(o&&o.dataset.h){o.dataset.h='';o.innerHTML='';}return;}
@@ -19774,7 +19788,7 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl h1{margin:0;font-size:34px;letter-spacing:.14em;font-weight:700;color:#eef3e8;text-shadow:0 0 14px #7fb88a66}
 #mpl .mcode{font:700 26px var(--mono,monospace);letter-spacing:.2em;color:#e3b341}
 #mpl .mnet{margin-left:auto;font-size:15px;opacity:.7}
-#mpl .mleft{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;padding-right:4px}
+#mpl .mleft{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding-right:4px}
 #mpl table{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0 5px}
 #mpl .mfr:not(.sp) th:nth-child(1){width:35%}#mpl .mfr:not(.sp) th:nth-child(2){width:15%}#mpl .mfr:not(.sp) th:nth-child(3){width:22%}#mpl .mfr:not(.sp) th:nth-child(4){width:14%}#mpl .mfr:not(.sp) th:nth-child(5){width:14%}
 #mpl .mfr.sp th:nth-child(1){width:40%}#mpl .mfr.sp th:nth-child(2){width:18%}#mpl .mfr.sp th:nth-child(3){width:26%}#mpl .mfr.sp th:nth-child(4){width:16%}
@@ -19808,14 +19822,17 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl .mchat{grid-column:1/3;display:flex;flex-direction:column;gap:6px;min-height:0}
 #mpl .mlog{height:clamp(60px,10vh,100px);overflow:auto;background:#0f130f;border:1px solid #3b4a3d;border-radius:4px;padding:8px 12px;font-size:16px;line-height:1.45;color:#c4d0c1}
 #mpl .mlog div{white-space:pre-wrap}#mpl .mchat input{font-size:17px;padding:8px 12px;background:#101511;border:1px solid #3b4a3d;border-radius:4px;color:#e4eadf}
-#mpl .mft{grid-column:1/3;display:flex;align-items:center;gap:16px}
+#mpl .mft{grid-column:1/3;display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
 #mpl .mbtn{font:700 24px inherit;font-family:inherit;letter-spacing:.14em;padding:12px 38px;min-width:230px;color:#e9efe3;background:linear-gradient(180deg,#4a5649,#2c342c);border:1px solid #8ea88f;border-radius:4px;cursor:pointer;box-shadow:0 0 0 1px #000a,inset 0 1px 0 #ffffff33}
+#mpl .mft .mbtn{order:1;flex-shrink:0;white-space:nowrap}
 #mpl .mbtn:hover:not(:disabled){box-shadow:0 0 0 1px #000a,0 0 16px #7fb88acc;border-color:#bfe3c5}
 #mpl .mbtn:disabled{opacity:.45;cursor:default}#mpl .mbtn.on{background:linear-gradient(180deg,#2f8a52,#1c5a34)}
 #mpl .mbtn.rdyok{box-shadow:0 0 0 2px #53e08a,0 0 22px #53e08a99;animation:rdyp 1.4s ease-in-out infinite}
 #mpl .mbtn.sec{min-width:0;font-size:17px;letter-spacing:.08em;padding:10px 18px}
-#mpl .mmid{flex:1;font-size:16px;opacity:.82;min-width:0}
-#mpl .mft .mback{margin-left:auto}
+#mpl .mmid{order:2;flex:1 1 180px;font-size:16px;opacity:.82;min-width:0}
+#mpl .mft .lkcd{order:2;flex:1 1 200px;box-sizing:border-box;padding:5px 10px;font-size:14px;min-width:0}
+#mpl .mft:has(.lkcd) .mmid{display:none}
+#mpl .mft .mback{order:3;margin-left:auto}
 #mpl .lkinv{padding:8px 10px}
 .mpldd{width:100%;margin:4px 0;padding:7px 9px;font:700 14px system-ui,sans-serif;color:#eef3f6;background:#0d1418;border:2px solid #5f7f9f;border-radius:4px}
 /* laptops (1536x~690 after browser bars): placed AFTER base rules so media overrides apply cleanly without clipping */
@@ -19823,7 +19840,8 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 @media (max-width:1350px){#mpl .mfr{grid-template-columns:minmax(0,1fr) minmax(240px,305px);gap:10px 14px;padding:14px 16px 12px}#mpl th{font-size:11px;padding:2px 5px;letter-spacing:.1em}#mpl td{padding:4px 5px;font-size:14px}#mpl select{font-size:13px;min-height:28px;padding:2px 5px}#mpl .pcb{font-size:13px;min-height:28px;padding:2px 5px;gap:5px}#mpl .pcb i{width:20px;height:15px}#mpl .mrd{font-size:12px;letter-spacing:.02em}#mpl .mnm{gap:5px}#mpl .mtag{font-size:10px;padding:1px 6px}}
 @media (max-width:1100px){#mpl .mfr{grid-template-columns:minmax(0,1fr) minmax(215px,265px);gap:8px 12px}#mpl .mfr:not(.sp) th:nth-child(1){width:34%}#mpl .mfr:not(.sp) th:nth-child(2){width:14%}#mpl .mfr:not(.sp) th:nth-child(3){width:23%}#mpl .mfr:not(.sp) th:nth-child(4){width:14%}#mpl .mfr:not(.sp) th:nth-child(5){width:15%}#mpl select,#mpl .pcb{font-size:12px}#mpl .mrd{font-size:11px}}
 @media (max-width:960px){#mpl{padding:4px 6px}#mpl .mfr{width:98vw;height:96vh;padding:8px 10px;gap:6px 10px;grid-template-columns:minmax(0,1fr) minmax(175px,215px)}#mpl h1{font-size:18px}#mpl .mcode{font-size:15px}#mpl .mnet{font-size:12px}#mpl table{table-layout:fixed;width:100%;border-spacing:0 2px}#mpl .mfr.sp th:nth-child(1){width:38%}#mpl .mfr.sp th:nth-child(2){width:20%}#mpl .mfr.sp th:nth-child(3){width:26%}#mpl .mfr.sp th:nth-child(4){width:16%}#mpl .mfr:not(.sp) th:nth-child(1){width:34%}#mpl .mfr:not(.sp) th:nth-child(2){width:14%}#mpl .mfr:not(.sp) th:nth-child(3){width:22%}#mpl .mfr:not(.sp) th:nth-child(4){width:14%}#mpl .mfr:not(.sp) th:nth-child(5){width:16%}#mpl th{font-size:10px;padding:1px 3px;letter-spacing:.06em}#mpl td{padding:3px 4px;font-size:12px;overflow:hidden}#mpl td:last-child{width:auto}#mpl .mnm{gap:4px;flex-wrap:wrap}#mpl .mtag{font-size:9px;padding:1px 4px}#mpl select,#mpl td select,#mpl .mfr.sp td select{font-size:11px;min-height:24px;padding:1px 4px;max-width:100%;width:100%;min-width:0;box-sizing:border-box}#mpl .mnm select{width:auto;max-width:46%}#mpl .pcb{padding:2px 4px;min-height:24px;font-size:11px;gap:4px;max-width:100%;width:100%;overflow:hidden;box-sizing:border-box}#mpl .pcb i{width:18px;height:14px;flex-shrink:0}#mpl .mrd{font-size:10px}#mpl .mpv{max-width:100%}#mpl .mpv canvas{width:100%;height:auto;max-height:36vh}#mpl .mmap{font-size:15px}#mpl .mmapn{font-size:11px}#mpl .mopts{padding:6px 8px;gap:6px 10px;font-size:12px}#mpl .mchip{font-size:11px;padding:3px 7px}#mpl .mbtn{font-size:14px;padding:6px 14px;min-width:100px}#mpl .mmid{font-size:11px}#mpl .mft{gap:8px}}
-@media (max-width:600px){#mpl .mfr{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;overflow-y:auto}#mpl .mhd,#mpl .mchat,#mpl .mft{grid-column:1}#mpl .mright{overflow:visible}#mpl .mpv{max-width:calc(24vh * 1.455)}#mpl .mpv canvas{max-height:24vh}}
+@media (max-height:500px){#mpl{padding:2px 4px}#mpl .mfr{box-sizing:border-box;width:99vw;height:98vh;padding:6px 8px;gap:4px 8px;grid-template-columns:minmax(0,1fr) minmax(150px,195px);grid-template-rows:auto minmax(0,1fr) auto auto}#mpl .mhd{gap:8px}#mpl h1{font-size:14px;letter-spacing:.08em}#mpl .mcode{font-size:13px}#mpl .mnet{font-size:11px}#mpl .mleft{gap:4px;overflow-y:auto}#mpl table{border-spacing:0 1px}#mpl th{font-size:9px;padding:1px 3px}#mpl td{padding:2px 3px;font-size:11px}#mpl select,#mpl td select,#mpl .pcb{font-size:11px;min-height:20px;height:22px;padding:1px 3px}#mpl .lkflag{width:20px;height:12px}#mpl .pcb i{width:14px;height:11px}#mpl .mtag{font-size:9px;padding:0 4px}#mpl .mrd{font-size:10px}#mpl .mopts{padding:3px 6px;gap:4px 8px;font-size:11px}#mpl .mchip{font-size:10px;padding:2px 6px}#mpl .mnatinfo{padding:4px 6px;font-size:11px}#mpl .mright{gap:4px;overflow-y:auto}#mpl .mpv{padding:2px}#mpl .mpv canvas{max-height:84px}#mpl .mmap{font-size:13px}#mpl .mmapn{font-size:10px;line-height:1.2}#mpl .mpldd{font-size:11px;padding:3px 5px}#mpl .lkinv{padding:4px 6px;gap:3px}#mpl .lkinv .lkh{font-size:10px}#mpl .lkinv input,#mpl .lkinv button{padding:3px 6px;font-size:10px}#mpl .mchat{gap:2px}#mpl .mlog{height:24px;padding:2px 6px;font-size:11px;line-height:1.2}#mpl .mchat input{display:none}#mpl .mft{gap:4px 8px}#mpl .mbtn{font-size:12px;padding:4px 10px;min-width:72px;letter-spacing:.08em}#mpl .mbtn.sec{font-size:11px;padding:4px 8px}#mpl .mmid{font-size:11px;flex:1 1 160px}#mpl .mft .lkcd{padding:3px 8px;font-size:11px;gap:6px;flex:1 1 180px}#mpl .mft .lkcd button{font-size:10px;padding:2px 6px}}
+@media (max-width:600px){#mpl .mfr{box-sizing:border-box;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto auto auto;align-content:start;overflow-y:auto}#mpl .mfr.sp{grid-template-rows:auto auto auto auto}#mpl .mleft{overflow-y:visible}#mpl .mhd,#mpl .mchat,#mpl .mft{grid-column:1}#mpl .mright{overflow:visible}#mpl .mpv{max-width:calc(24vh * 1.455)}#mpl .mpv canvas{max-height:24vh}#mpl .mft .mmid,#mpl .mft .lkcd{order:4;flex:1 0 100%}#mpl .mbtn{min-width:96px;padding:7px 12px;font-size:13px}}
 `;document.head.appendChild(s);
 const _t=LK.toast;LK.toast=function(m){try{mplLog(m);}catch(e){}return _t(m);};})();
 function mplLog(m){MPL.log.push(String(m));if(MPL.log.length>80)MPL.log.shift();const l=document.getElementById('mplLog');if(l){const d=document.createElement('div');d.textContent=String(m);l.append(d);l.scrollTop=l.scrollHeight;}}
@@ -19895,7 +19913,7 @@ function mplShow(D){
     const keys=(D.allMaps&&typeof mapListKeys==='function'?mapListKeys():(typeof BM_KEYS!=='undefined'&&BM_KEYS.length?BM_KEYS:typeof BATTLE_MAPS!=='undefined'?BATTLE_MAPS.map(r=>Array.isArray(r)?r[0]:r):Object.keys(MAPS))).filter(k=>MAPS[k]&&(D.allMaps||(MAPS[k].max||8)>=Math.max(2,D.nn||1)));   /* BATTLE_MAPS rows are [key,min,max]: reading them as names left ONE map in the list (Abdullah 21:22 "Multiplayer map selection is stuck") */
     for(const k of keys){const o=document.createElement('option');o.value=k;const M=MAPS[k];o.textContent=(M.name||k)+'  ('+(M.min||2)+'–'+(M.max||8)+')';s.append(o);}
     if(!keys.includes(D.mk)){const o=document.createElement('option');o.value=D.mk;o.textContent=(MAPS[D.mk]||{}).name||D.mk;s.prepend(o);}s.value=D.mk;
-    s.onchange=()=>{if(D.onMapPick){D.onMapPick(s.value);return;}const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{if(MAPS[v].bm||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(v)))SET.bmap=v;else SET.map=v;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
+    s.onchange=()=>{if(D.onMapPick){D.onMapPick(s.value);return;}const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{SET.mpmap=v;NET._prevMap=null;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
     if(D.onRandomMap){const row=E('div','mmaprow'),rb=E('button','mchip','Random');rb.type='button';rb.title='Pick a random battlefield';rb.onclick=D.onRandomMap;row.append(s,rb);R.append(row);}else R.append(s);}   /* the dropdown is the one way to pick the map (Abdullah 18:54 "There should not be a separate map selection page") */
   if(D.spotNote)R.append(E('div','mmapn',D.spotNote));
   if(D.onResetSpots){const rb=E('button','mchip','Reset start spots');rb.type='button';rb.onclick=D.onResetSpots;R.append(rb);}
@@ -20015,7 +20033,7 @@ function svFront(){try{if(!G||!G.map||!G.ents||!G.teams[ME])return null;const W=
   const hex=c=>{const m=/^#?([0-9a-f]{6})$/i.exec(String(c||''));return m?[0,2,4].map(i=>parseInt(m[1].substr(i,2),16)):[200,170,80];};
   return {w:W,h:H,d:btoa(d),c:hex(G.teams[ME].color),e:foes?[150,62,50]:null};}catch(e){return null;}}
 function svMeta(id,name,kind){const T=G.teams[ME]||G.teams[0],mp=MAPS[G.mapKey];return {id,name,kind,ts:Date.now(),fmt:SV_FMT,pv:NET_PV,map:G.mapKey,mapName:mp&&mp.name||G.mapKey,fac:T.fac,facName:T.F&&T.F.name||T.fac,
-  t:Math.round(G.t),camp:G.camp?G.camp.id:null,n:G.teams.filter(x=>!x.reb).length,thumb:svThumb(),wt:svFront()};}
+  t:Math.round(G.t),camp:G.camp?G.camp.id:null,n:G.teams.filter(x=>!x.reb&&!x.neutral).length,thumb:svThumb(),wt:svFront()};}
 /* rolling autosave: 3 slots (auto, auto2, auto3) - an empty one is used first, then the oldest is overwritten, so one bad write never costs the only copy (queue "Never lose progress") */
 async function svAutoSlot(){const ids=['auto','auto2','auto3'];let L=[];try{L=(await svList()).filter(m=>m.kind==='auto');}catch(e){}
   const free=ids.find(i=>!L.some(m=>m.id===i));if(free)return free;const old=L.filter(m=>ids.includes(m.id)).sort((x,y)=>x.ts-y.ts)[0];return old?old.id:'auto';}
@@ -20683,7 +20701,7 @@ function edgeAlert(m,k,x,y){if(!G||SET.edgeAl===0||!(x>=0)||!(y>=0))return;if(ED
 function edgeGo(q){try{centerOn(q.x,q.y);}catch(e){}q.t=-1e15;}
 const _edgeP={x:0,y:0,z:0},_edgePut=[0,0,0,0,0,0];
 function edgeTick(){const A=EDGE.a;if(!A.length&&!EDGE.el)return;const now=performance.now();
-  const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu');
+  const off=!G||G.over||SET.edgeAl===0||EDGE.g!==G||(window.PHX&&PHX.on)||(typeof KC!=='undefined'&&KC.on)||document.body.classList.contains('inMenu')||!CAM||window.LOADING;
   for(let i=A.length-1;i>=0;i--)if(off||now-A[i].t>EDGE.LIFE){if(A[i].b)A[i].b.remove();A.splice(i,1);}
   if(!A.length){if(EDGE.el&&EDGE._disp!==0){EDGE._disp=0;EDGE.el.style.display='none';}return;}
   let el=EDGE.el;if(!el){const st=document.createElement('style');st.textContent='#edgeAl{position:fixed;z-index:7;pointer-events:none;overflow:hidden}#edgeAl button{position:absolute;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;padding:0;border-radius:50%;border:2px solid var(--c);background:rgba(8,12,10,.82);color:var(--c);font:700 17px/30px system-ui,sans-serif;text-align:center;cursor:pointer;pointer-events:auto;box-shadow:0 1px 6px rgba(0,0,0,.6);will-change:transform}#edgeAl button.vhov,#edgeAl button:hover{background:rgba(40,50,44,.95)}#edgeAl button i{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px 0 0 -7px;border:7px solid transparent;border-left:11px solid var(--c);border-right:0;transform:rotate(var(--r)) translateX(22px);transform-origin:7px 7px;pointer-events:none}body.inMenu #edgeAl,body.phOn #edgeAl{display:none!important}';document.head.appendChild(st);
@@ -21677,7 +21695,7 @@ function pqRender(force){if(!G||G.over){if(PQ.el)PQ.el.hidden=true;return;}pqEns
   if(PQ.el&&!PQ.el.hidden)for(let i=0;i<PQ.pqp.length;i++){const pb=PQ.pqp[i],b=G.byId.get(+pb.dataset.b);if(b){const w=Math.round(pqProg(b)*100)+'%';if(pb._w!==w){pb._w=w;pb.style.width=w;}}}}
 // per-frame GPU-composited positioning of active production badges (zero layout, zero allocations)
 function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
-  if(!G||G.over||!PQ.map){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
+  if(!G||G.over||!PQ.map||!CAM||window.LOADING){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
   const vw=typeof VW==='number'&&VW>0?VW:innerWidth,vh=typeof VH==='number'&&VH>0?VH:innerHeight;
   for(let i=0;i<n;i++){const it=A[i],e=it.e,d=PQ.mapEls[i];
     if(!e||e.dead||!e.q||!e.q.length){if(d._disp!==0){d._disp=0;d.style.display='none';}continue;}
@@ -21687,7 +21705,7 @@ function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
     const px=(p.x+.5)|0,py=(p.y+.5)|0;
     if(d._px!==px||d._py!==py){d._px=px;d._py=py;d.style.transform=`translate3d(${px-15}px,${py-15}px,0)`;}}}
 // floating badge + progress ring over each producing building of mine (contents at ~8 Hz; position tracks camera every frame in pqPos)
-function pqMap(){if(!G||G.over||!PQ.map){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
+function pqMap(){if(!G||G.over||!PQ.map||!CAM||window.LOADING){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
   for(let i=0,bn=B.length;i<bn;i++){const e=B[i];if(!e.isB||e.team!==ME||e.dead||!e.q||!e.q.length||!CATS.includes(e.kind))continue;
     let d=PQ.mapEls[n];if(!d){d=document.createElement('div');d.innerHTML='<i></i><b></b>';PQ.map.append(d);PQ.mapEls[n]=d;}
     const h=(typeof groundH==='function'?groundH(e.x,e.y):0)+46;
@@ -25487,7 +25505,7 @@ function noStarMap(tex,name){const sp=NOSTAR[name],im=tex&&tex.image;if(!sp||!im
     for(let i=0;i<24;i++){const a=i/24*6.283,sx=Math.round(cx*k+Math.cos(a)*d)-x0,sy=Math.round(cy*k+Math.sin(a)*d)-y0;if(sx<0||sy<0||sx>=bw||sy>=bh)continue;const off=(sy*bw+sx)*4;px.push([img[off],img[off+1],img[off+2]]);}
     if(!px.length)continue;const med=ch=>{const v=px.map(q=>q[ch]).sort((p,q)=>p-q);return v[v.length>>1];};const R=med(0),G=med(1),B=med(2);
     const g=x.createRadialGradient(cx*k,cy*k,r*k*.8,cx*k,cy*k,(r+4)*k);g.addColorStop(0,`rgb(${R},${G},${B})`);g.addColorStop(1,`rgba(${R},${G},${B},0)`);x.fillStyle=g;x.beginPath();x.arc(cx*k,cy*k,(r+4)*k,0,6.283);x.fill();}
-   const t=texCrisp(tex.clone());t.source=new THREE.Source(cv);t.needsUpdate=true;out=t;}catch(e){console.warn('noStarMap',e);}
+   const t=texCrisp(tex.clone());t.source=new THREE.TextureSource(cv);t.needsUpdate=true;out=t;}catch(e){console.warn('noStarMap',e);}
   NOSTAR_C.set(ck,out);return out;}
 function tintedProto(key,team,kk){wxEnv();camoFreq(key);const LK=team&&team.fac?FLOOK[team.fac]:null;const id=key+'|'+(team?team.color:'none')+(kk||'')+(LK?team.fac:'');if(MODELS.tinted[id])return MODELS.tinted[id];const P=MODELS.proto[key];if(!P)return null;
   const tc=team?new THREE.Color(team.color).convertSRGBToLinear():null;const map=new Map();const root=P.scene;
@@ -27793,7 +27811,7 @@ function groundKit(e,o,P){const h=e.size/2,R=h+(e.kind==='hq'?30:22),up=rotG('un
   // DE-BLOCK slice 6: macro ground blotches (dust/dark soil) + dry scrub clumps (one shared texture/material each -> 2 merged draw calls instead of 6)
   if(!BKBLO){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g0=x.createRadialGradient(32,32,2,32,32,32);g0.addColorStop(0,'rgba(255,255,255,.34)');g0.addColorStop(.6,'rgba(255,255,255,.16)');g0.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g0;x.fillRect(0,0,64,64);const t=texCrisp(new THREE.CanvasTexture(c));t.colorSpace=THREE.SRGBColorSpace;
     BKBLO={g:['#c4aa78','#463624','#968a64'].map(q=>_vcGeo(up,q)),m:new THREE.MeshBasicMaterial({map:t,vertexColors:true,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,fog:true})};
-    const g=new THREE.IcosahedronGeometry(1,0),pa=g.attributes.position;for(let i=0;i<pa.count;i++)pa.setY(pa.getY(i)*.55);g.computeVertexNormals();BKSCR={g:['#6b6a3c','#8a7a47','#5a5530'].map(q=>_vcGeo(g,q)),m:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:0})};g.dispose();}
+    const g=new THREE.IcosahedronGeometry(1,0),pa=g.attributes.position;for(let i=0;i<pa.count;i++)pa.setY(i,pa.getY(i)*.55);g.computeVertexNormals();BKSCR={g:['#6b6a3c','#8a7a47','#5a5530'].map(q=>_vcGeo(g,q)),m:new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1,metalness:0})};g.dispose();}
   for(let i=0;i<9;i++){const s=(14+rn(i+120)*26),m=new THREE.Mesh(BKBLO.g[i%3],BKBLO.m);m.scale.set(s,s*(.6+rn(i+125)*.7),1);m.rotation.x=-Math.PI/2;m.rotation.z=rn(i+130)*6.3;const a=rn(i+135)*6.283,d=R*(.5+rn(i+140)*1.5);m.position.set(Math.cos(a)*d,.31,Math.sin(a)*d);m.renderOrder=1;G3.add(m);}
   for(let i=0;i<8;i++){const a=rn(i+150)*6.283,d=R+8+rn(i+155)*45,cx=Math.cos(a)*d,cz=Math.sin(a)*d;if(Math.abs(cx)<14&&cz>0)continue;for(let k=0;k<3+(rn(i+160)*3|0);k++){const sc=.9+rn(i*7+k)*1.5,m=new THREE.Mesh(BKSCR.g[(i+k)%3],BKSCR.m);m.scale.set(sc*1.3,sc,sc*1.3);m.position.set(cx+(rn(i*5+k+170)-.5)*5,sc*.3,cz+(rn(i*5+k+180)-.5)*5);m.rotation.y=rn(i+k)*6.3;m.castShadow=false;m.userData.noDepth=true;G3.add(m);}}
   // debris by the wall: broken blocks, tyres, scrap sheets (shares BKROCK material -> merges with rocks)
