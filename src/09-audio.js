@@ -689,7 +689,7 @@ function stBattlePool(){ST.mode='battle';return AU.heat>ST.hot?'combat':'calm';}
 function stPlay(pool,fade,keepYt){if(!AU.ctx)return;if(!keepYt&&!(typeof YT_MUS!=='undefined'&&(YT_MUS.standby||YT_MUS.fadingOut||YT_MUS.xfade))&&typeof ytStop==='function'&&typeof YT_MUS!=='undefined'&&(YT_MUS.want||YT_MUS.on))ytStop();let D;try{D=stDecks();}catch(e){audioErr('soundtrack',e);return stFallback();}
   if(!AU.musicOn){ST.pool=pool;ST.off=1;for(const d of D)if(d.on)stOff(d,.3);return;}
   const id=stPick(pool);if(!id)return;const old=D[ST.cur],d=D[ST.cur===0?1:0],c=AU.ctx;
-  d.tok++;d.on=true;d.started=false;d.adv=false;d.id=id;d.pool=pool;d.fade=fade==null?ST.fade:fade;d.t0=performance.now();d.tryAt=0;d.held=0;d.blocked=0;d.old=old&&old.on?old:null;
+  d.tok++;d.on=true;d.started=false;d.adv=false;d.id=id;d.pool=pool;d.fade=fade==null?ST.fade:fade;d.t0=performance.now();d.tryAt=0;d.held=0;d.blocked=0;d._dynG=0;d.old=old&&old.on?old:null;
   d.g.gain.cancelScheduledValues(c.currentTime);d.g.gain.setValueAtTime(.0001,c.currentTime);
   const url='mus/st/'+id+'.mp3';ST.req.push(url);d.el.preload='auto';d.el.src=url;
   if(pool!==ST.pool)ST.since=performance.now();ST.cur=D.indexOf(d);ST.pool=pool;ST.id=id;ST.last[pool]=id;stStart(d);
@@ -740,7 +740,12 @@ function stTick(){try{AU.heat=Math.max(0,AU.heat-.006);if(!AU.ctx)return;
   if(ST.an){if(!ST.an.next&&c.currentTime>=ST.an.end-ST.fade){ST.an.next=1;stPlay(ST.an.then(),ST.fade);}if(c.currentTime>ST.an.end+.5)ST.an=null;return;}
   if(ST.mode==='battle'&&(ST.pool==='calm'||ST.pool==='combat')&&!(ST.pool==='calm'&&typeof ytHandlesCombat==='function'&&ytHandlesCombat())){const want=ST.pool==='calm'?(AU.heat>ST.hot?'combat':'calm'):(AU.heat<ST.cool?'calm':'combat');
     if(want!==ST.pool&&now-ST.since>=ST.dwell[ST.pool]){stPlay(want);return;}}
-  const d=ST.decks[ST.cur];if(d&&d.on&&d.started&&!d.adv&&isFinite(d.el.duration)&&d.el.duration>0&&d.el.currentTime>d.el.duration-ST.fade-.25)stNext(d);
+  const d=ST.decks[ST.cur];
+  if(ST.mode==='battle'&&d&&d.on&&d.started&&!d.old&&!d.adv&&now-d.t0>(d.fade+.5)*1000){
+    const sh=(typeof YT_MUS!=='undefined'&&YT_MUS&&YT_MUS.scrHeat)||0,eff=Math.max(sh,(AU.heat||0)*.8);
+    const tgtG=ST.gain*(ST.pool==='combat'?(.86+.22*eff):(.90+.16*eff));
+    if(Math.abs(tgtG-(d._dynG||ST.gain))>=.04){d._dynG=tgtG;d.g.gain.setTargetAtTime(tgtG,c.currentTime,.35);}}
+  if(d&&d.on&&d.started&&!d.adv&&isFinite(d.el.duration)&&d.el.duration>0&&d.el.currentTime>d.el.duration-ST.fade-.25)stNext(d);
 }catch(e){audioErr('soundtrack',e);}}
 setInterval(stTick,250);
 // iOS lets an <audio> element play later without a tap only if it first played during one: bless both decks then
