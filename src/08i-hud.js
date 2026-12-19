@@ -36,7 +36,7 @@ const HD_KEYS=HUD_OV.map(q=>q[0]);
    attack, troops under fire, unit lost, unit / building finished) and the team ping (FXH.mping) - any other display (the commander's
    radio) can read the same EDGE.last. View only: nothing here touches the simulation. Max 3, newest wins; Settings switch SET.edgeAl (default on), never over the command bar
    or the minimap (arrows stay inside the battlefield canvas, clear of the top bar and the bottom panels). ---------- */
-const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3,rt:0};
+const EDGE={a:[],el:null,g:null,last:null,rt:0,LIFE:6000,MAX:3};
 /* the arrow carries the SAME icon as the radio line of that report (radKind, 09b-radio.js): one sign language for both displays */
 const EDGE_K={atk:['⚠','#ff6a55','Under attack'],eye:['◉','#ffd27a','Enemy spotted'],lost:['✖','#ffb0a0','Unit lost'],done:['✔','#8fe38f','Ready'],plus:['✚','#8fc7ff','Reinforcements'],msg:['›','#d5ddd6','Report'],ping:['◆','#7fbcff','Ally ping']};
 const EDGE_PR={atk:3,lost:2,eye:1};

@@ -193,9 +193,11 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
       if(pos<4){for(let j=Math.min(3,_drCand.length);j>pos;j--){_drCand[j]=_drCand[j-1];_drDist[j]=_drDist[j-1];}_drCand[pos]=e;_drDist[pos]=d;}}
     for(let i=0;i<_drCand.length;i++)_drKeep.add(_drCand[i].id);}
   for(const [id,n] of DRS)if(!_drKeep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
+  let drMade=0;
   for(let i=0;i<_drCand.length;i++){const e=_drCand[i],d=_drDist[i];let n=DRS.get(e.id);
     const kind=e.kind==='heli'?'heli':e.kind==='jet'?'jet':((e.kind==='uav'||e.kind==='tb2'||(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta'))?'delta':'quad');
     if(!n||n.kind!==kind){if(n){n.g.gain.setTargetAtTime(0,now,.06);for(const o of n.os)try{o.stop(now+.3);}catch(_){}DRS.delete(e.id);}
+      if(drMade>=1||(typeof FJ!=='undefined'&&FJ.n))continue;
       if(SFX.sv>=24)continue;const nodes=[];const g=c.createGain();g.gain.value=0;nodes.push(g);const f=c.createBiquadFilter();nodes.push(f);const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);nodes.push(pan);}else g.connect(AU.sfx);
       let base=255;
       if(kind==='heli'){f.type='lowpass';f.frequency.value=420;f.Q.value=2.4;const am=c.createGain();am.gain.value=.5;nodes.push(am);const lfo=c.createOscillator();lfo.frequency.value=15.5+Math.random()*2;const lg=c.createGain();lg.gain.value=.48;lfo.connect(lg);lg.connect(am.gain);nodes.push(lfo,lg);
@@ -207,7 +209,7 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
       else{f.type='bandpass';f.frequency.value=1100;f.Q.value=.9;for(let k=0;k<4;k++){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=255*(1+k*.017);const og=c.createGain();og.gain.value=.3;o.connect(og);og.connect(f);os.push(o);nodes.push(o,og);}}
       f.connect(g);SFX.sv++;n={g,f,os,pan,kind,delta:kind==='delta',base,lastD:d,nodes,rel:0};
       const rel=()=>{if(n.rel)return;n.rel=1;SFX.sv=Math.max(0,SFX.sv-1);for(const nd of n.nodes)try{nd.disconnect();}catch(_){}};
-      os[0].onended=rel;try{for(const o of os)o.start(now);}catch(_){for(const o of os)try{o.stop();}catch(__){}rel();continue;}DRS.set(e.id,n);}
+      os[0].onended=rel;try{for(const o of os)o.start(now);}catch(_){for(const o of os)try{o.stop();}catch(__){}rel();continue;}DRS.set(e.id,n);drMade++;}
     const R=cam.dist*1.45,prox=Math.max(0,1-d/R)*Math.pow(700/cam.dist,.4),v=prox*(n.kind==='jet'?.11:n.kind==='heli'?.075:n.kind==='delta'?.09:.06);n.g.gain.setTargetAtTime(v,now,.1);
     const rv=(n.lastD-d)/.1;n.lastD=d;const dop=Math.max(.74,Math.min(1.32,1+rv/950));
     if(n.kind==='heli'){const lfo=n.os[n.os.length-1],spK=Math.min(1,(e.v||0)/Math.max(1,(e.s&&e.s.spd)||95));if(lfo)lfo.frequency.setTargetAtTime(14+spK*5.5,now,.15);n.f.frequency.setTargetAtTime((360+spK*240)*dop,now,.15);}
@@ -293,11 +295,12 @@ function sfxLaunch(x,y,cruise,hyp){if(!auOn())return;auHeat(hyp?.3:cruise?.2:.26
     nz(b,t+.08,2.6,'bandpass',600,1650,.48,2.2,null,1.4);osc(b,t+.1,'sawtooth',220,640,1.6,.12,.08,1.2);
     nz(b,t+.06,2.8,'lowpass',2200,320,.7,.7,null,1.4);nz(b,t+.1,3.0,'bandpass',880,220,.45,.9,AU.brown,1.2);
   }else{
-    nz(b,t,.07,'highpass',2200,0,.95,.7,null,1.6);nz(b,t+.02,.18,'bandpass',1600,650,.65,1.4,null,1.4);
+    const c0=AU.ctx;
+    nz(b,t,.07,'highpass',2200,0,.95,.7,null,1.6);
     osc(b,t,'sine',68,32,3.2,1.15,.01,1.8);osc(b,t,'triangle',110,42,.45,.45,.005,1.4);
-    nz(b,t+.04,3.1,'lowpass',2800,340,.95,.7,null,1.5);nz(b,t+.08,3.4,'bandpass',460,1550,.6,1.1,null,1.3);nz(b,t+.06,3.4,'bandpass',540,140,.6,.9,AU.brown,1.3);
-    const lc=(typeof fxPH==='function'&&fxPH())?3:5;
-    for(let i=0;i<lc;i++)nz(b,t+.12+Math.random()*1.7,.04+Math.random()*.05,'bandpass',1000+Math.random()*2600,0,.11*Math.random(),3,null,.3);
+    nz(b,t+.04,3.1,'lowpass',2800,340,.95,.7,null,1.5);nz(b,t+.06,3.4,'bandpass',520,160,.65,.9,AU.brown,1.3);
+    const lc=(typeof fxPH==='function'&&fxPH())?1:2;
+    setTimeout(()=>{if(AU.ctx!==c0||!auOn()||!AU.sfxOn)return;const t2=c0.currentTime;for(let i=0;i<lc;i++)nz(b,t2+Math.random()*.9,.04+Math.random()*.05,'bandpass',1000+Math.random()*2600,0,.11*Math.random(),3,null,.3);},220);
   }
   if(hyp){osc(b,t+.12,'sawtooth',1200,3100,1.1,.14,.04,1.3);nz(b,t+.14,1.6,'bandpass',2200,4800,.34,2.8,null,1.3);}}
 function sfxWhistle(x,y,dur){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('whis',2,.5,sp.v,.12))return;const t=AU.ctx.currentTime,d=Math.max(.8,Math.min(2.2,dur||1.2)),b=bus(sp,d+.2);
@@ -323,7 +326,11 @@ function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const 
   nz(b,t,.55,'lowpass',1100,110,1.05*k,.7,null,1.9);nz(b,t+.1,4,'lowpass',280,45,.92*k,.6,AU.brown,1.8);
   const mc=(typeof fxPH==='function'&&fxPH())?3:5;
   for(let i=0;i<mc;i++)nz(b,t+Math.min(2.4,.35+dd+Math.random()*1.9),.05+Math.random()*.11,'lowpass',520+Math.random()*1100,120,.2*k*(.35+Math.random()*.65),1.4,null,.3);}
-function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2))return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){if(SFX.sv>=24)break;const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};o.onended=rel;try{o.start(t+i*.6);o.stop(t+i*.6+.6);}catch(_){rel();}}}
+function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2)||SFX.sv>=24)return;const c=AU.ctx,t=c.currentTime,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t);
+  for(let i=0;i<5;i++){const s=t+i*.6;o.frequency.setValueAtTime(480,s);o.frequency.linearRampToValueAtTime(900,s+.5);g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(.08,s+.05);g.gain.linearRampToValueAtTime(.0001,s+.55);}
+  o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};
+  o.onended=rel;try{o.start(t);o.stop(t+3.02);}catch(_){rel();}}
 /* ---------- voices ---------- */
 const PHR={
   en:[['Ready.','Awaiting orders.','Standing by.'],['Moving out.','On my way.','Roger that.'],['Engaging!','Target acquired.','Weapons free!'],['Unit ready.','Reporting for duty.'],['Our base is under attack!']],

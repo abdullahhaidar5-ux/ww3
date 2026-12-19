@@ -13193,7 +13193,7 @@ const FXH={
       const kb=recentBlast(x,y),cr=Math.cos(rot),sr=Math.sin(rot),lkx=kb?(kb[0]*cr-kb[1]*sr):0,lky=kb?(kb[0]*sr+kb[1]*cr):0;
       const figs=P.body.children.map((f,i)=>deathMk(f,i*.12+Math.random()*.15,lkx?lkx*(.85+Math.random()*.3):0,lky?lky*(.85+Math.random()*.3):0));BODIES.push({o,t:0,figs,x,y});if(BODIES.length>(fxPH()?24:45)){const b=BODIES.shift();SCN.remove(b.o);}return;}
     if(o&&!o.userData.sinking){SCN.remove(o);OBJ.delete(id);}},
-  strike(x,y,t,r,sup,arc){if(sup)sfxAlarm();const gy=groundH(x,y)+1.5;
+  strike(x,y,t,r,sup,arc){if(sup){sfxAlarm();if(typeof FJ!=='undefined')FJ.hold=Math.max(FJ.hold||0,1);}const gy=groundH(x,y)+1.5;
     let MK=_MKPOOL.pop();
     if(!MK)MK=_mkAlloc();
     else{for(const o of MK.objs){o.visible=true;if(o.parent!==SCN)SCN.add(o);}}
@@ -14081,9 +14081,9 @@ function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.e
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
   const M=mslMake(kind,true),d=Math.hypot(tx-sx,ty-sy),g0=groundH(sx,sy),sh=g0+(UPHY[st]||20)*.85;
   // Stagger multi-missile salvos cleanly (0.16s apart) so each missile climbs smoothly without piling all launch bursts onto frame 0
-  const stag=Math.min(.64,Math.max(0,(i|0)*.16)),FD=Math.max(1.1,T-.04-stag);
+  const stag=.06+Math.min(.64,Math.max(0,(i|0)*.16)),FD=Math.max(1.1,T-.04-stag);
   const peak=cruise?0:Math.max(260,Math.min(680,d*.28));
-  M.g.visible=stag===0;M.g.position.set(sx,sh,sy);
+  M.g.visible=(i|0)===0;M.g.position.set(sx,sh,sy);
   BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-stag,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
   if(hyp&&typeof MARKERS!=='undefined')for(let q=MARKERS.length-1;q>=0;q--){const mk=MARKERS[q];if(!mk.hyp&&Math.hypot(mk.x-tx,mk.y-ty)<26){mk.hyp=1;break;}}}
 function mslSplit(mid,mx,my,mh,subs,hyp){
@@ -14139,7 +14139,7 @@ const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.66,.68,.72],_MB_DG=[.5,.
   _MB_SM0=[2.1,.88,.24],_MB_SMW=[.8,.83,.86],_MB_SM1=[.14,.11,.09],_MB_FR1=[1,.3,.1],_MB_ASH=[3.6,1.8,.45],
   _MSH_C0=[.5,.28,.12],_MSH_C1=[.3,.27,.24],_MSH_C2=[.52,.5,.47],_MSH_C3=[.4,.37,.33],_MSH_C4=[.55,.53,.5],_MSH_C5=[.34,.31,.28],_MSH_C6=[.5,.48,.45];
 let _mbT=0,_mbN=0,_mbGT=-1;
-function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now(),_mgt=G?G.t:-1;if((!G||_mgt!==_mbGT)&&now-_mbT>60){_mbT=now;_mbGT=_mgt;_mbN=0;}const burst=++_mbN;
+function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now(),_mgt=G?G.t:-1;if((!G||_mgt!==_mbGT)&&now-_mbT>60){_mbT=now;_mbGT=_mgt;_mbN=0;}const burst=++_mbN;if(typeof FJ!=='undefined')FJ.n++;
   const SF=typeof impactSurf==='function'?impactSurf(x,y):'desert',wet=SF==='water',ph=fxPH(),S=big?s*1.12:s*1.5,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y),k=(ph?.55:1)*(burst>1?.45:1),th=G&&G.map&&G.map.theme==='snow',wf=wet?.45:1,
     // the wall thrown outward is what the blast hit: white water, grey road dust, snow, or the map's own soil
     dust=wet?_MB_DW:SF==='hard'?_MB_DH:th?_MB_DS:SF==='green'?_MB_DG:_MB_DD,dust2=wet?_MB_W2:SF==='hard'?_MB_H2:th?_MB_S2:SF==='green'?_MB_G2:_MB_D2;
@@ -14496,7 +14496,7 @@ function drsTick(dt){const D=QDRS,t=QUAL.t||0;let ph=false;try{ph=!!GFX_PHONE;}c
 /* one heavy periodic job per frame (panel refresh, fog-of-war repaint, minimap, production badges, top bar): they used to land in the
    same frame now and then and make one long frame (a visible hitch). Each job takes the token; a job that finds it taken waits for a
    later frame unless it is overdue. Reset at the top of every frame in loop() (08-ui.js). View only. */
-const FJ={n:0};
+const FJ={n:0,hold:0};let _rfStart=0;
 function applyQual(){POST.aoOn=fxLv()<2;const k=QUAL.lv+'|'+QUAL.caps[QUAL.lv]+'|'+QDRS.s;if(QUAL.rk===k&&R3)return;QUAL.rk=k;resize();}   // an effects-only step keeps the resolution: no need to rebuild the picture buffers (that cost one long frame per step)
 let CV_RECT=null,hdpr=1;function cvRect(){return CV_RECT||(CV_RECT=cv.getBoundingClientRect());}function cvRectInv(){CV_RECT=null;}
 const _RSZ={w:0,h:0,d:0,r3:null};
@@ -15368,7 +15368,7 @@ function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=perform
   c.moveTo(1+k,1);c.lineTo(1,1);c.lineTo(1,1+k);c.moveTo(W-1-k,1);c.lineTo(W-1,1);c.lineTo(W-1,1+k);c.moveTo(1+k,H-1);c.lineTo(1,H-1);c.lineTo(1,H-1-k);c.moveTo(W-1-k,H-1);c.lineTo(W-1,H-1);c.lineTo(W-1,H-1-k);c.stroke();
   c.font='600 9px IBM Plex Mono, monospace';const txt=drawMini._grid+'CONTACTS '+vis2;const tw=drawMini._ltxt===txt?drawMini._ltw:(drawMini._ltxt=txt,drawMini._ltw=c.measureText(txt).width);c.fillStyle='rgba(5,8,7,.75)';c.fillRect(W-tw-10,H-15,tw+8,13);c.fillStyle='#bfe9cd';c.textBaseline='alphabetic';c.fillText(txt,W-tw-6,H-5);}
 let _wqSkip=0;
-function renderFrame(dt){if(!G||!G.terrain||!R3||window.GLLOST)return;const _rf0=performance.now();try{tactFxTick(dt);}catch(_){}try{bfFxTick(dt);}catch(_){}try{lgTick3D(dt);}catch(_){}if(G.civDirty&&_rf0-(G.civRb||0)>80){G.civDirty=false;G.civRb=_rf0;try{buildCity(1);}catch(e){console.warn(e);}}try{droneAudio(dt);}catch(_){}if(window.SKY)SKY.material.uniforms.t.value=G.t;if(window.WINDU){WINDU.value=_rf0/1000;{const wk=(G.wx&&G.wx.k)||'clear',tg=wk==='sandstorm'||wk==='blizzard'?1.8:wk==='rain'?1.4:wk==='snow'?1.15:wk==='fog'?.8:1;WINDS.value+=(tg-WINDS.value)*Math.min(1,dt*.5);}}placeCam();syncScene(dt);fxUpdate(dt);try{realTick(dt);}catch(_){}WATER.material.uniforms.t.value=G.t;WATER.material.uniforms.cpos.value.copy(CAM.position);if(SCN.fog){const wu=WATER.material.uniforms;if(wu.fogC)wu.fogC.value.copy(SCN.fog.color);if(wu.fogNF)wu.fogNF.value.set(SCN.fog.near,SCN.fog.far);}
+function renderFrame(dt){if(!G||!G.terrain||!R3||window.GLLOST)return;const _rf0=performance.now();_rfStart=_rf0;try{tactFxTick(dt);}catch(_){}try{bfFxTick(dt);}catch(_){}try{lgTick3D(dt);}catch(_){}if(G.civDirty&&_rf0-(G.civRb||0)>80){G.civDirty=false;G.civRb=_rf0;try{buildCity(1);}catch(e){console.warn(e);}}try{droneAudio(dt);}catch(_){}if(window.SKY)SKY.material.uniforms.t.value=G.t;if(window.WINDU){WINDU.value=_rf0/1000;{const wk=(G.wx&&G.wx.k)||'clear',tg=wk==='sandstorm'||wk==='blizzard'?1.8:wk==='rain'?1.4:wk==='snow'?1.15:wk==='fog'?.8:1;WINDS.value+=(tg-WINDS.value)*Math.min(1,dt*.5);}}placeCam();syncScene(dt);fxUpdate(dt);try{realTick(dt);}catch(_){}WATER.material.uniforms.t.value=G.t;WATER.material.uniforms.cpos.value.copy(CAM.position);if(SCN.fog){const wu=WATER.material.uniforms;if(wu.fogC)wu.fogC.value.copy(SCN.fog.color);if(wu.fogNF)wu.fogNF.value.set(SCN.fog.near,SCN.fog.far);}
   renderPost();const _rf1=performance.now(),_rfBusy=_rf1-_rf0>24;if(!FJ.n&&!_rfBusy){try{aarTick();}catch(_){}}if(WRECKQ.length){if((!FJ.n&&!_rfBusy)||_wqSkip>=2){_wqSkip=0;FJ.n++;wreckTick();}else _wqSkip++;}else _wqSkip=0;if(!FJ.n&&!_rfBusy&&typeof scarStep==='function'&&scarStep())FJ.n++;fogT-=dt;if(fogT<=0&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||fogT<-.35)){fogT=.22;FJ.n++;updateFog();}drawHUD();swBanner();{const ma=_rf1-(G.mmT||0),sd=$('side'),mmHid=!!(sd&&sd.classList.contains('min'));if(!mmHid&&ma>=70&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||ma>=180)){G.mmT=_rf1;FJ.n++;drawMini();}}}  // minimap at ~14 Hz, skipped when bar is minimized, staggered off AO frames and periodic jobs (FJ)
 
 
@@ -18707,7 +18707,7 @@ let last=performance.now();
 const FT=new Float32Array(900),_ftTmp=new Float32Array(900);let FT_N=0,FT_I=0;function lowPct(){if(FT_N<120)return 0;const s=_ftTmp.subarray(0,FT_N);s.set(FT.subarray(0,FT_N));s.sort();const n=Math.max(1,Math.floor(FT_N*.01));let t=0;for(let i=FT_N-n;i<FT_N;i++)t+=s[i];return n/t;}/* 1% low FPS: average of the slowest 1% of the last ~900 frames */
 let _fpsT=0,_visResume=false,_fpsOn=false,_fpsOnT=-1e9;function fpsHud(){const now=performance.now();if(now-_fpsT<500)return;_fpsT=now;const el=$('fpsHud');if(!el)return;if(now-_fpsOnT>2000){_fpsOnT=now;let on=false;try{on=localStorage.getItem('ww3_fpsShow')==='1';}catch(e){}_fpsOn=on;}const hid=!_fpsOn||!G;if(el.hidden!==hid)el.hidden=hid;if(hid)return;
   const lp=lowPct(),tx=Math.round(QUAL.fps)+' FPS'+(lp?' · 1% low '+Math.round(lp):'')+(fxLv()?' · detail −'+fxLv():'')+(typeof QDRS!=='undefined'&&QDRS.s<1?' · res '+Math.round(QDRS.s*100)+'%':'')+(MODE==='client'&&NET.ping?' · ping '+Math.round(NET.ping)+' ms':MODE==='host'&&NET.pings&&Object.keys(NET.pings).length?' · ping '+Object.values(NET.pings).map(v=>Math.round(v)).join('/')+' ms':'');if(el.textContent!==tx)el.textContent=tx;}
-function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=0;const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;const vr=_visResume;_visResume=false;if(G&&!window.LOADING&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
+function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=FJ.hold?(FJ.hold--,1):0;const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;const vr=_visResume;_visResume=false;if(G&&!window.LOADING&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
   try{if(G&&!G.over&&!G.paused){if(MODE==='client'){if(RP.on)rpTick(dt);else{clientTick(dt);if(NET.spec)specTick(dt);}}else{let sdt=dt;if(Math.abs(rawDt-1/60)<.0012)sdt=1/60;else if(Math.abs(rawDt-1/75)<.001)sdt=1/75;else if(Math.abs(rawDt-1/90)<.0009)sdt=1/90;else if(Math.abs(rawDt-1/120)<.0008)sdt=1/120;else if(Math.abs(rawDt-1/144)<.0007)sdt=1/144;else if(Math.abs(rawDt-1/165)<.0006)sdt=1/165;else if(Math.abs(rawDt-1/240)<.0005)sdt=1/240;const sd=sdt*GSPD;
     // fixed 60 Hz simulation decoupled from rendering: bounded accumulator prevents spiral of death while interpolating smoothly
     const ST=1/60;
@@ -20705,7 +20705,7 @@ const HD_KEYS=HUD_OV.map(q=>q[0]);
    attack, troops under fire, unit lost, unit / building finished) and the team ping (FXH.mping) - any other display (the commander's
    radio) can read the same EDGE.last. View only: nothing here touches the simulation. Max 3, newest wins; Settings switch SET.edgeAl (default on), never over the command bar
    or the minimap (arrows stay inside the battlefield canvas, clear of the top bar and the bottom panels). ---------- */
-const EDGE={a:[],el:null,g:null,last:null,LIFE:6000,MAX:3,rt:0};
+const EDGE={a:[],el:null,g:null,last:null,rt:0,LIFE:6000,MAX:3};
 /* the arrow carries the SAME icon as the radio line of that report (radKind, 09b-radio.js): one sign language for both displays */
 const EDGE_K={atk:['⚠','#ff6a55','Under attack'],eye:['◉','#ffd27a','Enemy spotted'],lost:['✖','#ffb0a0','Unit lost'],done:['✔','#8fe38f','Ready'],plus:['✚','#8fc7ff','Reinforcements'],msg:['›','#d5ddd6','Report'],ping:['◆','#7fbcff','Ally ping']};
 const EDGE_PR={atk:3,lost:2,eye:1};
@@ -22759,9 +22759,11 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
       if(pos<4){for(let j=Math.min(3,_drCand.length);j>pos;j--){_drCand[j]=_drCand[j-1];_drDist[j]=_drDist[j-1];}_drCand[pos]=e;_drDist[pos]=d;}}
     for(let i=0;i<_drCand.length;i++)_drKeep.add(_drCand[i].id);}
   for(const [id,n] of DRS)if(!_drKeep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
+  let drMade=0;
   for(let i=0;i<_drCand.length;i++){const e=_drCand[i],d=_drDist[i];let n=DRS.get(e.id);
     const kind=e.kind==='heli'?'heli':e.kind==='jet'?'jet':((e.kind==='uav'||e.kind==='tb2'||(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta'))?'delta':'quad');
     if(!n||n.kind!==kind){if(n){n.g.gain.setTargetAtTime(0,now,.06);for(const o of n.os)try{o.stop(now+.3);}catch(_){}DRS.delete(e.id);}
+      if(drMade>=1||(typeof FJ!=='undefined'&&FJ.n))continue;
       if(SFX.sv>=24)continue;const nodes=[];const g=c.createGain();g.gain.value=0;nodes.push(g);const f=c.createBiquadFilter();nodes.push(f);const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);nodes.push(pan);}else g.connect(AU.sfx);
       let base=255;
       if(kind==='heli'){f.type='lowpass';f.frequency.value=420;f.Q.value=2.4;const am=c.createGain();am.gain.value=.5;nodes.push(am);const lfo=c.createOscillator();lfo.frequency.value=15.5+Math.random()*2;const lg=c.createGain();lg.gain.value=.48;lfo.connect(lg);lg.connect(am.gain);nodes.push(lfo,lg);
@@ -22773,7 +22775,7 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
       else{f.type='bandpass';f.frequency.value=1100;f.Q.value=.9;for(let k=0;k<4;k++){const o=c.createOscillator();o.type='sawtooth';o.frequency.value=255*(1+k*.017);const og=c.createGain();og.gain.value=.3;o.connect(og);og.connect(f);os.push(o);nodes.push(o,og);}}
       f.connect(g);SFX.sv++;n={g,f,os,pan,kind,delta:kind==='delta',base,lastD:d,nodes,rel:0};
       const rel=()=>{if(n.rel)return;n.rel=1;SFX.sv=Math.max(0,SFX.sv-1);for(const nd of n.nodes)try{nd.disconnect();}catch(_){}};
-      os[0].onended=rel;try{for(const o of os)o.start(now);}catch(_){for(const o of os)try{o.stop();}catch(__){}rel();continue;}DRS.set(e.id,n);}
+      os[0].onended=rel;try{for(const o of os)o.start(now);}catch(_){for(const o of os)try{o.stop();}catch(__){}rel();continue;}DRS.set(e.id,n);drMade++;}
     const R=cam.dist*1.45,prox=Math.max(0,1-d/R)*Math.pow(700/cam.dist,.4),v=prox*(n.kind==='jet'?.11:n.kind==='heli'?.075:n.kind==='delta'?.09:.06);n.g.gain.setTargetAtTime(v,now,.1);
     const rv=(n.lastD-d)/.1;n.lastD=d;const dop=Math.max(.74,Math.min(1.32,1+rv/950));
     if(n.kind==='heli'){const lfo=n.os[n.os.length-1],spK=Math.min(1,(e.v||0)/Math.max(1,(e.s&&e.s.spd)||95));if(lfo)lfo.frequency.setTargetAtTime(14+spK*5.5,now,.15);n.f.frequency.setTargetAtTime((360+spK*240)*dop,now,.15);}
@@ -22859,11 +22861,12 @@ function sfxLaunch(x,y,cruise,hyp){if(!auOn())return;auHeat(hyp?.3:cruise?.2:.26
     nz(b,t+.08,2.6,'bandpass',600,1650,.48,2.2,null,1.4);osc(b,t+.1,'sawtooth',220,640,1.6,.12,.08,1.2);
     nz(b,t+.06,2.8,'lowpass',2200,320,.7,.7,null,1.4);nz(b,t+.1,3.0,'bandpass',880,220,.45,.9,AU.brown,1.2);
   }else{
-    nz(b,t,.07,'highpass',2200,0,.95,.7,null,1.6);nz(b,t+.02,.18,'bandpass',1600,650,.65,1.4,null,1.4);
+    const c0=AU.ctx;
+    nz(b,t,.07,'highpass',2200,0,.95,.7,null,1.6);
     osc(b,t,'sine',68,32,3.2,1.15,.01,1.8);osc(b,t,'triangle',110,42,.45,.45,.005,1.4);
-    nz(b,t+.04,3.1,'lowpass',2800,340,.95,.7,null,1.5);nz(b,t+.08,3.4,'bandpass',460,1550,.6,1.1,null,1.3);nz(b,t+.06,3.4,'bandpass',540,140,.6,.9,AU.brown,1.3);
-    const lc=(typeof fxPH==='function'&&fxPH())?3:5;
-    for(let i=0;i<lc;i++)nz(b,t+.12+Math.random()*1.7,.04+Math.random()*.05,'bandpass',1000+Math.random()*2600,0,.11*Math.random(),3,null,.3);
+    nz(b,t+.04,3.1,'lowpass',2800,340,.95,.7,null,1.5);nz(b,t+.06,3.4,'bandpass',520,160,.65,.9,AU.brown,1.3);
+    const lc=(typeof fxPH==='function'&&fxPH())?1:2;
+    setTimeout(()=>{if(AU.ctx!==c0||!auOn()||!AU.sfxOn)return;const t2=c0.currentTime;for(let i=0;i<lc;i++)nz(b,t2+Math.random()*.9,.04+Math.random()*.05,'bandpass',1000+Math.random()*2600,0,.11*Math.random(),3,null,.3);},220);
   }
   if(hyp){osc(b,t+.12,'sawtooth',1200,3100,1.1,.14,.04,1.3);nz(b,t+.14,1.6,'bandpass',2200,4800,.34,2.8,null,1.3);}}
 function sfxWhistle(x,y,dur){if(!auOn()||!AU.sfxOn)return;const sp=spatial(x,y);if(!sp||sp.v<.02||!limit('whis',2,.5,sp.v,.12))return;const t=AU.ctx.currentTime,d=Math.max(.8,Math.min(2.2,dur||1.2)),b=bus(sp,d+.2);
@@ -22889,7 +22892,11 @@ function sfxMega(x,y,S){if(!auOn())return;auHeat(.45);if(!AU.sfxOn)return;const 
   nz(b,t,.55,'lowpass',1100,110,1.05*k,.7,null,1.9);nz(b,t+.1,4,'lowpass',280,45,.92*k,.6,AU.brown,1.8);
   const mc=(typeof fxPH==='function'&&fxPH())?3:5;
   for(let i=0;i<mc;i++)nz(b,t+Math.min(2.4,.35+dd+Math.random()*1.9),.05+Math.random()*.11,'lowpass',520+Math.random()*1100,120,.2*k*(.35+Math.random()*.65),1.4,null,.3);}
-function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2))return;const c=AU.ctx,t=c.currentTime;for(let i=0;i<5;i++){if(SFX.sv>=24)break;const o=c.createOscillator(),g=c.createGain();o.type='sawtooth';o.frequency.setValueAtTime(480,t+i*.6);o.frequency.linearRampToValueAtTime(900,t+i*.6+.5);const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t+i*.6);g.gain.linearRampToValueAtTime(.08,t+i*.6+.05);g.gain.linearRampToValueAtTime(0,t+i*.6+.55);o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};o.onended=rel;try{o.start(t+i*.6);o.stop(t+i*.6+.6);}catch(_){rel();}}}
+function sfxAlarm(){if(!auOn())return;auHeat(.35);if(!AU.sfxOn||!limit('alarm',1,2)||SFX.sv>=24)return;const c=AU.ctx,t=c.currentTime,o=c.createOscillator(),f=c.createBiquadFilter(),g=c.createGain();
+  o.type='sawtooth';f.type='lowpass';f.frequency.value=2200;g.gain.setValueAtTime(.0001,t);
+  for(let i=0;i<5;i++){const s=t+i*.6;o.frequency.setValueAtTime(480,s);o.frequency.linearRampToValueAtTime(900,s+.5);g.gain.setValueAtTime(.0001,s);g.gain.linearRampToValueAtTime(.08,s+.05);g.gain.linearRampToValueAtTime(.0001,s+.55);}
+  o.connect(f);f.connect(g);g.connect(AU.sfx);SFX.sv++;let done=0;const rel=()=>{if(done)return;done=1;SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();f.disconnect();g.disconnect();}catch(_){}};
+  o.onended=rel;try{o.start(t);o.stop(t+3.02);}catch(_){rel();}}
 /* ---------- voices ---------- */
 const PHR={
   en:[['Ready.','Awaiting orders.','Standing by.'],['Moving out.','On my way.','Roger that.'],['Engaging!','Target acquired.','Weapons free!'],['Unit ready.','Reporting for duty.'],['Our base is under attack!']],
@@ -23417,17 +23424,21 @@ function radPortrait(aiId,tgtTeam,key,txt,x,y){
   if(!G||G.over||SET.radio===0||typeof document==='undefined')return;
   if(tgtTeam!==ME&&!(typeof NET!=='undefined'&&NET.spec))return;
   const T=G.teams[aiId];if(!T||!T.F)return;
-  radPortCss();
-  const el=radPortEl();if(!el)return;
-  const pNm=(typeof PERS!=='undefined'&&T.ai&&PERS[T.ai.p|0]&&PERS[T.ai.p|0].n)||'Commander';
-  el.style.setProperty('--rpc',T.color||'#c9a227');
-  (el._hd||el.querySelector('.rpHd')).textContent=T.F.name+' · '+pNm;
-  (el._tx||el.querySelector('.rpTx')).textContent='"'+txt+'"';
-  el.onclick=e=>{e.stopPropagation();if(Number.isFinite(x)&&Number.isFinite(y))radGo({x,y});el.hidden=true;};
-  el.classList.remove('out');el.hidden=false;
-  if(typeof sfxRadioSquelch==='function')sfxRadioSquelch(true);
-  clearTimeout(radPortrait._t);clearTimeout(radPortrait._t2);
-  radPortrait._t=setTimeout(()=>{el.classList.add('out');radPortrait._t2=setTimeout(()=>{el.hidden=true;},300);},3800);
+  const g0=G;clearTimeout(radPortrait._d);
+  radPortrait._d=setTimeout(()=>{
+    if(!G||G!==g0||G.over||SET.radio===0)return;
+    radPortCss();
+    const el=radPortEl();if(!el)return;
+    const pNm=(typeof PERS!=='undefined'&&T.ai&&PERS[T.ai.p|0]&&PERS[T.ai.p|0].n)||'Commander';
+    el.style.setProperty('--rpc',T.color||'#c9a227');
+    (el._hd||el.querySelector('.rpHd')).textContent=T.F.name+' · '+pNm;
+    (el._tx||el.querySelector('.rpTx')).textContent='"'+txt+'"';
+    el.onclick=e=>{e.stopPropagation();if(Number.isFinite(x)&&Number.isFinite(y))radGo({x,y});el.hidden=true;};
+    el.classList.remove('out');el.hidden=false;
+    if(typeof sfxRadioSquelch==='function')sfxRadioSquelch(true);
+    clearTimeout(radPortrait._t);clearTimeout(radPortrait._t2);
+    radPortrait._t=setTimeout(()=>{el.classList.add('out');radPortrait._t2=setTimeout(()=>{el.hidden=true;},300);},3800);
+  },180);
 }
 /* ===== Soldier shouts (Abdullah 2026-11-05 19:01 "battlefeel") =====
    The host raises FXE('shout',[type,x,y,team]) from real sim events (03g-battlefeel.js: RPG fired, man down, reloading, grenade, first
@@ -24728,11 +24739,11 @@ function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;
 // keeping every frame to at most 2 full-scene geometry passes instead of 3.
 const _shCam={m:new Float32Array(16),still:0};
 function camStill(){try{const e=CAM.matrixWorld.elements,m=_shCam.m;let same=true;for(let i=0;i<16;i++){if(Math.abs(e[i]-m[i])>1e-4){same=false;}m[i]=e[i];}_shCam.still=same?_shCam.still+1:0;}catch(e){_shCam.still=0;}return _shCam.still>=2;}
-let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv(),isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<50||(fxLv()>=1&&still)||still;stagger=POST._aoRan&&!(isUltra&&lv===0&&QUAL.fps>=55);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;if(stagger)return false;return !lite||((_shN&1)===0)||_shN<4;}
+let _shN=0,_shSk=0;function shadowDue(){_shN++;if(_shN>=4&&((typeof FJ!=='undefined'&&FJ.n)||(typeof _rfStart==='number'&&_rfStart>0&&performance.now()-_rfStart>16))&&_shSk<2){_shSk++;return false;}_shSk=0;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv(),isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<50||(fxLv()>=1&&still)||still;stagger=POST._aoRan&&!(isUltra&&lv===0&&QUAL.fps>=55);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;if(stagger)return false;return !lite||((_shN&1)===0)||_shN<4;}
 function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(typeof SCN!=='undefined'&&SCN&&SCN.fog){if(u.fogC)u.fogC.value.copy(SCN.fog.color);if(u.fogNF)u.fogNF.value.set(SCN.fog.near,SCN.fog.far);}if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
 // Ambient occlusion depth pre-pass: runs on alternating frames (never colliding with shadow pass) and pauses when camera is stationary.
-let _aoN=0,_aoRT=null;
-function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;return true;}if(typeof G!=='undefined'&&G&&G.paused&&_shCam.still>=2&&_aoN>=2)return (_aoN&7)===0;let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<52;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&((!lite&&_shCam.still<2)||(_shN&2)===0));}
+let _aoN=0,_aoRT=null,_aoSk=0;
+function aoDue(){_aoN++;if(_aoRT!==POST.dRT){_aoRT=POST.dRT;_aoN=0;_aoSk=0;return true;}if(_aoN>=2&&((typeof FJ!=='undefined'&&FJ.n)||(typeof _rfStart==='number'&&_rfStart>0&&performance.now()-_rfStart>16))&&_aoSk<2){_aoSk++;return false;}_aoSk=0;if(typeof G!=='undefined'&&G&&G.paused&&_shCam.still>=2&&_aoN>=2)return (_aoN&7)===0;let lite=false,ultra=false;try{lite=fxLv()>=1||QUAL.fps<52;ultra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;}catch(e){}return (ultra&&!lite)||(_aoN<2)||((_shN&1)===0&&((!lite&&_shCam.still<2)||(_shN&2)===0));}
 function pass(mat,target){POST.quad.material=mat;R3.setRenderTarget(target);const ac=R3.autoClear;R3.autoClear=false;try{R3.render(POST.scn,POST.cam);}finally{R3.autoClear=ac;}}
 // Maintained hide-set for the AO depth pre-pass (replaces every-frame SCN.traverseVisible(_aoSkip)):
 // tracked when added/removed on SCN (plus WORLD / RIGB batches), pruning detached entries lazily.
