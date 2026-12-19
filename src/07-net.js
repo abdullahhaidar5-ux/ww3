@@ -5,7 +5,7 @@
 const WW3_SERVER_URL='https://ww3-servers.abdullah-haidar5.workers.dev';
 // Multiplayer messages need at least Contributor access to this game: anyone the owner invited from the Share menu
 // as Contributor or Editor can play; plain view-only visitors can watch the lobby but cannot join or host.
-function cancelHost(){leaveNet();renderGames();}
+function cancelHost(){leaveNet();if(NET._prevMap&&MAPS[NET._prevMap]){const pm=NET._prevMap;setup.map=pm;setup.slot=-1;setup.st=[];setup.stK=null;const ms=$('mapSel');if(ms&&[...ms.options].some(o=>o.value===pm))ms.value=pm;}NET._prevMap=null;renderGames();}
 function noPerm(){$('mpstatus').innerHTML='';const d=document.createElement('div');d.className='empty';d.textContent='Starting a battle needs edit access to this game. You can still join a battle someone else started: pick it from the list and press Join. To start one, ask the game\'s owner to give you Editor access from the Share menu.';$('mpstatus').append(d);}
 // the multiplayer buttons: Play online / New battle while on the menu, Leave while in a battle's lobby
 function mpIn(on){for(const id of ['host','playOnline'])if($(id))$(id).hidden=!!on;if($('cancelHost'))$('cancelHost').hidden=!on;}
@@ -85,10 +85,19 @@ function wireHost(g){
 }
 // hostGame: start a battle in this browser (the artifact edition's way, and what the browser tests drive directly)
 async function hostGame(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;return hostBrowser();}
+const MP_DEFAULT_MAP='oasis';
+function mpDefaultMap(){
+  if(setup.map&&MAPS[setup.map]&&MAPS[setup.map].custom)return setup.map;
+  try{const m=SET&&SET.mpmap;if(m&&MAPS[m]&&(MAPS[m].custom||(typeof BM_KEYS!=='undefined'&&BM_KEYS.includes(m))))return m;}catch(e){}
+  if(setup.map&&MAPS[setup.map]&&(MAPS[setup.map].max||0)>=8&&(typeof BM_KEYS==='undefined'||BM_KEYS.includes(setup.map)))return setup.map;
+  if(MAPS[MP_DEFAULT_MAP])return MP_DEFAULT_MAP;
+  const k=(typeof BM_KEYS!=='undefined'?BM_KEYS:Object.keys(MAPS)).find(q=>MAPS[q]&&(MAPS[q].max||0)>=8);
+  return k||setup.map||'strait';
+}
 // "New battle": on the game's servers (Cloudflare) when they are configured; if they can't take it, quietly in this
 // browser with exactly the same lobby. The player never chooses and is never told where it runs.
 // A password typed under the buttons (online edition) makes it a private battle: only friends who know it can join.
-async function newBattle(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;if(cfOK())return hostCF();return hostBrowser();}
+async function newBattle(){if(!NET.room||NET.code||NET.game)return;NET.hostNote='';NET.pw=pwVal();NET.pwBad=null;const dm=mpDefaultMap();if(dm&&MAPS[dm]&&setup.map!==dm){NET._prevMap=setup.map;setup.map=dm;setup.slot=-1;setup.st=[];setup.stK=null;const ms=$('mapSel');if(ms&&[...ms.options].some(o=>o.value===dm))ms.value=dm;}else NET._prevMap=null;if(cfOK())return hostCF();return hostBrowser();}
 // "Play online": join the open battle with the most players (one tap); if there is none (or it can't be joined), start
 // a new one with the player's nation and map from the menu. A typed password means a new private battle: never join
 // someone else's game then; password-protected games are joined from the list only (with their password).
@@ -159,7 +168,7 @@ async function renderLobby(){const cfb=NET.cf&&NET.cf.own&&NET.cf.blob;if(MODE!=
   {const cv=document.createElement('canvas');cv.id='lobSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');spotsDraw(cv,mk,sides,stv);cv.onclick=e=>{const k=spotsHit(cv,e,mk,nn);if(k<0)return;try{sfxUI(700);}catch(_){}lobSet(spotsCycle(lobSt(),k));};spots=cv;}
   const notes=[];if(NET.hostNote)notes.push(NET.hostNote);if(NET.pw)notes.push('🔒 Password protected');{const sw=cfb?cfb.ns|0:(NET.lobbySpec||[]).length;if(sw)notes.push('👁 '+sw+' watching');}
   const ui=mplShow({code:lobbyCode(),mk,mx,nn,rows,all:lobbyTeams(),spots,spotNote:spotsNote(stv,sides),w:setup.w,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(e){}push();},
-    onMap:ms&&typeof mapPickerOpen==='function'?()=>mapPickerOpen(ms,()=>{try{renderLobby();}catch(e){}}):null,
+    onMap:ms&&typeof mapPickerOpen==='function'?()=>mapPickerOpen(ms,()=>{try{SET.mpmap=setup.map;NET._prevMap=null;saveSet();}catch(e){}try{renderLobby();}catch(e){}}):null,
     invite:LK.invite(lobbyCode(),inviteLink(),inviteText()),net:cfNetText(),notes,
     start:{label:nn>=2?`PLAY GAME · ${nn}`:'PLAY GAME',disabled:blocked0||waitN>0,glow:!(blocked0||waitN>0)&&rdys.length>0,fn:()=>launchMP(),anyway:waitN>0&&!blocked0?()=>launchMP():null,hint},
     back:()=>cancelHost()});
