@@ -57,7 +57,7 @@ function pqRender(force){if(!G||G.over){if(PQ.el)PQ.el.hidden=true;return;}pqEns
   if(PQ.el&&!PQ.el.hidden)for(let i=0;i<PQ.pqp.length;i++){const pb=PQ.pqp[i],b=G.byId.get(+pb.dataset.b);if(b){const w=Math.round(pqProg(b)*100)+'%';if(pb._w!==w){pb._w=w;pb.style.width=w;}}}}
 // per-frame GPU-composited positioning of active production badges (zero layout, zero allocations)
 function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
-  if(!G||G.over||!PQ.map){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
+  if(!G||G.over||!PQ.map||!CAM||window.LOADING){for(let i=0;i<PQ.mapEls.length;i++){const d=PQ.mapEls[i];if(d._disp!==0){d._disp=0;d.style.display='none';}}A.length=0;return;}
   const vw=typeof VW==='number'&&VW>0?VW:innerWidth,vh=typeof VH==='number'&&VH>0?VH:innerHeight;
   for(let i=0;i<n;i++){const it=A[i],e=it.e,d=PQ.mapEls[i];
     if(!e||e.dead||!e.q||!e.q.length){if(d._disp!==0){d._disp=0;d.style.display='none';}continue;}
@@ -67,7 +67,7 @@ function pqPos(){const A=PQ.active,n=A.length;if(!n)return;
     const px=(p.x+.5)|0,py=(p.y+.5)|0;
     if(d._px!==px||d._py!==py){d._px=px;d._py=py;d.style.transform=`translate3d(${px-15}px,${py-15}px,0)`;}}}
 // floating badge + progress ring over each producing building of mine (contents at ~8 Hz; position tracks camera every frame in pqPos)
-function pqMap(){if(!G||G.over||!PQ.map){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
+function pqMap(){if(!G||G.over||!PQ.map||!CAM||window.LOADING){if(PQ.active.length)pqPos();return;}let n=0;if(typeof vsLists==='function')vsLists();const B=G.vsB||G.ents,A=PQ.active;
   for(let i=0,bn=B.length;i<bn;i++){const e=B[i];if(!e.isB||e.team!==ME||e.dead||!e.q||!e.q.length||!CATS.includes(e.kind))continue;
     let d=PQ.mapEls[n];if(!d){d=document.createElement('div');d.innerHTML='<i></i><b></b>';PQ.map.append(d);PQ.mapEls[n]=d;}
     const h=(typeof groundH==='function'?groundH(e.x,e.y):0)+46;

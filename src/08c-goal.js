@@ -6,10 +6,13 @@ function pwView(){const k=Math.floor(G.t*2),c=G._pwv;if(c&&c.k===k)return c;cons
    Battle: Destroy every enemy building (N left). Missions: the current objective with its check state (replaces the old
    mission objectives box). Missile / uplink countdowns stay as a small second line under it. */
 const GOAL={pk:{},key:'',fl:0,top:-1,hbT:0,hbW:0,hbH:0,hbHid:null,hbTop:40};
-function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}const me=G.teams[ME];if(!me)return null;const enemy=T=>!T.reb&&!T.out&&!ally(T.id,ME);const B=['hq','barracks','factory','airfield','shipyard'];
+function goalText(){if(GOAL.g!==G){GOAL.g=G;GOAL.pk={};GOAL.key='';GOAL.top=-1;}const me=G.teams[ME];if(!me)return null;const enemy=T=>!T.reb&&!T.neutral&&!T.out&&!ally(T.id,ME);const B=['hq','barracks','factory','airfield','shipyard'];
   if(G.camp){const c=G.camp,m=c.m,done=m.obj.filter(o=>c.o[o[0]]).length,cur=m.obj.find(o=>!c.o[o[0]]);
     return{k:'m'+done+(cur?cur[0]:''),h:`<b>${m.title}</b><i>·</i>`+(cur?`<span class="gb">☐</span> ${cur[1]}`:`<span class="gk">☑</span> All objectives complete`)+`<i>·</i><span class="gn">${done} of ${m.obj.length} done</span>`+(c.status?`<i>·</i><span class="gs">${c.status}</span>`:'')};}
-  if(G.battle&&!G.sandbox){let n=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&G.teams[e.team]&&enemy(G.teams[e.team]))n++;
+  if(G.battle&&!G.sandbox){let n;
+    if(MODE==='client'){if(!Array.isArray(G.bcd))return{k:'bu',h:`<b>Battle</b><i>·</i>Destroy every enemy building`};
+      n=0;for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T&&enemy(T))n+=(G.bcd[i]|0);}}
+    else{n=0;for(const e of G.ents)if(e.isB&&!e.dead&&e.built>=1&&e.kind!=='garrison'&&e.team>=0&&G.teams[e.team]&&enemy(G.teams[e.team]))n++;}
     return{k:'b'+n,h:`<b>Battle</b><i>·</i>Destroy every enemy building <span class="gn">(${n} left)</span>`};}
   return null;}
 function goalCss(){if(typeof document==='undefined'||$('goalCss'))return;const st=document.createElement('style');st.id='goalCss';st.textContent=`#cqBn{position:fixed;top:40px;left:50%;transform:translateX(-50%);z-index:55;pointer-events:none;text-align:center;max-width:min(680px,calc(100vw - 260px));color:#e6e1cc;font:500 12px/1.35 system-ui,sans-serif;letter-spacing:.01em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:3px}

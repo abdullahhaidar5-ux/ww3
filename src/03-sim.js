@@ -25,10 +25,10 @@ function stLost(e){const T=e&&e.team!=null&&G.teams[e.team];if(!T)return;const s
 function stDt(){const T=G.teams[0],s=T&&T.st;return s&&s.dt||10;}
 function stSample(f){if(!G||!G.teams)return;if(!f&&G.stT!=null&&G.t<G.stT+stDt()-.01)return;G.stT=G.t;const n=G.teams.map(()=>0),v=G.teams.map(()=>0);
   for(const e of G.ents){if(e.dead||e.isB||e.team==null||e.team<0||!e.s||e.civ||e.inTun)continue;if(n[e.team]==null)continue;n[e.team]++;v[e.team]+=e.s.cost||0;}
-  G.teams.forEach((T,i)=>{const s=stOf(T);if(n[i]>s.pk)s.pk=n[i];const m=s.mr||(s.mr=s.ar.map(()=>0));if(s.ar.length>=720){const h=[],hm=[];for(let k=0;k+1<s.ar.length;k+=2){h.push(Math.round((s.ar[k]+s.ar[k+1])/2));hm.push(m[k+1]|0);}s.ar=h;s.mr=hm;s.dt=(s.dt||10)*2;}else{s.ar.push(Math.round(v[i]/100));m.push(Math.max(0,Math.round(((T.credits||0)-(s.c0!=null?s.c0:3000)+s.sp+(T.gave||0)-s.got)/100)));}});}
+  G.teams.forEach((T,i)=>{if(T.reb||T.neutral)return;const s=stOf(T);if(n[i]>s.pk)s.pk=n[i];const m=s.mr||(s.mr=s.ar.map(()=>0));if(s.ar.length>=720){const h=[],hm=[];for(let k=0;k+1<s.ar.length;k+=2){h.push(Math.round((s.ar[k]+s.ar[k+1])/2));hm.push(m[k+1]|0);}s.ar=h;s.mr=hm;s.dt=(s.dt||10)*2;}else{s.ar.push(Math.round(v[i]/100));m.push(Math.max(0,Math.round(((T.credits||0)-(s.c0!=null?s.c0:3000)+s.sp+(T.gave||0)-s.got)/100)));}});}
 /* endscreen 2026-11-18: mr = money earned so far (/100) at each army sample, for the score screen's Money timeline; counters only, rides in T.st (checkpointed with the team) */
 // ghostslot 2026-11-14: only real participants are listed - the hidden local-militia team (T.reb, always last) is never a scoreboard column
-function endStats(w){const N=G.teams.length,TS=G.teams.filter(T=>!T.reb);return{v:1,t:Math.round(G.t),w,bt:G.battle?1:0,dt:stDt(),p:TS.map(T=>{const s=stOf(T),c0=s.c0!=null?s.c0:3000;
+function endStats(w){const N=G.teams.length,TS=G.teams.filter(T=>!T.reb&&!T.neutral);return{v:1,t:Math.round(G.t),w,bt:G.battle?1:0,dt:stDt(),p:TS.map(T=>{const s=stOf(T),c0=s.c0!=null?s.c0:3000;
   let pk='',pn=0,pt=0;for(const k in s.pw){pt+=s.pw[k];if(s.pw[k]>pn){pn=s.pw[k];pk=k;}}
   return{f:T.fac,gd:T.gdoc||'',n:(typeof NET!=='undefined'&&NET.pnames&&NET.pnames[T.id]?String(NET.pnames[T.id]).slice(0,24):undefined),c:T.color,tm:T.tm,ai:T.ai?1:0,b:T.built|0,lu:Math.max(0,(T.lost|0)-s.lb),lb:s.lb,ku:s.ku,kb:s.kb,
     me:Math.max(0,Math.round((T.credits||0)-c0+s.sp+(T.gave||0)-s.got)),ms:Math.round(s.sp),r:T.rank|0,ta:Math.round(T.out&&s.out!=null?s.out:G.t),
@@ -78,10 +78,10 @@ function pcApply(pc){const P=pcClean(pc,G.teams.length)||G.teams.map(()=>-1);G.p
 function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.keepMap&&typeof battleMapFix==='function'&&MAPS[o.map]&&!MAPS[o.map].custom)o.map=battleMapFix(o.map,N);const mk=MAPS[o.map]&&(N<=(MAPS[o.map].maxFull||MAPS[o.map].max)||o.camp)?o.map:'strait';setWorld(worldScaleFor(N,mk));setBases(N,mk,mk===o.map?(Array.isArray(o.st)?o.st:o.slot):-1);if(o.camp)while(BASES.length<N)BASES.push(BASES[BASES.length-1]);
   const ssn=wxSsn(o.w)||seasonOf(mk),wB=condFit(wxBase(o.w),condTheme(mk,o.w),o.seed);if(o.sandbox)o.battle=1;/* Test range = a Battle game with test tools on top (Abdullah 2026-11-14 13:51) */NO_TOWNS=!!o.battle&&!o.camp&&!o.grand;let M;try{M=mkMap(o.seed,mk,ssn);}finally{NO_TOWNS=false;}
   G=new GameState(ssn,M,mk,o.seed,N);ffcClear();initCiv();initDams();initRoads();for(let i=0;i<G.oil.length;i++){const ol=G.oil[i];ol.i=i;ol.hp=ol.max=OIL_HP;ol.dead=false;ol.burn=0;ol.rep=0;ol.tg=oilTarget(ol);}G.battle=!o.camp;if(G.battle)tbAdd(M,N);
-  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
+  G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.neutral=true;R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb||T.neutral?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{if(T.reb||T.neutral)T.tm=900;else T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
   {const ALT=['#e8e8e8','#d98c3a','#36c2c9','#d94fa0','#a3d13a','#8b6cf6','#f2d14a','#e2483d','#4a80e8','#3fae5c','#c97b4a'];const cd=(p,q)=>{const a=hexRGB(p),b=hexRGB(q);return Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);};
    /* a picked player colour (G.pcP) is never changed; the other teams move away from it (and from earlier teams) when too close */
-   for(let i=0;i<N;i++){if(G.pcP[i]>=0)continue;const T=G.teams[i],pv=G.teams.filter((_,k)=>k!==i&&(G.pcP[k]>=0||k<i));if(pv.some(P=>cd(P.color,T.color)<.45)){const c=ALT.find(c=>pv.every(P=>cd(P.color,c)>=.45))||ALT[i%ALT.length];T.color=c;T.dark=shade(c,.45);}}}
+   for(let i=0;i<N;i++){if(G.pcP[i]>=0)continue;const T=G.teams[i],pv=G.teams.filter((Q,k)=>k!==i&&!Q.reb&&!Q.neutral&&(G.pcP[k]>=0||k<i));if(pv.some(P=>cd(P.color,T.color)<.45)){const c=ALT.find(c=>pv.every(P=>cd(P.color,c)>=.45))||ALT[i%ALT.length];T.color=c;T.dark=shade(c,.45);}}}
   paintTerrain(M);
   G.cover=new Uint8Array(GW*GH);for(const [x,y] of (G.treePos||[])){const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);if(cx>=0&&cy>=0&&cx<GW&&cy<GH)G.cover[cy*GW+cx]=Math.min(255,G.cover[cy*GW+cx]+1);}
   G.wood=G.cover.slice(); // trees per cell (before city cover is added): woods slow vehicles
@@ -107,7 +107,7 @@ class GameState{
     this.vsT=undefined;this.vsN=undefined;this.vsB=undefined;this.vsD=undefined;this.hqC=undefined;this.bs=undefined;this.real=undefined;
     this.pcP=undefined;this.reb=undefined;this.cover=undefined;this.wood=undefined;this.wxB=undefined;this.fixWx=undefined;this.sandbox=undefined;
     this.todM=undefined;this.live=undefined;this.todH0=undefined;this.tod=undefined;this.wxv=undefined;this.treePos=undefined;this.roadMask=undefined;this.roadV=undefined;
-    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
+    this.civ=undefined;this.civAt=undefined;this.ruins=undefined;this.ewv=undefined;this.sfd=undefined;this.bcd=undefined;this._vsm=undefined;this.noShout=undefined;this.headless=undefined;
     this.battle=undefined;this.camp=undefined;this.pfTok=undefined;this.pfMs=undefined;this.pfN=undefined;this.mines=undefined;this.mineV=undefined;
     this.nextSid=undefined;this.nextMid=undefined;this.curSid=undefined;this.aur=undefined;this.mban=undefined;this.mbanN=undefined;this.cbrTeams=undefined;
     this.mT=undefined;this.prT=undefined;this.bg=undefined;this.bgSig=undefined;this.sg=undefined;this.ecT=undefined;this.aiTT=undefined;
@@ -279,7 +279,7 @@ function unitCount(team,kind){let n=0;const E=G.ents;for(let i=0;i<E.length;i++)
 /* Population cap (Battle, Generals-style): infantry 1, light vehicles 2, tanks/heavy 3, aircraft 3 (small drones 1), boats 2, ships 3. Supply trucks and construction vehicles are free. Derived from live units + queues, so it needs no saved state and stays identical on host, clients and after a checkpoint. */
 const POP_CAP=300,POP_CAP_SMALL=500;   /* Abdullah 2026-11-14 14:38 "Raise unit cap to 300"; 2026-11-19 05:58 500 per player in battles of up to 4 players (8 players at 500 not smooth yet) */
 function popOf(s){if(!s||s.cls==='harv'||s.cls==='dozer')return 0;if(s.dom==='air')return s.uav?2:s.cls==='drone'?1:3;if(s.dom==='naval')return s.cls==='boat'?2:3;if(isInf(s))return 1;return(s.cls==='tank'||s.cls==='arty'||s.cost>=800)?3:2;}
-function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
+function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb&&!ts[i].neutral)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
 function popUsed(team,noQ){const T=G.teams[team];let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&!e.dead&&e.team===team&&!e.popFree)n+=popOf(e.s);}if(!noQ){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.team===team&&b.built>=1&&!b.dead&&b.q)for(let j=0;j<b.q.length;j++)n+=popOf(stats(b.ofac||T.fac,b.q[j].kind));}}return n;}
 function popFull(T,kind,noQ,fac){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(fac||T.fac,kind))>c;}
 function popWarn(T){if(T.ai)return;if((T._popMsg||-99)>G.t-8)return;T._popMsg=G.t;log(T.id,'Unit limit reached ('+popCap()+').','w');}
@@ -1940,7 +1940,7 @@ function forceOf(T){let bv=0,bn=0,uv=0,un=0,dz=0;for(const e of G.ents){if(e.dea
 /* Conquest win rule: a side's BASE is its Command HQ plus every barracks, war factory, airfield and shipyard. When none of them is
    left standing (and none is under construction) the side is defeated at once, whatever units it still has. */
 function baseDestroyed(T){for(const e of G.ents)if(!e.dead&&e.isB&&e.team===T.id&&(e.kind==='hq'||e.kind==='barracks'||e.kind==='factory'||e.kind==='airfield'||e.kind==='shipyard'))return false;return true;}
-function capitulate(T,why){T.out=true;stOf(T).out=G.t;T.whyOut=why;for(const O of G.teams)log(O.id,O.id===T.id?`We have capitulated: ${why}`:`${T.F.name} has capitulated - ${why}`,O.id===T.id?'bad':'w');
+function capitulate(T,why){T.out=true;stOf(T).out=G.t;T.whyOut=why;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?`We have capitulated: ${why}`:`${T.F.name} has capitulated - ${why}`,O.id===T.id?'bad':'w');
   for(const e of G.ents)if(!e.dead&&e.team===T.id&&e.kind!=='garrison'){if(e.isB)kill(e,null);else{e.dead=true;G.byId.delete(e.id);FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),0,e.team]);}}
   if(T.tun)for(const u of T.tun)u.dead=true;for(const f of G.ents)if((f.kind==='fort'||f.kind==='tunnel')&&f.team===T.id&&f.gar){for(const u of f.gar)u.dead=true;f.gar=[];}if(G.civ)for(const c of G.civ)if(c.occ&&c.occ.some(u=>u.team===T.id)){for(const u of c.occ)if(u.team===T.id)u.dead=true;c.occ=c.occ.filter(u=>!u.dead);}FXE('elim',[T.id]);G.lastWhy=why;}
 const _CE_FF=[],_CE_FALL=[];
@@ -1952,26 +1952,26 @@ function checkEnd(){if(G.sandbox||G.camp)return;_CE_FALL.length=0;const fall=_CE
     if((e.kind==='fort'||e.kind==='tunnel'||e.kind==='bunker')&&e.gar&&F)for(let j=0;j<e.gar.length;j++){const u=e.gar[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   for(let i=0;i<N;i++){const T=G.teams[i],F=FF[i];if(T.tun)for(let j=0;j<T.tun.length;j++){const u=T.tun[j];if(!u.dead){F.uv+=u.s.cost||300;F.un++;}}}
   if(G.civ)for(let i=0;i<G.civ.length;i++){const c=G.civ[i];if(!c.dead&&c.occ)for(let j=0;j<c.occ.length;j++){const u=c.occ[j];if(!u.dead&&FF[u.team]){FF[u.team].uv+=u.s.cost||300;FF[u.team].un++;}}}
-  for(const T of G.teams){if(T.out||T.reb)continue;const F=FF[T.id];let lf=T.lastF;if(!lf)lf=T.lastF={bv:0,bn:0,uv:0,un:0,dz:0};lf.bv=F.bv;lf.bn=F.bn;lf.uv=F.uv;lf.un=F.un;lf.dz=F.dz;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
+  for(const T of G.teams){if(T.out||T.reb||T.neutral)continue;const F=FF[T.id];let lf=T.lastF;if(!lf)lf=T.lastF={bv:0,bn:0,uv:0,un:0,dz:0};lf.bv=F.bv;lf.bn=F.bn;lf.uv=F.uv;lf.un=F.un;lf.dz=F.dz;T.pkB=Math.max(T.pkB||0,F.bv);T.pkU=Math.max(T.pkU||0,F.uv);
     if(!F.bn&&!F.dz&&!F.un){fall.push([T,'every unit and building has been destroyed.']);continue;}
     if(G.battle&&!F.bn){fall.push([T,'every building has been destroyed.']);continue;}   /* Battle (Generals rule): lose your last structure and you are out */
     const baseGone=(T.pkB||0)>=2000&&F.bv<=T.pkB*.1,armyGone=F.un<=4||F.uv<=(T.pkU||0)*.12;
     let cond=null,limit=0;if(!F.bn&&!F.dz){cond=`no base left and no way to rebuild - its last ${F.un} unit${F.un===1?'':'s'} ran out of supplies.`;limit=45;}
     else if(baseGone&&armyGone){cond=`${Math.round(100-F.bv/T.pkB*100)}% of its base destroyed and only ${F.un} combat unit${F.un===1?'':'s'} left.`;limit=30;}
-    if(cond){if(T.colT==null){T.colT=G.t;for(const O of G.teams)log(O.id,O.id===T.id?(F.bn||F.dz?`Our nation is collapsing! 90% of our base is destroyed and our army is nearly gone - rebuild and reinforce within ${limit} seconds or we capitulate.`:`We have lost every building and bulldozer! Our army will surrender in ${limit} seconds.`):`${T.F.name} is collapsing and will capitulate in ${limit} seconds unless it recovers.`,O.id===T.id?'bad':'w');}
+    if(cond){if(T.colT==null){T.colT=G.t;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?(F.bn||F.dz?`Our nation is collapsing! 90% of our base is destroyed and our army is nearly gone - rebuild and reinforce within ${limit} seconds or we capitulate.`:`We have lost every building and bulldozer! Our army will surrender in ${limit} seconds.`):`${T.F.name} is collapsing and will capitulate in ${limit} seconds unless it recovers.`,O.id===T.id?'bad':'w');}
       else{const left=limit-(G.t-T.colT);if(T.id===ME&&left>0&&left<=10&&Math.abs(left-Math.round(left/5)*5)<.6&&T.colW!==Math.round(left)){T.colW=Math.round(left);log(T.id,`Capitulation in ${Math.round(left)} seconds!`,'bad');}if(left<=0)fall.push([T,cond]);}}
-    else if(T.colT!=null){T.colT=null;T.colW=null;for(const O of G.teams)log(O.id,O.id===T.id?'We have recovered - the collapse is averted.':`${T.F.name} has recovered from the brink.`,O.id===T.id?'g':'w');}}
+    else if(T.colT!=null){T.colT=null;T.colW=null;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,O.id===T.id?'We have recovered - the collapse is averted.':`${T.F.name} has recovered from the brink.`,O.id===T.id?'g':'w');}}
   // Decide every fall first, then apply them. If the last sides standing would all go down on the same tick (two
   // armies bleeding out together, both 45 s timers expiring at once), nobody may lose the war together: the side with
   // the most left on the field (base + army value, then kills, then the bigger peak force, then slot order) holds on
   // and wins. Pure sim state, no RNG, so host and every client agree.
-  if(fall.length&&!G.teams.some(T=>!T.out&&!T.reb&&!fall.some(f=>f[0]===T))){
+  if(fall.length&&!G.teams.some(T=>!T.out&&!T.reb&&!T.neutral&&!fall.some(f=>f[0]===T))){
     const sc=T=>{const F=T.lastF||{bv:0,uv:0,dz:0};return F.bv+F.uv+F.dz*500;};
     const better=(a,b)=>sc(a)!==sc(b)?sc(a)>sc(b):(a.kills|0)!==(b.kills|0)?(a.kills|0)>(b.kills|0):((a.pkB||0)+(a.pkU||0))>((b.pkB||0)+(b.pkU||0));
     let best=fall[0][0];for(const [T] of fall)if(better(T,best))best=T;
     for(const f of fall)if(ally(f[0].id,best.id)){f[2]=1;f[0].colT=null;f[0].colW=null;}}
   for(const [T,why,spared] of fall)if(!spared)capitulate(T,why);
-  const alive=G.teams.filter(T=>!T.out&&!T.reb).map(T=>T.id);
+  const alive=G.teams.filter(T=>!T.out&&!T.reb&&!T.neutral).map(T=>T.id);
   if(alive.length<=1||alive.every(t=>sameTm(t,alive[0])))endGame(alive.length?alive[0]:-1,G.lastWhy?`The last enemy capitulated: ${G.lastWhy}`:'');}
 
 function specialTick(u,dt,o){const s=u.s;u.spT=(u.spT||0)-dt;if(u.spT>0)return;u.spT=1.2;if(s.minelay||s.sweep)navy2Special(u,o);
