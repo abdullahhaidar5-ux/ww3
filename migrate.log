@@ -1,0 +1,47 @@
+game servers running locally at http://127.0.0.1:34345
+[5s] three pages loaded
+[7s] host lobby open, code li1jkq
+[33s] battle: US vs RU vs CN on bm_sixroads; client A is slot 1, client B slot 2
+    [net battle start] host: {"t":0,"loading":true,"paused":true,"fp":{"tx":20,"rx":16,"txB":2195,"rxB":1297,"dropped":0},"slots":[{"k":1,"peer":"ww3p-npqaxz6a","seenAgo":544,"disc":0,"ai":false,"aiTook":false,"buf":0},{"k":2,"peer":"ww3p-c63h3pfi","seenAgo":409,"disc":0,"ai":false,"aiTook":false,"buf":0}],"sb":null,"ckOut":false}
+    [net battle start] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"ww3p-npqaxz6a","hostPeer":"ww3-li1jkq","sb":false,"ck":false,"ents":0,"fp":{"tx":11,"rx":12,"txB":919,"rxB":1346,"dropped":0},"trace":[]}
+    [net battle start] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"ww3p-c63h3pfi","hostPeer":"ww3-li1jkq","sb":false,"ck":false,"ents":0,"fp":{"tx":7,"rx":8,"txB":591,"rxB":849,"dropped":0},"trace":[]}
+    [net t=5s] host: {"t":5,"loading":true,"paused":true,"fp":{"tx":128,"rx":34,"txB":37724,"rxB":3587,"dropped":0},"slots":[{"k":1,"peer":"ww3p-npqaxz6a","seenAgo":117,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":4.999999999999988},{"k":2,"peer":"ww3p-c63h3pfi","seenAgo":37,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":4.999999999999988}],"sb":1,"ckOut":false}
+    [net t=5s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":4.7,"snapT":5,"rxAgo":321,"recon":false,"myPeer":"ww3p-npqaxz6a","hostPeer":"ww3-li1jkq","sb":true,"ck":true,"ents":5,"fp":{"tx":19,"rx":66,"txB":1978,"rxB":22679,"dropped":0},"trace":[]}
+    [net t=5s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":4.8,"snapT":5,"rxAgo":355,"recon":false,"myPeer":"ww3p-c63h3pfi","hostPeer":"ww3-li1jkq","sb":false,"ck":false,"ents":5,"fp":{"tx":15,"rx":62,"txB":1609,"rxB":15045,"dropped":0},"trace":[]}
+    [net t=10s] host: {"t":10,"loading":true,"paused":true,"fp":{"tx":238,"rx":66,"txB":73740,"rxB":17024,"dropped":0},"slots":[{"k":1,"peer":"ww3p-npqaxz6a","seenAgo":2,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":10.000000000000076},{"k":2,"peer":"ww3p-c63h3pfi","seenAgo":0,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":10.000000000000076}],"sb":1,"ckOut":false}
+    [net t=10s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":8,"recon":false,"myPeer":"ww3p-npqaxz6a","hostPeer":"ww3-li1jkq","sb":true,"ck":true,"ents":6,"fp":{"tx":35,"rx":121,"txB":8711,"rxB":40734,"dropped":0},"trace":[]}
+    [net t=10s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":11,"recon":false,"myPeer":"ww3p-c63h3pfi","hostPeer":"ww3-li1jkq","sb":false,"ck":false,"ents":6,"fp":{"tx":31,"rx":117,"txB":8313,"rxB":33006,"dropped":0},"trace":[]}
+    [net t=30s] host: {"t":30,"loading":true,"paused":true,"fp":{"tx":658,"rx":122,"txB":240234,"rxB":32508,"dropped":0},"slots":[{"k":1,"peer":"ww3p-npqaxz6a","seenAgo":19,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":29.999999999999577},{"k":2,"peer":"ww3p-c63h3pfi","seenAgo":18,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":29.999999999999577}],"sb":1,"ckOut":false}
+    [net t=30s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":29.8,"snapT":30,"rxAgo":14,"recon":false,"myPeer":"ww3p-npqaxz6a","hostPeer":"ww3-li1jkq","sb":true,"ck":true,"ents":6,"fp":{"tx":63,"rx":337,"txB":16485,"rxB":138640,"dropped":0},"trace":[]}
+    [net t=30s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":29.8,"snapT":30,"rxAgo":17,"recon":false,"myPeer":"ww3p-c63h3pfi","hostPeer":"ww3-li1jkq","sb":false,"ck":false,"ents":9,"fp":{"tx":59,"rx":321,"txB":16023,"rxB":101594,"dropped":0},"trace":[]}
+[77s] before: client A @1 min t=60s: host 44 entities, slot 1 sees 13 (own 13); its screen has 13; missing 0, extra 0, off-position 0, mismatched 0; credits host 440 client 440
+[82s] before: client B @1 min t=60s: host 44 entities, slot 2 sees 16 (own 16); its screen has 16; missing 0, extra 0, off-position 0, mismatched 0; credits host 415 client 415
+    trace client A (screenshot stall):  || now: client via=pjd ws=false rxAgo=269
+    trace client B (screenshot stall):  || now: client via=pjd ws=false rxAgo=270
+[115s] host leaves at t=120.6s; standby checkpoint from t=116.5s (24 KB, 69 entities); armies US 21, RU 22, CN 26
+    +3.1s client A: client reconnecting room=ww3-li1jkq gen=0 (no room)
+[118s] client A noticed the host was gone after 3.3 s
+    +3.3s client B: client reconnecting room=ww3-li1jkq gen=0 (no room)
+    +4.3s client A: client reconnecting room=li1jkq-m1 gen=0 (no room)
+    +4.7s client B: client reconnecting room=ww3-li1jkq-m1 gen=0
+    +9.9s client A: host room=li1jkq-m1 gen=1
+[124s] client A is the new host after 10.0 s (room li1jkq-m1, battle resumed from t=116.5s)
+    +10.5s client B: client reconnecting room=ww3-li1jkq-m1 gen=1
+[125s] client B reconnected to the new host 10.7 s after the host left
+    +10.7s client B: client room=ww3-li1jkq-m1 gen=1
+    trace client A: 0.0 clientReconnect | 0.3 join tc-li1jkq | 4.1 join failed tc-li1jkq: peer-unavailable | 4.1 promoteToHost | 4.1 join tc-li1jkq-m1 | 4.2 joined tc-li1jkq-m1 via undefined | 9.9 promoteToHost -> true | 9.9 clientReconnect done, mode host
+    trace client B: 0.0 clientReconnect | 0.3 join tc-li1jkq | 4.1 join failed tc-li1jkq: peer-unavailable | 4.5 join tc-li1jkq-m1 | 4.6 joined tc-li1jkq-m1 via pjd | 10.4 snapshot t=117 while reconnecting | 10.5 snapshot t=117.1 while reconnecting | 10.6 snapshot t=117.2 while reconnecting | 10.6 clientReconnect done, mode client
+[130s]   US (slot 0): 21/21 of its pre-takeover entities are on the new host, 21 in all; AI-run (took over)
+[130s]   RU (slot 1): 22/22 of its pre-takeover entities are on the new host, 22 in all; player-run
+[130s]   CN (slot 2): 26/26 of its pre-takeover entities are on the new host, 28 in all; player-run
+[131s] after: client B right after the takeover t=122s: host 71 entities, slot 2 sees 29 (own 28); its screen has 29; missing 0, extra 0, off-position 0, mismatched 0; credits host 55 client 55
+[133s] client B order after the takeover: 21/23 of its units moved on the new host
+[134s] old host's side after 45 game-s under the AI: build step 2 -> 2, 1 new entities, 0 in production, $340 -> $195
+[135s] after: client B 45 game-s after the takeover t=167s: host 65 entities, slot 2 sees 33 (own 23); its screen has 33; missing 0, extra 0, off-position 0, mismatched 0; credits host 495 client 495
+peak memory (node + browser, summed RSS): 5320 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientA console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientB console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: the clients took 3.3 s to notice a closed host tab (expected ~0 s from the closed connection)
+
+MIGRATE PASS, local game servers (141s) — screenshots orch/out/mig-before-host.png, orch/out/mig-after-newhost.png, orch/out/mig-after-client.png (this run: orch/out/runs/20261219-223449-migrate/)
