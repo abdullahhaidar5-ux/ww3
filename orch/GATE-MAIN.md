@@ -60,3 +60,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-19 19:44Z 7382a869 **GREEN** (28 gates) — Merge pull request #28 from abdullahhaidar5-ux/orch/mp8-playtest-fixes
 - 2026-12-19 20:02Z 2c7e2ce8 **GREEN** (28 gates) — Merge pull request #29 from abdullahhaidar5-ux/orch/adaptive-shia-soun
 - 2026-12-19 20:55Z f6b91b00 **GREEN** (28 gates) — Merge remote-tracking branch 'origin/main'
+- 2026-12-19 23:29Z 5abdb456 **RED** (28 gates) failing: migrate-down,migrate-dual — Fix start spots casing in spotsNote for cfclient-startpick
