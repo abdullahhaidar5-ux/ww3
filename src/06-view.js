@@ -233,11 +233,11 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
             const yr=angDiff(ud.pyaw2??ud.yaw,ud.yaw)/Math.max(dt,1e-3);ud.pyaw2=ud.yaw;
             const pm=lv?.085:.065,rm=lv?.078:.058,pk=lv?.0015:.00115,rk=lv?.0013:.0009;
             ud.sp=(ud.sp||0)+((Math.max(-pm,Math.min(pm,acc*pk)))-(ud.sp||0))*Math.min(1,dt*(lv?7.5:5.2));ud.sr=(ud.sr||0)+((Math.max(-rm,Math.min(rm,yr*v*rk)))-(ud.sr||0))*Math.min(1,dt*(lv?6.5:4.5));
-            const hMesh=ud.hull||P.hull;
+            const hMesh=ud.hull||P.hull,fz=ud._rkP||0,fx=ud._rkR||0;
             o.rotation.order="YZX";
-            if(hMesh&&hMesh!==o){o.rotation.z=ud._tp+ud.sp;o.rotation.x=-ud._tr+ud.sr;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;}
-            else{o.rotation.z=ud._tp+ud.sp+(ud._rkP||0);o.rotation.x=-ud._tr+ud.sr+(ud._rkR||0);}
-            ud.rock=ud._rkP||0;}
+            if(hMesh&&hMesh!==o){o.rotation.z=ud._tp+ud.sp;o.rotation.x=-ud._tr+ud.sr;hMesh.rotation.z=fz;hMesh.rotation.x=fx;}
+            else{o.rotation.z=ud._tp+ud.sp+fz;o.rotation.x=-ud._tr+ud.sr+fx;}
+            ud.rock=fz;}
           if(v>2)o.position.y+=Math.sin(G.t*(lv?28:20)+e.id)*(lv?.22:.11)*Math.min(1,v/40);}
         else if(rkOn||ud.rock){const hMesh=ud.hull||P.hull||P.body||o;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;ud.rock=ud._rkP||0;}}
       if(P.mods){const md=e.mod|0;for(let mi=0;mi<3;mi++)P.mods[mi].visible=(md===mi+1);}

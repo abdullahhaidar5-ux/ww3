@@ -74,10 +74,10 @@ function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
 function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy;sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,4.6,420,.09);
   if(!inView(x,y,.6))return;
   if(SHOCKS.length){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.52;S.r0=8;S.r1=64;S.a0=.48;S.x=x;S.y=y;S.m.position.set(x,g+2.5,y);S.m.visible=true;}
-  part({x,y,h:g+m.sh-g,s:36,d:.16,add:true,c:_ML_FL,a:.9});
-  for(let i=0;i<Math.round(22*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(14,24),g:rnd(10,18),d:rnd(2.4,4),a:.4});}
-  for(let i=0;i<Math.round(10*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,15),g:rnd(7,12),d:rnd(2,3.4),a:.34});
-  for(let i=0;i<Math.round(8*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
+  part({x,y,h:g+m.sh-g,s:34,d:.16,add:true,c:_ML_FL,a:.9});
+  for(let i=0;i<Math.round(14*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22),g:rnd(9,16),d:rnd(2.2,3.6),a:.4});}
+  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14),g:rnd(7,11),d:rnd(1.8,3.0),a:.34});
+  for(let i=0;i<Math.round(6*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
 const MSHAD_MAX=160,MSHAD={im:null,geo:null,mat:null,al:null,tex:null,scn:null};
 const _msP=new THREE.Vector3(),_msS=new THREE.Vector3(),_msQ=new THREE.Quaternion(),_msQ2=new THREE.Quaternion(),_msN=new THREE.Vector3(),_msM=new THREE.Matrix4(),_msUp=new THREE.Vector3(0,1,0);
 function mshadInit(){if(!SCN)return null;if(MSHAD.im&&MSHAD.scn===SCN)return MSHAD;
@@ -164,11 +164,11 @@ function mslWarm(grp){for(const [k,fl] of [['ball',true],['cruise',true],['bomb'
 function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
   const M=mslMake(kind,true),d=Math.hypot(tx-sx,ty-sy),g0=groundH(sx,sy),sh=g0+(UPHY[st]||20)*.85;
-  // Launch immediately so the missile body is visibly climbing out of the silo/truck through its full arc up to detonation
-  const FD=Math.max(1.2,T-.04);
+  // Stagger multi-missile salvos cleanly (0.16s apart) so each missile climbs smoothly without piling all launch bursts onto frame 0
+  const stag=Math.min(.64,Math.max(0,(i|0)*.16)),FD=Math.max(1.1,T-.04-stag);
   const peak=cruise?0:Math.max(260,Math.min(680,d*.28));
-  M.g.visible=true;M.g.position.set(sx,sh,sy);
-  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:0,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
+  M.g.visible=stag===0;M.g.position.set(sx,sh,sy);
+  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-stag,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
   if(hyp&&typeof MARKERS!=='undefined')for(let q=MARKERS.length-1;q>=0;q--){const mk=MARKERS[q];if(!mk.hyp&&Math.hypot(mk.x-tx,mk.y-ty)<26){mk.hyp=1;break;}}}
 function mslSplit(mid,mx,my,mh,subs,hyp){
   if(typeof sfxSplit==='function')sfxSplit(mx,my,hyp);

@@ -1421,7 +1421,8 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
       for(let i=0;i<g.ents.length;i++){const e=g.ents[i];if(!e||e.dead||OBJ.has(e.id))continue;
         if(i>0&&performance.now()-t0>18){LOAD.beat=performance.now();await loadFrame();if(!live())return;t0=performance.now();}
         try{const o=makeObj(e);if(o){o.userData.tm=e.team;o.userData.ofac=e.ofac||'';if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,0,0,true);}}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
-      g._syncInit=true;g.terrain=tc;renderFrame(1/60);}finally{g.terrain=null;}}]];
+      g._syncInit=true;g.terrain=tc;renderFrame(1/60);}finally{g.terrain=null;}
+      await new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r();}};try{requestAnimationFrame(()=>setTimeout(go,0));}catch(e){}setTimeout(go,document.hidden?0:4000);});}]];
   const T0=performance.now(),TL=LOAD.times=[];
   // every step has a watchdog: a step still not done after LOAD_WD ms (a download or a phone's shader compile that never
   // finishes) is logged and the loading moves on, so the loading screen can never hang for ever
@@ -1435,7 +1436,7 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
   // multiplayer client: its battle clock stood still under the loading screen while the host's kept running; catch up
   // to the host's latest snapshot time so this player isn't permanently behind (host snapshots arrived meanwhile)
   if(MODE==='client'&&(NET.lastSnapT||0)>g.t)g.t=NET.lastSnapT;
-  g.paused=!!g.ldHold;last=performance.now();g.acc=0;{const _rk=QUAL.rk;qualReset();QUAL.rk=_rk;}try{applyQual();}catch(e){}loadHide();
+  g.paused=!!g.ldHold;last=performance.now()-17;g.acc=0;{const _rk=QUAL.rk;qualReset();QUAL.rk=_rk;}try{applyQual();}catch(e){}loadHide();
   if(!g.ldHold&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof NET!=='undefined'&&NET.spec)&&typeof startCamIntro==='function')startCamIntro(cam.x,cam.y);
   if(!g.ldHold)pushLog(`${g.teams[ME].F.name} forces deployed. Select your Construction Vehicle, then build a Barracks, then send infantry or vehicles to capture oil derricks.`,'g');
   // music and this nation's voice lines start once the battlefield is up, staggered so frame 1 never sees a decodeAudioData storm

@@ -1162,6 +1162,7 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
         R3.setRenderTarget(null);for(const u of vis)u.visible=true;const d=performance.now()-s0;W.steps++;W.maxStep=Math.max(W.maxStep,Math.round(d));if(d>150)(W.slow=W.slow||[]).push(['slice '+i,Math.round(d)]);
         if(performance.now()-tl2>30){await frame();tl2=performance.now();}}
       for(const u of vis)u.visible=true;for(const c of unc)c.frustumCulled=true;}
+    if(!dead()&&!isLate()&&typeof pbrEnvBake==='function'&&G&&G.map){try{pbrEnvBake(G.map.theme||'desert',!!G.map.mud,4);}catch(_){}}
     // (no whole-scene draw here: the slices above prepared every variant; the last loading step draws the real first frame)
     if(!dead()&&!isLate()&&!PH){CAM.updateMatrixWorld();
       if(!dead()&&!isLate()&&typeof mwPipWarm==='function'){MK('pip');const m0=performance.now();mwPipWarm();(W.slow=W.slow||[]).push(['pip',Math.round(performance.now()-m0)]);await frame();}}}

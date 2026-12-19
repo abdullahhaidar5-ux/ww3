@@ -11165,7 +11165,7 @@ function pbrEnvBake(th,mud,wi,w){
   const hit=PBR_ENV_C.get(key);if(hit)return hit.texture;
   let tex=null;
   try{
-    const W=256,H=128,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
+    const W=64,H=32,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
     const P=w||(typeof WX!=='undefined'&&(WX[wi]||WX[0]))||{};
     const h0=P.hor||[.94,.85,.70],z0=P.zen||[.28,.49,.80];
     const gSc=wi===4?.22:wi===3?.50:wi===2?.84:wi===1?.90:.95;
@@ -11474,9 +11474,7 @@ function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;cons
 // skip any of it - every tree on the map (3-4 million triangles) was drawn every frame, twice with the shadow pass. Each
 // set is cut into map tiles of its own; tiles outside the view (or the sun's shadow box) are skipped by the GPU culling.
 function chunkInst(root){const TS=Math.max(480,Math.min(MAPW,MAPH)/4),nx=Math.ceil(MAPW/TS)+2,M=new THREE.Matrix4(),p=new THREE.Vector3(),c=new THREE.Color();
-  for(const im of root.children.slice()){if(!im.isInstancedMesh||im.count<40||im.frustumCulled===false||im.morphTexture)continue;
-    const _tris=im.count*((im.geometry.index?im.geometry.index.count:im.geometry.attributes.position.count)/3);
-    if((!im.castShadow&&_tris<36000)||(im.count<200&&_tris<40000))continue;const bins=new Map();
+  for(const im of root.children.slice()){if(!im.isInstancedMesh||im.count<40||im.count<200&&im.count*((im.geometry.index?im.geometry.index.count:im.geometry.attributes.position.count)/3)<40000||im.frustumCulled===false||im.morphTexture)continue;const bins=new Map();
     for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);p.setFromMatrixPosition(M);const k=(Math.floor(p.z/TS)+1)*nx+Math.floor(p.x/TS)+1;let b=bins.get(k);if(!b)bins.set(k,b=[]);b.push(i);}
     if(bins.size<2)continue;
     // shadows: a coarse copy of the shape (vertices snapped to a grid, ~4x fewer triangles) is drawn into the sun's shadow map
@@ -11754,7 +11752,7 @@ function buildWorld(tc){
   const _wAdd0=WORLD.add.bind(WORLD);WORLD.add=function(...objs){const r=_wAdd0(...objs);for(const c of objs)if(c){if(c.updateMatrixWorld&&c.updateMatrixWorld!==_noUMW){c.updateMatrixWorld(true);if(_wDyn.indexOf(c)<0)_wDyn.push(c);}}return r;};
   WORLD.updateMatrixWorld=function(f){for(let i=0;i<_wDyn.length;i++){const c=_wDyn[i];if(c&&c.parent===WORLD)c.updateMatrixWorld(f);}
     const lo=gfxLow();if(lo&&SCN&&SCN.environment){SCN.environment=null;SCN.environmentIntensity=0;}else if(!lo&&SCN&&!SCN.environment&&!window.NOENV)pbrEnvApply(WXI);
-    if(DRIFT){const on=!lo&&(typeof fxLv!=='function'||fxLv()<2)&&(typeof cam==='undefined'||cam.dist<1650);DRIFT.visible=on;
+    if(DRIFT){const hi=(typeof SET!=='undefined'&&SET&&(SET.gfx==='high'||SET.gfx==='ultra'));const on=!lo&&hi&&(typeof fxLv!=='function'||fxLv()===0)&&(typeof cam==='undefined'||cam.dist<900);DRIFT.visible=on;
       if(on){const du=DRIFT.material.uniforms;du.uT.value=(typeof G!=='undefined'&&G?G.t:0);du.uWind.value=(window.WINDS?WINDS.value:1);if(CAM)du.uCam.value.copy(CAM.position);if(SCN&&SCN.fog){du.uFogC.value.copy(SCN.fog.color);du.uFogNF.value.set(SCN.fog.near,SCN.fog.far);}}}};
   if(typeof aoTrack==='function')aoTrack(WORLD);
 }
@@ -12469,10 +12467,9 @@ function tlLandmarks(){const out=new Map(),M=G.map;if(!M.cities)return out;
   for(const c of M.cities){const k=TL_KIND[c.style];if(c.ham||!k)continue;let bi=-1,bs=1e18;M.cityBlds.forEach((b,i)=>{if(b.w<26||b.h>(k==='me'?34:24)||out.has(i))return;const d=Math.hypot(b.x-c.x,b.y-c.y);if(d>c.r*.7)return;const s=d+(b.h>20?60:0);if(s<bs){bs=s;bi=i;}});if(bi>=0)out.set(bi,k==='me'?'mosque':k==='eu'?'church':'');}
   return out;}
 
-// towns as chunks: every normal town stays 1 merged mesh (only hamlets / mega-cities >420r split across world tiles)
-function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=1400;
-  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0;
-    const hk=(!isH&&k>=0&&cs[k].r<=420)?('c'+k):((isH?'h':k)+':'+tx+','+ty);
+// towns as chunks: every building belongs to its nearest town / hamlet centre (cached per map)
+function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=1000;
+  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0,hk=(isH?'h':k)+':'+tx+','+ty;
     if(!m.has(hk)){const ct=!isH&&k>=0&&!stDone.has(k)?(stDone.add(k),cs[k]):null;m.set(hk,{key:hk,city:ct,items:[]});}m.get(hk).items.push([bi,b]);});
   return M._tlCk=[...m.values()];}
 
@@ -13863,6 +13860,7 @@ async function warmShadersChunked(onProg,stop,late){if(!R3||!SCN||!CAM||!G||G.he
         R3.setRenderTarget(null);for(const u of vis)u.visible=true;const d=performance.now()-s0;W.steps++;W.maxStep=Math.max(W.maxStep,Math.round(d));if(d>150)(W.slow=W.slow||[]).push(['slice '+i,Math.round(d)]);
         if(performance.now()-tl2>30){await frame();tl2=performance.now();}}
       for(const u of vis)u.visible=true;for(const c of unc)c.frustumCulled=true;}
+    if(!dead()&&!isLate()&&typeof pbrEnvBake==='function'&&G&&G.map){try{pbrEnvBake(G.map.theme||'desert',!!G.map.mud,4);}catch(_){}}
     // (no whole-scene draw here: the slices above prepared every variant; the last loading step draws the real first frame)
     if(!dead()&&!isLate()&&!PH){CAM.updateMatrixWorld();
       if(!dead()&&!isLate()&&typeof mwPipWarm==='function'){MK('pip');const m0=performance.now();mwPipWarm();(W.slow=W.slow||[]).push(['pip',Math.round(performance.now()-m0)]);await frame();}}}
@@ -13982,10 +13980,10 @@ function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
 function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy;sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,4.6,420,.09);
   if(!inView(x,y,.6))return;
   if(SHOCKS.length){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.52;S.r0=8;S.r1=64;S.a0=.48;S.x=x;S.y=y;S.m.position.set(x,g+2.5,y);S.m.visible=true;}
-  part({x,y,h:g+m.sh-g,s:36,d:.16,add:true,c:_ML_FL,a:.9});
-  for(let i=0;i<Math.round(22*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(14,24),g:rnd(10,18),d:rnd(2.4,4),a:.4});}
-  for(let i=0;i<Math.round(10*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,15),g:rnd(7,12),d:rnd(2,3.4),a:.34});
-  for(let i=0;i<Math.round(8*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
+  part({x,y,h:g+m.sh-g,s:34,d:.16,add:true,c:_ML_FL,a:.9});
+  for(let i=0;i<Math.round(14*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22),g:rnd(9,16),d:rnd(2.2,3.6),a:.4});}
+  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14),g:rnd(7,11),d:rnd(1.8,3.0),a:.34});
+  for(let i=0;i<Math.round(6*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
 const MSHAD_MAX=160,MSHAD={im:null,geo:null,mat:null,al:null,tex:null,scn:null};
 const _msP=new THREE.Vector3(),_msS=new THREE.Vector3(),_msQ=new THREE.Quaternion(),_msQ2=new THREE.Quaternion(),_msN=new THREE.Vector3(),_msM=new THREE.Matrix4(),_msUp=new THREE.Vector3(0,1,0);
 function mshadInit(){if(!SCN)return null;if(MSHAD.im&&MSHAD.scn===SCN)return MSHAD;
@@ -14072,11 +14070,11 @@ function mslWarm(grp){for(const [k,fl] of [['ball',true],['cruise',true],['bomb'
 function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.ents){if(e.kind!=='uplink'||e.dead)continue;const d=Math.hypot(e.x-sx,e.y-sy);if(d<bd){bd=d;up=e;}}
   const fac=up&&G.teams[up.team]?G.teams[up.team].fac:null,st=fac&&UPLINK[fac]?UPLINK[fac][1]:'silo',cruise=st==='vls',kind=cruise?'cruise':'ball';
   const M=mslMake(kind,true),d=Math.hypot(tx-sx,ty-sy),g0=groundH(sx,sy),sh=g0+(UPHY[st]||20)*.85;
-  // Launch immediately so the missile body is visibly climbing out of the silo/truck through its full arc up to detonation
-  const FD=Math.max(1.2,T-.04);
+  // Stagger multi-missile salvos cleanly (0.16s apart) so each missile climbs smoothly without piling all launch bursts onto frame 0
+  const stag=Math.min(.64,Math.max(0,(i|0)*.16)),FD=Math.max(1.1,T-.04-stag);
   const peak=cruise?0:Math.max(260,Math.min(680,d*.28));
-  M.g.visible=true;M.g.position.set(sx,sh,sy);
-  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:0,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
+  M.g.visible=stag===0;M.g.position.set(sx,sh,sy);
+  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-stag,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
   if(hyp&&typeof MARKERS!=='undefined')for(let q=MARKERS.length-1;q>=0;q--){const mk=MARKERS[q];if(!mk.hyp&&Math.hypot(mk.x-tx,mk.y-ty)<26){mk.hyp=1;break;}}}
 function mslSplit(mid,mx,my,mh,subs,hyp){
   if(typeof sfxSplit==='function')sfxSplit(mx,my,hyp);
@@ -14679,11 +14677,11 @@ function syncEnt(e,o,dt,d2C,on,ghIn){
             const yr=angDiff(ud.pyaw2??ud.yaw,ud.yaw)/Math.max(dt,1e-3);ud.pyaw2=ud.yaw;
             const pm=lv?.085:.065,rm=lv?.078:.058,pk=lv?.0015:.00115,rk=lv?.0013:.0009;
             ud.sp=(ud.sp||0)+((Math.max(-pm,Math.min(pm,acc*pk)))-(ud.sp||0))*Math.min(1,dt*(lv?7.5:5.2));ud.sr=(ud.sr||0)+((Math.max(-rm,Math.min(rm,yr*v*rk)))-(ud.sr||0))*Math.min(1,dt*(lv?6.5:4.5));
-            const hMesh=ud.hull||P.hull;
+            const hMesh=ud.hull||P.hull,fz=ud._rkP||0,fx=ud._rkR||0;
             o.rotation.order="YZX";
-            if(hMesh&&hMesh!==o){o.rotation.z=ud._tp+ud.sp;o.rotation.x=-ud._tr+ud.sr;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;}
-            else{o.rotation.z=ud._tp+ud.sp+(ud._rkP||0);o.rotation.x=-ud._tr+ud.sr+(ud._rkR||0);}
-            ud.rock=ud._rkP||0;}
+            if(hMesh&&hMesh!==o){o.rotation.z=ud._tp+ud.sp;o.rotation.x=-ud._tr+ud.sr;hMesh.rotation.z=fz;hMesh.rotation.x=fx;}
+            else{o.rotation.z=ud._tp+ud.sp+fz;o.rotation.x=-ud._tr+ud.sr+fx;}
+            ud.rock=fz;}
           if(v>2)o.position.y+=Math.sin(G.t*(lv?28:20)+e.id)*(lv?.22:.11)*Math.min(1,v/40);}
         else if(rkOn||ud.rock){const hMesh=ud.hull||P.hull||P.body||o;hMesh.rotation.z=ud._rkP||0;hMesh.rotation.x=ud._rkR||0;ud.rock=ud._rkP||0;}}
       if(P.mods){const md=e.mod|0;for(let mi=0;mi<3;mi++)P.mods[mi].visible=(md===mi+1);}
@@ -18189,7 +18187,8 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
       for(let i=0;i<g.ents.length;i++){const e=g.ents[i];if(!e||e.dead||OBJ.has(e.id))continue;
         if(i>0&&performance.now()-t0>18){LOAD.beat=performance.now();await loadFrame();if(!live())return;t0=performance.now();}
         try{const o=makeObj(e);if(o){o.userData.tm=e.team;o.userData.ofac=e.ofac||'';if(!e.isB)boneTake(o);if(!e.isB&&!o.userData.model)o.userData.bg=MODELS.gen|0;OBJ.set(e.id,o);syncEnt(e,o,0,0,true);}}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
-      g._syncInit=true;g.terrain=tc;renderFrame(1/60);}finally{g.terrain=null;}}]];
+      g._syncInit=true;g.terrain=tc;renderFrame(1/60);}finally{g.terrain=null;}
+      await new Promise(r=>{let d=0;const go=()=>{if(!d){d=1;r();}};try{requestAnimationFrame(()=>setTimeout(go,0));}catch(e){}setTimeout(go,document.hidden?0:4000);});}]];
   const T0=performance.now(),TL=LOAD.times=[];
   // every step has a watchdog: a step still not done after LOAD_WD ms (a download or a phone's shader compile that never
   // finishes) is logged and the loading moves on, so the loading screen can never hang for ever
@@ -18203,7 +18202,7 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
   // multiplayer client: its battle clock stood still under the loading screen while the host's kept running; catch up
   // to the host's latest snapshot time so this player isn't permanently behind (host snapshots arrived meanwhile)
   if(MODE==='client'&&(NET.lastSnapT||0)>g.t)g.t=NET.lastSnapT;
-  g.paused=!!g.ldHold;last=performance.now();g.acc=0;{const _rk=QUAL.rk;qualReset();QUAL.rk=_rk;}try{applyQual();}catch(e){}loadHide();
+  g.paused=!!g.ldHold;last=performance.now()-17;g.acc=0;{const _rk=QUAL.rk;qualReset();QUAL.rk=_rk;}try{applyQual();}catch(e){}loadHide();
   if(!g.ldHold&&!(typeof RP!=='undefined'&&RP.on)&&!(typeof NET!=='undefined'&&NET.spec)&&typeof startCamIntro==='function')startCamIntro(cam.x,cam.y);
   if(!g.ldHold)pushLog(`${g.teams[ME].F.name} forces deployed. Select your Construction Vehicle, then build a Barracks, then send infantry or vehicles to capture oil derricks.`,'g');
   // music and this nation's voice lines start once the battlefield is up, staggered so frame 1 never sees a decodeAudioData storm
@@ -24673,7 +24672,7 @@ function shadowSnap(){if(typeof SUN==='undefined'||!SUN||!SUN.castShadow)return;
 // keeping every frame to at most 2 full-scene geometry passes instead of 3.
 const _shCam={m:new Float32Array(16),still:0};
 function camStill(){try{const e=CAM.matrixWorld.elements,m=_shCam.m;let same=true;for(let i=0;i<16;i++){if(Math.abs(e[i]-m[i])>1e-4){same=false;}m[i]=e[i];}_shCam.still=same?_shCam.still+1:0;}catch(e){_shCam.still=0;}return _shCam.still>=2;}
-let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv(),isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<50||still;stagger=POST._aoRan&&!(isUltra&&lv===0&&QUAL.fps>=55);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;if(stagger)return false;return !lite||((_shN&1)===0)||_shN<4;}
+let _shN=0;function shadowDue(){_shN++;let lite=false,stagger=false,still=false,lowStill=false,pausedStill=false;try{still=camStill();pausedStill=!!(typeof G!=='undefined'&&G&&G.paused&&still&&_shN>=4);const lv=fxLv(),isUltra=typeof SET!=='undefined'&&SET&&SET.gfx==='ultra'&&!POST.phone;lowStill=still&&_shN>=4&&(lv>=3||(typeof SET!=='undefined'&&SET&&SET.gfx==='low'));lite=(typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||lv>=2||QUAL.fps<50||(fxLv()>=1&&still)||still;stagger=POST._aoRan&&!(isUltra&&lv===0&&QUAL.fps>=55);}catch(e){}if(pausedStill)return (_shN&7)===0&&!POST._aoRan;if(lowStill)return (_shN%3)===0&&!POST._aoRan;if(stagger)return false;return !lite||((_shN&1)===0)||_shN<4;}
 function softP(on){for(const P of [PN_,PA_]){if(!P)continue;const u=P.m.uniforms;u.soft.value=on?1:0;if(typeof SCN!=='undefined'&&SCN&&SCN.fog){if(u.fogC)u.fogC.value.copy(SCN.fog.color);if(u.fogNF)u.fogNF.value.set(SCN.fog.near,SCN.fog.far);}if(on){u.dep.value=POST.dRT.depthTexture;u.sres.value.set(POST.w,POST.h);u.nf.value.set(CAM.near,CAM.far);}}}
 // Ambient occlusion depth pre-pass: runs on alternating frames (never colliding with shadow pass) and pauses when camera is stationary.
 let _aoN=0,_aoRT=null;

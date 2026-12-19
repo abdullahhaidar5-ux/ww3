@@ -31,7 +31,7 @@ function pbrEnvBake(th,mud,wi,w){
   const hit=PBR_ENV_C.get(key);if(hit)return hit.texture;
   let tex=null;
   try{
-    const W=256,H=128,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
+    const W=64,H=32,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
     const P=w||(typeof WX!=='undefined'&&(WX[wi]||WX[0]))||{};
     const h0=P.hor||[.94,.85,.70],z0=P.zen||[.28,.49,.80];
     const gSc=wi===4?.22:wi===3?.50:wi===2?.84:wi===1?.90:.95;
@@ -340,9 +340,7 @@ function scarAdd(x,y,r,pit){if(!SCAR||!(r>(pit?0:6))||!isFinite(x+y))return;cons
 // skip any of it - every tree on the map (3-4 million triangles) was drawn every frame, twice with the shadow pass. Each
 // set is cut into map tiles of its own; tiles outside the view (or the sun's shadow box) are skipped by the GPU culling.
 function chunkInst(root){const TS=Math.max(480,Math.min(MAPW,MAPH)/4),nx=Math.ceil(MAPW/TS)+2,M=new THREE.Matrix4(),p=new THREE.Vector3(),c=new THREE.Color();
-  for(const im of root.children.slice()){if(!im.isInstancedMesh||im.count<40||im.frustumCulled===false||im.morphTexture)continue;
-    const _tris=im.count*((im.geometry.index?im.geometry.index.count:im.geometry.attributes.position.count)/3);
-    if((!im.castShadow&&_tris<36000)||(im.count<200&&_tris<40000))continue;const bins=new Map();
+  for(const im of root.children.slice()){if(!im.isInstancedMesh||im.count<40||im.count<200&&im.count*((im.geometry.index?im.geometry.index.count:im.geometry.attributes.position.count)/3)<40000||im.frustumCulled===false||im.morphTexture)continue;const bins=new Map();
     for(let i=0;i<im.count;i++){im.getMatrixAt(i,M);p.setFromMatrixPosition(M);const k=(Math.floor(p.z/TS)+1)*nx+Math.floor(p.x/TS)+1;let b=bins.get(k);if(!b)bins.set(k,b=[]);b.push(i);}
     if(bins.size<2)continue;
     // shadows: a coarse copy of the shape (vertices snapped to a grid, ~4x fewer triangles) is drawn into the sun's shadow map
@@ -620,7 +618,7 @@ function buildWorld(tc){
   const _wAdd0=WORLD.add.bind(WORLD);WORLD.add=function(...objs){const r=_wAdd0(...objs);for(const c of objs)if(c){if(c.updateMatrixWorld&&c.updateMatrixWorld!==_noUMW){c.updateMatrixWorld(true);if(_wDyn.indexOf(c)<0)_wDyn.push(c);}}return r;};
   WORLD.updateMatrixWorld=function(f){for(let i=0;i<_wDyn.length;i++){const c=_wDyn[i];if(c&&c.parent===WORLD)c.updateMatrixWorld(f);}
     const lo=gfxLow();if(lo&&SCN&&SCN.environment){SCN.environment=null;SCN.environmentIntensity=0;}else if(!lo&&SCN&&!SCN.environment&&!window.NOENV)pbrEnvApply(WXI);
-    if(DRIFT){const on=!lo&&(typeof fxLv!=='function'||fxLv()<2)&&(typeof cam==='undefined'||cam.dist<1650);DRIFT.visible=on;
+    if(DRIFT){const hi=(typeof SET!=='undefined'&&SET&&(SET.gfx==='high'||SET.gfx==='ultra'));const on=!lo&&hi&&(typeof fxLv!=='function'||fxLv()===0)&&(typeof cam==='undefined'||cam.dist<900);DRIFT.visible=on;
       if(on){const du=DRIFT.material.uniforms;du.uT.value=(typeof G!=='undefined'&&G?G.t:0);du.uWind.value=(window.WINDS?WINDS.value:1);if(CAM)du.uCam.value.copy(CAM.position);if(SCN&&SCN.fog){du.uFogC.value.copy(SCN.fog.color);du.uFogNF.value.set(SCN.fog.near,SCN.fog.far);}}}};
   if(typeof aoTrack==='function')aoTrack(WORLD);
 }
