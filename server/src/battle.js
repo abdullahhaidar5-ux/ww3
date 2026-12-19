@@ -214,7 +214,7 @@ export class BattleHost {
     if (typeof d.f === 'string' && this.sim.facs.includes(d.f)) P.f = d.f;
     P.r = d.r ? 1 : 0;
     if (d.c !== undefined) { const v = int(d.c, -1, 11, -1); if (v < 0 || !this.pcTaken(id, v)) P.c = v; }   // player colour (PCOLS index, -1 = nation colour); one colour per seat
-    if (typeof d.t === 'number' && d.t >= 0 && d.t < 8 && i > 0) this.tm[i] = d.t | 0;
+    if (typeof d.t === 'number' && d.t >= 0 && d.t < 12 && i > 0) this.tm[i] = d.t | 0;
     this.sendLobby();
   }
   // a player's greeting (presence hi, or the 'hello' emit): takes a seat in the lobby / reconnects during the battle
@@ -234,17 +234,21 @@ export class BattleHost {
       return;
     }
     if (this.phase !== 'lobby') return;
+    let changed = false;
+    const prevF = P.f;
     if (typeof f === 'string' && this.sim.facs.includes(f)) P.f = f; else if (!P.f) P.f = this.sim.facs[0];
+    if (P.f !== prevF) changed = true;
     if (!this.order.includes(id)) {
       if (this.order.length >= this.mx()) { this.emit('lobby', { n: 0, to: id, full: 1 }); return; }
       this.greeted = this.now();
+      changed = true;
       if (P.own) { this.order.unshift(id); this.tm.unshift(0); } else { this.order.push(id); this.tm.push(this.order.length - 1); }
       if (!this.owner) this.owner = id;
       // a joining human takes a computer seat if the map is full
       while (this.order.length + this.ais.length > this.mx() && this.ais.length) this.ais.pop();
     }
     this.emit('lobby', { n: this.seats().length, to: id });
-    this.sendLobby();
+    if (changed || !P.lobSent) this.sendLobby();
   }
 
   // a spectator's greeting (presence hi.sp or a 'hello' emit with sp): watches the battle, never takes a seat. Players
@@ -287,8 +291,8 @@ export class BattleHost {
     }
     if (typeof d.w === 'number') this.w = int(d.w, -1, 31, 0);
     if (d.bm !== undefined) this.bm = d.bm ? 1 : 0;   // old lobby field (0 = Conquest): ignored since 2026-11-14 - every game is Battle
-    if (Array.isArray(d.ais)) this.ais = d.ais.slice(0, MAX_PLAYERS).map(a => ({ f: this.sim.facs.includes(a && a.f) ? a.f : this.sim.facs[0], d: int(a && a.d, 0, 2, 1), p: int(a && a.p, 0, 9, 0), tm: int(a && a.tm, 0, 7, 1), st: int(a && a.st, -1, 7, -1), c: int(a && a.c, -1, 11, -1) }));
-    if (Array.isArray(d.tm)) this.tm = this.order.map((_, i) => int(d.tm[i], 0, 7, this.tm[i] | 0));
+    if (Array.isArray(d.ais)) this.ais = d.ais.slice(0, MAX_PLAYERS).map(a => ({ f: this.sim.facs.includes(a && a.f) ? a.f : this.sim.facs[0], d: int(a && a.d, 0, 2, 1), p: int(a && a.p, 0, 9, 0), tm: int(a && a.tm, 0, 11, 1), st: int(a && a.st, -1, 7, -1), c: int(a && a.c, -1, 11, -1) }));
+    if (Array.isArray(d.tm)) this.tm = this.order.map((_, i) => int(d.tm[i], 0, 11, this.tm[i] | 0));
     // start spots picked for the players (the owner always sends the whole setup: no 'st' = everyone on Random)
     this.order.forEach((id, i) => { const P = this.players.get(id); if (P) P.st = Array.isArray(d.st) ? int(d.st[i], -1, 7, -1) : -1; });
     // the leader's own colour (pc0) and the computer players' (ais[].c); the guests' colours come from their own picks
@@ -321,6 +325,8 @@ export class BattleHost {
       const cm = this.cmCode && /^cm_/.test(this.map) ? { cm: this.cmCode } : {};
       const mx = this.mx(), ns = this.specs.size;
       for (const id of this.players.keys()) {
+        const P = this.players.get(id);
+        if (P && this.order.includes(id)) P.lobSent = 1;
         this.emit('blob', { to: id, c: this.code, pv: this.sim.pv, own: id === this.owner ? 1 : 0, you: this.order.indexOf(id), map: this.map, ...cm, mx, w: this.w, bm: this.bm, seats, ok: why ? 0 : 1, why: why || this.note || '', ns, ...(this.specs.has(id) ? { sp: 1 } : {}) });
       }
       this.flush();
@@ -363,11 +369,13 @@ export class BattleHost {
     // picked player colours (null when nobody picked): visual only, sent with every start and kept for restarts
     const pc = this.sim.pcClean ? this.sim.pcClean([...this.order.map(id => this.players.get(id).c), ...ais.map(a => a.c)], facs.length) : null; if (pc) sp.pc = pc;
     const ids = [...this.order.map(id => this.players.get(id).idc || 0), ...ais.map(() => 0)];
+    const aiFlags = ais.length ? [...this.order.map(() => 0), ...ais.map(() => 1)] : null;
+    const aiS = aiFlags ? { ai: aiFlags } : {};
     const cmS = this.cmCode && /^cm_/.test(this.map) ? { cm: this.cmCode } : {};
-    this.facs = facs; this.si = { seed, facs, map: this.map, tm, w: this.w | 0, bm: this.bm, code: this.code, ...sp, ...cmS };
-    this.order.forEach((id, i) => this.emit('start', { pv: st ? this.sim.pvs : this.sim.pv, seed, facs, slot: i, to: id, map: this.map, tm, w: this.w | 0, bm: this.bm, sv: 1, ids, ...sp, ...cmS }));
+    this.facs = facs; this.si = { seed, facs, map: this.map, tm, w: this.w | 0, bm: this.bm, code: this.code, ids, ...sp, ...aiS, ...cmS };
+    this.order.forEach((id, i) => this.emit('start', { pv: st ? this.sim.pvs : this.sim.pv, seed, facs, slot: i, to: id, map: this.map, tm, w: this.w | 0, bm: this.bm, sv: 1, ids, ...sp, ...aiS, ...cmS }));
     this.flush();
-    this.sim.start({ seed, facs, map: this.map, tm, w: this.w, bm: this.bm, aiD, peers, toks, code: this.code, ...sp, ...cmS });
+    this.sim.start({ seed, facs, map: this.map, tm, w: this.w, bm: this.bm, aiD, peers, toks, code: this.code, ids, ...sp, ...aiS, ...cmS });
     this.phase = 'battle'; this.lastStep = this.now(); this.acc = 0; this.startedAt = this.now();
     // sockets still in the lobby without a seat (never greeted, or told the lobby was full) hold no side: like late
     // joiners they are closed after UNSEATED_MS, so they can't keep an abandoned battle (and its slot) alive (review R12)

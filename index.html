@@ -11054,8 +11054,8 @@ function ldTick(dt){if(MODE==='client'||!G.teams)return;LD_ACC+=dt;if(LD_ACC<.1)
   const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.kind==='cleric'&&!e.dead&&!e.isB&&LDKT[e.team])LDU[e.team]=e;}
   LD_ACC2+=d;if(LD_ACC2<.5)return;const dd=LD_ACC2;LD_ACC2=0;
   for(let i=0;i<TS.length;i++){const T=TS[i],k=LDKT[T.id];if(!k||!T.ld)continue;const ph=T.ld.ph;if(ph.length){let exp=false;for(let j=0;j<ph.length;j++)if(ph[j].t<=G.t){exp=true;break;}if(exp)T.ld.ph=ph.filter(b=>b.t>G.t);}}
-  let dl=-1;for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl'){dl=i;break;}if(dl<0)return;const lu=LDU[dl];
-  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team!==dl||!e.s||e.s.dom!=='ground')continue;const dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
+  const dls=[];for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl')dls.push(i);if(!dls.length)return;
+  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||!e.s||e.s.dom!=='ground')continue;if(dls.indexOf(e.team)<0)continue;const lu=LDU[e.team],dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
     if(e.hp<e.max*.4&&e.crit)e.crit&=4;   /* Unbreakable Spirit: a wounded unit keeps full damage and speed (no engine / gun crits) */
     if(isVeh(e.s)&&e.hp<e.max*.6&&e.kind!=='harv')e.hp=Math.min(e.max*.6,e.hp+e.max*.01*dd);}}   /* ... and a damaged vehicle mends 1%/s up to 60% */
 /* ---- the abilities ---- */
@@ -15803,7 +15803,7 @@ function wireHost(g){
   g.on('hello',m=>{if(m.sameTab)return;if(m.data&&m.data.sp){if(!(NET.peers&&NET.peers.indexOf(m.peer)>=0)&&!NET.lobby.some(p=>p.peer===m.peer)){(NET.isSpec=NET.isSpec||{})[m.peer]=1;browserSpec(m.peer);}return;}hostHello(m.peer,m.by,m.data&&m.data.f,null,m.data&&typeof m.data.pw==='string'?m.data.pw:'');});
   g.on('cmd',m=>hostCmd(m.peer,m.data));
   // a friend in the lobby picks their nation / team / Ready (08d-lobby); only the browser host's own lobby uses it
-  g.on('pick',m=>{if(m.sameTab||MODE!=='single')return;const p=NET.lobby.find(q=>q.peer===m.peer),d=m.data;if(!p||!d||typeof d!=='object')return;if(typeof d.f==='string')p.f=natFix(d.f);p.r=d.r?1:0;if(typeof d.t==='number'&&d.t>=0&&d.t<8)NET.tm[NET.lobby.indexOf(p)+1]=d.t|0;if(d.c!==undefined){const k=NET.lobby.indexOf(p)+1,v=Number.isInteger(d.c)&&d.c>=0&&d.c<PCOLS.length?d.c:-1;if(v<0||!pcTakenOf(lobPc(),k).has(v))p.c=v;}renderLobby();});
+  g.on('pick',m=>{if(m.sameTab||MODE!=='single')return;const p=NET.lobby.find(q=>q.peer===m.peer),d=m.data;if(!p||!d||typeof d!=='object')return;if(typeof d.f==='string')p.f=natFix(d.f);p.r=d.r?1:0;if(typeof d.t==='number'&&d.t>=0&&d.t<12)NET.tm[NET.lobby.indexOf(p)+1]=d.t|0;if(d.c!==undefined){const k=NET.lobby.indexOf(p)+1,v=Number.isInteger(d.c)&&d.c>=0&&d.c<PCOLS.length?d.c:-1;if(v<0||!pcTakenOf(lobPc(),k).has(v))p.c=v;}renderLobby();});
   // the battle half (orders, pings, reconnects, keyframe requests) is shared with the server host (07a-hostsnap)
   g.onPeers(ch=>{for(const q of ch.joined.concat(ch.updated)){if(q.sameTab||!q.presence)continue;hostPres(q,hostHello);}});
   g.onPeers(ch=>{for(const q of ch.left){if(MODE==='single'){NET.lobby=NET.lobby.filter(p=>p.peer!==q.peer);if(NET.lobbySpec)NET.lobbySpec=NET.lobbySpec.filter(x=>x!==q.peer);if(NET.isSpec)delete NET.isSpec[q.peer];renderLobby();}else hostGone(q.peer);}});
@@ -15864,7 +15864,7 @@ function cfPush(force){const C=NET.cf;if(!C||!C.own||!NET.game)return;const js=J
   C.pend={js,until:performance.now()+2500};NET.game.emit('bset',JSON.parse(js)).catch(()=>{});}
 // the lobby from the server: mirror it into the lobby the host screen draws (NET.lobby / NET.tm / NET.ais)
 function cfApply(){const C=NET.cf,b=C&&C.blob;if(!b)return false;const js=JSON.stringify(cfCfgOf(b));if(C.pend){if(C.pend.js!==js&&performance.now()<C.pend.until)return false;C.pend=null;}
-  const hs=(b.seats||[]).filter(s=>s.h);NET.lobby=hs.slice(1).map((s,i)=>({peer:'seat'+(i+1),by:null,f:FKEYS.includes(s.f)?s.f:'US',c:s.c>=0?s.c|0:-1}));NET.pc0=hs[0]&&hs[0].c>=0?hs[0].c|0:-1;NET.tm=hs.map(s=>s.tm|0);NET.st=hs.map(s=>s.st>=0?s.st|0:-1);NET.ais=(b.seats||[]).filter(s=>s.ai).map(s=>({f:FKEYS.includes(s.f)?s.f:FKEYS[0],d:s.d|0,p:persCode(s.p),tm:s.tm|0,st:s.st>=0?s.st|0:-1,c:s.c>=0?s.c|0:-1}));return true;}
+  const hs=(b.seats||[]).filter(s=>s.h);NET.lobby=hs.slice(1).map((s,i)=>({peer:'seat'+(i+1),by:null,f:FKEYS.includes(s.f)?s.f:'US',c:s.c>=0?s.c|0:-1}));NET.pc0=hs[0]&&hs[0].c>=0?hs[0].c|0:-1;if(typeof GLB!=='undefined'&&GLB.me)GLB.me.c=NET.pc0;NET.tm=hs.map(s=>s.tm|0);NET.st=hs.map(s=>s.st>=0?s.st|0:-1);NET.ais=(b.seats||[]).filter(s=>s.ai).map(s=>({f:FKEYS.includes(s.f)?s.f:FKEYS[0],d:s.d|0,p:persCode(s.p),tm:s.tm|0,st:s.st>=0?s.st|0:-1,c:s.c>=0?s.c|0:-1}));return true;}
 // the lobby's connection line, the same wherever the battle runs: "Online · ping 42 ms" (in battle: fpsHud)
 function cfNetText(){return 'Online'+(NET.ping?` · ping ${Math.round(NET.ping)} ms`:'');}
 const TEAM_COL=['#7fb8e6','#ea5a40','#74d08f','#e3b341','#c58af0','#f08ab4','#6fe0d0','#c9c9c9'];
@@ -15877,27 +15877,27 @@ async function renderLobby(){const cfb=NET.cf&&NET.cf.own&&NET.cf.blob;if(MODE!=
   NET.pnames={};NET.lobby.forEach((p,k)=>{const n=p.by&&names[p.by]&&names[p.by].name;if(n)NET.pnames[k+1]=n;});
   const nh=NET.lobby.length+1,nn=nh+NET.ais.length;NET.tm=(NET.tm||[]).slice(0,nh);while(NET.tm.length<nh)NET.tm.push(NET.tm.length%Math.max(2,nn));const tmAll=lobbyTeams();const teamsOk=new Set(tmAll).size>1;
   const el=$('mpstatus');el.innerHTML='';
-  {const nm=['You'];NET.lobby.forEach((p,k)=>nm.push((p.by&&names[p.by]&&names[p.by].name)||'Friend '+(k+1)+' ('+((FACTIONS[p.f]||{}).name||p.f)+')'));LK.watch('b',nm.slice(1));}
+  {const nm=['You'];NET.lobby.forEach((p,k)=>nm.push((p.by&&names[p.by]&&names[p.by].name)||'Friend '+(k+1)));LK.watch('b',nm.slice(1));}
   // ONE framed screen (08d-mplobby, Zero Hour skirmish layout): this function only describes the lobby and says what each control does
   const rdys=cfb?(cfb.seats||[]).filter(s=>s.h).slice(1).map(s=>s.r):NET.lobby.map(p=>p.r?1:0),waitN=rdys.filter(v=>v===0).length,blocked0=nh+NET.ais.length<2||!teamsOk||!!cfb&&!cfb.ok&&!(NET.cf.pend);
   const hint=cfb&&cfb.why&&!NET.cf.pend?String(cfb.why):nh+NET.ais.length<2?'Add a computer player to an open slot, or wait for someone to join.':!teamsOk?'Everyone is on one team: put someone on another team to start.':waitN>0?`Waiting for ${waitN} friend${waitN>1?'s':''} to press Ready…`:rdys.length?'Everyone is ready: press PLAY GAME!':'Everyone ready? Press PLAY GAME. Players can still join until you do.';
   const rows=[],push=()=>{renderLobby();},setTm=(get)=>(v)=>{get(v);push();};
-  const myF=f=>{setup.p=f;try{facCards();}catch(e){}if(cfb){try{GLB.me.f=f;glSend();}catch(e){}}push();};
+  const myF=f=>{setup.p=f;try{facCards();}catch(e){}if(NET.cf&&NET.cf.own){try{GLB.me.f=f;GLB.me.c=NET.pc0>=0?NET.pc0:-1;glSend();}catch(e){}}push();};
   const hs=cfb?(cfb.seats||[]).filter(s=>s.h):null,pcA=lobPc();
   for(let k=0;k<nh;k++){const p=k?NET.lobby[k-1]:null,hv=hs?hs[k]:null,f=hv?(FKEYS.includes(hv.f)?hv.f:k===0?setup.p:'US'):k===0?setup.p:p.f;
-    rows.push({kind:'human',you:k===0,host:k===0,name:k===0?'You':hv?'Friend '+k:(p.by&&names[p.by]&&names[p.by].name)||'Friend '+k,f,tm:NET.tm[k]|0,rd:k===0?1:hv?hv.r:p.r?1:0,pc:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[f]||{}).color,ed:{c:k===0?(v=>{NET.pc0=v;pcSave(v);push();}):null,f:k===0?myF:null,t:setTm(v=>{NET.tm[k]=v;})}});}
-  const aiPers=(a,i)=>persSel(()=>persCode(a.p),v=>{a.p=v;if(NET.cf&&NET.cf.own)cfPush();},'Style of computer player '+(i+1));
-  NET.ais.forEach((a,j)=>{const i=nh+j;rows.push({kind:'ai',d:a.d|0,f:a.f,tm:a.tm|0,pers:aiPers(a,i),pc:pcA[i],pcTaken:pcTakenOf(pcA,i),nat:(FACTIONS[a.f]||{}).color,ed:{c:v=>{a.c=v;push();},f:v=>{a.f=v;push();},t:setTm(v=>{a.tm=v;}),slot:d=>{if(d<0)NET.ais.splice(j,1);else a.d=d;push();}}});});
+    rows.push({kind:'human',you:k===0,host:k===0,name:k===0?'You':hv?'Friend '+k:(p.by&&names[p.by]&&names[p.by].name)||'Friend '+k,f,tm:NET.tm[k]|0,rd:k===0?1:hv?hv.r:p.r?1:0,pc:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[f]||{}).color,ed:{c:k===0?(v=>{NET.pc0=v;if(typeof GLB!=='undefined'&&GLB.me)GLB.me.c=v;pcSave(v);push();}):null,f:k===0?myF:null,t:setTm(v=>{NET.tm[k]=v;})}});}
+  const aiPers=(j,i)=>persSel(()=>persCode(NET.ais[j]&&NET.ais[j].p),v=>{if(NET.ais[j])NET.ais[j].p=v;if(NET.cf&&NET.cf.own)cfPush();},'Style of computer player '+(i+1));
+  NET.ais.forEach((a,j)=>{const i=nh+j;rows.push({kind:'ai',d:a.d|0,f:a.f,tm:a.tm|0,pers:aiPers(j,i),pc:pcA[i],pcTaken:pcTakenOf(pcA,i),nat:(FACTIONS[a.f]||{}).color,ed:{c:v=>{if(NET.ais[j])NET.ais[j].c=v;push();},f:v=>{if(NET.ais[j])NET.ais[j].f=v;push();},t:setTm(v=>{if(NET.ais[j])NET.ais[j].tm=v;}),slot:d=>{if(d<0)NET.ais.splice(j,1);else if(NET.ais[j])NET.ais[j].d=d;push();}}});});
   for(let i=nn;i<mx;i++)rows.push({kind:'open',ed:{slot:d=>{const used=new Set([setup.p,...NET.lobby.map(p=>p.f),...NET.ais.map(a=>a.f)]);const f=FKEYS.find(k=>!used.has(k))||FKEYS[(Math.random()*FKEYS.length)|0];NET.ais.push({f,d,tm:nn%Math.max(2,nn+1),c:pcFree(lobPc(),99)});push();}}});
   const ms=$('mapSel'),sides=lobSides(nn),stv=lobSt();let spots=null;
   {const cv=document.createElement('canvas');cv.id='lobSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');spotsDraw(cv,mk,sides,stv);cv.onclick=e=>{const k=spotsHit(cv,e,mk,nn);if(k<0)return;try{sfxUI(700);}catch(_){}lobSet(spotsCycle(lobSt(),k));};spots=cv;}
   const notes=[];if(NET.hostNote)notes.push(NET.hostNote);if(NET.pw)notes.push('🔒 Password protected');{const sw=cfb?cfb.ns|0:(NET.lobbySpec||[]).length;if(sw)notes.push('👁 '+sw+' watching');}
-  const ui=mplShow({code:lobbyCode(),mk,mx,nn,rows,all:lobbyTeams(),spots,spotNote:spotsNote(stv,sides),w:setup.w,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(e){}push();},
+  const ui=mplShow({code:lobbyCode(),mk,mx,nn,rows,all:lobbyTeams(),st:stv,spots,spotNote:spotsNote(stv,sides),w:setup.w==null?0:setup.w|0,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(e){}push();},
     onMap:ms&&typeof mapPickerOpen==='function'?()=>mapPickerOpen(ms,()=>{try{SET.mpmap=setup.map;NET._prevMap=null;saveSet();}catch(e){}try{renderLobby();}catch(e){}}):null,
     invite:LK.invite(lobbyCode(),inviteLink(),inviteText()),net:cfNetText(),notes,
     start:{label:nn>=2?`PLAY GAME · ${nn}`:'PLAY GAME',disabled:blocked0||waitN>0,glow:!(blocked0||waitN>0)&&rdys.length>0,fn:()=>launchMP(),anyway:waitN>0&&!blocked0?()=>launchMP():null,hint},
     back:()=>cancelHost()});
-  {const cl=LK.cdLine(()=>!ui.play.disabled&&ui.play.classList.contains('rdyok'),launchMP);if(cl)ui.foot.append(cl);}
+  {const cl=LK.cdLine(()=>ui&&ui.play&&!ui.play.disabled&&ui.play.classList.contains('rdyok'),launchMP);if(cl&&ui&&ui.foot&&!ui.foot.querySelector('.lkcd'))ui.foot.append(cl);}
   // a Cloudflare battle is listed in the game list by the server itself; the owner's edits go to the server
   if(cfb){cfPush();return;}
   try{glBroadcast(mk,mx);}catch(e){}
@@ -15915,9 +15915,9 @@ function lobSet(st){const nh=NET.lobby.length+1;NET.st=st.slice(0,nh);(NET.ais||
 function lobSides(n){const nh=NET.lobby.length+1,cfb=NET.cf&&NET.cf.own&&NET.cf.blob,you=cfb?cfb.you|0:0,tl=lobbyTeams();
   return Array.from({length:n},(_,i)=>({lab:i<nh?(i===you?'You':'P'+(i+1)):'AI '+(i+1),col:TEAM_COL[(tl[i]|0)%8]}));}
 function launchMP(){if(NET.cf&&NET.cf.own){if(MODE!=='single'||!NET.game)return;const c=cfCfg();NET.cf.pend=null;NET.game.emit('bset',Object.assign(c,{seed:(Math.random()*1e9)|0,start:1})).catch(()=>{});$('mpstatus').querySelectorAll('.startbtn').forEach(b=>{b.disabled=true;b.textContent='Starting…';});return;}
-  if(MODE!=='single'||!NET.lobby.length)return;const seed=(Math.random()*1e9)|0;const ais=(NET.ais||[]).slice(0,Math.max(0,(MAPS[setup.map]||MAPS.strait).max-1-NET.lobby.length)).map(a=>({f:FKEYS.includes(a.f)?a.f:FKEYS[0],d:Math.max(0,Math.min(3,a.d|0)),p:persCode(a.p),tm:Math.max(0,Math.min(7,a.tm|0))}));const facs=[setup.p,...NET.lobby.map(p=>p.f),...ais.map(a=>a.f)];NET.peers=[null,...NET.lobby.map(p=>p.peer),...ais.map(()=>null)];NET.toks=[null,...NET.lobby.map(p=>p.tok||null),...ais.map(()=>null)];
+  if(MODE!=='single'||!NET.lobby.length)return;const seed=(Math.random()*1e9)|0;const ais=(NET.ais||[]).slice(0,Math.max(0,(MAPS[setup.map]||MAPS.strait).max-1-NET.lobby.length)).map(a=>({f:FKEYS.includes(a.f)?a.f:FKEYS[0],d:Math.max(0,Math.min(3,a.d|0)),p:persCode(a.p),tm:Math.max(0,Math.min(11,a.tm|0))}));const facs=[setup.p,...NET.lobby.map(p=>p.f),...ais.map(a=>a.f)];NET.peers=[null,...NET.lobby.map(p=>p.peer),...ais.map(()=>null)];NET.toks=[null,...NET.lobby.map(p=>p.tok||null),...ais.map(()=>null)];
   const aiD=[null,...NET.lobby.map(()=>null),...ais.map(a=>(a.d|0)+10*persCode(a.p))];NET.opp=NET.peers[1];
-  const map=setup.map||'strait',cmx=MAPS[map]&&MAPS[map].custom?{cm:customMapCode(map)}:{};const tm=lobbyTeams().slice(0,facs.length);while(tm.length<facs.length)tm.push(tm.length);const st=stClean(lobSt().slice(0,facs.length),facs.length),sp=st?{st}:{};const pcl=pcClean(lobPc().slice(0,facs.length),facs.length),pp=pcl?{pc:pcl}:{};const ids=idLobbyIds().slice(0,facs.length);NET.lobby.forEach((p,i)=>NET.game.emit('start',Object.assign({pv:st?NET_PVS:NET_PV,seed,facs,slot:i+1,to:p.peer,map,tm,w:setup.w|0,ids},sp,cmx,pp)).catch(()=>{}));NET.room.presence({g:{c:NET.code,f:setup.p,s:'full',n:facs.length,m:map,pw:NET.pw?1:undefined,sp:1}}).catch(()=>{});NET.startInfo=Object.assign({seed,facs,map,tm,w:setup.w|0},sp,cmx,pp);const LS=(NET.lobbySpec||[]).slice();NET.lobbySpec=[];startMP('host',seed,facs,0,map,tm,aiD,st,ids,0,0,pcl);NET.specs=[];for(const q of LS)specJoin(q);}
+  const map=setup.map||'strait',cmx=MAPS[map]&&MAPS[map].custom?{cm:customMapCode(map)}:{};const tm=lobbyTeams().slice(0,facs.length);while(tm.length<facs.length)tm.push(tm.length);const st=stClean(lobSt().slice(0,facs.length),facs.length),sp=st?{st}:{};const pcl=pcClean(lobPc().slice(0,facs.length),facs.length),pp=pcl?{pc:pcl}:{};const ids=idLobbyIds().slice(0,facs.length);const aiS=ais.length?{ai:[0,...NET.lobby.map(()=>0),...ais.map(()=>1)]}:{};NET.lobby.forEach((p,i)=>NET.game.emit('start',Object.assign({pv:st?NET_PVS:NET_PV,seed,facs,slot:i+1,to:p.peer,map,tm,w:setup.w|0,ids},sp,cmx,pp,aiS)).catch(()=>{}));NET.room.presence({g:{c:NET.code,f:setup.p,s:'full',n:facs.length,m:map,pw:NET.pw?1:undefined,sp:1}}).catch(()=>{});NET.startInfo=Object.assign({seed,facs,map,tm,w:setup.w|0,ids},sp,cmx,pp,aiS);const LS=(NET.lobbySpec||[]).slice();NET.lobbySpec=[];startMP('host',seed,facs,0,map,tm,aiD,st,ids,0,0,pcl);NET.specs=[];for(const q of LS)specJoin(q);}
 // Joining: each player has a reconnect token for this game (kept for the browser tab), so if the link drops - or the
 // page is reloaded - they rejoin as the same commander. Client handlers are wired by wireClient() so a reconnect can
 // rebuild them on the new connection.
@@ -15935,11 +15935,11 @@ function wireClient(g){
     NET.cf=NET.cf||{};NET.cf.blob=b;if(b.own){NET.cf.own=1;mpIn(1);if(cfApply())renderLobby();return;}NET.cf.own=0;
     const n=(b.seats||[]).filter(s=>s.h).length;$('mpstatus').textContent=NET.wantSpec?`👁 Watching. ${n} player${n===1?'':'s'} in the lobby. The battle shows here when the leader starts it…`:`Joined. ${n} player${n===1?'':'s'} in the lobby. Waiting for the leader to start the battle…`;});
   g.on('start',m=>{if(MODE==='client'){if(m.peer===NET.hostPeer&&m.data&&m.data.to&&m.data.to===NET.myPeer){NET.ackW=performance.now();NET.lastSeq=0;NET.srvT=0;}return;} // mid-battle: the battle has linked this player back in (hostRejoin)
-  if(m.peer!==NET.hostPeer||!m.data||m.data.to!==NET.myPeer||MODE!=='single')return;clearInterval(NET.helloI);const d=m.data;if((d.pv|0)!==NET_PV&&!((d.pv|0)===NET_PVS&&Array.isArray(d.st))){$('mpstatus').textContent='You and the battle\'s leader have different versions of the game. Both of you: close the game and open it again to update, then rejoin.';leaveNet();return;}if(!Array.isArray(d.facs)||d.facs.length<2||d.facs.length>8||!d.facs.every(f=>FKEYS.includes(f)))return;const sl=d.slot|0;if(sl<(d.sv||d.sp?0:1)||sl>=d.facs.length)return;if(!!d.sp!==!!NET.wantSpec)return;if(typeof d.map==='string'&&/^cm_/.test(d.map)&&!acceptCustomMap(d.map,d.cm)){$('mpstatus').textContent='This battle uses a custom map that did not arrive intact (its check code does not match yours). Ask the leader to start again.';leaveNet();return;}const map=MAPS[d.map]?d.map:'strait';const tm=Array.isArray(d.tm)&&d.tm.length===d.facs.length?d.tm.map(v=>Math.max(0,Math.min(7,v|0))):null;// the host's battle Conditions (light/weather look); Random (-1) resolves from the shared seed, so it matches too.
+  if(m.peer!==NET.hostPeer||!m.data||m.data.to!==NET.myPeer||MODE!=='single')return;clearInterval(NET.helloI);const d=m.data;if((d.pv|0)!==NET_PV&&!((d.pv|0)===NET_PVS&&Array.isArray(d.st))){$('mpstatus').textContent='You and the battle\'s leader have different versions of the game. Both of you: close the game and open it again to update, then rejoin.';leaveNet();return;}if(!Array.isArray(d.facs)||d.facs.length<2||d.facs.length>8||!d.facs.every(f=>FKEYS.includes(f)))return;const sl=d.slot|0;if(sl<(d.sv||d.sp?0:1)||sl>=d.facs.length)return;if(!!d.sp!==!!NET.wantSpec)return;if(typeof d.map==='string'&&/^cm_/.test(d.map)&&!acceptCustomMap(d.map,d.cm)){$('mpstatus').textContent='This battle uses a custom map that did not arrive intact (its check code does not match yours). Ask the leader to start again.';leaveNet();return;}const map=MAPS[d.map]?d.map:'strait';const tm=Array.isArray(d.tm)&&d.tm.length===d.facs.length?d.tm.map(v=>Math.max(0,Math.min(11,v|0))):null;// the host's battle Conditions (light/weather look); Random (-1) resolves from the shared seed, so it matches too.
   // An old host sends no 'w': the player's own menu choice stays, as before.
   if(typeof d.w==='number'&&d.w>=-31&&d.w<=39){if(NET.ownW==null)NET.ownW=setup.w;wxSet(d.w|0);}
   // sv: the host is the game server (Cloudflare), which has no side of its own, so this player may be slot 0
-  NET.sv=d.sv?1:0;NET.spec=d.sp?1:0;NET.specAll=NET.spec;NET.startW=performance.now();if(NET.game)NET.game.presence({ld:1}).catch(()=>{});startMP('client',d.seed|0,d.facs,sl,map,tm,null,stClean(d.st,d.facs.length),Array.isArray(d.ids)?d.ids.map(idClean):null,0,0,pcClean(d.pc,d.facs.length));});
+  NET.aiFlags=Array.isArray(d.ai)?d.ai.slice():null;NET.sv=d.sv?1:0;NET.spec=d.sp?1:0;NET.specAll=NET.spec;NET.startW=performance.now();if(NET.game)NET.game.presence({ld:1}).catch(()=>{});startMP('client',d.seed|0,d.facs,sl,map,tm,null,stClean(d.st,d.facs.length),Array.isArray(d.ids)?d.ids.map(idClean):null,0,0,pcClean(d.pc,d.facs.length));});
   const ok=m=>m.peer===NET.hostPeer&&MODE==='client'&&(!m.data.to||m.data.to===NET.myPeer);
   g.on('snap',m=>{if(ok(m)){NET.lastRx=performance.now();if(m.data.to)NET.lastRxMe=NET.lastRx;applySnap(m.data);}});
   g.on('evt',m=>{if(ok(m)){NET.lastRx=performance.now();applyEvents(m.data);}});
@@ -16021,9 +16021,9 @@ async function joinGame(p,o){if(NET.game)return;const code=p.presence.g.c,jo=o&&
   // When this page itself froze for a while (busy loading, a slow phone, a background tab), the silence is ours, not the
   // host's: the watchdog starts counting again from when the page came back (NET.stW). Before the first update ever
   // arrives the host may simply still be on its own loading screen, so that wait is much longer (45 s).
-  clearInterval(NET.pingI);NET.pingI=setInterval(()=>{if(!NET.game&&!NET.recon){clearInterval(NET.pingI);return;}const w=performance.now(),ld=window.LOADING?1:0;if(ld)NET.ldW=w;if(NET.pgW&&w-NET.pgW>2500)NET.stW=w;NET.pgW=w;
+  clearInterval(NET.pingI);NET.pingI=setInterval(()=>{if(!NET.game&&!NET.recon){clearInterval(NET.pingI);return;}const w=performance.now(),ld=window.LOADING?1:0;if(ld)NET.ldW=w;if(NET.pgW&&w-NET.pgW>1800)NET.stW=w;NET.pgW=w;
     if(MODE==='client'&&!NET.recon&&!ld&&(NET.lastRx?w-Math.max(NET.lastRx,NET.ldW||0,NET.stW||0)>5000:w-Math.max(NET.ldW||0,NET.startW||0,NET.stW||0)>45000)){clientReconnect();return;}if($('cfNet'))$('cfNet').textContent=cfNetText();if(NET.game)NET.game.presence({pg:Date.now(),pi:NET.ping?Math.round(NET.ping):null,ld}).catch(()=>{});},1000);
-  let n=0;const hello=()=>{if(MODE!=='single'){clearInterval(NET.helloI);return;}if(n++>12&&!NET.joined&&!/Joined/.test($('mpstatus').textContent)){clearInterval(NET.helloI);$('mpstatus').textContent='The battle did not answer. It may have already started.';leaveNet();return;}if(n>14&&n%3)return;if(!NET.myPeer){const me=NET.game.peers().find(q=>q.sameTab);if(me)NET.myPeer=me.peer;}const hpw=NET.pw&&NET.via!=='wsb'?NET.pw:undefined;NET.game.presence({hi:NET.wantSpec?{sp:1,n:n,ed:0,pw:hpw}:{f:setup.p,n:n,tok:NET.tok,ed:NET.canEmit===false?0:1,pw:hpw,id:idPayload(),hp:hostPower()}}).catch(()=>{});if(NET.canEmit!==false)NET.game.emit('hello',NET.wantSpec?{sp:1,pw:hpw}:{f:setup.p,pw:hpw}).catch(e=>{if(e&&e.code==='not_permitted')NET.canEmit=false;});};
+  let n=0;const hello=()=>{if(MODE!=='single'){clearInterval(NET.helloI);return;}if(NET.joined&&NET.cf&&NET.cf.blob)return;if(n++>12&&!NET.joined&&!/Joined/.test($('mpstatus').textContent)){clearInterval(NET.helloI);$('mpstatus').textContent='The battle did not answer. It may have already started.';leaveNet();return;}if(n>14&&n%3)return;if(!NET.myPeer){const me=NET.game.peers().find(q=>q.sameTab);if(me)NET.myPeer=me.peer;}const hpw=NET.pw&&NET.via!=='wsb'?NET.pw:undefined;NET.game.presence({hi:NET.wantSpec?{sp:1,n:n,ed:0,pw:hpw}:{f:setup.p,n:n,tok:NET.tok,ed:NET.canEmit===false?0:1,pw:hpw,id:idPayload(),hp:hostPower()}}).catch(()=>{});if(NET.canEmit!==false)NET.game.emit('hello',NET.wantSpec?{sp:1,pw:hpw}:{f:setup.p,pw:hpw}).catch(e=>{if(e&&e.code==='not_permitted')NET.canEmit=false;});};
   hello();NET.helloI=setInterval(hello,1500);if(!own)$('mpstatus').textContent='Connecting…';return true;}
 // Set the Conditions choice and light up its menu button. The host's choice is used only for that battle: the player's
 // own menu choice (NET.ownW) comes back when they leave the battle, so their next solo battle uses their own Conditions.
@@ -16035,7 +16035,7 @@ function hostPower(){if(NET.hp>0)return NET.hp;let n=0,x=1;const a=new Float64Ar
   let coarse=false;try{coarse=matchMedia('(pointer:coarse)').matches&&!matchMedia('(pointer:fine)').matches;}catch(e){}
   const cores=Math.min(16,(typeof navigator!=='undefined'&&navigator.hardwareConcurrency)||2);
   return NET.hp=Math.max(1,Math.min(1e5,Math.round(n*(coarse?.35:1)*(1+cores/16))));}
-function leaveNet(){try{LK.forget('b');LK.forget('g');LK.cd.t0=0;LK.cd.off=0;}catch(e){}if(NET.ownW!=null){wxSet(NET.ownW);NET.ownW=null;}NET.spec=0;NET.specAll=0;NET.wantSpec=0;NET.specs=[];NET.lobbySpec=[];NET.isSpec={};document.body.classList.remove('spec');NET.cf=null;NET.joined=0;NET.sv=0;NET.hostNote='';clearInterval(NET.helloI);clearInterval(NET.pingI);NET.ping=0;NET.pings={};if(NET.game)NET.game.leave().catch(()=>{});NET.game=null;NET.code=null;NET.opp=null;NET.hostPeer=null;NET.lobby=[];NET.peers=null;if(NET.room)NET.room.presence({g:null}).catch(()=>{});mpIn(0);}
+function leaveNet(){try{LK.forget('b');LK.forget('g');LK.cd.t0=0;LK.cd.off=0;}catch(e){}if(NET.ownW!=null){wxSet(NET.ownW);NET.ownW=null;}NET.spec=0;NET.specAll=0;NET.wantSpec=0;NET.specs=[];NET.lobbySpec=[];NET.isSpec={};document.body.classList.remove('spec');NET.cf=null;NET.aiFlags=null;NET.joined=0;NET.sv=0;NET.hostNote='';clearInterval(NET.helloI);clearInterval(NET.pingI);NET.ping=0;NET.pings={};if(NET.game)NET.game.leave().catch(()=>{});NET.game=null;NET.code=null;NET.opp=null;NET.hostPeer=null;NET.lobby=[];NET.peers=null;if(NET.room)NET.room.presence({g:null}).catch(()=>{});mpIn(0);}
 /* ---------- password-protected games (online edition only) ----------
    The creator may type a password under "Play online" / "New battle" (a new private battle). The game list shows a 🔒 and never carries the password; joiners
    are asked for it. The server checks it (relay room and Cloudflare battle: salted hash, rate-limited; server/src/
@@ -16252,17 +16252,17 @@ function hostCoJoin(peer,slot){if(MODE!=='host'||!G||!NET.startInfo||!NET.game)r
   if(!NET.peerTeam)NET.peerTeam=new Map();if(!NET.coPeers)NET.coPeers=new Map();NET.peerTeam.set(peer,slot);let S=NET.coPeers.get(slot);if(!S)NET.coPeers.set(slot,S=new Set());S.add(peer);
   const ck='c:'+peer;if(NET.cs)delete NET.cs[peer];if(NET.sc)delete NET.sc[ck];if(NET.kf)NET.kf[ck]=0;if(NET.kt)NET.kt[ck]=0;if(NET.sseq)delete NET.sseq[ck];if(NET.lastKrT)delete NET.lastKrT[peer];
   const si=NET.startInfo,st=Object.assign(Array.isArray(si.st)?{st:si.st}:{},Array.isArray(si.pc)?{pc:si.pc}:{});
-  NET.game.emit('start',Object.assign({pv:st.st?NET_PVS:NET_PV,seed:si.seed,facs:si.facs,slot,to:peer,map:si.map,tm:si.tm,w:si.w|0,bm:si.bm?1:0},ME<0||si.sv?{sv:1}:{},st,si.cm?{cm:si.cm}:{})).catch(()=>{});return true;}
+  NET.game.emit('start',Object.assign({pv:st.st?NET_PVS:NET_PV,seed:si.seed,facs:si.facs,slot,to:peer,map:si.map,tm:si.tm,w:si.w|0,bm:si.bm?1:0},ME<0||si.sv?{sv:1}:{},st,si.ids?{ids:si.ids}:{},Array.isArray(si.ai)?{ai:si.ai}:{},si.cm?{cm:si.cm}:{})).catch(()=>{});return true;}
 function hostCoGone(peer){netForgetPeer(peer);}
 function hostRejoin(peer,tok){if(!tok||!NET.toks||!G)return;const ix=tokIx(tok);if(ix<0||ix===ME)return;const old=NET.peers[ix];if(old===peer)return;NET.peers[ix]=peer;NET.toks[ix]=tok;NET.cseq[peer]=Math.max(NET.cseq[peer]||0,NET.cseq[old]||0,((NET.cseqSlot||[])[ix]||0));
   if(old&&NET.peerTeam&&NET.peerTeam.get(old)===ix)NET.peerTeam.delete(old);if(old&&old!==peer)netForgetPeer(old);(NET.peerTeam||(NET.peerTeam=new Map())).set(peer,ix);if(NET.cs)delete NET.cs[peer];
-  const T=G.teams[ix];T.discT=0;if(NET.tgS)delete NET.tgS[ix];if(T.aiTook){T.ai=null;T.aiTook=0;}if(NET.kf)NET.kf[ix]=0;if(NET.kf)NET.kf.all=0;const S=NET.startInfo;if(S)NET.game.emit('start',Object.assign({pv:S.st?NET_PVS:NET_PV,seed:S.seed,facs:S.facs,slot:ix,to:peer,map:S.map,tm:S.tm,w:S.w|0,bm:S.bm?1:0},S.sv?{sv:1}:{},S.st?{st:S.st}:{},S.cm?{cm:S.cm}:{})).catch(()=>{});
-  for(const O of G.teams)log(O.id,`${T.F.name}'s commander reconnected.`,'g');
+  const T=G.teams[ix];T.discT=0;if(NET.tgS)delete NET.tgS[ix];if(T.aiTook){T.ai=null;T.aiTook=0;}if(NET.kf)NET.kf[ix]=0;if(NET.kf)NET.kf.all=0;const S=NET.startInfo;if(S)NET.game.emit('start',Object.assign({pv:S.st?NET_PVS:NET_PV,seed:S.seed,facs:S.facs,slot:ix,to:peer,map:S.map,tm:S.tm,w:S.w|0,bm:S.bm?1:0},S.sv?{sv:1}:{},S.st?{st:S.st}:{},S.pc?{pc:S.pc}:{},S.ids?{ids:S.ids}:{},Array.isArray(S.ai)?{ai:S.ai}:{},S.cm?{cm:S.cm}:{})).catch(()=>{});
+  for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander reconnected.`,'g');
   // P2P: the rejoined player starts from a fresh map, so collapsed city blocks are re-sent as they come into view
   if(hostP2P()){(NET.gq=NET.gq||[])[ix]=[];(NET.civQ=NET.civQ||[])[ix]=(G.civ||[]).map((c,i)=>c.dead?i:-1).filter(i=>i>=0);}}
 function discTick(){if(!NET.peers||!G)return;const now=performance.now();if(NET._dtLast&&now-NET._dtLast<250)return;NET._dtLast=now;
   // the host's own page froze (loading, a slow PC): what queued up meanwhile is not the players' silence, so that gap is not counted
-  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k],T=G.teams[k];if(k===ME||!p||!T||T.reb||T.neutral)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?90000:12000)&&!T.discT&&!T.ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&!T.reb&&!T.neutral&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
+  if(NET.dtW&&now-NET.dtW>2500&&NET.seen){const gap=now-NET.dtW;for(const p in NET.seen)NET.seen[p]+=gap;}NET.dtW=now;for(let k=0;k<NET.peers.length;k++){const p=NET.peers[k],T=G.teams[k];if(k===ME||!p||!T||T.reb||T.neutral)continue;const ls=(NET.seen||{})[p];if(ls&&now-ls>((NET.ldOf||{})[p]?120000:12000)&&!T.discT&&!T.ai){NET.peers[k]=null;netForgetPeer(p);playerLeft(k);}}for(let k=0;k<NET.peers.length;k++){const T=G.teams[k];if(k!==ME&&T&&!T.reb&&!T.neutral&&T.discT&&G.t-T.discT>30&&!T.out){T.discT=0;T.ai=mkAI(1);T.aiTook=1;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander did not come back. The AI has taken over (they can still rejoin).`,'w');}}}
 function playerLeft(ix){if(!G||G.over)return;const T=G.teams[ix];if(!T||T.out||T.ai||T.reb||T.neutral)return;T.discT=G.t;for(const O of G.teams)if(!O.reb&&!O.neutral)log(O.id,`${T.F.name}'s commander lost connection. Waiting up to 30 s for them to reconnect…`,'w');}
 /* ---------- host: what players send (shared by the browser host's wireHost and the server host) ----------
    A server-hosted battle has no side of its own (ME=-1), so every slot is a player; a browser host is slot ME=0. */
@@ -18141,13 +18141,17 @@ function loadUI(){if(LOAD.el)return LOAD.el;const st=document.createElement('sty
 #loadOv .lo-v{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 #loadOv .lo-tm{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 0}
 #loadOv .lo-tm:last-child .lo-f{flex-direction:row-reverse;text-align:right}
-#loadOv .lo-f{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;background:rgba(22,29,26,.92);border:1px solid var(--line);border-left:3px solid var(--c)}
+#loadOv .lo-f{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;padding:5px 8px;background:rgba(22,29,26,.92);border:1px solid var(--line);border-left:3px solid var(--c)}
 #loadOv .lo-tm:last-child .lo-f{border-left-width:1px;border-right:3px solid var(--c)}
 #loadOv .lo-f i{flex:none;display:grid;place-items:center;width:42px;height:26px;background:transparent;color:#0b0f0d;font:700 12px var(--display);font-style:normal;overflow:hidden;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.15)}
 #loadOv .lo-f i canvas{width:42px;height:26px;display:block}
-#loadOv .lo-f b{font:700 17px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#loadOv .lo-f b{display:block;font:700 17px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #loadOv .lo-f small{display:block;font:500 10px var(--mono);color:var(--accent);letter-spacing:.12em}
 #loadOv .lo-vs{flex:none;font:800 22px var(--display);color:var(--warn);letter-spacing:.06em}
+#loadOv .lo-v.multi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;align-items:stretch}
+#loadOv .lo-v.multi .lo-vs{display:none}
+#loadOv .lo-v.multi .lo-tm{flex:none;gap:4px}
+#loadOv .lo-v.multi .lo-tm:last-child .lo-f{flex-direction:row;text-align:left;border-left:3px solid var(--c);border-right:1px solid var(--line)}
 #loadOv .lo-bar{height:14px;border:1px solid #4a5a3a;background:#0b0f0d;padding:2px;box-sizing:border-box}
 #loadOv .lo-bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--accent) 0 10px,transparent 10px 13px);transition:width .35s ease-out}
 #loadOv .lo-s{display:flex;justify-content:space-between;gap:10px;font:500 12px var(--mono);color:var(--fg);text-transform:uppercase;letter-spacing:.08em;margin-top:-6px}
@@ -18164,7 +18168,8 @@ function loadUI(){if(LOAD.el)return LOAD.el;const st=document.createElement('sty
 #loadOv .lo-tip{min-height:2.6em;padding:6px 10px;border:1px solid var(--line);background:rgba(22,29,26,.85);font-size:11px;line-height:1.45;color:var(--fg)}
 #loadOv .lo-tip b{color:var(--accent);font:700 13px var(--display);letter-spacing:.1em;margin-right:6px}
 #loadOv{overflow-y:auto;align-items:safe center}
-@media (max-width:600px){#loadOv .lo{gap:9px}#loadOv .lo-map{max-height:24vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f b{font-size:15px}#loadOv .lo-d{display:none}}
+@media (max-width:600px){#loadOv .lo{gap:9px}#loadOv .lo-map{max-height:24vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f b{font-size:15px}#loadOv .lo-d{display:none}#loadOv .lo-v.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:820px){#loadOv{padding-block:10px}#loadOv .lo{width:min(760px,100%);gap:7px}#loadOv .lo-t{font-size:clamp(22px,4.5vw,32px)}#loadOv .lo-d{font-size:11px;line-height:1.3;margin-top:-2px}#loadOv .lo-map{max-height:22vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f{padding:3px 7px;gap:6px}#loadOv .lo-f i,#loadOv .lo-f i canvas{width:34px;height:21px}#loadOv .lo-f b{font-size:14px}#loadOv .lo-tm{gap:4px}#loadOv .lo-q{margin:2px 0 0;padding:2px 4px 0 24px}#loadOv .lo-q::before{font-size:48px;top:-10px}#loadOv .lo-qt{font-size:clamp(15px,2.2vw,19px);line-height:1.15}#loadOv .lo-qo{margin-top:3px;font-size:clamp(12px,1.8vw,14px);line-height:1.3}#loadOv .lo-qa{margin-top:4px;font-size:11px}#loadOv .lo-tip{min-height:0;padding:4px 8px}}
 @media (max-height:640px){#loadOv .lo-map{max-height:28vh;width:auto;margin-inline:auto}#loadOv .lo{gap:8px}}`;document.head.append(st);
   const o=document.createElement('div');o.id='loadOv';o.hidden=true;o.setAttribute('role','status');o.setAttribute('aria-live','polite');
   o.innerHTML='<div class="lo"><div class="lo-k"></div><h1 class="lo-t"></h1><div class="lo-d"></div><canvas class="lo-map" width="384" height="264" aria-hidden="true"></canvas><div class="lo-v"></div><blockquote class="lo-q"><p class="lo-qt"></p><div class="lo-qo"></div><cite class="lo-qa"></cite></blockquote><div class="lo-bar"><i></i></div><div class="lo-s"><span></span><span></span></div><div class="lo-tip"><b>TIP</b><span></span></div></div>';
@@ -18181,6 +18186,7 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
   el.querySelector('.lo-t').textContent=D.name;{let d=D.desc||'';el.querySelector('.lo-d').textContent=d;}
   const v=el.querySelector('.lo-v');v.innerHTML='';const tms=[];o.facs.forEach((f,i)=>{const t=o.tm&&o.tm[i]!=null?o.tm[i]:i;let g=tms.find(q=>q.t===t);if(!g)tms.push(g={t,m:[]});g.m.push(i);});
   tms.sort((a,b)=>(b.m.includes(o.me)?1:0)-(a.m.includes(o.me)?1:0));
+  v.classList.toggle('multi',tms.length>2);
   tms.forEach((g,k)=>{if(k){const vs=document.createElement('div');vs.className='lo-vs';vs.textContent='VS';v.append(vs);}const col=document.createElement('div');col.className='lo-tm';
     for(const i of g.m){const f=o.facs[i],F=FACTIONS[f]||{name:f,color:'#888'},row=document.createElement('div');row.className='lo-f';row.style.setProperty('--c',(o.cols&&o.cols[i])||F.color);
       const ic=document.createElement('i');try{ic.append(esFlagEl(f,42,26));}catch(e){ic.textContent=f;}
@@ -18191,9 +18197,10 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
     const og=el.querySelector('.lo-qo');og.textContent=Q.o||'';og.hidden=!Q.o;og.lang=Q.l||'';og.dir=/^(ar|fa|he|ur)$/.test(Q.l||'')?'rtl':'ltr';el.querySelector('.lo-qa').textContent=(Q.at?'attributed to ':'')+Q.a;void qe.offsetWidth;qe.classList.add('in');}}
   if(el.hidden){LOAD.tipI=Math.floor(Math.random()*LOAD_TIPS.length);clearInterval(LOAD.tipT);const tip=()=>{el.querySelector('.lo-tip span').textContent=LOAD_TIPS[LOAD.tipI++%LOAD_TIPS.length];};tip();LOAD.tipT=setInterval(tip,4500);}
   el.hidden=false;window.LOADING=true;}
-function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map(T=>!!T.ai),bases:BASES.slice(0,G.N||pt.length)});}
+function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map((T,i)=>!!T.ai||!!(mode==='client'&&NET.aiFlags&&NET.aiFlags[i])),bases:BASES.slice(0,G.N||pt.length)});}
 function loadStep(label,p){const el=LOAD.el;if(!el)return;const s=el.querySelectorAll('.lo-s span');s[0].textContent=label;s[1].textContent=Math.round(p*100)+'%';el.querySelector('.lo-bar i').style.width=(p*100).toFixed(1)+'%';}
 function loadHide(){clearInterval(LOAD.tipT);LOAD.tipT=null;if(LOAD.el)LOAD.el.hidden=true;window.LOADING=false;
+  NET.ldW=performance.now();NET.stW=performance.now();
   // a battle hosted on Cloudflare waits (up to 20 s) until every player is past the loading screen ('rd' in their presence)
   // (the presence carries the player's token, so a server that gave up on a player who was silent while loading links
   // them back at once)
@@ -18258,7 +18265,7 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
   {const ks=['wind','rumble','tank','truck','heli','jet'];let wt=0,ki=0;const warm=()=>{if(G!==g||++wt>48)return;try{if(!sfxEnsure()||SFX.st!=='ok'){setTimeout(warm,400);return;}
     if(ki<ks.length){const k=ks[ki++];envLoop(k,.01);setTimeout(warm,180);return;}
     if(typeof annWarm==='function')annWarm();}catch(_){}};setTimeout(warm,320);}}
-function startSingle(){MODE='single';ME=0;const facs=rollAis();if(new Set(setup.tm).size<2)setup.tm=facs.map((_,i)=>i);TERR_DEFER=true;try{newGame({battle:1,w:setup.w|0,seed:setup.seed||((Math.random()*1e9)|0),facs,ai:facs.map((_,i)=>i>0),map:setup.map,tm:setup.tm.slice(),bs:setup.bs,slot:setup.slot==null?-1:setup.slot,st:skSt(facs.length),pc:pcClean(skPc(facs.length),facs.length)});G.teams.forEach((T,i)=>{if(T.ai){const di=(setup.aiD&&Number.isInteger(setup.aiD[i]))?setup.aiD[i]:(setup.d|0);T.ai=mkAI(Math.max(0,Math.min(3,di))+10*persCode((setup.pers||[])[i]));}});}finally{TERR_DEFER=false;}afterStart();}
+function startSingle(){MODE='single';ME=0;if(typeof NET!=='undefined')NET.aiFlags=null;const facs=rollAis();if(new Set(setup.tm).size<2)setup.tm=facs.map((_,i)=>i);TERR_DEFER=true;try{newGame({battle:1,w:setup.w|0,seed:setup.seed||((Math.random()*1e9)|0),facs,ai:facs.map((_,i)=>i>0),map:setup.map,tm:setup.tm.slice(),bs:setup.bs,slot:setup.slot==null?-1:setup.slot,st:skSt(facs.length),pc:pcClean(skPc(facs.length),facs.length)});G.teams.forEach((T,i)=>{if(T.ai){const di=(setup.aiD&&Number.isInteger(setup.aiD[i]))?setup.aiD[i]:(setup.d|0);T.ai=mkAI(Math.max(0,Math.min(3,di))+10*persCode((setup.pers||[])[i]));}});}finally{TERR_DEFER=false;}afterStart();}
 // Test Range: you against a passive target enemy on a 2-player map, with unlimited money and everything unlocked
 /* Test range (Abdullah 2026-11-13 19:59 "Why can't I choose nations in test range"): the nations come from the Test range window (src/14-menu.js, screen t-range); the old auto-pick is gone. */
 const TR_KEY='ww3_testrange';
@@ -18312,7 +18319,7 @@ function spotsPick(st,i,k){const o=st.slice(),j=k>=0?o.indexOf(k):-1;if(j>=0&&j!
 function spotsSel(i,mk,sides,st,set,get){const s=document.createElement('select');s.className='stsel';s.setAttribute('aria-label','Start position for '+sides[i].lab);
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);};add(-1,'Random');
   startSpots(mk,sides.length).forEach((_,k)=>{const j=st.indexOf(k);add(k,'Start '+(k+1)+(j>=0&&j!==i?' · '+sides[j].lab:''));});s.value=st[i]>=0?st[i]:-1;s.onchange=()=>set(spotsPick(get?get():st,i,+s.value));return s;}
-function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} start spots picked; the rest are Random (dashed). `:'Everyone starts at Random spots (dashed). ')+'Tap a numbered spot to start there; tap it again to hand it to the next player or AI. Or use each Start menu.';}
+function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} start spots picked; the rest are Random (dashed). `:'Everyone starts at Random spots (dashed). ')+'Tap a numbered spot to start there; tap it again to hand it to the next player or AI.';}
 {const st=document.createElement('style');st.id='spotsCss';st.textContent=`
 .trow.sp{grid-template-columns:minmax(0,1fr) 104px 104px}
 .trow .stsel{background:var(--panel2);color:var(--fg);border:1px solid var(--line);padding:4px;font:inherit;width:100%}
@@ -19686,7 +19693,7 @@ function tactRow(el,s){
    UI only. Guests send one small 'pick' message {f:nation, t:team, r:ready}; a browser host answers with a 'lobr' roster,
    a Cloudflare battle sends the same facts inside its 'blob' (seats[].r). The leader's Start button lights when every
    friend is ready (07-net renderLobby); a leader can always press "Start anyway". No sim state is touched. */
-const GLB={landing:null,me:{f:null,t:-1,r:0,c:-1},roster:null,el:null,sent:0};
+const GLB={landing:null,me:{f:null,t:-1,r:0,c:-1},roster:null,el:null,sent:0,srvTm:null,srvC:null,tSent:0,cSent:0,pv:null,pvKey:''};
 (function(){const s=document.createElement('style');s.textContent=`
 #glob{position:fixed;inset:0;z-index:300;background:rgba(6,9,8,.94);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit;color:#e8efe9}
 #glob .gbox{animation:lkIn .25s ease-out;width:min(600px,100%);max-height:100%;overflow:auto;background:#121a16;border:1px solid #2d4a3a;border-radius:10px;padding:18px 18px 16px;box-shadow:0 10px 40px #000a}
@@ -19698,9 +19705,9 @@ const GLB={landing:null,me:{f:null,t:-1,r:0,c:-1},roster:null,el:null,sent:0};
 function glName(r,k){return r.me?'You':r.h?'Leader':'Friend '+k;}
 // what the lobby looks like to a guest: from the Cloudflare blob or the browser host's roster
 function glData(){const B=NET.cf&&NET.cf.blob;
-  if(B&&!B.own&&Array.isArray(B.seats)){const rows=B.seats.filter(s=>s.h).map((s,k)=>({me:k===(B.you|0),h:k===0,f:s.f,tm:s.tm|0,rd:s.r,c:s.c>=0?s.c|0:-1}));
-    for(const s of B.seats)if(s.ai)rows.push({ai:1,f:s.f,tm:s.tm|0,c:s.c>=0?s.c|0:-1});return {map:B.map,mx:B.mx|0,rows,srv:1,w:B.w};}
-  const R=GLB.rg===NET.game?GLB.roster:null;if(R&&Array.isArray(R.r))return {map:R.m,mx:R.mx|0,rows:R.r.map(x=>({me:x.p===NET.myPeer,h:!!x.h,ai:!!x.ai,f:x.f,tm:x.t|0,rd:x.h||x.ai?undefined:x.d,c:x.c>=0?x.c|0:-1})),srv:0};
+  if(B&&!B.own&&Array.isArray(B.seats)){const rows=B.seats.filter(s=>s.h).map((s,k)=>({me:k===(B.you|0),h:k===0,f:s.f,tm:s.tm|0,rd:s.r,c:s.c>=0?s.c|0:-1,st:s.st>=0?s.st|0:-1}));
+    for(const s of B.seats)if(s.ai)rows.push({ai:1,d:s.d|0,f:s.f,tm:s.tm|0,c:s.c>=0?s.c|0:-1,st:s.st>=0?s.st|0:-1});return {map:B.map,mx:B.mx|0,rows,srv:1,w:B.w};}
+  const R=GLB.rg===NET.game?GLB.roster:null;if(R&&Array.isArray(R.r))return {map:R.m,mx:R.mx|0,rows:R.r.map(x=>({me:x.p===NET.myPeer,h:!!x.h,ai:!!x.ai,f:x.f,tm:x.t|0,rd:x.h||x.ai?undefined:x.d,c:x.c>=0?x.c|0:-1,st:x.st>=0?x.st|0:-1})),srv:0};
   return null;}
 function glSend(){if(!NET.game||MODE!=='single'||NET.wantSpec)return;const m=GLB.me;NET.game.emit('pick',{f:m.f,t:m.t,r:m.r?1:0,c:m.c>=0?m.c:-1}).catch(()=>{});}
 // the browser host tells everybody in the lobby who is here (called from renderLobby; an old guest page ignores it)
@@ -19708,7 +19715,7 @@ function glBroadcast(mk,mx){if(!NET.game||MODE!=='single'||NET.cf&&NET.cf.own)re
   const r=[{p:NET.myPeer||'',h:1,f:setup.p,t:NET.tm[0]|0,c:NET.pc0>=0?NET.pc0:-1}];NET.lobby.forEach((p,k)=>r.push({p:p.peer,f:p.f,t:NET.tm[k+1]|0,d:p.r?1:0,c:p.c>=0?p.c:-1}));(NET.ais||[]).forEach(a=>r.push({ai:1,f:a.f,t:a.tm|0,c:a.c>=0?a.c:-1}));
   NET.game.emit('lobr',{m:mk,mx,r}).catch(()=>{});}
 function glRender(){const guest=MODE==='single'&&NET.game&&NET.code==='join'&&!(NET.cf&&NET.cf.own);
-  if(guest&&NET.joined&&GLB.g!==NET.game&&!NET.wantSpec){GLB.g=NET.game;GLB.me={f:setup.p,t:-1,r:0,c:pcLoad()};glSend();}
+  if(guest&&NET.joined&&GLB.g!==NET.game&&!NET.wantSpec){GLB.g=NET.game;GLB.me={f:setup.p,t:-1,r:0,c:pcLoad()};GLB.srvTm=null;GLB.srvC=null;GLB.tSent=0;GLB.cSent=0;GLB.pvKey='';glSend();}
   if(!guest&&!GLB.landing){if(GLB.el){GLB.el.remove();GLB.el=null;}return;}
   if(MODE!=='single'&&GLB.el){GLB.el.remove();GLB.el=null;GLB.landing=null;return;}
   const D=guest&&!NET.wantSpec?glData():null;
@@ -19724,15 +19731,21 @@ function glRender(){const guest=MODE==='single'&&NET.game&&NET.code==='join'&&!(
     if(!NET.game&&GLB.landing&&GLB.t0&&performance.now()-GLB.t0>22000&&!/Looking|Joining|Connecting/.test(st)){GLB.landing=null;}
     return;}
   GLB.landing=null;if(!GLB.me.f)GLB.me.f=setup.p;
-  const mine=D.rows.find(r=>r.me),mx=Math.max(D.mx||0,D.rows.length),all=D.rows.map(r=>r.tm|0);
-  LK.watch('g',D.rows.filter(r=>!r.me).map((r,k)=>r.ai?'Computer '+(k+1):r.h?'The leader':'Friend '+(k+1)+' ('+((FACTIONS[r.f]||{}).name||r.f)+')'));
+  const mine=D.rows.find(r=>r.me),mx=Math.max(D.mx||0,D.rows.length),all=D.rows.map(r=>r.tm|0),now=performance.now();
+  if(mine){if(GLB.srvTm!==mine.tm&&now-GLB.tSent>1200){GLB.me.t=mine.tm;GLB.srvTm=mine.tm;}if(GLB.srvC!==mine.c&&now-GLB.cSent>1200){GLB.me.c=mine.c;GLB.srvC=mine.c;}}
+  LK.watch('g',D.rows.filter(r=>!r.me).map((r,k)=>r.ai?'Computer '+(k+1):r.h?'The leader':'Friend '+(k+1)));
   // keep a select the person is using open: only redraw when something changed
   if(GLB.el){GLB.el.remove();GLB.el=null;}
-  const key=JSON.stringify([D.rows,GLB.me,D.mx,D.w,MPL.el?1:0]);if(GLB.key===key&&MPL.el)return;GLB.key=key;
-  const pcA=D.rows.map(r=>r.c>=0?r.c:-1),rows=D.rows.map((r,k)=>r.ai?{kind:'ai',d:r.d|0,f:r.f,tm:r.tm|0,pc:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[r.f]||{}).color,ed:null}:{kind:'human',you:!!r.me,host:!!r.h,name:glName(r,k),f:r.me?GLB.me.f:r.f,tm:r.me&&GLB.me.t>=0?GLB.me.t:r.tm|0,rd:r.me?GLB.me.r:r.rd,pc:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[r.me?GLB.me.f:r.f]||{}).color,
-    ed:r.me?{c:v=>{GLB.me.c=v;pcSave(v);glSend();glRender();},f:v=>{GLB.me.f=v;setup.p=v;try{facCards();}catch(e){}glSend();glRender();},t:v=>{GLB.me.t=v;glSend();glRender();}}:null});
+  const stv=D.rows.map(r=>(Number.isInteger(r.st)&&r.st>=0)?r.st:-1);
+  const key=JSON.stringify([D.map,D.rows,GLB.me,D.mx,D.w,stv,MPL.el?1:0]);if(GLB.key===key&&MPL.el)return;GLB.key=key;
+  let spots=null;
+  if(typeof spotsDraw==='function'){const sides=D.rows.map((r,k)=>({lab:r.me?'You':r.ai?'AI '+(k+1):'P'+(k+1),col:TEAM_COL[((r.tm|0)+16)%8]}));
+    if(!GLB.pv){GLB.pv=document.createElement('canvas');GLB.pv.width=384;GLB.pv.height=264;GLB.pv.setAttribute('aria-label','Start positions');}
+    const pk=JSON.stringify([D.map,sides,stv]);if(GLB.pvKey!==pk){GLB.pvKey=pk;try{spotsDraw(GLB.pv,D.map,sides,stv);}catch(e){}}spots=GLB.pv;}
+  const pcA=D.rows.map(r=>r.c>=0?r.c:-1),rows=D.rows.map((r,k)=>r.ai?{kind:'ai',d:r.d|0,f:r.f,tm:r.tm|0,pc:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[r.f]||{}).color,ed:null}:{kind:'human',you:!!r.me,host:!!r.h,name:glName(r,k),f:r.me?GLB.me.f:r.f,tm:r.me&&now-GLB.tSent<1200&&GLB.me.t>=0?GLB.me.t:r.tm|0,rd:r.me?GLB.me.r:r.rd,pc:r.me&&now-GLB.cSent<1200?GLB.me.c:pcA[k],pcTaken:pcTakenOf(pcA,k),nat:(FACTIONS[r.me?GLB.me.f:r.f]||{}).color,
+    ed:r.me?{c:v=>{GLB.me.c=v;GLB.srvC=v;GLB.cSent=performance.now();pcSave(v);glSend();glRender();},f:v=>{GLB.me.f=v;setup.p=v;try{facCards();}catch(e){}glSend();glRender();},t:v=>{GLB.me.t=v;GLB.srvTm=v;GLB.tSent=performance.now();glSend();glRender();}}:null});
   for(let i=D.rows.length;i<mx;i++)rows.push({kind:'open'});
-  mplShow({code:lobbyCode(),mk:D.map,mx,nn:D.rows.length,rows,all,w:D.w,net:typeof cfNetText==='function'?cfNetText():'',notes:['Waiting for the leader to start'],
+  mplShow({code:lobbyCode(),mk:D.map,mx,nn:D.rows.length,rows,all,spots,st:stv,w:D.w,net:typeof cfNetText==='function'?cfNetText():'',notes:['Waiting for the leader to start'],
     ready:{on:!!GLB.me.r,fn:()=>{GLB.me.r=GLB.me.r?0:1;glSend();glRender();}},back:()=>{try{leaveNet();}catch(e){}GLB.landing=null;mplHide();glRender();}});
 }
 // invite link landing: the game opens straight into the battle's lobby instead of the menu
@@ -19747,10 +19760,10 @@ const E=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!=nul
 const st=document.createElement('style');st.id='lkCss';st.textContent=`
 @keyframes lkIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .lkinv{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--accent,#c9892a);border-radius:8px;background:linear-gradient(180deg,#c9892a14,#0000)}
-.lkinv .lkr{display:flex;gap:8px;align-items:center}.lkinv input{flex:1;min-width:0;background:var(--panel,#121a16);border:1px solid var(--line,#2d4a3a);color:var(--fg,#e8efe9);padding:8px 10px;border-radius:6px;font:13px var(--mono,monospace)}
-.lkinv .lkcopy{background:var(--accent,#c9892a);color:#17110a;font-weight:700;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-.lkinv .lkcode{background:none;border:1px solid var(--line,#2d4a3a);color:inherit;border-radius:6px;padding:7px 10px;cursor:pointer;font-size:12px}
-.lkinv .lkh{font-size:12px;opacity:.7}
+.lkinv .lkr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lkinv input{flex:1 0 100%;min-width:0;box-sizing:border-box;background:var(--panel,#121a16);border:1px solid var(--line,#2d4a3a);color:var(--fg,#e8efe9);padding:5px 8px;border-radius:6px;font:12px var(--mono,monospace)}
+.lkinv .lkcopy{flex:1;background:var(--accent,#c9892a);color:#17110a;font-weight:700;font-size:12px;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.lkinv .lkcode{background:none;border:1px solid var(--line,#2d4a3a);color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+.lkinv .lkh{font-size:12px;opacity:.7;line-height:1.3}
 .lkflag{width:30px;height:18px;border-radius:2px;box-shadow:0 0 0 1px #0008;vertical-align:middle;flex:none}
 .lknat{display:flex;flex-direction:column;line-height:1.15;min-width:0}.lknat b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lknat i{font-style:normal;font-size:11px;opacity:.65}
 .lkfc{display:flex;align-items:center;gap:7px;min-width:0}
@@ -19810,12 +19823,12 @@ return K;})();
    | lobby log + chat line | PLAY GAME (leader) or READY (guest) bottom-left, BACK bottom-right.
    Colour: a picker per row (pcPicker; you change your own row, the leader the computer rows; r.pc/r.pcTaken/r.nat/r.ed.c). Chat: the lobby has no chat message yet, so the box shows the
    lobby log (joins, leaves) and its input is disabled until a chat message exists. */
-const MPL={el:null,log:[],key:'',sp:false};
+const MPL={el:null,log:[],key:'',sp:false,cur:null};
 /* a finished pick (change) lets go of the control first, so the redraw it asks for happens at once; only an OPEN list or typing holds redraws back */
 document.addEventListener('change',e=>{const t=e.target;if(MPL.el&&t&&MPL.el.contains(t)&&t.tagName==='SELECT'){try{t.blur();}catch(_){}}},true);
 (function(){const s=document.createElement('style');s.id='mplCss';s.textContent=`
-body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
-#mpl{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;background:radial-gradient(ellipse at center,#0006 20%,#000d 100%);font-family:inherit;color:#e4eadf;animation:lkIn .25s ease-out}
+body.mplon #menu,body.mplon #menu *,body.mplon #ui,body.mplon #side,body.mplon #hudBar,body.mplon #cqBn{visibility:hidden!important}
+#mpl{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;padding:2vh 2vw;background:radial-gradient(ellipse at center,#101712 0%,#060908 100%);font-family:inherit;color:#e4eadf;animation:lkIn .25s ease-out}
 #mpl .mfr{position:relative;display:grid;grid-template-columns:minmax(0,1.95fr) minmax(280px,380px);grid-template-rows:auto minmax(0,1fr) auto auto;gap:14px 20px;width:min(1560px,96vw);height:min(920px,94vh);padding:22px 26px 20px;background:linear-gradient(180deg,#252a26ee,#161a17f2);border:2px solid #5b6a5c;border-radius:6px;box-shadow:0 0 0 1px #0009,0 0 22px #7fb88a55,inset 0 0 18px #7fb88a22,0 18px 60px #000c}
 #mpl .mfr.sp{grid-template-rows:auto minmax(0,1fr) auto}
 #mpl .mfr:before{content:"";position:absolute;inset:6px;border:1px solid #8ea88f66;border-radius:3px;pointer-events:none}
@@ -19871,7 +19884,7 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 #mpl .lkinv{padding:8px 10px}
 .mpldd{width:100%;margin:4px 0;padding:7px 9px;font:700 14px system-ui,sans-serif;color:#eef3f6;background:#0d1418;border:2px solid #5f7f9f;border-radius:4px}
 /* laptops (1536x~690 after browser bars): placed AFTER base rules so media overrides apply cleanly without clipping */
-@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px;grid-template-columns:minmax(0,1.95fr) minmax(260px,340px)}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px;padding:2px 6px}#mpl td{padding:5px 6px;font-size:15px}#mpl select{font-size:14px;min-height:30px;padding:2px 6px}#mpl .pcb{font-size:14px;min-height:30px;padding:2px 6px}#mpl .pcb i{width:24px;height:16px}#mpl .mrd{font-size:12.5px}#mpl .msw{width:36px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mmap{font-size:20px}#mpl .mmapn{font-size:13.5px}#mpl .mpv{max-width:calc(27vh * 1.455)}#mpl .mpldd{margin:2px 0;padding:6px 8px;font-size:14px}#mpl .mlog{height:clamp(44px,8vh,78px);font-size:14px}#mpl .mmid{font-size:14px}}
+@media (max-height:860px),(max-width:1650px){#mpl h1{font-size:26px}#mpl .mcode{font-size:20px}#mpl .mfr{gap:10px 16px;padding:16px 20px 14px;grid-template-columns:minmax(0,1.95fr) minmax(260px,340px)}#mpl table{border-spacing:0 3px}#mpl th{font-size:12px;padding:2px 6px}#mpl td{padding:5px 6px;font-size:15px}#mpl select{font-size:14px;min-height:30px;padding:2px 6px}#mpl .pcb{font-size:14px;min-height:30px;padding:2px 6px}#mpl .pcb i{width:24px;height:16px}#mpl .mrd{font-size:12.5px}#mpl .msw{width:36px;height:18px}#mpl .mbtn{font-size:18px;padding:9px 26px;min-width:180px}#mpl .mright{gap:5px}#mpl .mmap{font-size:18px}#mpl .mmapn{font-size:12px;line-height:1.25}#mpl .mpv{max-width:calc(21vh * 1.455)}#mpl .mpldd{margin:2px 0;padding:5px 8px;font-size:14px;line-height:1.3}#mpl .lkinv{padding:6px 8px;gap:4px}#mpl .lkinv .lkh{font-size:11px;line-height:1.25}#mpl .mlog{height:clamp(44px,8vh,78px);font-size:14px}#mpl .mmid{font-size:14px}}
 @media (max-width:1350px){#mpl .mfr{grid-template-columns:minmax(0,1fr) minmax(240px,305px);gap:10px 14px;padding:14px 16px 12px}#mpl th{font-size:11px;padding:2px 5px;letter-spacing:.1em}#mpl td{padding:4px 5px;font-size:14px}#mpl select{font-size:13px;min-height:28px;padding:2px 5px}#mpl .pcb{font-size:13px;min-height:28px;padding:2px 5px;gap:5px}#mpl .pcb i{width:20px;height:15px}#mpl .mrd{font-size:12px;letter-spacing:.02em}#mpl .mnm{gap:5px}#mpl .mtag{font-size:10px;padding:1px 6px}}
 @media (max-width:1100px){#mpl .mfr{grid-template-columns:minmax(0,1fr) minmax(215px,265px);gap:8px 12px}#mpl .mfr:not(.sp) th:nth-child(1){width:34%}#mpl .mfr:not(.sp) th:nth-child(2){width:14%}#mpl .mfr:not(.sp) th:nth-child(3){width:23%}#mpl .mfr:not(.sp) th:nth-child(4){width:14%}#mpl .mfr:not(.sp) th:nth-child(5){width:15%}#mpl select,#mpl .pcb{font-size:12px}#mpl .mrd{font-size:11px}}
 @media (max-width:960px){#mpl{padding:4px 6px}#mpl .mfr{width:98vw;height:96vh;padding:8px 10px;gap:6px 10px;grid-template-columns:minmax(0,1fr) minmax(175px,215px)}#mpl h1{font-size:18px}#mpl .mcode{font-size:15px}#mpl .mnet{font-size:12px}#mpl table{table-layout:fixed;width:100%;border-spacing:0 2px}#mpl .mfr.sp th:nth-child(1){width:38%}#mpl .mfr.sp th:nth-child(2){width:20%}#mpl .mfr.sp th:nth-child(3){width:26%}#mpl .mfr.sp th:nth-child(4){width:16%}#mpl .mfr:not(.sp) th:nth-child(1){width:34%}#mpl .mfr:not(.sp) th:nth-child(2){width:14%}#mpl .mfr:not(.sp) th:nth-child(3){width:22%}#mpl .mfr:not(.sp) th:nth-child(4){width:14%}#mpl .mfr:not(.sp) th:nth-child(5){width:16%}#mpl th{font-size:10px;padding:1px 3px;letter-spacing:.06em}#mpl td{padding:3px 4px;font-size:12px;overflow:hidden}#mpl td:last-child{width:auto}#mpl .mnm{gap:4px;flex-wrap:wrap}#mpl .mtag{font-size:9px;padding:1px 4px}#mpl select,#mpl td select,#mpl .mfr.sp td select{font-size:11px;min-height:24px;padding:1px 4px;max-width:100%;width:100%;min-width:0;box-sizing:border-box}#mpl .mnm select{width:auto;max-width:46%}#mpl .pcb{padding:2px 4px;min-height:24px;font-size:11px;gap:4px;max-width:100%;width:100%;overflow:hidden;box-sizing:border-box}#mpl .pcb i{width:18px;height:14px;flex-shrink:0}#mpl .mrd{font-size:10px}#mpl .mpv{max-width:100%}#mpl .mpv canvas{width:100%;height:auto;max-height:36vh}#mpl .mmap{font-size:15px}#mpl .mmapn{font-size:11px}#mpl .mopts{padding:6px 8px;gap:6px 10px;font-size:12px}#mpl .mchip{font-size:11px;padding:3px 7px}#mpl .mbtn{font-size:14px;padding:6px 14px;min-width:100px}#mpl .mmid{font-size:11px}#mpl .mft{gap:8px}}
@@ -19880,9 +19893,9 @@ body.mplon #menu,body.mplon #menu *{visibility:hidden!important}
 `;document.head.appendChild(s);
 const _t=LK.toast;LK.toast=function(m){try{mplLog(m);}catch(e){}return _t(m);};})();
 function mplLog(m){MPL.log.push(String(m));if(MPL.log.length>80)MPL.log.shift();const l=document.getElementById('mplLog');if(l){const d=document.createElement('div');d.textContent=String(m);l.append(d);l.scrollTop=l.scrollHeight;}}
-function mplHide(){if(MPL.el){MPL.el.remove();MPL.el=null;}MPL.key='';MPL.sp=false;document.body.classList.remove('mplon');}
-// "None" = a team of its own: the first team number nobody uses (4-7 first); 0-3 = Team 1-4
-function mplTeam(v,all){if(v!=='n')return +v;for(const t of [4,5,6,7,0,1,2,3])if(!all.includes(t))return t;return 4;}
+function mplHide(){if(MPL.el){MPL.el.remove();MPL.el=null;}MPL.key='';MPL.sp=false;MPL.cur=null;document.body.classList.remove('mplon');}
+// "None" = a team of its own: the first team number nobody else uses (4-11 first); 0-3 = Team 1-4
+function mplTeam(v,all,self){if(v!=='n')return +v;const used=(all||[]).filter((_,j)=>j!==self);for(const t of [4,5,6,7,8,9,10,11,0,1,2,3])if(!used.includes(t))return t;return 4;}
 // D: {code, mk, mx, nn, rows:[{kind:'human'|'ai'|'open', name, you, host, f, tm, rd, d, ed:{f,t,slot}|null, pers}], all:[team numbers],
 //     onMap, spots (canvas|null), w, setW, invite (element|null), net (text), notes:[text], start:{label,disabled,glow,fn,anyway,hint}|null,
 //     ready:{on,fn}|null, back}
@@ -19892,7 +19905,7 @@ function pcLoad(){try{const v=parseInt(localStorage.getItem('ww3_pcol'),10);retu
 function pcSave(v){try{localStorage.setItem('ww3_pcol',String(v));}catch(e){}}
 function pcTakenOf(pc,self){return new Set((pc||[]).filter((v,i)=>i!==self&&v>=0));}
 function pcFree(pc,n){const used=new Set((pc||[]).slice(0,n).filter(v=>v>=0));const k=PCOLS.findIndex((_,i)=>!used.has(i));return k;}
-function pcPop(){const o=document.getElementById('pcpop');if(o)o.remove();}
+function pcPop(){const o=document.getElementById('pcpop');if(o)o.remove();if(MPL.pend){const P=MPL.pend,v=MPL.ver|0;MPL.pend=null;setTimeout(()=>{if((MPL.ver|0)===v&&!document.getElementById('pcpop')&&MPL.el&&!MPL.pend)mplShow(P);},0);}}
 function pcPicker(cur,taken,natCol,onPick,label,ed){const b=document.createElement('button');b.type='button';b.className='pcb';b.setAttribute('aria-label',label||'Color');
   const col=cur>=0&&PCOLS[cur]?PCOLS[cur].c:natCol||'#888',i=document.createElement('i');i.style.setProperty('--pc',col);b.append(i,document.createTextNode(cur>=0&&PCOLS[cur]?PCOLS[cur].n:'Nation'));
   if(!ed){b.disabled=true;return b;}
@@ -19903,10 +19916,19 @@ function pcPicker(cur,taken,natCol,onPick,label,ed){const b=document.createEleme
     const away=ev=>{if(!pop.contains(ev.target)){pcPop();document.removeEventListener('mousedown',away,true);}};setTimeout(()=>document.addEventListener('mousedown',away,true),0);};
   return b;}
 function mplShow(D){
-  /* no redraw while you are using a dropdown or typing in the lobby (Abdullah 2026-11-14 21:38 "map selection in multiplayer is very jumpy"):
-     the lobby is redrawn on every server update, which closed the open list; the newest picture is drawn as soon as you leave the control */
-  {const ae=document.activeElement,dd=window.UK_DD_SEL;const hold=(dd&&MPL.el&&MPL.el.contains(dd))?dd:(MPL.el&&ae&&MPL.el.contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='INPUT'))?ae:null;if(hold){MPL.pend=D;if(!hold._mplB){hold._mplB=1;const go=()=>{hold._mplB=0;setTimeout(()=>{const P=MPL.pend;MPL.pend=null;if(P)mplShow(P);},0);};hold.addEventListener('blur',go,{once:true});hold.addEventListener('change',go,{once:true});hold.addEventListener('ukddclose',go,{once:true});}return;}}
-  MPL.pend=null;MPL.sp=!!D.single;
+  const uiRef=()=>({play:MPL.el&&(MPL.el.querySelector('#mplPlay')||MPL.el.querySelector('#mplReady')),foot:MPL.el&&MPL.el.querySelector('.mft')});
+  /* no redraw while you are using a dropdown, typing, or picking a colour in the lobby (Abdullah 2026-11-14 21:38 "map selection in multiplayer is very jumpy"):
+     the lobby is redrawn on every server update, which closed the open list/popover; the newest picture is drawn as soon as you leave the control */
+  {const ae=document.activeElement,dd=window.UK_DD_SEL;const hold=(dd&&MPL.el&&MPL.el.contains(dd))?dd:(MPL.el&&ae&&MPL.el.contains(ae)&&(ae.tagName==='SELECT'||ae.tagName==='INPUT'))?ae:null;if(hold){MPL.pend=D;if(!hold._mplB){hold._mplB=1;const go=()=>{hold._mplB=0;setTimeout(()=>{const P=MPL.pend;MPL.pend=null;if(P)mplShow(P);},0);};hold.addEventListener('blur',go,{once:true});hold.addEventListener('change',go,{once:true});hold.addEventListener('ukddclose',go,{once:true});}return uiRef();}}
+  if(document.getElementById('pcpop')){MPL.pend=D;return uiRef();}
+  const sig=JSON.stringify([!!D.single,!!D.noChat,D.title||'',D.code||'',D.mk||'',D.mx|0,D.nn|0,D.w==null?null:D.w,D.ssn==null?null:D.ssn,D.spotNote||'',D.st||null,D.notes||[],D.all||[],!!D.onResetSpots,!!D.onMap,!!D.onRandomMap,!!D.allMaps,!!D.invite,Array.isArray(D.presets)?D.presets.map(p=>p[0]):null,D.natInfo?D.natInfo.textContent:'',D.start?{l:D.start.label||'',d:!!D.start.disabled,g:!!D.start.glow,h:D.start.hint||'',a:!!D.start.anyway}:null,D.ready?{o:!!D.ready.on}:null,(D.rows||[]).map(r=>[r.kind,!!r.you,!!r.host,r.name||'',r.f||'',r.tm|0,r.rd?1:0,r.d|0,r.pc>=0?r.pc:-1,[...(r.pcTaken||[])].sort((a,b)=>a-b),r.nat||'',r.statusLabel||'',r.pers?r.pers.value:'',r.ed?{c:!!r.ed.c,f:!!r.ed.f,t:!!r.ed.t,s:!!r.ed.slot,l:r.ed.slotLabel||''}:0])]);
+  MPL.pend=null;MPL.sp=!!D.single;MPL.cur=D;
+  if(MPL.el&&MPL.key===sig){
+    const cn=MPL.el.querySelector('#cfNet');if(cn)cn.textContent=D.net||'';
+    const me=MPL.el.querySelector('tr.me .mnm');if(me){const old=me.querySelector('.tag.ping'),pg=!D.single?LK.ping():null;if(old&&pg)old.textContent=pg.textContent;else if(pg)me.append(pg);else if(old)old.remove();}
+    return uiRef();
+  }
+  MPL.key=sig;MPL.ver=(MPL.ver|0)+1;
   pcPop();
   const E=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!=null)d.textContent=x;return d;};
   const opt=(s,v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);};
@@ -19914,28 +19936,28 @@ function mplShow(D){
   const fr=E('div','mfr'+(D.noChat?' sp':'')),hd=E('div','mhd');hd.append(E('h1','',D.title||'MULTIPLAYER BATTLE'));if(D.code)hd.append(E('span','mcode',String(D.code).toUpperCase()));{const n=E('span','mnet',D.net||'');n.id='cfNet';hd.append(n);}fr.append(hd);
   // ---- left: players table + options
   const L=E('div','mleft'),tb=document.createElement('table');tb.id='mplTable';tb.innerHTML=D.single?'<thead><tr><th>Player</th><th>Colour</th><th>Nation</th><th>Team</th></tr></thead>':'<thead><tr><th>Player</th><th>Colour</th><th>Nation</th><th>Team</th><th></th></tr></thead>';const bd=document.createElement('tbody');
-  D.rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.className=(r.you?'me ':'')+(r.kind==='open'?'open':'');tr.style.setProperty('--tc',TEAM_COL[((r.tm|0)+8)%8]);const td=()=>{const c=document.createElement('td');tr.append(c);return c;};
+  D.rows.forEach((r,i)=>{const tr=document.createElement('tr');tr.className=(r.you?'me ':'')+(r.kind==='open'?'open':'');tr.style.setProperty('--tc',TEAM_COL[((r.tm|0)+16)%8]);const td=()=>{const c=document.createElement('td');tr.append(c);return c;};
     const c1=td(),nm=E('div','mnm');
-    if(r.kind==='open'){if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Slot '+(i+1));opt(s,'',r.ed.slotLabel||'Open');AI_LEVELS.forEach((n,d)=>opt(s,d,'AI '+n));s.value='';s.onchange=()=>{if(s.value!=='')r.ed.slot(+s.value);};nm.append(s);}else nm.append(E('b','','Open'));c1.append(nm);td().append(E('span','',''));td().append(E('span','','—'));td().append(E('span','','—'));if(!D.single)td().append(E('span','mrd',''));bd.append(tr);return;}
-    if(r.kind==='ai'){nm.append(LK.flag(r.f),E('span','mtag','AI'));if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Computer player '+(i+1));opt(s,'',"Open (remove)");AI_LEVELS.forEach((n,d)=>opt(s,d,n));s.value=String(r.d|0);s.onchange=()=>r.ed.slot(s.value===''?-1:+s.value);nm.append(s);if(r.pers)nm.append(r.pers);}else nm.append(E('b','',AI_LEVELS[r.d|0]));}
+    if(r.kind==='open'){if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Slot '+(i+1));opt(s,'',r.ed.slotLabel||'Open');AI_LEVELS.forEach((n,d)=>opt(s,d,'AI '+n));s.value='';s.onchange=()=>{const C=MPL.cur&&MPL.cur.rows&&MPL.cur.rows[i];if(s.value!==''&&C&&C.ed&&C.ed.slot)C.ed.slot(+s.value);};nm.append(s);}else nm.append(E('b','','Open'));c1.append(nm);td().append(E('span','',''));td().append(E('span','','—'));td().append(E('span','','—'));if(!D.single)td().append(E('span','mrd',''));bd.append(tr);return;}
+    if(r.kind==='ai'){nm.append(LK.flag(r.f),E('span','mtag','AI'));if(r.ed&&r.ed.slot){const s=document.createElement('select');s.setAttribute('aria-label','Computer player '+(i+1));opt(s,'',"Open (remove)");AI_LEVELS.forEach((n,d)=>opt(s,d,n));s.value=String(r.d|0);s.onchange=()=>{const C=MPL.cur&&MPL.cur.rows&&MPL.cur.rows[i];if(C&&C.ed&&C.ed.slot)C.ed.slot(s.value===''?-1:+s.value);};nm.append(s);if(r.pers)nm.append(r.pers);}else nm.append(E('b','',AI_LEVELS[r.d|0]));}
     else{nm.append(LK.flag(r.f),E('b','',r.name));if(r.you){nm.append(E('span','mtag','you'));if(!D.single){const pg=LK.ping();if(pg)nm.append(pg);}}if(r.host&&!r.you)nm.append(E('span','mtag','leader'));}
     c1.append(nm);
-    td().append(r.kind==='open'?E('span','',''):pcPicker(r.pc>=0?r.pc:-1,r.pcTaken||new Set(),r.nat||'#888',v=>r.ed.c(v),'Color of '+(r.name||'player '+(i+1)),!!(r.ed&&r.ed.c)));
+    td().append(r.kind==='open'?E('span','',''):pcPicker(r.pc>=0?r.pc:-1,r.pcTaken||new Set(),r.nat||'#888',v=>{const C=MPL.cur&&MPL.cur.rows&&MPL.cur.rows[i];if(C&&C.ed&&C.ed.c)C.ed.c(v);},'Color of '+(r.name||'player '+(i+1)),!!(r.ed&&r.ed.c)));
     const cn=td(),fs=document.createElement('select');fs.setAttribute('aria-label','Nation of '+(r.name||'player '+(i+1)));opt(fs,'rand','Random');for(const k of FKEYS)opt(fs,k,FACTIONS[k].name);fs.value=FKEYS.includes(r.f)?r.f:'rand';
-    if(r.ed&&r.ed.f)fs.onchange=()=>r.ed.f(fs.value==='rand'?FKEYS[(Math.random()*FKEYS.length)|0]:fs.value);else fs.disabled=true;cn.append(fs);
+    if(r.ed&&r.ed.f)fs.onchange=()=>{const C=MPL.cur&&MPL.cur.rows&&MPL.cur.rows[i];if(C&&C.ed&&C.ed.f)C.ed.f(fs.value==='rand'?FKEYS[(Math.random()*FKEYS.length)|0]:fs.value);};else fs.disabled=true;cn.append(fs);
     const ct=td(),ts=document.createElement('select');ts.setAttribute('aria-label','Team of '+(r.name||'player '+(i+1)));opt(ts,'n','None');for(let t=0;t<4;t++)opt(ts,t,'Team '+(t+1));ts.value=(r.tm|0)<4?String(r.tm|0):'n';
-    if(r.ed&&r.ed.t)ts.onchange=()=>r.ed.t(mplTeam(ts.value,D.all));else ts.disabled=true;ct.append(ts);
+    if(r.ed&&r.ed.t)ts.onchange=()=>{const C=MPL.cur&&MPL.cur.rows&&MPL.cur.rows[i];if(C&&C.ed&&C.ed.t)C.ed.t(mplTeam(ts.value,(MPL.cur&&MPL.cur.all)||D.all,i));};else ts.disabled=true;ct.append(ts);
     if(!D.single){const cr=td();if(r.statusLabel)cr.append(E('span','mrd on',r.statusLabel));else if(r.host)cr.append(E('span','mrd on','★ LEADER'));else if(r.kind==='ai')cr.append(E('span','mrd on','✔ READY'));else cr.append(E('span','mrd'+(r.rd?' on':''),r.rd?'✔ READY':'…'));}
     bd.append(tr);});
   tb.append(bd);L.append(tb);if(D.natInfo)L.append(D.natInfo);
   const ob=E('div','mopts');ob.id='mplOpts';
   if(D.w!=null&&typeof CONDS!=='undefined'){const cur=wxBase(D.w),lab=E('label','','Conditions');
-    if(D.setW){const s=document.createElement('select');s.setAttribute('aria-label','Weather and time of day');const th=condTheme(D.mk,D.w);for(const c of CONDS){opt(s,c.w,c.n);if(!condFits(c.w,th))s.lastChild.disabled=true;}s.value=String(cur);s.onchange=()=>D.setW(+s.value);lab.append(s);}
+    if(D.setW){const s=document.createElement('select');s.setAttribute('aria-label','Weather and time of day');const th=condTheme(D.mk,D.w);for(const c of CONDS){opt(s,c.w,c.n);if(!condFits(c.w,th))s.lastChild.disabled=true;}s.value=String(cur);s.onchange=()=>{if(MPL.cur&&MPL.cur.setW)MPL.cur.setW(+s.value);};lab.append(s);}
     else{const c=CONDS.find(x=>x.w===cur);lab.append(E('b','',c?c.n:'Day'));}ob.append(lab);}
   if(D.ssn!=null&&D.setSsn){const lab=E('label','','Season'),s=document.createElement('select');s.setAttribute('aria-label','Season');
     [[0,'Map default'],[1,'Summer'],[2,'Autumn mud'],[3,'Winter snow']].forEach(([v,n])=>opt(s,v,n));
-    s.value=String(D.ssn|0);s.onchange=()=>D.setSsn(+s.value);lab.append(s);ob.append(lab);}
-  if(Array.isArray(D.presets)&&D.presets.length){const pr=E('div','mpresets');for(const [lab,fn,tip] of D.presets){const b=E('button','mchip',lab);b.type='button';if(tip)b.title=tip;b.onclick=fn;pr.append(b);}ob.append(pr);}
+    s.value=String(D.ssn|0);s.onchange=()=>{if(MPL.cur&&MPL.cur.setSsn)MPL.cur.setSsn(+s.value);};lab.append(s);ob.append(lab);}
+  if(Array.isArray(D.presets)&&D.presets.length){const pr=E('div','mpresets');D.presets.forEach(([lab,,tip],pi)=>{const b=E('button','mchip',lab);b.type='button';if(tip)b.title=tip;b.onclick=()=>{const P=MPL.cur&&MPL.cur.presets&&MPL.cur.presets[pi];if(P&&P[1])P[1]();};pr.append(b);});ob.append(pr);}
   ob.append((()=>{const l=E('label','mcount','Players');l.append(E('b','',D.nn+' / '+D.mx));return l;})());
   for(const n of D.notes||[])ob.append(E('span','',n));
   L.append(ob);fr.append(L);
@@ -19948,10 +19970,10 @@ function mplShow(D){
     const keys=(D.allMaps&&typeof mapListKeys==='function'?mapListKeys():(typeof BM_KEYS!=='undefined'&&BM_KEYS.length?BM_KEYS:typeof BATTLE_MAPS!=='undefined'?BATTLE_MAPS.map(r=>Array.isArray(r)?r[0]:r):Object.keys(MAPS))).filter(k=>MAPS[k]&&(D.allMaps||(MAPS[k].max||8)>=Math.max(2,D.nn||1)));   /* BATTLE_MAPS rows are [key,min,max]: reading them as names left ONE map in the list (Abdullah 21:22 "Multiplayer map selection is stuck") */
     for(const k of keys){const o=document.createElement('option');o.value=k;const M=MAPS[k];o.textContent=(M.name||k)+'  ('+(M.min||2)+'–'+(M.max||8)+')';s.append(o);}
     if(!keys.includes(D.mk)){const o=document.createElement('option');o.value=D.mk;o.textContent=(MAPS[D.mk]||{}).name||D.mk;s.prepend(o);}s.value=D.mk;
-    s.onchange=()=>{if(D.onMapPick){D.onMapPick(s.value);return;}const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{SET.mpmap=v;NET._prevMap=null;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
-    if(D.onRandomMap){const row=E('div','mmaprow'),rb=E('button','mchip','Random');rb.type='button';rb.title='Pick a random battlefield';rb.onclick=D.onRandomMap;row.append(s,rb);R.append(row);}else R.append(s);}   /* the dropdown is the one way to pick the map (Abdullah 18:54 "There should not be a separate map selection page") */
+    s.onchange=()=>{if(MPL.cur&&MPL.cur.onMapPick){MPL.cur.onMapPick(s.value);return;}const v=s.value;if(!MAPS[v])return;/* set the map directly: the old #mapSel only had a change handler after its picker page was opened, so the pick was lost (Abdullah 19:13 "stuck on one map") */setup.map=v;setup.slot=-1;setup.st=[];setup.stK=null;try{SET.mpmap=v;NET._prevMap=null;saveSet();}catch(e){}if(ms){if(![...ms.options].some(o=>o.value===v)){const o=document.createElement('option');o.value=v;o.textContent=(MAPS[v]||{}).name||v;ms.append(o);}ms.value=v;}try{syncAiN();}catch(e){}try{renderLobby();}catch(e){}};
+    if(D.onRandomMap){const row=E('div','mmaprow'),rb=E('button','mchip','Random');rb.type='button';rb.title='Pick a random battlefield';rb.onclick=()=>{if(MPL.cur&&MPL.cur.onRandomMap)MPL.cur.onRandomMap();};row.append(s,rb);R.append(row);}else R.append(s);}   /* the dropdown is the one way to pick the map (Abdullah 18:54 "There should not be a separate map selection page") */
   if(D.spotNote)R.append(E('div','mmapn',D.spotNote));
-  if(D.onResetSpots){const rb=E('button','mchip','Reset start spots');rb.type='button';rb.onclick=D.onResetSpots;R.append(rb);}
+  if(D.onResetSpots){const rb=E('button','mchip','Reset start spots');rb.type='button';rb.onclick=()=>{if(MPL.cur&&MPL.cur.onResetSpots)MPL.cur.onResetSpots();};R.append(rb);}
   if(D.invite)R.append(D.invite);
   fr.append(R);
   // ---- chat / lobby log
@@ -19959,10 +19981,10 @@ function mplShow(D){
   if(!D.noChat){const C=E('div','mchat');lg=E('div','mlog');lg.id='mplLog';for(const x of MPL.log)lg.append(E('div','',x));const ci=document.createElement('input');ci.disabled=true;ci.placeholder='Chat: coming with the next online update. Joins and leaves show above.';ci.setAttribute('aria-label','Lobby chat');C.append(lg,ci);fr.append(C);}
   // ---- footer
   const ft=E('div','mft');let play=null;
-  if(D.start){play=E('button','mbtn'+(D.start.glow?' rdyok':''),D.start.label||'PLAY GAME');play.id='mplPlay';play.disabled=!!D.start.disabled;play.onclick=D.start.fn;ft.append(play);if(D.start.anyway){const a=E('button','mbtn sec','START ANYWAY');a.onclick=D.start.anyway;a.title='Start without waiting for everybody to press Ready';ft.append(a);}}
-  else if(D.ready){play=E('button','mbtn'+(D.ready.on?' on':''),D.ready.on?'✔ READY':'READY');play.id='mplReady';play.onclick=D.ready.fn;ft.append(play);}
+  if(D.start){play=E('button','mbtn'+(D.start.glow?' rdyok':''),D.start.label||'PLAY GAME');play.id='mplPlay';play.disabled=!!D.start.disabled;play.onclick=()=>{if(MPL.cur&&MPL.cur.start&&MPL.cur.start.fn)MPL.cur.start.fn();};ft.append(play);if(D.start.anyway){const a=E('button','mbtn sec','START ANYWAY');a.onclick=()=>{if(MPL.cur&&MPL.cur.start&&MPL.cur.start.anyway)MPL.cur.start.anyway();};a.title='Start without waiting for everybody to press Ready';ft.append(a);}}
+  else if(D.ready){play=E('button','mbtn'+(D.ready.on?' on':''),D.ready.on?'✔ READY':'READY');play.id='mplReady';play.onclick=()=>{if(MPL.cur&&MPL.cur.ready&&MPL.cur.ready.fn)MPL.cur.ready.fn();};ft.append(play);}
   ft.append(E('div','mmid',D.start?D.start.hint||'':'Pick your nation and team, then press READY. The leader starts the battle.'));
-  const bk=E('button','mbtn mback','BACK');bk.id='mplBack';bk.onclick=D.back;ft.append(bk);fr.append(ft);
+  const bk=E('button','mbtn mback','BACK');bk.id='mplBack';bk.onclick=()=>{if(MPL.cur&&MPL.cur.back)MPL.cur.back();};ft.append(bk);fr.append(ft);
   if(!MPL.el){MPL.el=document.createElement('div');MPL.el.id='mpl';document.body.appendChild(MPL.el);}
   document.body.classList.add('mplon');MPL.el.innerHTML='';MPL.el.append(fr);if(lg)lg.scrollTop=keepTop&&prevLog&&prevLog.scrollTop+prevLog.clientHeight<prevLog.scrollHeight-4?keepTop:lg.scrollHeight;
   return {play,foot:ft};
@@ -20000,7 +20022,7 @@ function skLobbyShow(){
       if(aiCount===0){setup.a=f;setup.n=1;setup.aiD[1]=d;setup.d=d;setup.tm=[setup.tm[0]|0,(setup.tm[0]|0)===0?1:0];setup.pers[1]=0;setup.pc[1]=pcFree(skPc(1),1);}
       else{setup.others=setup.others||[];setup.others.push(f);const ni=1+setup.others.length;setup.n=ni;setup.aiD[ni]=d;setup.pers[ni]=0;setup.tm[ni]=nn%4;setup.pc[ni]=pcFree(skPc(nn),nn);}
       setup.stK=null;push();}}});
-    const sides=facs.map((_,i)=>({lab:i?'AI '+i:'You',col:TEAM_COL[(tmAll[i]|0)%8]})),stv=skSt(nn);
+    const sides=facs.map((_,i)=>({lab:i?'AI '+i:'You',col:TEAM_COL[((tmAll[i]|0)+16)%8]})),stv=skSt(nn);
     const cv=document.createElement('canvas');cv.id='skSpots';cv.width=384;cv.height=264;cv.setAttribute('aria-label','Start positions: click a numbered spot to choose who starts there');
     if(!PREV[mk]||PREV[mk].img.width!==cv.width||PREV[mk].img.height!==cv.height)try{mapPreview(mk,cv);}catch(_){}
     spotsDraw(cv,mk,sides,stv);
@@ -20013,9 +20035,9 @@ function skLobbyShow(){
     const onRandomMap=()=>{const ks=(typeof mapListKeys==='function'?mapListKeys():Object.keys(MAPS)).filter(k=>k!==mk&&MAPS[k]);if(ks.length)onMapPick(ks[Math.floor(Math.random()*ks.length)]);};
     const onResetSpots=stv.some(v=>v>=0)?()=>{setup.slot=-1;setup.st=[];setup.stK=null;push();}:null;
     syncHidden();
-    mplShow({single:true,noChat:true,title:'BATTLE',net:'Single player · Skirmish',mk,mx,nn,rows,all:tmAll,spots:cv,spotNote:spotsNote(stv,sides),onResetSpots,
+    mplShow({single:true,noChat:true,title:'BATTLE',net:'Single player · Skirmish',mk,mx,nn,rows,all:tmAll,st:stv,spots:cv,spotNote:spotsNote(stv,sides),onResetSpots,
       onMap:true,allMaps:true,onMapPick,onRandomMap,
-      w:setup.w,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(_){}push();},
+      w:setup.w==null?0:setup.w|0,setW:v=>{setup.w=wxJoin(v,wxSsn(setup.w));try{condUI();}catch(_){}push();},
       ssn:wxSsn(setup.w),setSsn:v=>{if(typeof ssnSet==='function')ssnSet(v);else setup.w=wxJoin(wxBase(setup.w),v);push();},
       presets,natInfo:ni,
       start:{label:nn>=2?'START BATTLE · '+nn:'START BATTLE',disabled:!teamsOk,glow:teamsOk,fn:()=>{mplHide();try{initAudio();}catch(_){}startSingle();},

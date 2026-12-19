@@ -7,10 +7,10 @@ const E=(t,c,x)=>{const d=document.createElement(t);if(c)d.className=c;if(x!=nul
 const st=document.createElement('style');st.id='lkCss';st.textContent=`
 @keyframes lkIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .lkinv{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--accent,#c9892a);border-radius:8px;background:linear-gradient(180deg,#c9892a14,#0000)}
-.lkinv .lkr{display:flex;gap:8px;align-items:center}.lkinv input{flex:1;min-width:0;background:var(--panel,#121a16);border:1px solid var(--line,#2d4a3a);color:var(--fg,#e8efe9);padding:8px 10px;border-radius:6px;font:13px var(--mono,monospace)}
-.lkinv .lkcopy{background:var(--accent,#c9892a);color:#17110a;font-weight:700;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;white-space:nowrap}
-.lkinv .lkcode{background:none;border:1px solid var(--line,#2d4a3a);color:inherit;border-radius:6px;padding:7px 10px;cursor:pointer;font-size:12px}
-.lkinv .lkh{font-size:12px;opacity:.7}
+.lkinv .lkr{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.lkinv input{flex:1 0 100%;min-width:0;box-sizing:border-box;background:var(--panel,#121a16);border:1px solid var(--line,#2d4a3a);color:var(--fg,#e8efe9);padding:5px 8px;border-radius:6px;font:12px var(--mono,monospace)}
+.lkinv .lkcopy{flex:1;background:var(--accent,#c9892a);color:#17110a;font-weight:700;font-size:12px;border:0;border-radius:6px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.lkinv .lkcode{background:none;border:1px solid var(--line,#2d4a3a);color:inherit;border-radius:6px;padding:6px 10px;cursor:pointer;font-size:12px;white-space:nowrap}
+.lkinv .lkh{font-size:12px;opacity:.7;line-height:1.3}
 .lkflag{width:30px;height:18px;border-radius:2px;box-shadow:0 0 0 1px #0008;vertical-align:middle;flex:none}
 .lknat{display:flex;flex-direction:column;line-height:1.15;min-width:0}.lknat b{font-weight:600;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lknat i{font-style:normal;font-size:11px;opacity:.65}
 .lkfc{display:flex;align-items:center;gap:7px;min-width:0}

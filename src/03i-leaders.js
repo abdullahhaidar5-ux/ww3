@@ -43,8 +43,8 @@ function ldTick(dt){if(MODE==='client'||!G.teams)return;LD_ACC+=dt;if(LD_ACC<.1)
   const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.kind==='cleric'&&!e.dead&&!e.isB&&LDKT[e.team])LDU[e.team]=e;}
   LD_ACC2+=d;if(LD_ACC2<.5)return;const dd=LD_ACC2;LD_ACC2=0;
   for(let i=0;i<TS.length;i++){const T=TS[i],k=LDKT[T.id];if(!k||!T.ld)continue;const ph=T.ld.ph;if(ph.length){let exp=false;for(let j=0;j<ph.length;j++)if(ph[j].t<=G.t){exp=true;break;}if(exp)T.ld.ph=ph.filter(b=>b.t>G.t);}}
-  let dl=-1;for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl'){dl=i;break;}if(dl<0)return;const lu=LDU[dl];
-  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team!==dl||!e.s||e.s.dom!=='ground')continue;const dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
+  const dls=[];for(let i=0;i<TS.length;i++)if(LDU[i]&&!LDU[i].dead&&LDKT[i]==='dl')dls.push(i);if(!dls.length)return;
+  for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||!e.s||e.s.dom!=='ground')continue;if(dls.indexOf(e.team)<0)continue;const lu=LDU[e.team],dx=e.x-lu.x,dy=e.y-lu.y;if(dx*dx+dy*dy>LD_R*LD_R)continue;
     if(e.hp<e.max*.4&&e.crit)e.crit&=4;   /* Unbreakable Spirit: a wounded unit keeps full damage and speed (no engine / gun crits) */
     if(isVeh(e.s)&&e.hp<e.max*.6&&e.kind!=='harv')e.hp=Math.min(e.max*.6,e.hp+e.max*.01*dd);}}   /* ... and a damaged vehicle mends 1%/s up to 60% */
 /* ---- the abilities ---- */

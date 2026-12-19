@@ -1340,13 +1340,17 @@ function loadUI(){if(LOAD.el)return LOAD.el;const st=document.createElement('sty
 #loadOv .lo-v{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
 #loadOv .lo-tm{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 0}
 #loadOv .lo-tm:last-child .lo-f{flex-direction:row-reverse;text-align:right}
-#loadOv .lo-f{display:flex;align-items:center;gap:8px;min-width:0;padding:5px 8px;background:rgba(22,29,26,.92);border:1px solid var(--line);border-left:3px solid var(--c)}
+#loadOv .lo-f{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;padding:5px 8px;background:rgba(22,29,26,.92);border:1px solid var(--line);border-left:3px solid var(--c)}
 #loadOv .lo-tm:last-child .lo-f{border-left-width:1px;border-right:3px solid var(--c)}
 #loadOv .lo-f i{flex:none;display:grid;place-items:center;width:42px;height:26px;background:transparent;color:#0b0f0d;font:700 12px var(--display);font-style:normal;overflow:hidden;border-radius:2px;box-shadow:0 1px 3px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.15)}
 #loadOv .lo-f i canvas{width:42px;height:26px;display:block}
-#loadOv .lo-f b{font:700 17px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#loadOv .lo-f b{display:block;font:700 17px/1.05 var(--display);letter-spacing:.03em;text-transform:uppercase;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #loadOv .lo-f small{display:block;font:500 10px var(--mono);color:var(--accent);letter-spacing:.12em}
 #loadOv .lo-vs{flex:none;font:800 22px var(--display);color:var(--warn);letter-spacing:.06em}
+#loadOv .lo-v.multi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px;align-items:stretch}
+#loadOv .lo-v.multi .lo-vs{display:none}
+#loadOv .lo-v.multi .lo-tm{flex:none;gap:4px}
+#loadOv .lo-v.multi .lo-tm:last-child .lo-f{flex-direction:row;text-align:left;border-left:3px solid var(--c);border-right:1px solid var(--line)}
 #loadOv .lo-bar{height:14px;border:1px solid #4a5a3a;background:#0b0f0d;padding:2px;box-sizing:border-box}
 #loadOv .lo-bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--accent) 0 10px,transparent 10px 13px);transition:width .35s ease-out}
 #loadOv .lo-s{display:flex;justify-content:space-between;gap:10px;font:500 12px var(--mono);color:var(--fg);text-transform:uppercase;letter-spacing:.08em;margin-top:-6px}
@@ -1363,7 +1367,8 @@ function loadUI(){if(LOAD.el)return LOAD.el;const st=document.createElement('sty
 #loadOv .lo-tip{min-height:2.6em;padding:6px 10px;border:1px solid var(--line);background:rgba(22,29,26,.85);font-size:11px;line-height:1.45;color:var(--fg)}
 #loadOv .lo-tip b{color:var(--accent);font:700 13px var(--display);letter-spacing:.1em;margin-right:6px}
 #loadOv{overflow-y:auto;align-items:safe center}
-@media (max-width:600px){#loadOv .lo{gap:9px}#loadOv .lo-map{max-height:24vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f b{font-size:15px}#loadOv .lo-d{display:none}}
+@media (max-width:600px){#loadOv .lo{gap:9px}#loadOv .lo-map{max-height:24vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f b{font-size:15px}#loadOv .lo-d{display:none}#loadOv .lo-v.multi{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:820px){#loadOv{padding-block:10px}#loadOv .lo{width:min(760px,100%);gap:7px}#loadOv .lo-t{font-size:clamp(22px,4.5vw,32px)}#loadOv .lo-d{font-size:11px;line-height:1.3;margin-top:-2px}#loadOv .lo-map{max-height:22vh;width:auto;max-width:100%;margin-inline:auto}#loadOv .lo-f{padding:3px 7px;gap:6px}#loadOv .lo-f i,#loadOv .lo-f i canvas{width:34px;height:21px}#loadOv .lo-f b{font-size:14px}#loadOv .lo-tm{gap:4px}#loadOv .lo-q{margin:2px 0 0;padding:2px 4px 0 24px}#loadOv .lo-q::before{font-size:48px;top:-10px}#loadOv .lo-qt{font-size:clamp(15px,2.2vw,19px);line-height:1.15}#loadOv .lo-qo{margin-top:3px;font-size:clamp(12px,1.8vw,14px);line-height:1.3}#loadOv .lo-qa{margin-top:4px;font-size:11px}#loadOv .lo-tip{min-height:0;padding:4px 8px}}
 @media (max-height:640px){#loadOv .lo-map{max-height:28vh;width:auto;margin-inline:auto}#loadOv .lo{gap:8px}}`;document.head.append(st);
   const o=document.createElement('div');o.id='loadOv';o.hidden=true;o.setAttribute('role','status');o.setAttribute('aria-live','polite');
   o.innerHTML='<div class="lo"><div class="lo-k"></div><h1 class="lo-t"></h1><div class="lo-d"></div><canvas class="lo-map" width="384" height="264" aria-hidden="true"></canvas><div class="lo-v"></div><blockquote class="lo-q"><p class="lo-qt"></p><div class="lo-qo"></div><cite class="lo-qa"></cite></blockquote><div class="lo-bar"><i></i></div><div class="lo-s"><span></span><span></span></div><div class="lo-tip"><b>TIP</b><span></span></div></div>';
@@ -1380,6 +1385,7 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
   el.querySelector('.lo-t').textContent=D.name;{let d=D.desc||'';el.querySelector('.lo-d').textContent=d;}
   const v=el.querySelector('.lo-v');v.innerHTML='';const tms=[];o.facs.forEach((f,i)=>{const t=o.tm&&o.tm[i]!=null?o.tm[i]:i;let g=tms.find(q=>q.t===t);if(!g)tms.push(g={t,m:[]});g.m.push(i);});
   tms.sort((a,b)=>(b.m.includes(o.me)?1:0)-(a.m.includes(o.me)?1:0));
+  v.classList.toggle('multi',tms.length>2);
   tms.forEach((g,k)=>{if(k){const vs=document.createElement('div');vs.className='lo-vs';vs.textContent='VS';v.append(vs);}const col=document.createElement('div');col.className='lo-tm';
     for(const i of g.m){const f=o.facs[i],F=FACTIONS[f]||{name:f,color:'#888'},row=document.createElement('div');row.className='lo-f';row.style.setProperty('--c',(o.cols&&o.cols[i])||F.color);
       const ic=document.createElement('i');try{ic.append(esFlagEl(f,42,26));}catch(e){ic.textContent=f;}
@@ -1390,9 +1396,10 @@ function loadShow(o){const el=loadUI(),D=MAPS[o.map]||MAPS.strait;
     const og=el.querySelector('.lo-qo');og.textContent=Q.o||'';og.hidden=!Q.o;og.lang=Q.l||'';og.dir=/^(ar|fa|he|ur)$/.test(Q.l||'')?'rtl':'ltr';el.querySelector('.lo-qa').textContent=(Q.at?'attributed to ':'')+Q.a;void qe.offsetWidth;qe.classList.add('in');}}
   if(el.hidden){LOAD.tipI=Math.floor(Math.random()*LOAD_TIPS.length);clearInterval(LOAD.tipT);const tip=()=>{el.querySelector('.lo-tip span').textContent=LOAD_TIPS[LOAD.tipI++%LOAD_TIPS.length];};tip();LOAD.tipT=setInterval(tip,4500);}
   el.hidden=false;window.LOADING=true;}
-function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map(T=>!!T.ai),bases:BASES.slice(0,G.N||pt.length)});}
+function loadFromG(mode){if(!G)return;const pt=G.teams.filter(T=>!T.reb&&!T.neutral);loadShow({mode,map:G.mapKey,facs:pt.map(T=>T.fac),tm:pt.map(T=>T.tm),me:ME,cols:pt.map(T=>T.color),ai:pt.map((T,i)=>!!T.ai||!!(mode==='client'&&NET.aiFlags&&NET.aiFlags[i])),bases:BASES.slice(0,G.N||pt.length)});}
 function loadStep(label,p){const el=LOAD.el;if(!el)return;const s=el.querySelectorAll('.lo-s span');s[0].textContent=label;s[1].textContent=Math.round(p*100)+'%';el.querySelector('.lo-bar i').style.width=(p*100).toFixed(1)+'%';}
 function loadHide(){clearInterval(LOAD.tipT);LOAD.tipT=null;if(LOAD.el)LOAD.el.hidden=true;window.LOADING=false;
+  NET.ldW=performance.now();NET.stW=performance.now();
   // a battle hosted on Cloudflare waits (up to 20 s) until every player is past the loading screen ('rd' in their presence)
   // (the presence carries the player's token, so a server that gave up on a player who was silent while loading links
   // them back at once)
@@ -1457,7 +1464,7 @@ async function afterStart(){try{if(typeof voReset==='function')voReset();}catch(
   {const ks=['wind','rumble','tank','truck','heli','jet'];let wt=0,ki=0;const warm=()=>{if(G!==g||++wt>48)return;try{if(!sfxEnsure()||SFX.st!=='ok'){setTimeout(warm,400);return;}
     if(ki<ks.length){const k=ks[ki++];envLoop(k,.01);setTimeout(warm,180);return;}
     if(typeof annWarm==='function')annWarm();}catch(_){}};setTimeout(warm,320);}}
-function startSingle(){MODE='single';ME=0;const facs=rollAis();if(new Set(setup.tm).size<2)setup.tm=facs.map((_,i)=>i);TERR_DEFER=true;try{newGame({battle:1,w:setup.w|0,seed:setup.seed||((Math.random()*1e9)|0),facs,ai:facs.map((_,i)=>i>0),map:setup.map,tm:setup.tm.slice(),bs:setup.bs,slot:setup.slot==null?-1:setup.slot,st:skSt(facs.length),pc:pcClean(skPc(facs.length),facs.length)});G.teams.forEach((T,i)=>{if(T.ai){const di=(setup.aiD&&Number.isInteger(setup.aiD[i]))?setup.aiD[i]:(setup.d|0);T.ai=mkAI(Math.max(0,Math.min(3,di))+10*persCode((setup.pers||[])[i]));}});}finally{TERR_DEFER=false;}afterStart();}
+function startSingle(){MODE='single';ME=0;if(typeof NET!=='undefined')NET.aiFlags=null;const facs=rollAis();if(new Set(setup.tm).size<2)setup.tm=facs.map((_,i)=>i);TERR_DEFER=true;try{newGame({battle:1,w:setup.w|0,seed:setup.seed||((Math.random()*1e9)|0),facs,ai:facs.map((_,i)=>i>0),map:setup.map,tm:setup.tm.slice(),bs:setup.bs,slot:setup.slot==null?-1:setup.slot,st:skSt(facs.length),pc:pcClean(skPc(facs.length),facs.length)});G.teams.forEach((T,i)=>{if(T.ai){const di=(setup.aiD&&Number.isInteger(setup.aiD[i]))?setup.aiD[i]:(setup.d|0);T.ai=mkAI(Math.max(0,Math.min(3,di))+10*persCode((setup.pers||[])[i]));}});}finally{TERR_DEFER=false;}afterStart();}
 // Test Range: you against a passive target enemy on a 2-player map, with unlimited money and everything unlocked
 /* Test range (Abdullah 2026-11-13 19:59 "Why can't I choose nations in test range"): the nations come from the Test range window (src/14-menu.js, screen t-range); the old auto-pick is gone. */
 const TR_KEY='ww3_testrange';
@@ -1511,7 +1518,7 @@ function spotsPick(st,i,k){const o=st.slice(),j=k>=0?o.indexOf(k):-1;if(j>=0&&j!
 function spotsSel(i,mk,sides,st,set,get){const s=document.createElement('select');s.className='stsel';s.setAttribute('aria-label','Start position for '+sides[i].lab);
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);};add(-1,'Random');
   startSpots(mk,sides.length).forEach((_,k)=>{const j=st.indexOf(k);add(k,'Start '+(k+1)+(j>=0&&j!==i?' · '+sides[j].lab:''));});s.value=st[i]>=0?st[i]:-1;s.onchange=()=>set(spotsPick(get?get():st,i,+s.value));return s;}
-function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} start spots picked; the rest are Random (dashed). `:'Everyone starts at Random spots (dashed). ')+'Tap a numbered spot to start there; tap it again to hand it to the next player or AI. Or use each Start menu.';}
+function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} start spots picked; the rest are Random (dashed). `:'Everyone starts at Random spots (dashed). ')+'Tap a numbered spot to start there; tap it again to hand it to the next player or AI.';}
 {const st=document.createElement('style');st.id='spotsCss';st.textContent=`
 .trow.sp{grid-template-columns:minmax(0,1fr) 104px 104px}
 .trow .stsel{background:var(--panel2);color:var(--fg);border:1px solid var(--line);padding:4px;font:inherit;width:100%}
