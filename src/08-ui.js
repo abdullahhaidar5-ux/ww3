@@ -1518,7 +1518,7 @@ function spotsPick(st,i,k){const o=st.slice(),j=k>=0?o.indexOf(k):-1;if(j>=0&&j!
 function spotsSel(i,mk,sides,st,set,get){const s=document.createElement('select');s.className='stsel';s.setAttribute('aria-label','Start position for '+sides[i].lab);
   const add=(v,t)=>{const o=document.createElement('option');o.value=v;o.textContent=t;s.append(o);};add(-1,'Random');
   startSpots(mk,sides.length).forEach((_,k)=>{const j=st.indexOf(k);add(k,'Start '+(k+1)+(j>=0&&j!==i?' · '+sides[j].lab:''));});s.value=st[i]>=0?st[i]:-1;s.onchange=()=>set(spotsPick(get?get():st,i,+s.value));return s;}
-function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} start spots picked; the rest are Random (dashed). `:'Everyone starts at Random spots (dashed). ')+'Tap a numbered spot to start there; tap it again to hand it to the next player or AI.';}
+function spotsNote(st,sides){const k=st.filter(v=>v>=0).length;return (k?`${k} of ${sides.length} Start spots picked; the rest are Random (dashed). `:'Start spots: all Random (dashed). ')+'Tap a numbered spot on the map to claim it; tap again to pass it to the next player or AI.';}
 {const st=document.createElement('style');st.id='spotsCss';st.textContent=`
 .trow.sp{grid-template-columns:minmax(0,1fr) 104px 104px}
 .trow .stsel{background:var(--panel2);color:var(--fg);border:1px solid var(--line);padding:4px;font:inherit;width:100%}
