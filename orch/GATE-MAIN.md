@@ -79,3 +79,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 21:01Z 4780ba62 **GREEN** (28 gates) — Realistic topography, dense towns (incl. Arab Salim), walk-in scaled c
 - 2026-12-20 21:48Z dff61862 **RED** (28 gates) failing: superfreeze — Hyper-realistic Google Maps topography, biomes, scale & elevations acr
 - 2026-12-20 22:09Z de33194f **GREEN** (28 gates) — Fix decal() collision, FXH.tping crash, HUD overlaps, syncEnt dt guard
+- 2026-12-20 22:38Z ea82b5ea **RED** (28 gates) failing: audio,cfclient,superfreeze — Google Street Maps realism: divided highways, urban blocks, street nam
