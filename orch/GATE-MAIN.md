@@ -76,3 +76,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 18:07Z 8aa15f32 **RED** (28 gates) failing: stuckscan — Add micro-detail Google Maps cartography (incl. Arab Salim) and distin
 - 2026-12-20 18:41Z 4eb01f01 **RED** (28 gates) failing: stuckscan — Realistic Overlord tank & ammo crates, neat 3-tab God Mode Test Range
 - 2026-12-20 19:41Z db368255 **GREEN** (28 gates) — Merge origin/main (4eb01f01) into minimap & bridge-detour fix
+- 2026-12-20 21:01Z 4780ba62 **GREEN** (28 gates) — Realistic topography, dense towns (incl. Arab Salim), walk-in scaled c
