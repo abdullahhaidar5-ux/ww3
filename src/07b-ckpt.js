@@ -5,13 +5,13 @@
    index, unit stat blocks are shared through a table, and anything visual or derived is rebuilt after loading. */
 const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf','rng','_ffQ',
   'refs','leaf','refId','polA','spoofs','mban','mbanN','dug','dugN','dugV','dugId','lgd','ec','wnd','wndN','wndV','wndId','dams','damV','fln',
-  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','tRails','resSalvoT','fflT','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
+  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','tRails','resSalvoT','fflT','amCaches','amCacheId','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
 const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // (a unit that just went into a tunnel / the fortress / a city building is saved inside it: it leaves G.ents only at the
 // end of the sim step)
 const ckSafe=(k,v)=>k==='oil'?undefined:v;   /* an order aimed at an oil derrick points at the derrick row, which points back at its target (circular): leave the row out when comparing */
 /* underscore fields are caches and are not saved, EXCEPT these, which the simulation reads to decide things (2026-11-14 savesync: a loaded save or a migrated host played on differently): _fc, artillery first-shot clock _arT (damage), cover cache _cvT/_cvK (who sees whom), AI target spreading _dv/_dvT/_dvTg */
-const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd','_sorties','_sortieCd','_retCarr','cvRx','cvRy']);
+const CK_UKEEP=new Set(['_fc','_arT','_cvT','_cvK','_dv','_dvT','_dvTg','_sl','_cov','_pGv','_pBv','_pRv','_pSt','_pFail','_sSid','_sDmg','_rep','_carr','_sortieEnd','_sorties','_sortieCd','_retCarr','cvRx','cvRy','_hotK','_amReqT']);
 function ckEncode(live){const ids=new Map();for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(!e.inTun)ids.set(e,e.id);}
   const fi=new Map();for(let i=0;i<G.fields.length;i++)fi.set(G.fields[i],i);
   const oi=new Map();for(let i=0;i<G.oil.length;i++)oi.set(G.oil[i],i);
@@ -78,7 +78,7 @@ function ckDecode(ck){const byId=new Map(),S=ck.S,src=ck.ents,n=src.length,ents=
   return {ents,byId,dec,vsMask};}
 // Turn this page (currently a client in the battle) into the host, from a checkpoint.
 function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);const {ents,byId,dec,vsMask}=ckDecode(ck);  // dugout slots are added to the civ list after the map's own buildings: make room before refs are resolved
-  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];G.tRails=G.tRails||[];  // defaults for checkpoints from before these were saved
+  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];G.tRails=G.tRails||[];G.amCaches=G.amCaches||[];  // defaults for checkpoints from before these were saved
   for(const k in ck.g){const d=ck.g[k];G[k]=(d&&typeof d==='object')?JSON.parse(JSON.stringify(d)):d;}
   const _gv=ck.g.gridV,_bv=ck.g.boccV,_rv=ck.g.rubV;G._supC=null;G._rallyT=-1;G._commsT=-1;G.bgSig=null;if(G.bg)G.bg.clear();G._mBuilt=false;
   const reb=dec;

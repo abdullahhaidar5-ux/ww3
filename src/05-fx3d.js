@@ -544,7 +544,47 @@ const FXH={
   dbeam(x1,y1,x2,y2,team){if(typeof sfxAlarm==='function')sfxAlarm();if(typeof spawnDBeam==='function')spawnDBeam(x1,y1,x2,y2,team);},
   mw(x1,y1,x2,y2){if(typeof spawnMWBeam==='function')spawnMWBeam(x1,y1,x2,y2);},
   taunt(aiId,tgtTeam,key,txt,x,y){if(typeof radPortrait==='function')radPortrait(aiId,tgtTeam,key,txt,x,y);},
+  amfx(x1,y1,x2,y2){if(G.headless||typeof part!=='function'||!inView(x2,y2,.22))return;const g1=groundH(x1,y1)+10,g2=groundH(x2,y2)+8,dx=x2-x1,dy=y2-y1;
+    for(let i=0;i<2;i++){const vx=dx*(1.5+i*.35)+rnd(-8,8),vy=dy*(1.5+i*.35)+rnd(-8,8);part({x:x1,y:y1,h:g1,vx,vy,vh:rnd(12,24)+g2-g1,f:1,grav:.6,add:true,c:i?[1.4,2.8,1.5]:[2.8,2.3,.9],s:rnd(2.2,3.4),d:rnd(.35,.52),a:.85});}},
+  amdrop(x,y){if(G.headless||typeof part!=='function'||!inView(x,y,.35))return;const g=groundH(x,y);
+    for(let i=0;i<6;i++)part({x:x+rnd(-7,7),y:y+rnd(-7,7),h:g+68+rnd(-4,4),vx:rnd(-8,8),vy:rnd(-8,8),vh:-18,f:.25,c:[.96,.95,.9],s:rnd(8,13),d:rnd(1.1,1.5),a:.78});
+    for(let i=0;i<8;i++){const a=i/8*6.283;part({x:x+Math.cos(a)*10,y:y+Math.sin(a)*10,h:g+2,vx:Math.cos(a)*34,vy:Math.sin(a)*34,rise:8,c:C_DUST,s:rnd(6,10),g:8,d:rnd(.6,.95),a:.48});}},
 };
+const _AMC_MAP=new Map(),_AMC_POOL=[];let _AMC_GEO=null;
+function amCacheGeo(){if(_AMC_GEO)return _AMC_GEO;
+  const bGeo=new THREE.BoxGeometry(26,3.2,22),cGeo=new THREE.BoxGeometry(9,6.5,6.5),pGeo=new THREE.BoxGeometry(2.5,2.5,2.5);
+  gcKeep(bGeo);gcKeep(cGeo);gcKeep(pGeo);
+  const mBase=new THREE.MeshStandardMaterial({color:lin('#8a7b5e'),roughness:.95,metalness:.05});
+  const mCrate=new THREE.MeshStandardMaterial({color:lin('#59603f'),roughness:.85,metalness:.1});
+  const mBand=new THREE.MeshStandardMaterial({color:lin('#c9b04a'),roughness:.7,metalness:.2});
+  const mStealth=new THREE.MeshStandardMaterial({color:lin('#4b543c'),roughness:.9,transparent:true,opacity:.6});
+  const mAir=new THREE.MeshStandardMaterial({color:lin('#d8d2be'),roughness:.85});
+  _AMC_GEO={bGeo,cGeo,pGeo,mBase,mCrate,mBand,mStealth,mAir};return _AMC_GEO;}
+function amCacheMake(){const A=amCacheGeo(),g=new THREE.Group(),base=new THREE.Mesh(A.bGeo,A.mBase);base.position.y=1.6;base.castShadow=false;base.receiveShadow=true;
+  const stack=new THREE.Group();stack.position.y=3.2;
+  const c1=new THREE.Mesh(A.cGeo,A.mCrate);c1.position.set(-5.5,3.25,-4);c1.castShadow=true;
+  const c2=new THREE.Mesh(A.cGeo,A.mCrate);c2.position.set(5.5,3.25,-4);c2.castShadow=true;
+  const c3=new THREE.Mesh(A.cGeo,A.mCrate);c3.position.set(-4.5,3.25,4.2);c3.rotation.y=.18;c3.castShadow=true;
+  const c4=new THREE.Mesh(A.cGeo,A.mCrate);c4.position.set(0,9.5,-1.5);c4.rotation.y=-.14;c4.castShadow=true;
+  const b1=new THREE.Mesh(A.pGeo,A.mBand);b1.position.set(5.5,3.25,3.5);
+  stack.add(c1,c2,c3,c4,b1);g.add(base,stack);g.userData.stack=stack;g.userData.crates=[c1,c2,c3,c4];g.userData.base=base;return g;}
+function amCacheTick3D(){if(!G||G.headless||typeof SCN==='undefined'||!SCN)return;const L=G.amCaches;
+  if(!L||!L.length){if(_AMC_MAP.size){for(const [,m] of _AMC_MAP){m.visible=false;if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}_AMC_MAP.clear();}return;}
+  const A=amCacheGeo(),st=(G.upN|0)+1;
+  for(let i=0;i<L.length;i++){const c=L[i];if(!c||c.dead||c.am<=0)continue;
+    const hide=!ally(c.team,ME)&&c.stealth&&!(c.det&(1<<ME));
+    let m=_AMC_MAP.get(c.id);
+    if(hide){if(m)m.visible=false;continue;}
+    if(!m){m=_AMC_POOL.pop()||amCacheMake();if(m.parent!==SCN)SCN.add(m);_AMC_MAP.set(c.id,m);}
+    m.userData._st=st;m.visible=true;
+    const sc=c.kind==='salvage'?.55:c.kind==='air'?.85:1;
+    m.scale.set(sc,sc,sc);m.position.set(c.x,groundH(c.x,c.y),c.y);
+    const f=Math.max(.18,Math.min(1,(c.am||0)/Math.max(1,c.amx||1)));
+    m.userData.stack.scale.y=f;
+    m.userData.base.visible=c.kind==='cache';
+    const mat=c.kind==='air'?A.mAir:c.kind==='salvage'?A.mBand:(c.stealth&&ally(c.team,ME)?A.mStealth:A.mCrate);
+    const cr=m.userData.crates;if(cr[0].material!==mat)for(let j=0;j<cr.length;j++)cr[j].material=mat;}
+  for(const [id,m] of _AMC_MAP)if(m.userData._st!==st){m.visible=false;_AMC_MAP.delete(id);if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}}
 // Kill-cam (08-ui.js): the visual-only effects are also noted for the end-of-match replay, on the host (via fxPlay) and
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting
 // them. Effects that change game state (civd, oilDry, log, end, ...) are never noted or replayed.
@@ -788,6 +828,7 @@ function fxUpdate(dt){
     while(C.acc>=1){C.acc-=1;const fx=C.x+rnd(-6,6),fy=C.y+rnd(-6,6);part({x:fx,y:fy,h:C.g+rnd(8,15),vx:wx*1.05+rnd(-3,3),vy:wy*1.05+rnd(-3,3),vh:rnd(4,10),f:.4,rise:rnd(28,42)*(C.big?1.15:1),c:C_DARK,c2:C_SOOT,ck:.72,s:PH?rnd(7,11):rnd(12,18),g:PH?8:rnd(12,18),d:PH?rnd(.95,1.45):rnd(1.1,1.75),a:.84*life,fxk:1,prio:C.big?2:1});}}}
   cookoffTick(dt);
   flagTick(dt);
+  amCacheTick3D();
   for(let i=PINGS.length-1;i>=0;i--){const p=PINGS[i];p.t+=dt;if(p.t>=p.d){if(p.m){p.m.visible=false;if(_PGPOOL.length<24)_PGPOOL.push(p.m);else SCN.remove(p.m);p.m=null;}PINGS[i]=PINGS[PINGS.length-1];PINGS.pop();}}
   _scarQFlush();_decFlush(SCORCH);_decFlush(CRATER);_decFlush(TRACKS);_decFlush(RUT_IM);
   washTick();wakeTick(dt);dustN=0;
