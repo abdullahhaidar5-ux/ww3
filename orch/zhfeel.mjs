@@ -46,8 +46,8 @@ try {
     const out = {}; const T = G.teams[ME]; T.credits = 30000; const hq = G.ents.find(e => e.isB && e.team === ME && e.kind === 'hq');
     const bar = addBld(ME, 'barracks', hq.x + 200, hq.y + 100, true), gen = addBld(ME, 'gen', hq.x + 260, hq.y + 160, true);
     // ---- Sell: 3 s, 50% back, building gone, no explosion bookkeeping
-    const cost = bstats(T.fac, 'gen').cost, c0 = T.credits, lost0 = T.lost; G.sel = [gen]; act(ME, { t: 'sell', ids: [gen.id] });
-    out.sellSet = !!gen.sell; simUpdate(1); out.still = !gen.dead; simUpdate(2.5); out.gone = !!gen.dead && !G.byId.has(gen.id); out.refund = T.credits - c0; out.wantRefund = Math.floor(cost * .5); out.lost = T.lost - lost0;
+    const cost = bstats(T.fac, 'gen').cost, c0 = T.credits, lost0 = T.lost, at0 = asymTick; G.sel = [gen]; act(ME, { t: 'sell', ids: [gen.id] });
+    asymTick = () => {}; try { out.sellSet = !!gen.sell; simUpdate(1); out.still = !gen.dead; simUpdate(2.5); } finally { asymTick = at0; } out.gone = !!gen.dead && !G.byId.has(gen.id); out.refund = T.credits - c0; out.wantRefund = Math.floor(cost * .5); out.lost = T.lost - lost0;
     // ---- Repair: restores hp and costs money; toggles off at full hp
     bar.hp = bar.max * .4; const c1 = T.credits, h1 = bar.hp; act(ME, { t: 'rep', ids: [bar.id] }); out.repOn = !!bar.rep; for (let i = 0; i < 10; i++) sellTick(1);
     out.healed = bar.hp > h1; out.spent = c1 - T.credits; for (let i = 0; i < 60 && bar.rep; i++) sellTick(1); out.full = bar.hp === bar.max && !bar.rep; out.spentAll = c1 - T.credits; out.wantSpent = bstats(T.fac, 'barracks').cost * .25 * .6;

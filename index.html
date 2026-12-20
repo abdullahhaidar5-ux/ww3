@@ -8882,7 +8882,7 @@ function tgtH(e){if(e.oil)return 16;return e.isB?BH[e.kind]*.5:e.s.dom==='air'?(
 // get suppressed (they shoot slower and move slower until it wears off).
 /* COVER (integrate1): ONE query. coverKind -> 4 rubble / hulk, 3 dug in deep, 2 dug in, 1 walls / trees / sandbags, 0 open ground. coverAt = any cover. Damage, fear and AI all read this. */
 function coverAt(x,y){return coverKind(x,y)>0;}
-function coverKind(x,y){if(G.rubN&&rubAt(x,y))return 4;if(typeof asymCoverAt==='function'&&G.asymCrater&&G.asymCrater.length){const ac=asymCoverAt(x,y);if(ac===2)return 2;}const g=G.cover;if(!g)return 0;if(G.dugN){const q=dugCov(x,y);if(q)return q===2?3:2;}const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);let n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH)n+=g[Y*GW+X];}
+function coverKind(x,y){if(G.rubN&&rubAt(x,y))return 4;const g=G.cover;if(!g)return 0;if(G.dugN){const q=dugCov(x,y);if(q)return q===2?3:2;}if(typeof asymCoverAt==='function'&&G.asymCrater&&G.asymCrater.length){const ac=asymCoverAt(x,y);if(ac===2)return 2;}const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);let n=0;for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const X=cx+i,Y=cy+j;if(X>=0&&Y>=0&&X<GW&&Y<GH)n+=g[Y*GW+X];}
   if(n>=2)return 1;if(G.bg&&G.bgSig!=null){const BC=160,BW=Math.ceil(MAPW/BC)+2,L=G.bg.get(Math.floor(x/BC)+1+(Math.floor(y/BC)+1)*BW);if(L)for(let k=0;k<L.length;k++){const b=L[k];if(!b.dead&&b.hp>b.max*.35&&Math.abs(b.x-x)<b.size/2+34&&Math.abs(b.y-y)<b.size/2+34)return 1;}return 0;}
   for(const b of nearby(x,y,(G.bmaxH||160)+34,CV_N))if(b.isB&&!b.dead&&b.hp>b.max*.35&&Math.abs(b.x-x)<b.size/2+34&&Math.abs(b.y-y)<b.size/2+34)return 1;return 0;}
 const CV_N=[],MN_N=[],CV_U=[],HV_N=[];
