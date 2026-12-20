@@ -193,7 +193,8 @@ function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(
     let wpz=_TG_EMPTY;const wSrc=G.wpZones;if(wSrc&&wSrc.length){for(let i=0;i<wSrc.length;i++){const Z=wSrc[i];if(Z.t>G.t){if(wpz===_TG_EMPTY)wpz=[];wpz.push([Z.team,Z.x|0,Z.y|0,Z.r|0,+(Z.t-G.t).toFixed(1)]);}}}
     let rds=_TG_EMPTY;const r2=G.radScans;if(r2&&r2.length){for(let i=0;i<r2.length;i++){const S=r2[i];if(S.t>G.t){if(rds===_TG_EMPTY)rds=[];rds.push([S.team,S.x|0,S.y|0,S.r|0,+S.a.toFixed(2),+S.arc.toFixed(2),+(S.t-G.t).toFixed(1)]);}}}
     let amc=_TG_EMPTY;const aSrc=G.amCaches;if(aSrc&&aSrc.length){for(let i=0;i<aSrc.length;i++){const c=aSrc[i];if(!c.dead&&c.am>0&&(!c.ttl||c.ttl>G.t)){if(amc===_TG_EMPTY)amc=[];amc.push([c.id|0,c.team,c.x|0,c.y|0,c.am|0,c.amx|0,Math.round(c.hp),c.max|0,c.r|0,c.kind==='cache'?0:c.kind==='air'?1:2,c.stealth?1:0,+(c.cap||0).toFixed(2),c.capT??-1,c.det|0]);}}}
-    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc])};}
+    const tc=typeof tcPack==='function'?tcPack():_TG_EMPTY;
+    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc,tc},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc,tc])};}
   const C=NET.tgC,S=NET.tgS||(NET.tgS={}),last=S[k];if(last&&last.js===C.js&&G.t-last.t<1)return null;S[k]={js:C.js,t:G.t};return C.v;}
 // EW minimap data for this team only (enemy bubbles over its units, ghost contacts, own spoof cooldowns); null when empty
 function ewPack(k){const v=ewView(k);return v.j.length||v.g.length||v.cd.length?{j:v.j,g:v.g,cd:v.cd}:null;}

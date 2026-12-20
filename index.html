@@ -6159,11 +6159,11 @@ const MAPS={
     water(M,R){const ph=R()*6.28,J=[1600,820];const wig=(a,b,amp)=>{const pts=[];const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/40);for(let i=0;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,w=amp*Math.sin(t*9+ph)*Math.sin(t*Math.PI);pts.push([x+nx*w,y+ny*w]);}return pts;};
       M.rivers.push({pts:wig([1600,-200],J,22),hw:()=>120});const L=wig(J,[260,MAPH+200],40),Rr=L.map(([x,y])=>[MAPW-x,y]);M.rivers.push({pts:L,hw:()=>100});M.rivers.push({pts:Rr,hw:()=>100});
       M.bridgeAt=[[0,.45],[1,.33],[1,.72],[2,.33],[2,.72]];M.bridgeFrac=true;}},
-  oasis:{name:'Oasis Basin: Last Water',min:2,max:8,sym:'point',tag:'open desert · central lake',desc:'Open desert ringed around a central lake. No bridges, many approaches.',
+  oasis:{name:'Siwa Oasis, Egypt',min:2,max:8,sym:'point',tag:'open desert · central lake',desc:'Egypt\'s Siwa Oasis ringed by open Western Desert around a central salt lake. No bridges, many flanking approaches.',
     slots:(()=>{const s=[];const ang=[2.5,-.64,.95,-2.19,3.14,0,-1.57,1.57];for(const a of ang)s.push([1600+Math.cos(a)*1250,1100+Math.sin(a)*800]);return s;})(),
     water(M,R){const w=[R()*6.28,R()*6.28];M.lakes.push({x:1600,y:1100,r:300,rx:1.35,wob:a=>.1*Math.sin(a*3+w[0])+.06*Math.sin(a*5+w[1])});
       for(const a of [-1.1,2.04,.47,-2.67]){const x=1600+Math.cos(a)*1250,y=1100+Math.sin(a)*800;M.lakes.push({x,y,r:85,rx:1.2,wob:q=>.15*Math.sin(q*3+x)});}}},
-  gulf:{home:['SA','AE','JO','OM'],name:'Gulf Coast Landings',min:2,max:4,sym:'mirrorX',tag:'desert shore · naval-heavy',desc:'Bases on a desert shore above the open sea. Naval power matters.',
+  gulf:{home:['SA','AE','JO','OM'],name:'Bandar Abbas: Persian Gulf',min:2,max:4,sym:'mirrorX',tag:'desert shore · naval-heavy',desc:'Desert coast at Bandar Abbas and Minab facing the Persian Gulf. Naval power decides the shore.',
     slots:[[450,330],[MAPW-450,330],[520,1250],[MAPW-520,1250]],
     water(M,R){const ph=R()*6.28;const pts=[];for(let x=-300;x<=MAPW+300;x+=40)pts.push([x,MAPH+60-90*Math.cos((x-1600)/1600*Math.PI*.5)*0+40*Math.sin(x*.004+ph)]);M.rivers.push({pts,hw:(t,x)=>470+120*Math.exp(-Math.pow((x-1600)/380,2))});
       // 2026-10-30: coastal hills to fight around and an island offshore (mirrored left-right like the rest)
@@ -6176,11 +6176,11 @@ const MAPS={
     water(M,R){const ph=R()*6.28;const P=[[780,1280],[1150,1010],[1500,820],[1800,760],[2100,840],[2450,1080],[2800,1350],[3500,1720]];const pts=[];for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1],n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/40);for(let k=0;k<n;k++){const t=k/n;pts.push([a[0]+(b[0]-a[0])*t+12*Math.sin((a[1]+t*(b[1]-a[1]))*.02+ph),a[1]+(b[1]-a[1])*t+14*Math.sin((a[0]+t*(b[0]-a[0]))*.013+ph)]);}}pts.push(P[P.length-1]);
       M.rivers.push({pts,hw:(t,x)=>150+190*Math.min(1,Math.abs(x-1720)/900)});
       for(const [x,y,r,rx,rot] of [[1180,880,62,2.7,-.48],[1640,905,34,1.3,0],[1900,905,28,1.4,.4],[930,1170,30,1.2,0],[1030,1070,24,1.2,0],[2330,1150,30,1.6,.6]])M.islands.push({x,y,r,rx,rot,wob:q=>.12*Math.sin(q*3+x)});}},
-  arctic:{name:'Arctic Front: Frozen Armies',min:2,max:8,sym:'point',theme:'snow',tag:'frozen river · forests · rocky hills',desc:'A frozen river and snowbound forests. Three bridges, rocky hills and falling snow.',
+  arctic:{name:'Murmansk: Kola Peninsula',min:2,max:8,sym:'point',theme:'snow',tag:'frozen river · forests · rocky hills',desc:'Frozen Kola River linking Murmansk, Severomorsk, and Kola. Three bridges, rocky hills, and snowbound forests.',
     slots:[[450,1100],[2750,1100],[1050,330],[2150,1870],[1050,1870],[2150,330],[420,330],[2780,1870]],
     water(M,R){const ph=R()*6.28;const pts=[];for(let y=-200;y<=MAPH+200;y+=40)pts.push([1600+70*Math.sin(y*.0035+ph)+25*Math.sin(y*.011+ph*2),y]);M.rivers.push({pts,hw:()=>118});M.bridgeAt=[[0,.2],[0,.5],[0,.8]];M.bridgeFrac=true;
       M.peaks.push({x:820,y:760,r:120,rx:1.6,rot:.5},{x:MAPW-820,y:MAPH-760,r:120,rx:1.6,rot:.5},{x:780,y:1500,r:90,rx:1.3,rot:-.4},{x:MAPW-780,y:MAPH-1500,r:90,rx:1.3,rot:-.4});}},
-  islands:{name:'Island Chain Armada',min:2,max:4,sym:'point',fieldMinB:340,tag:'island chain · naval-heavy',desc:'Four island fortresses around a central isle in open sea. Long bridges are the only land routes, so fleets decide the war.',
+  islands:{name:'Dodecanese Islands, Aegean',min:2,max:4,sym:'point',fieldMinB:340,tag:'island chain · naval-heavy',desc:'Island strongholds across Rhodes, Kos, and Karpathos in the Aegean Sea. Long bridges are the only land routes, so fleets decide the war.',
     slots:[[560,470],[2640,1730],[560,1730],[2640,470]],
     water(M,R){M.lakes.push({x:1600,y:1100,r:6000,rx:1,wob:()=>0});const w=R()*6.28;
       for(const [x,y] of [[560,470],[2640,1730],[560,1730],[2640,470]])M.islands.push({x,y,r:330,rx:1.45,rot:0,wob:q=>.1*Math.sin(q*3+w+x)+.05*Math.sin(q*7+y)});
@@ -6393,7 +6393,7 @@ const MAPS={
       M.lakes.push({x:-100,y:1100,r:620,rx:1,wob:a=>.05*Math.sin(a*3)});M.lakes.push({x:3300,y:1100,r:620,rx:1,wob:a=>.05*Math.sin(-a*3)});
       navIsle(M,{x:1600,y:1100,r:70,rx:2.4});M.bridgeAng.push([1600,970,0,1],[1600,1230,0,-1]);
       for(const x of [300,2900])navIsle(M,{x,y:1100,r:75,rx:1});}},
-  atoll:{name:'Pacific Atolls',min:6,max:8,sym:'point',fieldMinB:300,tag:'ocean · island bases · offshore oil · big navies',desc:'Eight island bases ring a great ocean. Bridges link neighbors around the ring and to the central isle; rock-pad oil rigs sit in open water between them, and fleets and landings decide who holds them.',
+  atoll:{name:'Marshall Islands, Pacific',min:6,max:8,sym:'point',fieldMinB:300,tag:'ocean · island bases · offshore oil · big navies',desc:'Eight island bases around Kwajalein, Majuro, and Eniwetok in the Pacific. Bridges and sea lanes link the ring around offshore oil rigs.',
     slots:[[560,430],[2640,1770],[1600,380],[1600,1820],[2640,430],[560,1770],[560,1100],[2640,1100]],oilAt:[[1600,1100],[1100,760,1],[2100,1440,1],[1100,1440,1],[2100,760,1]],
     water(M,R){M.lakes.push({x:1600,y:1100,r:6000,rx:1,wob:()=>0});const w=R()*6.28,mk=(x,y,k)=>({x,y,r:290,rx:1.45,w:a=>.05*Math.sin(a*3+w+k)});
       const I=[mk(560,430,0),mk(1600,380,1),mk(2640,430,2),mk(2640,1100,3),mk(2640,1770,4),mk(1600,1820,5),mk(560,1770,6),mk(560,1100,7)],C={x:1600,y:1100,r:190,rx:1.5};
@@ -7590,8 +7590,8 @@ const BMAPS={
     wd:[[820,1860,90]],
     rd:[[430,1100,1000,1010,1600,1100]],
     c:{oil:[[1600,1100]]}},
-  splitridge:{nm:'Split Ridge',z:0,th:'snow',tg:'mountain pass',cs:'russia',sym:'r',
-    ds:'A mountain wall cuts the map in two. Only the north pass and the south pass lead through, each with a derrick in its mouth.',
+  splitridge:{nm:'Salang Pass, Afghanistan',z:0,th:'snow',tg:'mountain pass',cs:'russia',sym:'r',
+    ds:'The snowbound Hindu Kush wall at Salang Pass. North and south passes link Salang and Jabal Saraj, with oil derricks guarding each mouth.',
     sl:[[440,1100]],
     fl:[[565,955,120],[550,1255,90],[1150,300,90]],
     oil:[[320,1560],[1590,690]],
@@ -7602,8 +7602,8 @@ const BMAPS={
     hm:[[1120,820]],
     rd:[[440,1100,1100,760,1590,690]],
     c:{rg:[[75,1565,900,1600,1100,1635,1300]]}},
-  ferryquarter:{nm:'Ferry Quarter',z:0,th:'green',tg:'river city',cs:'europe',sym:'r',
-    ds:'A river splits an old city. Three bridges, street fighting on both banks, and derricks by the outer bridges.',
+  ferryquarter:{nm:'Koblenz: Rhine Crossing',z:0,th:'green',tg:'river city',cs:'europe',sym:'r',
+    ds:'The Rhine splits Koblenz and Ehrenbreitstein. Three bridges link both banks for street fighting, with derricks guarding the outer crossings.',
     sl:[[430,1100]],
     fl:[[550,945,120],[535,1265,90],[1040,380,90]],
     oil:[[300,660],[1330,1840]],
@@ -7614,8 +7614,8 @@ const BMAPS={
     rd:[[430,1100,1060,1100],[1040,380,1552,330]],
     c:{rv:[[70,1540,-60,1552,330,1575,700,1600,1100,1625,1500,1648,1870,1660,2260]],br:[[1600,1100,0]]}},
   // ---- 4 players ----
-  breakwater:{nm:'Breakwater',z:1,th:'desert',tg:'coast · naval lane',cs:'gulfcity',sym:'q',
-    ds:'A sea lane runs through the middle from coast to coast. Two bridges cross it; ships in the lane can shell both of them.',
+  breakwater:{nm:'Suez Canal: Ismailia',z:1,th:'desert',tg:'coast · naval lane',cs:'gulfcity',sym:'q',
+    ds:'The Suez Canal shipping lane runs past Ismailia and Qantara East. Two bridges cross the canal while warships in the channel can shell both.',
     sl:[[560,560]],
     fl:[[680,470,120],[470,680,90],[1250,330,90]],
     oil:[[260,330],[1020,880],[1600,620]],
@@ -7627,8 +7627,8 @@ const BMAPS={
     wd:[[1900,330,80]],
     rd:[[560,560,900,760,900,1100],[560,560,1600,470]],
     c:{rv:[[120,-60,1100,800,1100,1600,1100,2400,1100,3260,1100]]}},
-  fourmills:{nm:'Four Mills',z:1,th:'green',tg:'valley · mills',cs:'europe',sym:'q',
-    ds:'Four old mills in a green valley. Hill spurs split north from south; the two gaps between them hold the derricks.',
+  fourmills:{nm:'Fulda Gap, Germany',z:1,th:'green',tg:'valley · hills',cs:'europe',sym:'q',
+    ds:'Green Hessian hills around Fulda, Bad Hersfeld, Alsfeld, and Hünfeld. Twin hill spurs split the armored corridor into contested town lanes.',
     sl:[[500,430]],
     fl:[[630,340,120],[405,560,90],[1600,280,100]],
     oil:[[250,250],[1120,1100]],
@@ -7639,8 +7639,8 @@ const BMAPS={
     rd:[[500,430,1130,640,1120,1100],[1130,640,1600,760]],
     c:{pk:[[1600,1100,150]]}},
   // ---- 6 players ----
-  sixroads:{nm:'Six Roads',z:2,th:'green',tg:'mixed · lake, hills, ruins',cs:'europe',sym:'q',
-    ds:'Six bases in a ring around a lake. Every neighbor shares a derrick with you, and every road ends at the lakeside.',
+  sixroads:{nm:'Lake Balaton, Hungary',z:2,th:'green',tg:'mixed · lake, hills, ruins',cs:'europe',sym:'q',
+    ds:'Six armies ring Lake Balaton between Siófok and Balatonfüred. Roads converge on the north and south shores while neighbors fight over oil.',
     sl:[[350,1100],[1040,300]],
     fl:[[446,1016,105],[956,396,120],[1168,300,90],[1100,1100,90],[1330,760,90]],
     oil:[[911,886],[1600,515]],
@@ -7652,8 +7652,8 @@ const BMAPS={
     rd:[[350,1100,1100,1100,1420,1000],[1040,300,1330,760,1600,810]],
     c:{lk:[[1600,1100,160]]}},
   // ---- 5 pure island-hopping amphibious maps (zero bridges) ----
-  coralstep:{nm:'Coral Stepping Stones',z:0,th:'desert',tg:'island hopping · amphibious assault',cs:'gulfcity',sym:'r',sea:1,amphib:1,
-    ds:'Twin desert home islands face off across coral stepping stones. No bridges — build landing craft and seize the outer reefs.',
+  coralstep:{nm:'Farasan Islands, Red Sea',z:0,th:'desert',tg:'island hopping · amphibious assault',cs:'gulfcity',sym:'r',sea:1,amphib:1,
+    ds:'Desert coral islands of Farasan, Sajid, and Zifaf in the Red Sea. No bridges — build landing craft and seize the outer reef towns.',
     sl:[[520,1100]],
     is:[[560,1100,430,1.05,0.1],[1360,440,220,1.1,-0.2]],
     fl:[[645,955,120],[615,1265,90],[1360,440,110]],
@@ -7663,8 +7663,8 @@ const BMAPS={
     wd:[[720,1120,65]],
     rd:[[520,1100,645,955],[520,1100,615,1265]],
     c:{is:[[1600,1100,250,1.1,0]],oil:[[1600,1100]],tb:[[1600,970,'hosp']]}},
-  redreef:{nm:'Red Sea Atolls',z:1,th:'desert',tg:'island hopping · amphibious assault',cs:'mideast',sym:'r',sea:1,amphib:1,
-    ds:'Scattered desert atolls across the Red Sea. Contest the twin outer reef bases and oil platforms by sea and air.',
+  redreef:{nm:'Dahlak Archipelago, Red Sea',z:1,th:'desert',tg:'island hopping · amphibious assault',cs:'mideast',sym:'r',sea:1,amphib:1,
+    ds:'Arid Red Sea islands around Dahlak Kebir, Nora, and Harmil. Contest the outer reefs and oil platforms by sea and air.',
     sl:[[490,560]],
     is:[[520,580,420,1.05,0.2],[1540,410,240,1.1,-0.15],[920,1480,240,1.0,0.25]],
     fl:[[620,465,120],[430,705,90],[1540,410,100]],
@@ -7674,8 +7674,8 @@ const BMAPS={
     wd:[[680,690,60]],
     rd:[[490,560,620,465],[490,560,430,705]],
     c:{is:[[1600,1100,205,1.1,0]],oil:[[1600,1100]],tb:[[1600,990,'hosp']]}},
-  emeraldchain:{nm:'Emerald Island Chain',z:1,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
-    ds:'Four lush jungle islands ring a fortified central volcano isle. No bridges cross the emerald channels — strike by landing craft.',
+  emeraldchain:{nm:'Okinawa: Ryukyu Chain',z:1,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
+    ds:'Lush Ryukyu islands around Naha, Nago, and Ishigaki. No bridges cross the emerald channels — strike by landing craft and carrier air.',
     sl:[[520,480]],
     is:[[560,500,370,1.15,0],[1600,380,220,1.25,0]],
     fl:[[655,400,120],[455,620,90],[1600,380,100]],
@@ -7684,8 +7684,8 @@ const BMAPS={
     wd:[[720,600,65]],
     rd:[[520,480,655,400],[520,480,455,620]],
     c:{is:[[1600,1100,300,1.15,0]],oil:[[1600,1100]],tb:[[1480,1100,'hosp'],[1720,1100,'quarry']],pk:[[1600,1210,45]],wd:[[1600,1000,70]]}},
-  frostfjords:{nm:'Arctic Archipelago',z:1,th:'snow',tg:'island hopping · amphibious assault',cs:'russia',sym:'q',sea:1,amphib:1,
-    ds:'Frozen Arctic islands separated by deep icy channels. No bridges survive the pack ice — launch amphibious raids across the fjords.',
+  frostfjords:{nm:'Lofoten Islands, Norway',z:1,th:'snow',tg:'island hopping · amphibious assault',cs:'russia',sym:'q',sea:1,amphib:1,
+    ds:'Icy Norwegian fjords linking Svolvær, Leknes, Reine, and Narvik. No bridges survive the pack ice — launch amphibious raids across the straits.',
     sl:[[540,490]],
     is:[[580,520,340,1.2,0.35],[1600,420,220,1.25,0],[1180,1100,175,1.0,0]],
     fl:[[685,460,120],[470,625,90],[1120,1100,90]],
@@ -7694,8 +7694,8 @@ const BMAPS={
     pk:[[370,630,36]],
     wd:[[670,590,55]],
     rd:[[540,490,685,460],[540,490,470,625]]},
-  pacificring:{nm:'Pacific Ring of Fire',z:2,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
-    ds:'Six tropical islands form a ring around a volcanic lagoon. Cross the open Pacific with landing craft and naval escorts.',
+  pacificring:{nm:'Mariana Islands, Pacific',z:2,th:'green',tg:'island hopping · amphibious assault',cs:'asia',sym:'q',sea:1,amphib:1,
+    ds:'Six tropical islands ring a volcanic lagoon around Saipan, Tinian, and Rota. Cross the open Pacific with landing craft and naval escorts.',
     sl:[[430,1100],[1040,410]],
     is:[[450,1100,310,1.0,0],[1040,410,315,1.15,0]],
     fl:[[525,1010,120],[1135,320,120],[945,500,90]],
@@ -7704,8 +7704,8 @@ const BMAPS={
     wd:[[440,950,50],[1160,480,55]],
     rd:[[430,1100,525,1010],[430,1100,525,1190],[1040,410,1135,320],[1040,410,945,500]],
     c:{is:[[1600,1100,290,1.25,0]],fl:[[1460,1100,110],[1740,1100,110]],oil:[[1600,940],[1600,1260]],tb:[[1460,980,'mine'],[1740,1220,'hosp']],pk:[[1600,1100,50]]}},
-  bushehrport:{nm:'Bushehr Port',z:1,th:'desert',tg:'coastal port · urban & sea',cs:'gulfcity',sym:'r',
-    ds:'A deep gulf harbor splits two coastal port cities. Sail warships and aircraft carriers into the channel, rig the harbor bridges, and fight block-to-block for the waterfront.',
+  bushehrport:{nm:'Bushehr Port, Iran',z:1,th:'desert',tg:'coastal port · urban & sea',cs:'gulfcity',sym:'r',
+    ds:'A deep Persian Gulf harbor splits Bushehr, Bandar Rig, Borazjan, and Kharg Terminal. Bring warships into the channel and fight block-to-block.',
     sl:[[480,440]],
     fl:[[400,540,120],[650,310,90],[1050,480,90]],
     oil:[[480,760],[1260,300]],
@@ -7825,7 +7825,7 @@ function ally(a,b){if(a===b)return true;if(a==null||b==null||a<0||b<0||!G||!G.te
 function pcApply(pc){const P=pcClean(pc,G.teams.length)||G.teams.map(()=>-1);G.pcP=P;G.teams.forEach((T,i)=>{if(P[i]>=0){T.color=PCOLS[P[i]].c;T.dark=shade(T.color,.45);}});}
 function newGame(o){const N=o.facs.length;if((o.battle||o.sandbox)&&!o.camp&&!o.keepMap&&typeof battleMapFix==='function'&&MAPS[o.map]&&!MAPS[o.map].custom)o.map=battleMapFix(o.map,N);const mk=MAPS[o.map]&&(N<=(MAPS[o.map].maxFull||MAPS[o.map].max)||o.camp)?o.map:'strait';setWorld(worldScaleFor(N,mk));setBases(N,mk,mk===o.map?(Array.isArray(o.st)?o.st:o.slot):-1);if(o.camp)while(BASES.length<N)BASES.push(BASES[BASES.length-1]);
   const ssn=wxSsn(o.w)||seasonOf(mk),wB=condFit(wxBase(o.w),condTheme(mk,o.w),o.seed);if(o.sandbox)o.battle=1;/* Test range = a Battle game with test tools on top (Abdullah 2026-11-14 13:51) */NO_TOWNS=!!o.battle&&!o.camp&&!o.grand;let M;try{M=mkMap(o.seed,mk,ssn);}finally{NO_TOWNS=false;}
-  G=new GameState(ssn,M,mk,o.seed,N);G.amCaches=[];G.amCacheId=1;ffcClear();initCiv();initDams();initRoads();for(let i=0;i<G.oil.length;i++){const ol=G.oil[i];ol.i=i;ol.hp=ol.max=OIL_HP;ol.dead=false;ol.burn=0;ol.rep=0;ol.tg=oilTarget(ol);}G.battle=!o.camp;if(G.battle)tbAdd(M,N);
+  G=new GameState(ssn,M,mk,o.seed,N);G.amCaches=[];G.amCacheId=1;ffcClear();initCiv();initDams();initRoads();for(let i=0;i<G.oil.length;i++){const ol=G.oil[i];ol.i=i;ol.hp=ol.max=OIL_HP;ol.dead=false;ol.burn=0;ol.rep=0;ol.tg=oilTarget(ol);}G.battle=!o.camp;if(G.battle){tbAdd(M,N);if(typeof tcInit==='function')tcInit(M,N);}
   G.bs=BATTLE;G.real=o.real?1:0;G.teams=o.facs.map((f,i)=>mkTeam(i,f,o.ai[i]));pcApply(o.pc);{const R=mkTeam(N,'DW',false);R.neutral=true;R.reb=true;R.tm=900;R.color='#8c7b58';R.dark=shade(R.color,.45);R.credits=0;G.teams.push(R);G.reb=N;}G.real=o.real?1:0;G.teams.forEach(T=>{T.credits=T.reb||T.neutral?0:Math.round(3000*(1+(G.bs-1)*.8)/100)*100;stOf(T).c0=T.credits;});G.teams.forEach((T,i)=>{if(T.ai)T.gdoc=({tank:'arm',guer:'gue',arty:'art',air:'air',nav:'art'})[PERS[T.ai.p|0]&&PERS[T.ai.p|0].k]||GDOC_AI[T.fac]||'arm';else if(Array.isArray(o.gd)&&GDOC[o.gd[i]])T.gdoc=o.gd[i];});G.teams.forEach((T,i)=>{if(T.reb||T.neutral)T.tm=900;else T.tm=Array.isArray(o.tm)&&o.tm[i]!=null?o.tm[i]|0:100+i;});
   {const ALT=['#e8e8e8','#d98c3a','#36c2c9','#d94fa0','#a3d13a','#8b6cf6','#f2d14a','#e2483d','#4a80e8','#3fae5c','#c97b4a'];const cd=(p,q)=>{const a=hexRGB(p),b=hexRGB(q);return Math.abs(a.r-b.r)+Math.abs(a.g-b.g)+Math.abs(a.b-b.b);};
    /* a picked player colour (G.pcP) is never changed; the other teams move away from it (and from earlier teams) when too close */
@@ -8053,7 +8053,7 @@ function enqueue(team,kind,bid){if(!BASE[kind])return false;const T=G.teams[team
 function dequeue(team,kind,bid,idx){const T=G.teams[team];let b=bid?G.byId.get(bid):null,i=-1;if(b&&b.isB&&b.team===team&&b.q&&b.q.length){i=idx!=null&&b.q[idx]&&(!kind||b.q[idx].kind===kind)?idx:-1;if(i<0&&kind)for(let j=b.q.length-1;j>=0;j--)if(b.q[j].kind===kind){i=j;break;} }
   else{b=null;const s=BASE[kind];if(!s)return;const L=prodBlds(team,s.from).reverse();for(const o of L){if(!o.q)continue;for(let j=o.q.length-1;j>=0;j--)if(o.q[j].kind===kind){b=o;i=j;break;}if(b)break;}}
   if(!b||i<0)return;const it=b.q.splice(i,1)[0];T.credits+=it.c||0;stSp(T,-(it.c||0));}
-function prodTime(T,s){let t=s.time/(1+((G&&G.bs)||1)*.6-.6);if(s.from!=='hq')t*=econBT(T.fac);t*=upgK(T,s.kind,'build');if(typeof ffProdTimeMul==='function')t*=ffProdTimeMul(T,s);return t;}   /* L3 light economy: rich nations train slower, poorer ones faster */
+function prodTime(T,s){let t=s.time/(1+((G&&G.bs)||1)*.6-.6);if(s.from!=='hq')t*=econBT(T.fac);t*=upgK(T,s.kind,'build');if(typeof ffProdTimeMul==='function')t*=ffProdTimeMul(T,s);if(typeof tcProdMul==='function')t*=tcProdMul(T,s);return t;}   /* L3 light economy: rich nations train slower, poorer ones faster */
 const _PR_B1=[null];
 function production(dt){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(!b.q||!b.q.length)continue;if(b.dead){qRefund(b);continue;}if(b.built<1||b.dis>G.t||b.sell)continue;const T=G.teams[b.team];if(!T)continue;
     const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,it=b.q[0],s=stats(bf,it.kind);_PR_B1[0]=b;it.t+=dt*(G.ec?ecSpeedMul(T.id,_PR_B1):1)*ldProd(T,_PR_B1,s)*(b.surgeT>G.t?(typeof ffSurgeRate==='function'?ffSurgeRate(b):1.5):1);if(it.t>=prodTime(T,s)){if(popFull(T,it.kind,1,bf)){it.t=prodTime(T,s);popWarn(T);continue;}b.q.shift();spawnFrom(T,b,it.kind,bf);}}
@@ -8209,7 +8209,7 @@ function stepTo(u,x,y,dt,fin,dPre){if(u.s.dom==='air'&&(u.fw!==undefined?u.fw:is
   const wx=wxNow(),T0=G.teams[u.team];let smk=1;if(G.smokes&&G.smokes.length){const SM=G.smokes;for(let i=0;i<SM.length;i++){const S=SM[i];if(S.t>G.t&&S.team===u.team){const dx=u.x-S.x,dy=u.y-S.y;if(dx*dx+dy*dy<S.r*S.r){smk=1.25;break;}}}}
   const veh=u._veh!==undefined?u._veh:isVeh(u.s);
   let top=u.s.spd*f*sl*(u.drg?.6:1)*(G.fln&&d==='ground'?floodSlow(u):1)*(G.bfFN&&d==='ground'?fireSlow(u):1)*(G.rubN&&d==='ground'?rubSlow(u):1)*(d==='ground'&&G.wood?woodSlow(u):1)*uUpg(T0,u,'spd')*(d==='ground'?wx.spd*roadK(u,whl,foot)*ssnK(u,whl,foot):d==='air'?(.75+.25*wx.air):1)*((u.supp||0)>.5?.52:1)*(u.crit?critSpd(u):1)*(u.dgS||1)*(u.jamSlow>G.t?.55:1)*(veh&&auraNear(u,'raid')?1.2:1)*((T0.raidT||0)>G.t&&u.s.armor==='heavy'?1.35:1)*smk*(d==='ground'&&u.s.armor!=='heavy'&&G.t-(u.lastFire||-9)<3&&(DOCT[T0.fac]||{}).hitrun?1.25:1)*(u._dr===false?1:typeof droneLinkK==='function'?droneLinkK(u).spd:1);if(u.order&&u.order.cap)top=Math.min(top,u.order.cap*f);if(fin){const brake=M[1]*1.4;top=Math.min(top,Math.sqrt(2*brake*Math.max(0,dist2-2))+4);}
-  if(u.retreat)top*=1.15;if(u.insT>G.t)top*=1.15;top*=ldSpd(u);if(u.kind==='ammot'&&!u.smug&&_amBloc(u.team)==='MEC')top*=1.18;if(typeof ffSpdMul==='function')top*=ffSpdMul(u,T0,whl,foot);
+  if(u.retreat)top*=1.15;if(u.insT>G.t)top*=1.15;top*=ldSpd(u);if(u.kind==='ammot'&&!u.smug&&_amBloc(u.team)==='MEC')top*=1.18;if(typeof ffSpdMul==='function')top*=ffSpdMul(u,T0,whl,foot);if(typeof tcSpdMul==='function')top*=tcSpdMul(u,T0);
   if(d==='ground'&&!foot&&G.hash&&u.v>4){if(!trigOk){ca=Math.cos(u.hd);sa=Math.sin(u.hd);trigOk=true;}const la=u.r*2+12,px=u.x+ca*la,py=u.y+sa*la,an=nearbyN(px,py,34,AV_N),um=u._ms||massOf(u);for(let i=0;i<an;i++){const o=AV_N[i];if(o===u||o.dead||o.isB||!o.s||o.s.dom!=='ground'||(!o.order&&o.team===u.team&&u.order))continue;if(u.order&&u.order.type==='enter'&&o.order&&o.order.type==='enter'&&o.order.target===u.order.target&&bldEdgeD(u.order.target,u)<110)continue;/* a comrade standing still is shoved aside (separate), not driven around */const dx=o.x-px,dy=o.y-py,rm=o.r+u.r*.8;if(dx*dx+dy*dy>rm*rm)continue;const om=o._ms||massOf(o);
     if((o.v||0)>4&&Math.abs(angDiff(u.hd,o.ang||0))>2.2&&om>=um*.5){u.hd+=Math.min(2.2*dt,.16);trigOk=false;top*=.85;}else if((o.v||0)>4&&Math.abs(angDiff(u.hd,o.ang||0))<.6)top=Math.min(top,Math.max(8,(o.v||0)*.95));else if(om>=um*.5){const ah=angDiff(u.hd,Math.atan2(o.y-u.y,o.x-u.x));u.hd-=Math.sign(ah||1)*Math.min(1.8*dt,.12);trigOk=false;top*=.75;/* a vehicle in the way (a dozer at work, a parked truck): steer clearly around it for a moment instead of leaning on it */if((o.v||0)<=4){u.avO=-Math.sign(ah||1)*.85;u.avT=G.t+.8;}}break;}}
   const brakeMul=d==='ground'&&M[0]<8?(lveh?2.65:1.55):2.2;const acc=(u.v<top?M[1]:M[1]*brakeMul)*dt;u.v+=Math.max(-acc,Math.min(acc,top-u.v));u.vt=G.t;
@@ -8538,7 +8538,7 @@ function specialMult(e,wpn,src){let m=1;if(src&&src.ambT>G.t)m*=1.5;if(src&&src.
   if(src&&!src.isB&&(src.s.dom==='air'||src.kind==='drone'||wpn==='missile')&&auraProtect(e,'jam'))m*=.5;m*=navalMult(e,src);m*=ldTaken(e,wpn,src);return m;}
 function isSmallArmsBounce(e,wpn){return (wpn==='gun'||wpn==='snipe')&&!!e&&!e.isB&&e.kind==='tank'&&e.s&&e.s.armor==='heavy'&&!(e._tech!==undefined?e._tech:/Technical/.test(e.s.name||''));}
 function applyDmg(e,d,wpn,team,src,splash){if(e.dead)return;if(e.amCache){const ac=e.amCache;if(!ac.dead&&!ally(ac.team,team)){ac.hp-=d;if(ac.hp<=0){ac.dead=true;const am=ac.am;ac.am=0;if(ac.kind!=='salvage')detonateAmmo(ac.x,ac.y,am,ac.team,team);}}return;}if(e.kind==='fort'){if(wpn!=='bb')return;e.hp-=e.max*.55;e.lastHit=G.t;if(e.hp<=0)kill(e,team,src);return;}if(e.civ&&e.kind==='civb'){const m=VS[wpn]&&VS[wpn].bld;if(m)damageCiv(e.civ,d*m,team);return;}if(e.oil){const m=VS[wpn]&&VS[wpn].bld;if(m)damageOil(e.oil,d*m,team);return;}if(e.dam&&e.kind==='dam'){const m=VS[wpn]&&VS[wpn].bld;if(m)damDamage(e.dam,d*m,team);return;}if(isSmallArmsBounce(e,wpn)){if(G.t>=(e.ricoT||0)){e.ricoT=G.t+.14;FXE('rico',[src?src.x|0:(e.x-20)|0,src?src.y|0:e.y|0,e.x|0,e.y|0]);}return;}if(e.isB&&team!=null&&!ally(team,e.team)){const V=G.teams[e.team];if(G.t-(V.atkWarn??-99)>25){V.atkWarn=G.t;log(e.team,'Our base is under attack!','r:base',e.x,e.y);}}else if(!e.isB&&e.s&&!e.civ&&team!=null&&e.team!=null&&!ally(team,e.team)&&G.teams[e.team]){const V=G.teams[e.team];if(G.t-(V.fireWarn??-99)>14){V.fireWarn=G.t;log(e.team,'Our troops are under fire!','v5',e.x,e.y);}}const ar=e.isB?'bld':(e.landed?'heavy':e.s.armor);const m=VS[wpn][ar];if(!m)return;const tc=tactic(e,wpn,src,splash);let dd=d*m*dmgIn(e,wpn)*tc.m*specialMult(e,wpn,src)*(e.cv&&e.cv.esc?.55:1)*(typeof t10DmgMod==='function'?t10DmgMod(e,wpn):1);if(splash&&!e.isB&&e.s&&isInf(e.s)&&G.teams[e.team]&&G.teams[e.team].upg&&G.teams[e.team].upg.nbc)dd*=.8;if(wpn==='super'&&G.curSid>0&&e.isB&&e.kind==='hq'){if(e._sSid!==G.curSid){e._sSid=G.curSid;e._sDmg=0;}const room=Math.max(0,.65*e.max-(e._sDmg||0));dd=Math.min(dd,room);e._sDmg=(e._sDmg||0)+dd;}
-  if(e.isB&&(e.kind==='garrison'||e.kind==='bunker')){const clr=(src&&!src.isB&&src.s&&(src.s.clearGar||(src.kind==='arty'&&src.s.rocket)))||wpn==='demo'||wpn==='bb';
+  if(e.isB&&(e.kind==='garrison'||e.kind==='bunker')){if(e.kind==='garrison'&&e.civ&&typeof tcGarArmor==='function')dd*=tcGarArmor(e.civ);const clr=(src&&!src.isB&&src.s&&(src.s.clearGar||(src.kind==='arty'&&src.s.rocket)))||wpn==='demo'||wpn==='bb';
     if(clr){dd*=2.1;const occ=e.kind==='garrison'&&e.civ?e.civ.occ:e.gar;if(occ&&occ.length)for(let oi=occ.length-1;oi>=0;oi--){const o=occ[oi];o.hp-=dd*.18;if(o.hp<=0){occ.splice(oi,1);o.dead=true;if(G.teams[o.team]){G.teams[o.team].lost++;stLost(o);}}}}}
   if(src&&!src.isB&&src.s.mark&&!e.isB)e.mark=G.t+6;e.hp-=dd;e.lastHit=G.t;if(G._stHit&&team!=null&&!ally(team,e.team))G._stHit.dmg+=dd;if(!e.isB&&e.hp>0&&e.s&&e.s.armor==='heavy'&&e.s.dom==='ground')critRoll(e,dd,wpn,src,splash);
   if(!e.isB&&canRout(e)&&!fearlessT(G.teams[e.team],e)){e.fear=(e.fear||0)+dd/e.max*(isInf(e.s)?1.25:.7)*(coverAt(e.x,e.y)&&isInf(e.s)?.7:1)*(auraNear(e,'morale')?.5:1)+(splash?.05:.02);}
@@ -9851,7 +9851,7 @@ function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order al
   if(!(G.prT>G.t)){G.prT=G.t+1;for(let ki=0;ki<2;ki++){const k=_SH_KEYS[ki],SA=G[k];if(Array.isArray(SA)&&SA.length){let j=0;for(let i=0;i<SA.length;i++){const S=SA[i];if(S.t>G.t)SA[j++]=S;}SA.length=j;}}}
   {const TM=G.timers,tn=TM.length;if(tn){for(let i=0;i<tn;i++){const tm=TM[i];tm.t-=dt;if(tm.t<=0){tm.done=true;if(tm.kind===1){const src=tm.a,t=tm.b;if(src&&!src.dead&&!src.inTun&&t&&!t.dead){src._rip=1;fire(src,t,tm.c,tm.d,tm.e);src._rip=0;}}else{const fn=tm.fn;tm.fn=null;if(fn)fn();}}}let j=0;for(let i=0;i<TM.length;i++){const t=TM[i];if(!t.done)TM[j++]=t;else{t.fn=t.a=t.b=t.d=null;t.kind=t.c=t.e=0;if(_TMPOOL.length<512)_TMPOOL.push(t);}}TM.length=j;}}
   const n=E.length,rv=G.upN&1;for(let k=0;k<n;k++){const e=G.ents[rv?n-1-k:k];if(e.dead)continue;if(e.isB){if(!(e._pas&&e.built>=1&&!e.charge))updBld(e,dt);}else{if(e.kind!=='jet'){if(e.va!==e.ang)e.va=lerpA(e.va,e.ang,dt*7);const tgt=e.target&&!e.target.dead?e.target:(e.order&&e.order.target&&!e.order.target.dead?e.order.target:null);const tt=tgt?Math.atan2(tgt.y-e.y,tgt.x-e.x):e.va;if(e.tang!==tt)e.tang=lerpA(e.tang,tt,dt*(e.crit&2?1.4:8));}updUnit(e,dt);if(e.v&&e.vt!==G.t){const M=e._vm||vehMove(e),airC=e.s.dom==='air'&&e.kind!=='jet'&&!e.landed&&!(e.fw!==undefined?e.fw:isFW(e)),cDrag=airC?.9:e.s.dom==='ground'&&M[0]<8?((e._lv!==undefined?e._lv:isLightVeh(e))?2.8:1.45):2.5;e.v=Math.max(0,e.v-M[1]*cDrag*dt);if(e.v>1&&e.kind!=='jet'&&(e.s.dom!=='air'||airC)){const nx=e.x+Math.cos(e.hd)*e.v*dt,ny=e.y+Math.sin(e.hd)*e.v*dt;if(passXY(e.s.dom,nx,ny)){e.x=nx;e.y=ny;e.mv=G.t;}}}}}
-  updProj(dt);updStrikes(dt);separate();updOil(dt);repStTick(dt);wpZoneTick(dt);radScanTick(dt);tbTick(dt);battlePower(dt);updSupply(dt);lgTick(dt);bfTick(dt);if(typeof t10Tick==='function')t10Tick(dt);
+  updProj(dt);updStrikes(dt);separate();updOil(dt);repStTick(dt);wpZoneTick(dt);radScanTick(dt);tbTick(dt);if(typeof tcapTick==='function')tcapTick(dt);battlePower(dt);updSupply(dt);lgTick(dt);bfTick(dt);if(typeof t10Tick==='function')t10Tick(dt);
   {let j=0;for(let i=0;i<E.length;i++){const e=E[i];if(!e.dead&&!e.inTun)E[j++]=e;}E.length=j;}
   for(let i=0;i<NT;i++)TS[i].clr=false;/* no cleric morale in battles any more (integrate1) */
   {let thought=false;for(let q=0;q<NT;q++){const T=G.teams[(q+G.upN)%NT];if(T.ai&&!T.out){if(!G.aiTT)G.aiTT=G.teams.map((_,i)=>i*.13);G.aiTT[T.id]-=dt;if(G.aiTT[T.id]<=0&&!thought){thought=true;G.aiTT[T.id]=DIFF[T.ai.d??1].think;aiThink(T);}}}}
@@ -12391,6 +12391,427 @@ function ffHookSubmodules(){if(ffHookSubmodules._ok)return;ffHookSubmodules._ok=
   if(typeof ctTick==='function'){const _ck=ctTick;ctTick=function(dt){_ck.apply(this,arguments);if(G&&G.truce&&G.t%2<dt){for(const k in G.truce)if(G.truce[k]>G.t){const a=Math.floor(k/32),b=k%32,A=G.teams[a],B=G.teams[b];if(A&&B&&(A.fac==='SA'||A.fac==='AE'||A.fac==='CN'||B.fac==='SA'||B.fac==='AE'||B.fac==='CN')){A.credits+=2;B.credits+=2;}}}};}
   if(typeof smokeBlock==='function'){const _sb=smokeBlock;smokeBlock=function(x0,y0,x1,y1){return _sb.apply(this,arguments);};}}
 ffHookSubmodules();
+/* ===== Battle Town Capture, Google Maps Town Atlas & Simple Road Supply Lines =====
+   Pure deterministic simulation layer (zero Math.random, zero DOM/window/THREE).
+   Runs in headless Node and Cloudflare battle servers via orch/headless.mjs SIM_FILES.
+   No ammo counting is added: towns link back to HQs along passable ground and intact bridges. */
+
+const TC_CAP_R=95,TC_CAP_T=8,TC_FIX_T=6,TC_VOL_T=45,TC_LINK_R=1450;
+const TC_ROLE={
+  market:{name:'Market Town',short:'MARKET',sub:'Bonus Cash & $200 First Capture',inc:8,lib:200,col:'#f2c94c',
+    desc:'Steady +$8/s cash flow plus a $200 liberation payout on first capture. Keep its road linked to your Command Center for full income.'},
+  crossroads:{name:'Crossroads Town',short:'CROSSROADS',sub:'Supply Hub & +14% Road Speed',inc:5,spd:1.14,col:'#6cb6ff',
+    desc:'Extends your road supply network forward and boosts nearby friendly vehicles by +14% speed (+$5/s cash).'},
+  industrial:{name:'Industrial Town',short:'INDUSTRIAL',sub:'Auto-Repairs Vehicles & +10% Factory',inc:5,repR:220,repRate:0.025,col:'#f09a4a',
+    desc:'Field workshops auto-repair nearby friendly vehicles and speed up your War Factories by +10% (+$5/s cash).'},
+  garrison:{name:'Garrison Town',short:'GARRISON',sub:'Heals Infantry & Charges Momentum',inc:4,healR:240,healRate:0.025,mom:0.8,col:'#5ee39a',
+    desc:'Field medics heal nearby infantry, reinforce town buildings (+20% armor), and charge War Momentum faster (+$4/s cash).'}
+};
+
+// Real-world Google Maps town names, balanced coordinates (3200x2200 design sheet), and matching strategic roles
+const TC_ATLAS={
+  // --- Generic Battle maps renamed to real Google Maps regions ---
+  bm_splitridge:[['Salang',1120,820,'crossroads'],['Jabal Saraj',2080,1380,'crossroads']],
+  bm_ferryquarter:[['Koblenz',1240,1100,'crossroads'],['Ehrenbreitstein',1960,1100,'crossroads']],
+  bm_breakwater:[['Ismailia',1600,880,'crossroads'],['Qantara East',1600,1320,'crossroads']],
+  bm_fourmills:[['Fulda',1130,640,'crossroads'],['Bad Hersfeld',2070,640,'market'],['Alsfeld',1130,1560,'industrial'],['Hünfeld',2070,1560,'garrison']],
+  bm_sixroads:[['Siófok',1600,810,'market'],['Balatonfüred',1600,1390,'market']],
+  bm_coralstep:[['Farasan',1600,1100,'market'],['Sajid',1360,440,'garrison'],['Zifaf',1840,1760,'garrison']],
+  bm_redreef:[['Dahlak Kebir',1600,1100,'market'],['Nora',1540,410,'garrison'],['Harmil',1660,1790,'garrison']],
+  bm_emeraldchain:[['Naha',1600,1100,'market'],['Nago',1600,380,'garrison'],['Ishigaki',1600,1820,'garrison']],
+  bm_frostfjords:[['Svolvær',1600,420,'market'],['Leknes',1600,1780,'market'],['Reine',1180,1100,'industrial'],['Narvik',2020,1100,'industrial']],
+  bm_pacificring:[['Saipan',1600,1100,'market'],['Tinian',1040,410,'garrison'],['Rota',2160,1790,'garrison']],
+  bm_bushehrport:[['Bushehr',1220,720,'market'],['Bandar Rig',1980,1480,'market'],['Borazjan',880,760,'industrial'],['Kharg',2320,1440,'industrial']],
+  // --- Remaining BATTLE_MAPS (40 total) ---
+  lebanon:[['Tyre',1550,1880,'market'],['Nabatieh',2200,1500,'garrison'],['Sidon',1380,620,'crossroads']],
+  gulf:[['Bandar Abbas',1600,720,'market'],['Minab',2400,900,'industrial'],['Bandar Lengeh',800,900,'crossroads']],
+  euphrates:[['Deir ez-Zor',1600,1100,'crossroads'],['Mayadin',1180,430,'market'],['Raqqa',2020,1770,'industrial']],
+  tihama:[['Hodeidah',1600,1100,'market'],['Zabid',1180,880,'crossroads'],['Bajil',2020,1320,'industrial']],
+  zagros:[['Kermanshah',1600,1100,'garrison'],['Ilam',980,1460,'crossroads'],['Sanandaj',2220,740,'industrial']],
+  hormuzgate:[['Qeshm',1600,1100,'market'],['Khasab',1600,1620,'garrison'],['Bandar Abbas',1600,580,'industrial']],
+  taiwan:[['Hsinchu',2650,1200,'industrial'],['Xiamen',900,800,'market'],['Taichung',2500,1650,'crossroads']],
+  arctic:[['Murmansk',1220,1100,'industrial'],['Severomorsk',1980,1100,'garrison'],['Kola',1600,660,'crossroads']],
+  khyber:[['Landi Kotal',1600,1100,'garrison'],['Torkham',1020,1280,'crossroads'],['Jamrud',2180,920,'crossroads']],
+  hajar:[['Nizwa',1600,1100,'garrison'],['Al Ain',760,480,'market'],['Sohar',2440,1720,'industrial']],
+  marshes:[['Qurna',1600,1100,'market'],['Chibayish',1050,820,'crossroads'],['Amarah',2150,1380,'industrial']],
+  blacksea:[['Trabzon',1600,1100,'market'],['Rize',2100,1340,'garrison'],['Samsun',1100,860,'industrial']],
+  yemen:[['Sanaa',1850,800,'garrison'],['Hodeidah',520,1120,'market'],['Taiz',1650,1880,'crossroads']],
+  hawizeh:[['Al-Amarah',1600,1100,'crossroads'],['Susangerd',2160,720,'garrison'],['Qalat Salih',1040,1480,'market']],
+  islands:[['Rhodes',1600,1100,'market'],['Kos',1050,650,'garrison'],['Karpathos',2150,1550,'garrison']],
+  donbas:[['Kramatorsk',1600,1100,'industrial'],['Sloviansk',1050,420,'crossroads'],['Bakhmut',2150,1780,'garrison']],
+  mesopotamia:[['Baghdad',1400,900,'crossroads'],['Basra',2520,1780,'market'],['Ramadi',680,840,'industrial']],
+  persia:[['Qom',1500,700,'crossroads'],['Kashan',960,1520,'market'],['Isfahan',2320,1580,'industrial']],
+  taiga:[['Surgut',1600,1100,'industrial'],['Nizhnevartovsk',2150,1100,'market'],['Khanty',1050,1100,'crossroads']],
+  aegean:[['Izmir',2280,1040,'industrial'],['Chios',1600,1100,'market'],['Lesbos',1120,660,'garrison']],
+  dmziron:[['Cheorwon',1600,1100,'garrison'],['Kaesong',1000,430,'crossroads'],['Paju',2200,1770,'industrial']],
+  rubalkhali:[['Riyadh',1600,1100,'market'],['Al Kharj',1100,1100,'industrial'],['Haradh',2100,1100,'crossroads']],
+  oasis:[['Siwa',1600,760,'market'],['Shali',1600,1440,'garrison'],['Bahariya',1050,1100,'crossroads']],
+  atoll:[['Kwajalein',1600,1100,'garrison'],['Majuro',1600,380,'market'],['Eniwetok',1600,1820,'industrial']],
+  hindukush:[['Bagram',1600,720,'garrison'],['Kabul',1600,1480,'market'],['Chitral',2220,1100,'crossroads']],
+  kuwait:[['Kuwait City',1600,1100,'market'],['Jahra',1040,1100,'crossroads'],['Ahmadi',2160,1100,'industrial']],
+  rhine:[['Mainz',1300,560,'crossroads'],['Cologne',1900,1640,'industrial'],['Bonn',1250,1650,'market'],['Düsseldorf',1950,550,'industrial']],
+  yangtze:[['Yichang',1300,760,'industrial'],['Wuhan',1900,1440,'crossroads'],['Jingzhou',1900,760,'market']],
+  plateau:[['El Arish',1600,1100,'crossroads'],['Nekhel',1020,720,'garrison'],['Taba',2180,1480,'market']],
+  // --- Additional major MAPS entries ---
+  fulda:[['Fulda',1600,1100,'crossroads'],['Bad Hersfeld',2050,1500,'industrial'],['Alsfeld',1150,700,'market']],
+  golan:[['Quneitra',1500,1820,'garrison'],['Katzrin',820,1250,'crossroads'],['Majdal Shams',2150,1250,'garrison']],
+  golanplateau:[['Katzrin',1000,880,'garrison'],['Quneitra',1600,1100,'crossroads'],['Baniyas',2200,1320,'market']],
+  nile:[['Cairo',1050,1000,'market'],['Suez',2420,1100,'industrial'],['Ismailia',2120,660,'crossroads']],
+  honshu:[['Yokohama',1600,1150,'market'],['Yokosuka',800,1500,'industrial'],['Chiba',2400,1500,'crossroads']],
+  aleppo:[['Old Aleppo',1600,1100,'garrison'],['Azaz',860,680,'crossroads'],['Al-Bab',2340,1520,'market']],
+  gaza:[['Gaza City',1600,1100,'market'],['Khan Yunis',1180,1760,'garrison'],['Beit Hanoun',2020,440,'crossroads']],
+  crimea:[['Dzhankoy',1600,1100,'crossroads'],['Armyansk',1100,1000,'garrison'],['Kerch',2100,1200,'market']],
+  punjab:[['Lahore',1600,1100,'market'],['Amritsar',1900,1700,'crossroads'],['Gujranwala',1300,500,'industrial']],
+  caspian:[['Baku',1600,1080,'market'],['Rasht',980,520,'industrial'],['Astara',2220,520,'crossroads']],
+  volga:[['Volgograd',2000,1080,'industrial'],['Kamyshin',760,560,'crossroads'],['Astrakhan',2420,1680,'market']],
+  heartland:[['St. Louis',1820,820,'crossroads'],['Memphis',1020,1520,'market'],['Peoria',2540,1520,'industrial']],
+  bosphorus:[['Istanbul',1300,1000,'market'],['Üsküdar',1950,1180,'crossroads'],['Gebze',920,1680,'industrial']],
+  dnipro:[['Dnipro',1300,950,'industrial'],['Zaporizhzhia',1980,1050,'crossroads'],['Kryvyi Rih',740,1580,'market']],
+  emirates:[['Dubai',1600,1050,'market'],['Abu Dhabi',800,1550,'industrial'],['Fujairah',2400,1550,'crossroads']],
+  indus:[['Multan',1700,1250,'market'],['Sukkur',800,1650,'crossroads'],['Rawalpindi',2100,660,'garrison']],
+  kashmir:[['Srinagar',1600,1450,'garrison'],['Jammu',1120,1050,'crossroads'],['Leh',2080,1050,'garrison']],
+  dmz:[['Panmunjom',1150,1100,'garrison'],['Kaesong',1150,420,'crossroads'],['Paju',1150,1780,'industrial']],
+  babelmandeb:[['Mocha',1150,450,'market'],['Perim',1600,1100,'garrison'],['Obock',2050,1750,'crossroads']],
+  sahara:[['Agadez',1600,1100,'crossroads'],['Tamanrasset',1050,740,'market'],['Bilma',2150,1460,'garrison']],
+  caucasus:[['Grozny',1600,1100,'garrison'],['Vladikavkaz',1000,1100,'crossroads'],['Derbent',2200,1100,'market']],
+  najd:[['Al Kharj',1600,1100,'crossroads'],['Dawadmi',980,1100,'market'],['Al Majmaah',2220,1100,'industrial']],
+  ural:[['Yekaterinburg',1600,1100,'industrial'],['Perm',1000,1100,'crossroads'],['Chelyabinsk',2200,1100,'industrial']],
+  gulfoil:[['Dammam',1000,1100,'industrial'],['Bushehr',2200,1100,'market'],['Kharg Island',1600,1100,'crossroads']],
+  coral:[['Guam',1600,1100,'garrison'],['Palau',980,1100,'market'],['Yap',2220,1100,'crossroads']],
+  hormuz:[['Bandar Abbas',1650,520,'industrial'],['Qeshm',1220,880,'market'],['Khasab',1960,1520,'garrison']],
+  harbour:[['Rotterdam',1600,1100,'market'],['Europoort',1050,1100,'industrial'],['Dordrecht',2150,1100,'crossroads']],
+  beqaa:[['Zahle',1600,1100,'crossroads'],['Baalbek',1000,480,'garrison'],['Sidon',2200,1720,'market']],
+  strait:[['Port Said',1600,1100,'market'],['Ismailia',1120,740,'crossroads'],['Suez',2080,1460,'industrial']],
+  rivers:[['Mosul',1600,1100,'crossroads'],['Tikrit',1120,1100,'garrison'],['Kirkuk',2080,1100,'industrial']],
+  delta:[['Alexandria',1600,1100,'market'],['Tanta',1100,1400,'crossroads'],['Damietta',2100,800,'industrial']]
+};
+
+const _TC_NB=[];
+const _TC_FB=['Sector Alpha','Sector Bravo','Sector Charlie','Sector Delta'];
+
+function _tcOkSpot(px,py,placed,baseMin,objMin,townMin){
+  if(px<120||py<120||px>MAPW-120||py>MAPH-120)return false;
+  if(!passXY('ground',px,py))return false;
+  for(let i=0;i<BASES.length;i++)if(Math.hypot(px-BASES[i][0],py-BASES[i][1])<baseMin)return false;
+  for(let i=0;i<(G.fields||[]).length;i++)if(Math.hypot(px-G.fields[i].x,py-G.fields[i].y)<objMin)return false;
+  for(let i=0;i<(G.oil||[]).length;i++)if(Math.hypot(px-G.oil[i].x,py-G.oil[i].y)<objMin)return false;
+  for(let i=0;i<placed.length;i++)if(Math.hypot(px-placed[i].x,py-placed[i].y)<townMin)return false;
+  return true;
+}
+
+function tcSnap(dx,dy,placed){
+  const wk=typeof WK!=='undefined'?WK:1,sx=Math.max(120,Math.min(MAPW-120,dx*wk)),sy=Math.max(120,Math.min(MAPH-120,dy*wk));
+  for(const [bM,oM,tM] of [[310,80,165],[220,55,130]]){
+    for(let r=0;r<=320;r+=40){
+      const n=r===0?1:8;
+      for(let k=0;k<n;k++){
+        const a=k*Math.PI*2/n,cx=sx+Math.cos(a)*r,cy=sy+Math.sin(a)*r;
+        const p=nearestPassXY('ground',cx,cy);if(!p)continue;
+        if(_tcOkSpot(p[0],p[1],placed,bM,oM,tM))return p;
+      }
+    }
+  }
+  return null;
+}
+
+function tcInit(M,N){
+  G.tcap=[];G.tcapT=0;G.tcapV=1;G.tcapSupT=0;G.tcapAiT=0;G.tcapIncT=0;G.tcapRevT=0;
+  let defs=TC_ATLAS[G.mapKey];
+  if(!defs||!defs.length){
+    const roles=['market','crossroads','industrial','garrison'];
+    defs=[];
+    if(M&&M.cities&&M.cities.length){
+      const lim=Math.min(3,M.cities.length),wk=typeof WK!=='undefined'?WK:1;
+      for(let i=0;i<lim;i++)defs.push([_TC_FB[i],M.cities[i].x/wk,M.cities[i].y/wk,roles[i%4]]);
+    }else{
+      defs=[['Center Town',1600,1100,'market'],['North Post',1600,660,'crossroads'],['South Post',1600,1540,'garrison']];
+    }
+  }
+  const placed=[];
+  for(let i=0;i<defs.length;i++){
+    const [name,dx,dy,role]=defs[i];
+    const p=tcSnap(dx,dy,placed);if(!p)continue;
+    const civIdx=[],civs=G.civ||[];
+    for(let j=0;j<civs.length;j++){const c=civs[j];if(!c||c.dug||c.dead)continue;if(Math.hypot(c.x-p[0],c.y-p[1])<=220)civIdx.push(j);}
+    const row={i:placed.length,name,role:TC_ROLE[role]?role:'market',x:Math.round(p[0]),y:Math.round(p[1]),civIdx,
+      owner:-1,capTeam:-1,capP:0,cut:0,linkTo:-2,damaged:0,repaired:0,fixP:0,holdT:0,volId:0,firstCap:0,locked:0,cont:0,reg:0};
+    placed.push(row);G.tcap.push(row);
+  }
+  G.tcapSupT=1.0;
+}
+
+function _tcRegAt(gr,x,y){
+  const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);
+  let r=(cx>=0&&cy>=0&&cx<GW&&cy<GH)?gr[cy*GW+cx]:0;
+  if(!r){const c=nearestPass('ground',cx,cy);if(c)r=gr[c[1]*GW+c[0]];}
+  return r;
+}
+
+function tcSupplyTick(quiet){
+  const list=G&&G.tcap;if(!list||!list.length||!G.teams||!G.teams.length)return;
+  const gr=regions('ground');if(!gr)return;
+  for(let i=0;i<list.length;i++)list[i].reg=_tcRegAt(gr,list[i].x,list[i].y);
+  const wk=typeof WK!=='undefined'?WK:1,maxL=TC_LINK_R*wk,nT=G.teams.length;
+  const hqs=Array.from({length:nT},()=>[]);
+  for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(!e.dead&&e.isB&&e.kind==='hq'&&e.built>=1&&e.team>=0&&e.team<nT)hqs[e.team].push({x:e.x,y:e.y,reg:_tcRegAt(gr,e.x,e.y)});}
+  let changed=false;
+  for(let i=0;i<list.length;i++){const t=list[i];t._nCut=t.owner>=0?1:0;t._nLink=t.owner>=0?-2:-1;}
+  for(let tm=0;tm<nT;tm++){
+    const T=G.teams[tm];if(!T||T.reb||T.neutral||T.out)continue;
+    const mine=[];for(let i=0;i<list.length;i++)if(list[i].owner>=0&&ally(list[i].owner,tm))mine.push(list[i]);
+    if(!mine.length)continue;
+    const q=[];
+    for(let i=0;i<hqs.length;i++)if(ally(i,tm))for(let j=0;j<hqs[i].length;j++)q.push({x:hqs[i][j].x,y:hqs[i][j].y,reg:hqs[i][j].reg,pi:-1});
+    const seen=new Set();
+    let qi=0;
+    while(qi<q.length){
+      const cur=q[qi++];
+      for(let mi=0;mi<mine.length;mi++){
+        const t=mine[mi];if(seen.has(t.i))continue;
+        if(cur.reg&&t.reg&&cur.reg!==t.reg)continue;
+        const d=Math.hypot(t.x-cur.x,t.y-cur.y);if(d>maxL)continue;
+        // Enemy-held town sitting between cur and t breaks the road corridor
+        let blk=false;const mx=(t.x+cur.x)*.5,my=(t.y+cur.y)*.5;
+        for(let ei=0;ei<list.length;ei++){
+          const e=list[ei];if(e.owner<0||ally(e.owner,tm)||e.i===t.i)continue;
+          if(Math.hypot(e.x-mx,e.y-my)<220&&Math.hypot(e.x-cur.x,e.y-cur.y)<d*.78&&Math.hypot(e.x-t.x,e.y-t.y)<d*.78){blk=true;break;}
+        }
+        if(blk)continue;
+        seen.add(t.i);if(t.owner===tm){t._nCut=0;t._nLink=cur.pi;}
+        q.push({x:t.x,y:t.y,reg:t.reg,pi:t.i});
+      }
+    }
+  }
+  for(let i=0;i<list.length;i++){
+    const t=list[i],nc=t.owner>=0?t._nCut:0,nl=t.owner>=0?t._nLink:-2;
+    if(nc!==t.cut||nl!==t.linkTo){
+      if(!quiet&&t.owner>=0&&nc===1&&t.cut===0)log(t.owner,'Supply line cut to '+t.name+'! Reopen the road or repair the bridge.','w',t.x,t.y);
+      t.cut=nc;t.linkTo=nl;changed=true;
+    }
+    delete t._nCut;delete t._nLink;
+  }
+  if(changed)G.tcapV=(G.tcapV|0)+1;
+}
+
+function tcPassiveInc(team){
+  if(!G||!G.tcap||!G.tcap.length||!G.teams||!G.teams[team])return 0;
+  const T=G.teams[team];if(T.out||T.dummy)return 0;
+  const im=typeof incMul==='function'?incMul(T):1,bs=G.bs||1;let tot=0;
+  for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i];if(t.owner!==team)continue;
+    const R=TC_ROLE[t.role];if(!R||!R.inc)continue;
+    tot+=R.inc*bs*im*(t.cut?.5:1)*(t.damaged?.5:1);
+  }
+  return Math.round(tot);
+}
+
+function tcProdMul(T,s){
+  if(!G||!G.tcap||!G.tcap.length||!T||!s||s.from!=='factory')return 1;
+  let b=0;
+  for(let i=0;i<G.tcap.length;i++){const t=G.tcap[i];if(t.owner===T.id&&t.role==='industrial')b+=t.cut?.05:.1;}
+  return Math.max(.8,1-b);
+}
+
+function tcSpdMul(u){return (u&&G&&u.tcSpdT>G.t)?1.14:1;}
+
+function tcGarArmor(c){
+  if(!c||!c.g||!G||!G.tcap||!G.tcap.length)return 1;
+  for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i];if(t.role!=='garrison'||t.owner<0||!ally(t.owner,c.g.team))continue;
+    if(t.civIdx&&t.civIdx.includes(c.i))return t.cut?.9:.8;
+  }
+  return 1;
+}
+
+function tcPack(){
+  const list=G&&G.tcap;if(!list||!list.length)return [];
+  const out=new Array(list.length);
+  for(let i=0;i<list.length;i++){
+    const t=list[i],fl=(t.cut?1:0)|(t.damaged?2:0)|(t.locked?4:0)|(t.cont?8:0);
+    out[i]=[t.owner,+t.capP.toFixed(2),t.capTeam,fl,t.linkTo,Math.min(TC_VOL_T,t.holdT|0)];
+  }
+  return out;
+}
+
+function tcApply(arr){
+  const list=G&&G.tcap;if(!list||!Array.isArray(arr))return;
+  let ch=false;
+  for(let i=0;i<list.length&&i<arr.length;i++){
+    const t=list[i],r=arr[i];if(!r)continue;
+    const ow=r[0],fl=r[3]|0,ct=fl&1,dm=fl&2?1:0,lt=r[4];
+    if(t.owner!==ow||t.cut!==ct||t.damaged!==dm||t.linkTo!==lt)ch=true;
+    t.owner=ow;t.capP=r[1];t.capTeam=r[2];t.cut=ct;t.damaged=dm;t.locked=fl&4?1:0;t.cont=fl&8?1:0;t.linkTo=lt;t.holdT=r[5]|0;
+  }
+  if(G.teams&&G.teams.length){
+    const N=G.teams.length,heldCnt=new Array(N).fill(0);
+    for(let i=0;i<list.length;i++){const ow=list[i].owner;if(ow>=0&&ow<N)heldCnt[ow]++;}
+    for(let tm=0;tm<N;tm++){const T=G.teams[tm];if(!T||T.out||T.reb)continue;T.tcAdv=heldCnt[tm]*2>list.length?1:0;}
+  }
+  if(ch)G.tcapV=(G.tcapV|0)+1;
+}
+
+function _tcRefreshReveal(T,x,y,r){
+  const rx=x|0,ry=y|0;
+  for(let i=0;i<T.reveals.length;i++){const v=T.reveals[i];if(v.tc&&v.x===rx&&v.y===ry){v.t=2.6;v.r=r;return;}}
+  T.reveals.push({x:rx,y:ry,r,t:2.6,tc:1});
+}
+
+function tcapTick(dt){
+  if(MODE==='client'||!G||!G.tcap||!G.tcap.length)return;
+  G.tcapT=(G.tcapT||0)+dt;if(G.tcapT<.25)return;
+  const st=G.tcapT;G.tcapT=0;
+  const list=G.tcap,N=G.teams.length,civs=G.civ||[];
+  let needSup=false;
+
+  // 1. Capture, garrison lockdown, collateral damage & dozer rebuild
+  for(let i=0;i<list.length;i++){
+    const t=list[i];
+    const nn=G.hash?nearbyN(t.x,t.y,118,_TC_NB):G.ents.length,arr=G.hash?_TC_NB:G.ents;
+    let firstTm=-1,cont=0,hasInf=0,hasDz=0;
+    for(let ei=0;ei<nn;ei++){
+      const e=arr[ei];if(e.dead||e.isB||e.inTun||!e.s||e.s.dom!=='ground'||e.team<0||e.team>=N||e.team===G.reb)continue;
+      const dx=e.x-t.x,dy=e.y-t.y,d2=dx*dx+dy*dy;
+      if(e.kind==='dozer'&&e.team===t.owner&&d2<=115*115)hasDz=1;
+      if(e.kind==='harv'||e.kind==='dozer'||d2>TC_CAP_R*TC_CAP_R)continue;
+      if(firstTm<0){firstTm=e.team;if(isInf(e.s))hasInf=1;}
+      else if(ally(firstTm,e.team)){if(isInf(e.s))hasInf=1;}
+      else{cont=1;break;}
+    }
+    // Check linked town blocks for collateral damage and enemy garrison lockdown
+    let deadN=0,locked=0;
+    for(let ci=0;ci<t.civIdx.length;ci++){
+      const c=civs[t.civIdx[ci]];if(!c)continue;
+      if(c.dead){deadN++;continue;}
+      if(c.g&&firstTm>=0&&!cont&&!ally(c.g.team,firstTm))locked=1;
+    }
+    const nowDmg=(t.civIdx.length>=2&&!t.repaired&&deadN/t.civIdx.length>=.6)?1:0;
+    if(nowDmg&&!t.damaged){t.damaged=1;G.tcapV=(G.tcapV|0)+1;if(t.owner>=0)log(t.owner,t.name+' is heavily damaged (-50% cash). Send a Construction Vehicle to rebuild!','w',t.x,t.y);}
+    if(t.damaged&&t.owner>=0&&hasDz){
+      t.fixP+=st;
+      if(t.fixP>=TC_FIX_T){t.damaged=0;t.repaired=1;t.fixP=0;G.tcapV=(G.tcapV|0)+1;
+        FXE('txt',[t.x|0,t.y|0,'TOWN REBUILT!',t.owner,-1]);FXE('halo',[t.x|0,t.y|0,88,0x5ee39a]);
+        log(t.owner,t.name+' rebuilt! Full town income restored.','g',t.x,t.y);}
+    }else if(t.damaged&&!hasDz)t.fixP=Math.max(0,t.fixP-st*.25);
+
+    t.cont=cont;t.locked=locked;
+    if(firstTm>=0&&!cont&&!locked&&firstTm!==t.owner){
+      const T=G.teams[firstTm];
+      const base=hasInf?1.5:1.0,rm=(typeof FFL_BLOC!=='undefined'&&T&&FFL_BLOC[T.fac]==='RES')?1.25:1.0;
+      if(t.capTeam!==firstTm){t.capTeam=firstTm;t.capP=0;}
+      t.capP+=st*base*rm/TC_CAP_T;
+      if(t.capP>=1){
+        const prev=t.owner;
+        t.owner=firstTm;t.capTeam=-1;t.capP=0;t.holdT=0;t.volId=0;t.locked=0;
+        needSup=true;G.tcapV=(G.tcapV|0)+1;
+        const R=TC_ROLE[t.role];
+        if(T){
+          if(!t.firstCap&&t.role==='market'){t.firstCap=1;T.credits+=R.lib||200;FXE('txt',[t.x|0,t.y|0,'+$'+(R.lib||200)+' LIBERATED',firstTm,-1]);}
+          T.mom=Math.min(100,(T.mom||0)+6);
+        }
+        FXE('halo',[t.x|0,t.y|0,95,0xf2c94c]);FXE('txt',[t.x|0,t.y|0,t.name.toUpperCase()+' SECURED!',firstTm,prev]);
+        log(firstTm,t.name+' captured! ('+R.name+': '+R.sub+')','g',t.x,t.y);
+        if(prev>=0)log(prev,t.name+' was lost!','bad',t.x,t.y);
+        if(typeof radio==='function'){try{radio(firstTm,'town_taken',t.x,t.y);}catch(_){}if(prev>=0)try{radio(prev,'town_lost',t.x,t.y);}catch(_){}}
+      }
+    }else if(!cont&&!locked&&t.capP>0){
+      t.capP=Math.max(0,t.capP-st*.12);
+      if(t.capP<=0)t.capTeam=-1;
+    }
+  }
+
+  // 2. Simple road supply lines (every 1.0 s or immediately on capture)
+  G.tcapSupT=(G.tcapSupT||0)+st;
+  if(needSup||G.tcapSupT>=1.0){G.tcapSupT=0;tcSupplyTick(false);}
+
+  // 3. Steady town income (every 2.0 s)
+  G.tcapIncT=(G.tcapIncT||0)+st;
+  if(G.tcapIncT>=2.0){
+    const dtI=G.tcapIncT;G.tcapIncT=0;const bs=G.bs||1;
+    for(let i=0;i<list.length;i++){
+      const t=list[i];if(t.owner<0)continue;
+      const T=G.teams[t.owner];if(!T||T.out||T.reb)continue;
+      const R=TC_ROLE[t.role];if(!R||!R.inc)continue;
+      const im=typeof incMul==='function'?incMul(T):1;
+      T.credits+=R.inc*dtI*bs*im*(t.cut?.5:1)*(t.damaged?.5:1);
+    }
+  }
+
+  // 4. Perks, local volunteers, Frontline Advantage & High-Tech radar (every 0.5 s / 2.0 s)
+  G.tcapRevT=(G.tcapRevT||0)+st;
+  const doPerk=(((G.upN|0)&15)===0)||G.tcapRevT>=.5;
+  if(G.tcapRevT>=.5){
+    const pDt=Math.min(1.0,G.tcapRevT);G.tcapRevT=0;
+    const heldCnt=new Array(N).fill(0);
+    for(let i=0;i<list.length;i++){
+      const t=list[i];if(t.owner<0)continue;
+      const T=G.teams[t.owner];if(!T||T.out||T.reb)continue;
+      heldCnt[t.owner]++;
+      const mul=t.cut?.5:1;
+      const R=TC_ROLE[t.role];
+      // Role auras
+      const sr=t.role==='crossroads'?420:t.role==='garrison'?240:t.role==='industrial'?220:260;
+      const nn=G.hash?nearbyN(t.x,t.y,sr,_TC_NB):G.ents.length,arr=G.hash?_TC_NB:G.ents;
+      let foeNear=0;
+      for(let ei=0;ei<nn;ei++){
+        const e=arr[ei];if(e.dead||e.isB||e.inTun||!e.s||e.s.dom!=='ground')continue;
+        const d2=(e.x-t.x)*(e.x-t.x)+(e.y-t.y)*(e.y-t.y);
+        if(!ally(e.team,t.owner)&&e.team!==G.reb&&d2<=260*260){foeNear=1;continue;}
+        if(e.team!==t.owner)continue;
+        if(t.role==='crossroads'&&isVeh(e.s)&&d2<=420*420)e.tcSpdT=G.t+1.2;
+        else if(t.role==='industrial'&&isVeh(e.s)&&e.hp<e.max&&d2<=220*220)e.hp=Math.min(e.max,e.hp+e.max*R.repRate*pDt*mul);
+        else if(t.role==='garrison'&&isInf(e.s)&&e.hp<e.max&&d2<=240*240)e.hp=Math.min(e.max,e.hp+e.max*R.healRate*pDt*mul);
+      }
+      if(t.role==='garrison')T.mom=Math.min(100,(T.mom||0)+R.mom*pDt*mul);
+      // High-tech nations mount a short-range radar mast on connected towns
+      if(!t.cut&&typeof FFL_BLOC!=='undefined'&&FFL_BLOC[T.fac]!=='RES'&&T.reveals)_tcRefreshReveal(T,t.x,t.y,460);
+      // Local volunteers after 45 s peaceful connected hold (capped at 1 live squad per town)
+      if(!t.cut&&!t.damaged&&!foeNear){
+        const liveV=t.volId&&G.byId&&G.byId.get(t.volId);
+        if(liveV&&!liveV.dead)t.holdT=0;
+        else{
+          t.volId=0;t.holdT+=pDt;
+          if(t.holdT>=TC_VOL_T){
+            t.holdT=0;
+            if(typeof popUsed!=='function'||popUsed(t.owner,1)+1<=popCap()){
+              const sp=nearestPassXY('ground',t.x+28,t.y+18)||[t.x,t.y];
+              const v=addUnit(t.owner,'inf',sp[0],sp[1]);
+              if(v){if(typeof FFL_BLOC!=='undefined'&&FFL_BLOC[T.fac]==='RES')v.rank=Math.max(v.rank||0,1);t.volId=v.id;FXE('txt',[t.x|0,t.y|0,'VOLUNTEERS JOINED',t.owner,-1]);}
+            }
+          }
+        }
+      }
+    }
+    // Frontline Advantage: > 50% of all towns steadily charges War Momentum
+    for(let tm=0;tm<N;tm++){
+      const T=G.teams[tm];if(!T||T.out||T.reb)continue;
+      const adv=heldCnt[tm]*2>list.length?1:0;
+      T.tcAdv=adv;
+      if(adv)T.mom=Math.min(100,(T.mom||0)+1.4*pDt);
+    }
+  }
+  void doPerk;
+
+  // 5. Lightweight AI town-contesting nudge (every 8.0 s after G.t >= 35)
+  G.tcapAiT=(G.tcapAiT||0)+st;
+  if(G.t>=35&&G.tcapAiT>=8.0){
+    G.tcapAiT=0;const wk=typeof WK!=='undefined'?WK:1,lim=1800*wk;
+    for(let tm=0;tm<N;tm++){
+      const T=G.teams[tm];if(!T||!T.ai||T.reb||T.out)continue;
+      let best=null,bd=1e18;
+      const hq=G.ents.find(e=>e.isB&&e.team===tm&&e.kind==='hq'&&!e.dead);if(!hq)continue;
+      for(let i=0;i<list.length;i++){
+        const t=list[i];if(t.owner>=0&&ally(t.owner,tm))continue;
+        const d=Math.hypot(t.x-hq.x,t.y-hq.y);if(d<lim&&d<bd){bd=d;best=t;}
+      }
+      if(!best)continue;
+      let sent=0;
+      for(let i=0;i<G.ents.length&&sent<3;i++){
+        const u=G.ents[i];if(u.dead||u.isB||u.team!==tm||u.order||u.target||u.inTun||!u.s||u.s.dom!=='ground'||u.kind==='harv'||u.kind==='dozer')continue;
+        setMove(u,best.x,best.y,'amove');sent++;
+      }
+    }
+  }
+}
 /* ===== Top 10 Fun Overhaul — Authoritative Simulation (03n-top10.js) =====
    1) Steal Enemy Tanks & Capture Enemy Factories (snipeDrv, hijack, capBld, preserved ofac)
    2) Live Sky Missile Wars (real interceptor magazines, decoy salvo saturation, blast doors)
@@ -19500,6 +19921,318 @@ function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!==
     ofPut(M,n++,(gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2,groundH((gh.a.x+gh.b.x)/2,(gh.a.y+gh.b.y)/2)+1.6,-Math.atan2(dy,dx),20,true,col,.9,6,0,2.4,Math.max(6,Math.hypot(dx,dy)/2),6,0);
     for(const p of gh.pts){if(n>=maxN)break;if(p.veh)ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,fYaw,p.r,true,col,.95,0,0,2.2,p.r*1.22,p.r*.80,0);else ofPut(M,n++,p.x,p.y,groundH(p.x,p.y)+1.4,0,p.r,true,col,.95,0,0,2.2,p.r,p.r,0);}}}
   ORDM.n=n;ofDone(M,n);}
+/* ===== Battle Town Monuments, Supply Lines, Intuitive Hovering Explanations & Minimap Markers =====
+   View-only layer (zero sim writes, zero Math.random, zero getBoundingClientRect per frame).
+   Wraps syncScene, drawHUD, and drawMini once. Uses Bld() B.box/B.cyl/B.cone (never B.rbox). */
+
+const TCV={G:null,v:-1,grps:[],line:null,lineMat:null,hooked:0,ringGeo:null,flagGeo:null,monGeos:{},mastGeo:null,p3:null,hov:-1};
+
+function _tcvClear(){
+  for(let i=0;i<TCV.grps.length;i++){
+    const e=TCV.grps[i],g=e.grp;
+    if(g&&g.parent)g.parent.remove(g);
+    if(e.rMat)e.rMat.dispose();
+    if(e.fMat)e.fMat.dispose();
+  }
+  TCV.grps.length=0;
+  if(TCV.line){if(TCV.line.parent)TCV.line.parent.remove(TCV.line);if(TCV.line.geometry)TCV.line.geometry.dispose();}
+  if(TCV.lineMat){TCV.lineMat.dispose();TCV.lineMat=null;}
+  TCV.line=null;TCV.v=-1;TCV.hov=-1;
+}
+
+function _tcvMonGeo(role){
+  const rk=TC_ROLE[role]?role:'market';
+  if(TCV.monGeos[rk])return TCV.monGeos[rk];
+  const B=Bld(),R=TC_ROLE[rk]||TC_ROLE.market,st='#8e8b82',dk='#393d38';
+  B.cyl(24,27,1.4,12,0,.7,0,st);
+  B.cyl(.65,.85,34,6,0,17,0,'#c6cbd0');
+  B.box(4,1.6,4,0,1.6,0,dk);
+  if(rk==='market'){
+    B.box(10,1.2,7,11,8.5,-6,R.col);
+    for(const dx of [7,15])for(const dz of [-9,-3])B.cyl(.35,.35,8,5,dx,4,dz,'#5b4c38');
+    B.box(5.5,3.2,4.2,-10,2.2,6,'#9b7a48');
+    B.box(4.2,2.6,3.8,-5,1.9,8,'#7d6742');
+  }else if(rk==='crossroads'){
+    for(const dz of [-12,12])B.cyl(.7,.85,12,6,8,6,dz,'#4f575f');
+    B.box(1.6,2.2,26,8,12,0,'#4b535b');
+    B.box(1.9,1.2,10,8,12,0,R.col);
+  }else if(rk==='industrial'){
+    B.box(11,5.5,8,11,3.2,6,'#5c605a');
+    B.cyl(1.4,1.7,14,7,15,7.5,8,'#494c48');
+    B.box(4.5,1.4,4.5,-11,2.2,-7,R.col);
+  }else{
+    B.box(11,4.2,9,10,2.6,-6,'#7c7056');
+    B.box(6.5,2.2,5.5,-10,1.8,-7,'#5c5c4a');
+    B.cyl(.5,.7,9,6,-10,6.5,-7,R.col);
+  }
+  const g=B.geo();
+  if(g)TCV.monGeos[rk]=g;
+  return g;
+}
+
+function _tcvMastGeo(){
+  if(TCV.mastGeo)return TCV.mastGeo;
+  const MB=Bld();MB.cyl(.35,.45,14,5,-15,7,11,'#566068');MB.box(6,3,.6,-15,14.5,11,'#6cb6ff');
+  const mg=MB.geo();
+  if(mg)TCV.mastGeo=mg;
+  return mg;
+}
+
+function _tcvBuildTown(t){
+  const grp=new THREE.Group(),y0=groundH(t.x,t.y);
+  grp.position.set(t.x,y0,t.y);
+  let mast=null;
+  if(typeof Bld==='function'&&typeof mesh==='function'){
+    const g=_tcvMonGeo(t.role);
+    if(g){const m=mesh(g);m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;m.receiveShadow=true;grp.add(m);}
+    const mg=_tcvMastGeo();
+    if(mg){mast=mesh(mg);mast.userData.noRig=1;mast.userData.noDecal=1;mast.visible=false;grp.add(mast);}
+  }
+  // Ground capture perimeter ring
+  if(!TCV.ringGeo)TCV.ringGeo=new THREE.RingGeometry(89,95,40).rotateX(-Math.PI/2);
+  const rMat=new THREE.MeshBasicMaterial({color:0xf2c94c,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false});
+  const ring=new THREE.Mesh(TCV.ringGeo,rMat);ring.position.y=1.8;ring.renderOrder=2;grp.add(ring);
+  // Sliding team flag on steel pole
+  if(!TCV.flagGeo)TCV.flagGeo=new THREE.BoxGeometry(12,6.5,.45);
+  const fMat=new THREE.MeshBasicMaterial({color:0xe5dfd0});
+  const flag=new THREE.Mesh(TCV.flagGeo,fMat);flag.position.set(6.2,10,0);grp.add(flag);
+  if(typeof SCN!=='undefined'&&SCN)SCN.add(grp);
+  return {grp,ring,rMat,flag,fMat,mast,col:'',fCol:''};
+}
+
+function _tcvEnsure(){
+  if(!G||!G.tcap||!G.tcap.length||typeof SCN==='undefined'||!SCN)return;
+  if(TCV.G===G)return;
+  _tcvClear();TCV.G=G;
+  for(let i=0;i<G.tcap.length;i++)TCV.grps.push(_tcvBuildTown(G.tcap[i]));
+  TCV.v=G.tcapV|0;_tcvSyncLines();
+}
+
+function _tcvSyncLines(){
+  if(typeof SCN==='undefined'||!SCN||!G||!G.tcap)return;
+  if(!TCV.line){
+    const maxV=64,pos=new Float32Array(maxV*3),col=new Float32Array(maxV*3);
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+    geo.setDrawRange(0,0);
+    TCV.lineMat=new THREE.LineBasicMaterial({vertexColors:true,transparent:true,opacity:.72,depthWrite:false});
+    TCV.line=new THREE.LineSegments(geo,TCV.lineMat);
+    TCV.line.frustumCulled=false;TCV.line.renderOrder=3;
+    SCN.add(TCV.line);
+  }
+  const geo=TCV.line.geometry,pos=geo.attributes.position.array,col=geo.attributes.color.array;
+  const cTmp=TCV.cTmp||(TCV.cTmp=new THREE.Color());let vi=0;
+  for(let i=0;i<G.tcap.length&&vi+2<=64;i++){
+    const t=G.tcap[i];if(t.owner<0)continue;
+    let tx=null,ty=null;
+    if(t.linkTo>=0&&G.tcap[t.linkTo]){tx=G.tcap[t.linkTo].x;ty=G.tcap[t.linkTo].y;}
+    else{
+      let bd=1e18;
+      for(let j=0;j<G.ents.length;j++){
+        const e=G.ents[j];if(e.dead||!e.isB||e.kind!=='hq'||e.built<1||!ally(e.team,t.owner))continue;
+        const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<bd){bd=d;tx=e.x;ty=e.y;}
+      }
+    }
+    if(tx==null)continue;
+    const T=G.teams[t.owner];
+    cTmp.set(t.cut?'#ff783a':(T&&T.color)||'#f2c94c');
+    const y1=groundH(t.x,t.y)+5.5,y2=groundH(tx,ty)+5.5;
+    pos[vi*3]=t.x;pos[vi*3+1]=y1;pos[vi*3+2]=t.y;
+    col[vi*3]=cTmp.r;col[vi*3+1]=cTmp.g;col[vi*3+2]=cTmp.b;vi++;
+    pos[vi*3]=tx;pos[vi*3+1]=y2;pos[vi*3+2]=ty;
+    col[vi*3]=cTmp.r;col[vi*3+1]=cTmp.g;col[vi*3+2]=cTmp.b;vi++;
+  }
+  geo.attributes.position.needsUpdate=true;
+  geo.attributes.color.needsUpdate=true;
+  geo.setDrawRange(0,vi);
+}
+
+function _tcvSync(){
+  if(!G||!G.tcap||!G.tcap.length||typeof SCN==='undefined'||!SCN)return;
+  if(TCV.G!==G)_tcvEnsure();
+  const now=performance.now()/1000;
+  for(let i=0;i<G.tcap.length&&i<TCV.grps.length;i++){
+    const t=G.tcap[i],v=TCV.grps[i],T=t.owner>=0&&G.teams[t.owner],CT=t.capTeam>=0&&G.teams[t.capTeam];
+    const rc=t.cont?'#ff6b58':t.locked?'#ff9a3c':CT?CT.color:T?(t.cut?'#ff943a':T.color):(TC_ROLE[t.role]||TC_ROLE.market).col;
+    if(v.col!==rc){v.col=rc;v.rMat.color.set(rc);}
+    v.rMat.opacity=(t.cont||t.capP>0)?(.45+.35*Math.abs(Math.sin(now*4.5))):.36;
+    const fc=T?T.color:CT?CT.color:'#d9d2c0';
+    if(v.fCol!==fc){v.fCol=fc;v.fMat.color.set(fc);}
+    const fy=T?(t.capP>0?30-t.capP*18:30):(CT?9+t.capP*21:10);
+    v.flag.position.y=fy;
+    v.flag.rotation.y=Math.sin(now*2.8+i)*.22;
+    if(v.mast){const showMast=!!(T&&!t.cut&&typeof FFL_BLOC!=='undefined'&&FFL_BLOC[T.fac]!=='RES');v.mast.visible=showMast;}
+  }
+  const gv=G.tcapV|0;if(TCV.v!==gv){TCV.v=gv;_tcvSyncLines();}
+}
+
+function _tcvWrapLines(c,txt,maxW){
+  const words=txt.split(' '),out=[];let cur='';
+  for(let i=0;i<words.length;i++){
+    const nx=cur?cur+' '+words[i]:words[i];
+    if(cur&&c.measureText(nx).width>maxW){out.push(cur);cur=words[i];}else cur=nx;
+  }
+  if(cur)out.push(cur);
+  return out;
+}
+
+function _tcvDrawHUD(){
+  if(!G||!G.tcap||!G.tcap.length||typeof hx==='undefined'||!hx||!cam)return;
+  if(!TCV.p3&&typeof THREE!=='undefined')TCV.p3=new THREE.Vector3();
+  if(!TCV.p3)return;
+  const c=hx,now=performance.now()/1000;
+  let hovIdx=-1,hovBox=null,hovT=null;
+
+  // Top-center Frontline Advantage pill when any side holds strictly > 50% of towns
+  let advTm=-1,advCnt=0;
+  for(let tm=0;tm<G.teams.length;tm++){const T=G.teams[tm];if(T&&T.tcAdv){advTm=tm;for(let i=0;i<G.tcap.length;i++)if(G.tcap[i].owner===tm)advCnt++;break;}}
+  if(advTm>=0&&G.teams[advTm]){
+    const T=G.teams[advTm],txt=(advTm===ME?'★ FRONTLINE ADVANTAGE':'★ '+T.F.name.toUpperCase()+' HOLDS MAJORITY')+'  ·  '+advCnt+'/'+G.tcap.length+' TOWNS';
+    c.save();c.font='700 11px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+    const w=Math.ceil(c.measureText(txt).width)+24,x=Math.round(VW/2-w/2),y=(typeof SWB!=='undefined'&&SWB.disp&&SWB.disp!=='none')?92:64;
+    c.fillStyle='rgba(8,14,12,.84)';c.fillRect(x,y,w,21);
+    c.strokeStyle=T.color;c.lineWidth=1;c.strokeRect(x+.5,y+.5,w-1,20);
+    c.fillStyle='#ffe27a';c.fillText(txt,VW/2,y+11);c.restore();
+  }
+
+  if(cam.dist>1900)return;
+
+  for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i],R=TC_ROLE[t.role]||TC_ROLE.market;
+    const h0=groundH(t.x,t.y),p=toScreen0(t.x,h0+42,t.y,TCV.p3);
+    if(p.z>1||p.x<-180||p.x>VW+180||p.y<-110||p.y>VH+110)continue;
+    const T=t.owner>=0&&G.teams[t.owner],CT=t.capTeam>=0&&G.teams[t.capTeam];
+    const col=t.cont?'#ff6b58':t.locked?'#ff9a3c':T?(t.cut?'#ff943a':T.color):R.col;
+    const effInc=T?Math.round(R.inc*(G.bs||1)*(typeof incMul==='function'?incMul(T):1)*(t.cut?.5:1)*(t.damaged?.5:1)):Math.round(R.inc*(G.bs||1));
+    const nm=t.name.toUpperCase()+(typeof SET!=='undefined'&&SET.cb&&T&&typeof cbGlyph==='function'?' '+cbGlyph(t.owner):'');
+    const rate=' +$'+effInc+'/s';
+
+    c.save();
+    c.font='800 11px system-ui,sans-serif';const w1=c.measureText(nm).width,w2=c.measureText(rate).width;
+    c.font='600 9.5px system-ui,sans-serif';const wSub=c.measureText(R.sub).width;
+    const bw=Math.max(152,Math.ceil(Math.max(w1+w2+22,wSub+18))),bh=32;
+    const bx=Math.round(p.x-bw/2),by=Math.round(p.y-bh-10);
+
+    // Floating town plate (always visible above town)
+    c.fillStyle='rgba(8,14,12,.86)';c.fillRect(bx,by,bw,bh);
+    c.strokeStyle=t.owner<0?'rgba(242,201,76,.62)':t.cut?'rgba(255,148,58,.78)':'rgba(255,255,255,.22)';
+    c.lineWidth=1;c.strokeRect(bx+.5,by+.5,bw-1,bh-1);
+    c.fillStyle=col;c.fillRect(bx,by,4,bh);
+
+    c.textAlign='left';c.textBaseline='middle';
+    c.font='800 11px system-ui,sans-serif';
+    c.fillStyle='#f4f7f2';c.fillText(nm,bx+10,by+10.5);
+    c.fillStyle=t.cut||t.damaged?'#ffbe7a':'#ffe27a';c.fillText(rate,bx+10+w1,by+10.5);
+    c.font='600 9.5px system-ui,sans-serif';
+    c.fillStyle=R.col;c.fillText(R.sub,bx+10,by+23.5);
+
+    // Action/status pill beneath the plate
+    let stTxt='',stCol='#f2c94c',stBg='rgba(8,14,12,.88)';
+    if(t.cont){stTxt='CONTESTED — HOLD TO CAPTURE';stCol='#ff8a78';}
+    else if(t.locked){stTxt='CLEAR GARRISON TO CAPTURE';stCol='#ffbe6b';}
+    else if(t.capP>0&&CT){stTxt=(t.owner>=0?'RECAPTURING ':'CAPTURING ')+Math.round(t.capP*100)+'%';stCol=CT.color;}
+    else if(t.damaged){stTxt='RUINED (-50%) · REPAIR WITH DOZER';stCol='#ff9a6a';}
+    else if(t.cut&&T){stTxt='SUPPLY CUT (-50%) · REOPEN ROAD';stCol='#ffaa55';}
+    else if(!T){stTxt='CAPTURE · Hold 8s';stCol='#f2c94c';}
+    else if(t.holdT>0&&t.holdT<TC_VOL_T){stTxt='VOLUNTEERS IN '+Math.max(1,TC_VOL_T-(t.holdT|0))+'s';stCol='#a6e5b8';}
+
+    if(stTxt){
+      c.font='700 9.5px system-ui,sans-serif';
+      const sw=Math.max(bw,Math.ceil(c.measureText(stTxt).width)+14),sx=Math.round(p.x-sw/2),sy=by+bh+2;
+      c.fillStyle=stBg;c.fillRect(sx,sy,sw,14);
+      if(t.capP>0&&CT){c.fillStyle=CT.color;c.globalAlpha=.34;c.fillRect(sx,sy,sw*Math.min(1,t.capP),14);c.globalAlpha=1;}
+      c.strokeStyle=stCol;c.lineWidth=.8;c.strokeRect(sx+.5,sy+.5,sw-1,13);
+      c.fillStyle=stCol;c.textAlign='center';c.fillText(stTxt,p.x,sy+7.5);
+    }
+
+    // Hover detection over floating plate OR ground town square
+    if(typeof mouse!=='undefined'&&mouse&&mouse.in){
+      const hit=(mouse.x>=bx-8&&mouse.x<=bx+bw+8&&mouse.y>=by-8&&mouse.y<=by+bh+22)||Math.hypot(mouse.x-p.x,mouse.y-(p.y+26))<68;
+      if(hit){hovIdx=i;hovT=t;hovBox={bx,by,bw,bh,p,col,R,T,effInc};}
+    }
+    c.restore();
+  }
+
+  // Rich intuitive hover explanation card drawn last so it stays above all plates
+  if(hovIdx>=0&&hovT&&hovBox){
+    const {bx,by,bw,p,col,R,T,effInc}=hovBox;
+    c.save();c.textAlign='left';c.textBaseline='alphabetic';
+    const hd=hovT.name+' — '+R.name;
+    const owLine=T?('Held by '+T.F.name+' · '+(hovT.cut?'Supply Cut (-50%)':'Connected to HQ')+' · +$'+effInc+'/s'):'Neutral — Move ground troops in for 8s (infantry capture faster!)';
+    c.font='11.5px system-ui,sans-serif';
+    const descLn=_tcvWrapLines(c,R.desc,290);
+    let tip='Tip: Hold over half the towns for Frontline Advantage (faster War Momentum).';
+    if(hovT.locked)tip='Locked: Enemy infantry garrisoned in town buildings block capture until cleared.';
+    else if(hovT.damaged)tip='Damaged: Send a Construction Vehicle here for 6s to restore full town income.';
+    else if(hovT.cut)tip='Cut Off: Reconnect the road or repair the river bridge to restore full bonuses.';
+    else if(T&&!hovT.cut&&hovT.role==='market'&&!hovT.firstCap)tip='First capture pays a $200 liberation bonus immediately.';
+    else if(T&&!hovT.cut)tip='Peaceful hold for 45s spawns a free squad of local volunteer guards here.';
+    const tipLn=_tcvWrapLines(c,tip,290);
+
+    c.font='800 12px system-ui,sans-serif';const wHd=c.measureText(hd).width;
+    c.font='700 11px system-ui,sans-serif';const wOw=c.measureText(owLine).width;
+    const tw=Math.max(310,Math.ceil(Math.max(wHd,wOw))+26),th=44+descLn.length*15+tipLn.length*14;
+    const tx=Math.max(6,Math.min(VW-tw-6,Math.round(p.x-tw/2)));
+    const ty=Math.max(6,by-th-8);
+
+    c.fillStyle='rgba(7,12,11,.94)';c.fillRect(tx,ty,tw,th);
+    c.strokeStyle=col;c.lineWidth=1;c.strokeRect(tx+.5,ty+.5,tw-1,th-1);
+    c.fillStyle=col;c.fillRect(tx,ty,4,th);
+    c.font='800 12px system-ui,sans-serif';c.fillStyle='#fff6d6';c.fillText(hd,tx+12,ty+16);
+    c.font='700 11px system-ui,sans-serif';c.fillStyle=T?T.color:'#f2c94c';c.fillText(owLine,tx+12,ty+31);
+    c.font='11.5px system-ui,sans-serif';c.fillStyle='#e5efe8';
+    let yy=ty+48;
+    for(let li=0;li<descLn.length;li++){c.fillText(descLn[li],tx+12,yy);yy+=15;}
+    c.font='italic 10.5px system-ui,sans-serif';c.fillStyle='#a8d0ba';
+    for(let li=0;li<tipLn.length;li++){c.fillText(tipLn[li],tx+12,yy+2);yy+=14;}
+    c.restore();
+    void bx;void bw;void now;
+  }
+}
+
+function _tcvDrawMini(){
+  if(!G||!G.tcap||!G.tcap.length||typeof mm==='undefined'||!mm||typeof mx==='undefined'||!mx)return;
+  const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,c=mx;
+  c.save();
+  // Road supply lines on minimap
+  for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i];if(t.owner<0)continue;
+    let tx=null,ty=null;
+    if(t.linkTo>=0&&G.tcap[t.linkTo]){tx=G.tcap[t.linkTo].x;ty=G.tcap[t.linkTo].y;}
+    else{
+      let bd=1e18;
+      for(let j=0;j<G.ents.length;j++){const e=G.ents[j];if(e.dead||!e.isB||e.kind!=='hq'||e.built<1||!ally(e.team,t.owner))continue;const d=Math.hypot(e.x-t.x,e.y-t.y);if(d<bd){bd=d;tx=e.x;ty=e.y;}}
+    }
+    if(tx==null)continue;
+    const T=G.teams[t.owner];
+    c.strokeStyle=t.cut?'#ff8a3c':(T&&T.color)||'#f2c94c';
+    c.lineWidth=t.cut?1.2:1.5;
+    c.globalAlpha=t.cut?.8:.58;
+    if(t.cut)c.setLineDash([3,3]);else c.setLineDash([]);
+    c.beginPath();c.moveTo(t.x*sx,t.y*sy);c.lineTo(tx*sx,ty*sy);c.stroke();
+  }
+  c.setLineDash([]);c.globalAlpha=1;
+  // Crisp town square icons
+  for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i],x=t.x*sx,y=t.y*sy,T=t.owner>=0&&G.teams[t.owner],R=TC_ROLE[t.role]||TC_ROLE.market;
+    if(t.cont||t.capP>0){c.strokeStyle=t.cont?'#ff6b58':(t.capTeam>=0&&G.teams[t.capTeam]?G.teams[t.capTeam].color:'#fff');c.lineWidth=1.4;c.beginPath();c.arc(x,y,6.5,0,7);c.stroke();}
+    c.fillStyle='#080d0b';c.fillRect(x-5.5,y-5.5,11,11);
+    c.fillStyle=T?T.color:R.col;c.fillRect(x-4,y-4,8,8);
+    if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=1.4;c.strokeRect(x-4.5,y-4.5,9,9);}
+    c.fillStyle='#0b100e';c.beginPath();c.arc(x,y,1.8,0,7);c.fill();
+  }
+  c.restore();
+}
+
+function _tcvHook(){
+  if(TCV.hooked)return;TCV.hooked=1;
+  if(typeof buildWorld==='function'){const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{_tcvEnsure();}catch(_){}return r;};}
+  if(typeof syncScene==='function'){const _ss=syncScene;syncScene=function(dt){_ss.apply(this,arguments);try{_tcvSync();}catch(_){}};}
+  if(typeof drawHUD==='function'){const _dh=drawHUD;drawHUD=function(){_dh.apply(this,arguments);try{_tcvDrawHUD();}catch(_){}};}
+  if(typeof drawMini==='function'){const _dm=drawMini;drawMini=function(){_dm.apply(this,arguments);try{_tcvDrawMini();}catch(_){}};}
+}
+_tcvHook();
 /* ===== Top 10 Direct Control & Ride-Missile Camera (06g-top10view.js) =====
    - Direct Control ("Take Control"): smooth chase camera behind a selected tank, attack heli, or FPV drone.
      Uses ONLY Arrow keys + Mouse + Left-Click + Escape (zero WASD / zero extra letter keys — obeys 06z-keys guard).
@@ -20227,6 +20960,7 @@ function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Arra
   if(Array.isArray(d.wpz))G.wpZones=d.wpz.map(([team,x,y,r,t])=>({team,x,y,r,t:G.t+t}));
   if(Array.isArray(d.rds))G.radScans=d.rds.map(([team,x,y,r,a,arc,t])=>({team,x,y,r,a,arc,t:G.t+t}));
   if(Array.isArray(d.amc))G.amCaches=d.amc.map(([id,team,x,y,am,amx,hp,max,r,kk,st,cap,capT,det])=>({id,team,x,y,am,amx,hp,max,r,kind:kk===0?'cache':kk===1?'air':'salvage',stealth:st?1:0,cap:+cap||0,capT,det:det|0}));
+  if(Array.isArray(d.tc)&&typeof tcApply==='function')tcApply(d.tc);
   if(Array.isArray(d.fa))d.fa.forEach((a,i)=>{if(G.fields[i])G.fields[i].amt=a;});if(Array.isArray(d.gd))d.gd.forEach((k,i)=>{const O=G.teams[i];if(O&&i!==ME&&O.gdoc!==k){O.gdoc=GDOC[k]?k:'';}});}
 
 
@@ -20431,7 +21165,8 @@ function teamGlobals(k){const g=NET.tgC;if(!g||g.t!==G.t){const fa=G.fields.map(
     let wpz=_TG_EMPTY;const wSrc=G.wpZones;if(wSrc&&wSrc.length){for(let i=0;i<wSrc.length;i++){const Z=wSrc[i];if(Z.t>G.t){if(wpz===_TG_EMPTY)wpz=[];wpz.push([Z.team,Z.x|0,Z.y|0,Z.r|0,+(Z.t-G.t).toFixed(1)]);}}}
     let rds=_TG_EMPTY;const r2=G.radScans;if(r2&&r2.length){for(let i=0;i<r2.length;i++){const S=r2[i];if(S.t>G.t){if(rds===_TG_EMPTY)rds=[];rds.push([S.team,S.x|0,S.y|0,S.r|0,+S.a.toFixed(2),+S.arc.toFixed(2),+(S.t-G.t).toFixed(1)]);}}}
     let amc=_TG_EMPTY;const aSrc=G.amCaches;if(aSrc&&aSrc.length){for(let i=0;i<aSrc.length;i++){const c=aSrc[i];if(!c.dead&&c.am>0&&(!c.ttl||c.ttl>G.t)){if(amc===_TG_EMPTY)amc=[];amc.push([c.id|0,c.team,c.x|0,c.y|0,c.am|0,c.amx|0,Math.round(c.hp),c.max|0,c.r|0,c.kind==='cache'?0:c.kind==='air'?1:2,c.stealth?1:0,+(c.cap||0).toFixed(2),c.capT??-1,c.det|0]);}}}
-    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc])};}
+    const tc=typeof tcPack==='function'?tcPack():_TG_EMPTY;
+    NET.tgC={t:G.t,v:{fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc,tc},js:JSON.stringify([fa,oil,out,lg,sf,gd,bc,rs,wpz,rds,amc,tc])};}
   const C=NET.tgC,S=NET.tgS||(NET.tgS={}),last=S[k];if(last&&last.js===C.js&&G.t-last.t<1)return null;S[k]={js:C.js,t:G.t};return C.v;}
 // EW minimap data for this team only (enemy bubbles over its units, ghost contacts, own spoof cooldowns); null when empty
 function ewPack(k){const v=ewView(k);return v.j.length||v.g.length||v.cd.length?{j:v.j,g:v.g,cd:v.cd}:null;}
@@ -20670,7 +21405,7 @@ function specEvts(evs,SP){let L=[];for(const v of evs){if(!Array.isArray(v))cont
    index, unit stat blocks are shared through a table, and anything visual or derived is rebuilt after loading. */
 const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf','rng','_ffQ',
   'refs','leaf','refId','polA','spoofs','mban','mbanN','dug','dugN','dugV','dugId','lgd','ec','wnd','wndN','wndV','wndId','dams','damV','fln',
-  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','tRails','resSalvoT','fflT','amCaches','amCacheId','atraps','pipes','pdrops','lmarks','t10T','t10Id','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
+  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','tRails','resSalvoT','fflT','amCaches','amCacheId','atraps','pipes','pdrops','lmarks','t10T','t10Id','tcap','tcapT','tcapV','tcapSupT','tcapAiT','tcapIncT','tcapRevT','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
 const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // (a unit that just went into a tunnel / the fortress / a city building is saved inside it: it leaves G.ents only at the
 // end of the sim step)
@@ -20743,7 +21478,7 @@ function ckDecode(ck){const byId=new Map(),S=ck.S,src=ck.ents,n=src.length,ents=
   return {ents,byId,dec,vsMask};}
 // Turn this page (currently a client in the battle) into the host, from a checkpoint.
 function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);const {ents,byId,dec,vsMask}=ckDecode(ck);  // dugout slots are added to the civ list after the map's own buildings: make room before refs are resolved
-  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];G.tRails=G.tRails||[];G.amCaches=G.amCaches||[];G.atraps=G.atraps||[];G.pipes=G.pipes||[];G.pdrops=G.pdrops||[];G.lmarks=G.lmarks||[];  // defaults for checkpoints from before these were saved
+  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];G.tRails=G.tRails||[];G.amCaches=G.amCaches||[];G.atraps=G.atraps||[];G.pipes=G.pipes||[];G.pdrops=G.pdrops||[];G.lmarks=G.lmarks||[];G.tcap=G.tcap||[];  // defaults for checkpoints from before these were saved
   for(const k in ck.g){const d=ck.g[k];G[k]=(d&&typeof d==='object')?JSON.parse(JSON.stringify(d)):d;}
   const _gv=ck.g.gridV,_bv=ck.g.boccV,_rv=ck.g.rubV;G._supC=null;G._rallyT=-1;G._commsT=-1;G.bgSig=null;if(G.bg)G.bg.clear();G._mBuilt=false;
   const reb=dec;
@@ -21254,9 +21989,10 @@ function teamPassiveInc(team){if(!G||!G.teams||!G.teams[team])return 0;const T=G
     else if(e.kind==='hacker'&&(e.still>2||(MODE==='client'&&e.hacking&&!(e.order&&e.order.type==='hack'))))tot+=4;}
   if(T.sanc>G.t&&T.upg&&T.upg.smug)tot+=3;
   for(const m of (G.smugs||[])){if(m.team!==team||m.t<=G.t)continue;const e=G.byId&&G.byId.get(m.id);if(e&&!e.dead&&typeof powLvVal==='function')tot+=Math.round(powLvVal('smug','inc',m.lv,16)*(T.sanc>G.t?1.5:1)*bs)/2;}
+  if(typeof tcPassiveInc==='function')tot+=tcPassiveInc(team);
   return Math.round(tot);}
 function _objSig(o){let s='';if(o)for(const k in o)s+=k+':'+o[k]+';';return s;}
-function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden||G.over||(CTIP.b.dataset.tab&&CTIP.b.dataset.tab!==TAB)))ctipHide();try{idTick();}catch(e){}qpUpdate();renderSquads();renderAllies();const T=G.teams[ME];dozerTab();sancBanner(T);mournBanner(T);sbPanel();{const fn=$('facname'),k=T.F.name+'|'+innerWidth+'|'+innerHeight;if(fn.dataset.k!==k){fn.dataset.k=k;plateHome(fn);fn.textContent=T.F.name;fn.title=T.F.name;fitText(fn,11);}if(fn.dataset.col!==T.color){fn.dataset.col=T.color;fn.style.color=T.color;}}{const inc=!G.sandbox?teamPassiveInc(ME):0;const cr=$('credits'),ct=G.sandbox&&ME===0?(innerWidth<561?'∞':'∞ Unlimited'):'$'+Math.floor(T.credits).toLocaleString()+(inc>0?' (+$'+inc+'/s)':'');if(cr.textContent!==ct)cr.textContent=ct;const cTip=G.sandbox&&ME===0?'Test range: unlimited funds.':'Cash & passive income'+(inc>0?' (+$'+inc+'/s from oil derricks, quarries, mines, revenue centers & hackers)':'')+'. Earn cash from Supply Piles, Oil Derricks, Quarries, Mines & Revenue Centers.';if(cr.title!==cTip)cr.title=cTip;let pe=$('popCap');if(popCap()===Infinity){if(pe&&pe.textContent)pe.textContent='';}else if(cr){if(!pe){pe=document.createElement('span');pe.id='popCap';pe.style.cssText='font-size:12px;margin-left:10px;font-weight:600;white-space:nowrap';pe.title='Unit limit: infantry 1, light vehicles 2, tanks and heavy vehicles 3, aircraft 3. Supply trucks and construction vehicles are free. Limit: 500 per player in battles of up to 4 players, 300 with 5-8.';cr.parentNode.insertBefore(pe,cr.nextSibling);}const u=popUsed(ME,1),c=popCap(),pt='units '+u+'/'+c,pc=u>=c?'#ff8a78':u>=c*.9?'#ffd27a':'#cfd8dc';if(pe.textContent!==pt)pe.textContent=pt;if(pe.dataset.col!==pc){pe.dataset.col=pc;pe.style.color=pc;}}}
+function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden||G.over||(CTIP.b.dataset.tab&&CTIP.b.dataset.tab!==TAB)))ctipHide();try{idTick();}catch(e){}qpUpdate();renderSquads();renderAllies();const T=G.teams[ME];dozerTab();sancBanner(T);mournBanner(T);sbPanel();{const fn=$('facname'),k=T.F.name+'|'+innerWidth+'|'+innerHeight;if(fn.dataset.k!==k){fn.dataset.k=k;plateHome(fn);fn.textContent=T.F.name;fn.title=T.F.name;fitText(fn,11);}if(fn.dataset.col!==T.color){fn.dataset.col=T.color;fn.style.color=T.color;}}{const inc=!G.sandbox?teamPassiveInc(ME):0;const cr=$('credits'),ct=G.sandbox&&ME===0?(innerWidth<561?'∞':'∞ Unlimited'):'$'+Math.floor(T.credits).toLocaleString()+(inc>0?' (+$'+inc+'/s)':'');if(cr.textContent!==ct)cr.textContent=ct;const cTip=G.sandbox&&ME===0?'Test range: unlimited funds.':'Cash & passive income'+(inc>0?' (+$'+inc+'/s from towns, oil derricks, quarries, mines, revenue centers & hackers)':'')+'. Earn cash from Supply Piles, Towns, Oil Derricks, Quarries, Mines & Revenue Centers.';if(cr.title!==cTip)cr.title=cTip;let pe=$('popCap');if(popCap()===Infinity){if(pe&&pe.textContent)pe.textContent='';}else if(cr){if(!pe){pe=document.createElement('span');pe.id='popCap';pe.style.cssText='font-size:12px;margin-left:10px;font-weight:600;white-space:nowrap';pe.title='Unit limit: infantry 1, light vehicles 2, tanks and heavy vehicles 3, aircraft 3. Supply trucks and construction vehicles are free. Limit: 500 per player in battles of up to 4 players, 300 with 5-8.';cr.parentNode.insertBefore(pe,cr.nextSibling);}const u=popUsed(ME,1),c=popCap(),pt='units '+u+'/'+c,pc=u>=c?'#ff8a78':u>=c*.9?'#ffd27a':'#cfd8dc';if(pe.textContent!==pt)pe.textContent=pt;if(pe.dataset.col!==pc){pe.dataset.col=pc;pe.style.color=pc;}}}
   if(typeof vsLists==='function')vsLists();const _bList=G.vsB||G.ents;
   for(const k of BUILD_ORDER){const s=bstats(T.fac,k),ok=reqMet(ME,k);if(!bldAllowed(T.fac,k)){if(k==='gen'){const hb=$('b_'+k);if(hb&&!hb.hidden)hb.hidden=true;continue;}setBtn('b_'+k,{dis:true,cost:'Not available',title:k==='econ'?'Conquest: towns and hamlets pay the money - capture them and set their tax.':false?'The Mountain Fortress now lives on the grand map (pre-built for the defender).':'This faction has no air force'});continue;}let lim=false;if(s.limit){let cnt=0;for(let i=0;i<_bList.length;i++){const e=_bList[i];if(!e.dead&&e.isB&&e.team===ME&&e.kind===k&&++cnt>=s.limit){lim=true;break;}}}setBtn('b_'+k,{dis:!ok||T.credits<s.cost||lim,cost:lim?'Max '+s.limit:'$'+s.cost,on:G.place===k,title:(pwNeed(k)?(pwNeed(k)<0?`Gives power: ${-pwNeed(k)}. `:`Needs power: ${pwNeed(k)}. `):'')+(ok?(STRUCT[k].desc||(STRUCT[k].shore?'Place on the shore':'')):`Requires ${STRUCT[STRUCT[k].req].name}`)});}
   const selProd=typeof pqSel==='function'?pqSel():[];
