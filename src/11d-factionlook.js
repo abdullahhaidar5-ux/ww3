@@ -53,21 +53,21 @@ function _flkKitGeo(fac,cls,rank,mod,inv,col){
   let any=false;
   if(cls!=='tank'&&mod>0){
     if(mod===1){
-      B.rbox(2.2,2.4,10.2,12.0,4.2,0,baseCol);
-      B.rbox(1.0,1.2,11.0,13.1,3.2,0,dk);
+      B.box(2.2,2.4,10.2,12.0,4.2,0,baseCol);
+      B.box(1.0,1.2,11.0,13.1,3.2,0,dk);
       any=true;
     }else if(mod===2){
-      for(const s of [-1,1]){B.rbox(9.2,2.6,.45,-6.0,6.2,s*6.8,baseCol);B.rbox(9.4,.4,.65,-6.0,7.5,s*6.8,dk);}
+      for(const s of [-1,1]){B.box(9.2,2.6,.45,-6.0,6.2,s*6.8,baseCol);B.box(9.4,.4,.65,-6.0,7.5,s*6.8,dk);}
       any=true;
     }else if(mod===3){
-      B.rbox(2.8,2.2,2.8,-11.0,7.2,-3.8,dk);
+      B.box(2.8,2.2,2.8,-11.0,7.2,-3.8,dk);
       B.cyl(.11,.16,7.6,5,-11.0,11.2,-3.8,'#242723');
       any=true;
     }
   }
   if(rt>=1&&cls==='tank'){B.cyl(.58,.58,.55,8,12.5,9.2,0,rt>=3?'#d8b248':'#dad4c4',0,0,Math.PI/2);any=true;}
-  if(rt>=3){B.cyl(.10,.15,8.5,5,-13.5,12.25,-4.2,dk);B.rbox(3.0,1.4,.16,-15.0,15.6,-4.2,col||'#d8b248');any=true;}
-  if(inv){for(const s of [-1,1])B.rbox(6.5,1.0,.25,-2.0,5.4,s*10.8,'#d4ad2a');any=true;}
+  if(rt>=3){B.cyl(.10,.15,8.5,5,-13.5,12.25,-4.2,dk);B.box(3.0,1.4,.16,-15.0,15.6,-4.2,col||'#d8b248');any=true;}
+  if(inv){for(const s of [-1,1])B.box(6.5,1.0,.25,-2.0,5.4,s*10.8,'#d4ad2a');any=true;}
   if(!any)return null;
   geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
   FLK.kitCache.set(k,geo);return geo;
