@@ -45,7 +45,7 @@ const LDR_NAME={
   SA:'Gen. Fayyad al-Ruwaili',AE:'Lt. Gen. Issa Saif Al Mazrouei',TR:'Gen. Selçuk Bayraktaroğlu',EG:'Lt. Gen. Ahmed Khalifa'
 };
 const LDR_ROLE={
-  IR:'Supreme Leader',RS:'Secretary-General',DW:'Leader of the Revolution',RV:'Brigades Leader',OB:'Chairman, Political Bureau',
+  IR:'Supreme Leader',RS:'Secretary-General',DW:'Leader of the Revolution',RV:'Brigades Leader',OB:'Chairman, Hamas Political Bureau',
   US:'Chairman, Joint Chiefs of Staff',GB:'Chief of the Defense Staff',FR:'Chief of the Defense Staff',DE:'Chief of Defense',IL:'IDF Chief of the General Staff',UA:'Commander-in-Chief',
   RU:'Chief of the General Staff',CN:'CMC Vice Chairman',KP:'Supreme Leader',
   IN:'Chief of Defense Staff',JP:'Chief of Staff, Joint Staff',KR:'Chairman, Joint Chiefs of Staff',PK:'Chief of Defense Forces',
