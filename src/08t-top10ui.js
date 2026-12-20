@@ -235,7 +235,7 @@ function _t10UiTick() {
   }
   if (dc) {
     const dw = Math.max(0, Math.ceil((dc.dwCd || 0) - G.t));
-    btns.push(['dw' + dw, dw > 0 ? `Drone Wave (${dw}s)` : 'Launch 8x Drones', () => { if (dw <= 0) { G.uaim = 't10_dw'; pushLog('Right-click target for 8-drone wave.', 'g'); } }]);
+    btns.push(['dw' + dw, dw > 0 ? `Drone Wave (${dw}s)` : 'Launch 5x Drones', () => { if (dw <= 0) { G.uaim = 't10_dw'; pushLog('Right-click target for 5-drone wave.', 'g'); } }]);
   }
   if (tr) btns.push(['drop', 'Parachute Drop (R-click)', () => { G.uaim = 't10_drop'; pushLog('Right-click drop zone to parachute cargo.', 'g'); }]);
   if (hq) {

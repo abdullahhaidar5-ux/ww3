@@ -15,7 +15,7 @@ const T10_CONST = {
   DECOY_COST: 350, DECOY_CD: 35,
   BLAST_COST: 250, BLAST_CD: 60, BLAST_DUR: 8,
   ADDON_COST: 650,
-  DW_CD: 45, DW_N: 8,
+  DW_CD: 36, DW_N: 5,
   TRAP_COST: 450, TRAP_MAX: 4, TRAP_R: 115,
   DP_COST: 300, DP_CD: 30,
   SNIPE_CD: 25,
@@ -30,6 +30,40 @@ const T10_CAP_BLDS = { barracks: 1, factory: 1, airfield: 1, shipyard: 1 };
 const T10_IC_MAG = { idome: 6, sam: 4, dsam: 4, ship: 3 };
 let _T10_SB_CK = null; // Test Range snapshot for instant rematch (local solo only, never networked)
 const _T10_NB = [];
+
+function t10CountCarrierDrones(uid) {
+  let n = 0;
+  const E = G && G.ents;
+  if (!E) return 0;
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    if (!e.dead && !e.isB && e.dcSrc === uid) n++;
+  }
+  return n;
+}
+
+function t10LaunchDrone(u, tx, ty, tgt, railIdx) {
+  if (!u || u.dead || !G) return null;
+  const ang = u.ang || 0;
+  const ca = Math.cos(ang), sa = Math.sin(ang);
+  const side = ((railIdx | 0) % 5 - 2) * 3.6;
+  const rx = Math.max(24, Math.min(MAPW - 24, u.x - ca * 6 - sa * side));
+  const ry = Math.max(24, Math.min(MAPH - 24, u.y - sa * 6 + ca * side));
+  const d = addUnit(u.team, 'drone', rx, ry);
+  if (!d) return null;
+  const lAng = Math.atan2(ty - ry, tx - rx);
+  d.ang = d.va = lAng;
+  d.dcSrc = u.id;
+  if (tgt && !tgt.dead) {
+    d.target = tgt;
+    d.order = { type: 'attack', target: tgt };
+  } else {
+    setMove(d, Math.max(30, Math.min(MAPW - 30, tx + simRnd(-36, 36))), Math.max(30, Math.min(MAPH - 30, ty + simRnd(-36, 36))), 'amove');
+  }
+  FXE('muz', [rx | 0, ry | 0, 18, +lAng.toFixed(2), 14]);
+  FXE('tr', [rx | 0, ry | 0, 18, (rx + Math.cos(lAng) * 44) | 0, (ry + Math.sin(lAng) * 44) | 0, 42, 1]);
+  return d;
+}
 
 function t10Init() {
   if (!G) return;
@@ -371,6 +405,65 @@ function t10UnitTick(u, dt) {
       }
       return true;
     }
+  }
+  // #3 Heavy Drone-Carrier Truck: actually launches real Shahed/loitering drone units off its 5-rail rack
+  if (u.kind === 'dcarrier' && !u.aband) {
+    u.shCd = Math.max(0, (u.shCd || 0) - dt);
+    if ((u.shQ || 0) > 0) {
+      u.shStg = (u.shStg || 0) - dt;
+      if (u.shStg <= 0) {
+        u.shQ--;
+        u.shStg = 0.38;
+        const tg = u.shTgId ? G.byId.get(u.shTgId) : null;
+        const okTg = tg && !tg.dead ? tg : null;
+        u.shIdx = ((u.shIdx || 0) + 1) % 5;
+        t10LaunchDrone(u, okTg ? okTg.x : u.shTx, okTg ? okTg.y : u.shTy, okTg, u.shIdx);
+        u.lastFire = G.t;
+      }
+    }
+    const o = u.order;
+    if (o && o.type === 'move') {
+      const dx = o.x - u.x, dy = o.y - u.y;
+      if (dx * dx + dy * dy < 256 || stalled(u, o)) u.order = null;
+      else navTo(u, o.x, o.y, dt, true);
+      return true;
+    }
+    if (o && o.type === 'attack') {
+      const tg = o.target;
+      if (!tg || tg.dead || ally(tg.team, u.team) || !seenBy(u.team, tg)) { u.order = null; u.target = null; return true; }
+      const d = Math.hypot(tg.x - u.x, tg.y - u.y) - (tg.r || 0);
+      if (d > 600) { navTo(u, tg.x, tg.y, dt, false); return true; }
+      u.ang = lerpA(u.ang || 0, Math.atan2(tg.y - u.y, tg.x - u.x), Math.min(1, dt * 3.5));
+      if (u.shCd <= 0 && (u.shQ || 0) <= 0 && t10CountCarrierDrones(u.id) < 6) {
+        u.shIdx = ((u.shIdx || 0) + 1) % 5;
+        t10LaunchDrone(u, tg.x, tg.y, tg, u.shIdx);
+        u.shCd = 5.5 * rofMult(u);
+        u.lastFire = G.t;
+      }
+      return true;
+    }
+    u.scT = (u.scT || 0) - dt;
+    if (u.scT <= 0) {
+      u.scT = 0.35;
+      if (u.target && (u.target.dead || ally(u.target.team, u.team) || !seenBy(u.team, u.target) || Math.hypot(u.target.x - u.x, u.target.y - u.y) > 640)) u.target = null;
+      if (!u.target) u.target = nearestEnemy(u, 620);
+    }
+    if (u.target && !u.target.dead && seenBy(u.team, u.target)) {
+      u.ang = lerpA(u.ang || 0, Math.atan2(u.target.y - u.y, u.target.x - u.x), Math.min(1, dt * 3.5));
+      if (u.shCd <= 0 && (u.shQ || 0) <= 0 && t10CountCarrierDrones(u.id) < 6) {
+        u.shIdx = ((u.shIdx || 0) + 1) % 5;
+        t10LaunchDrone(u, u.target.x, u.target.y, u.target, u.shIdx);
+        u.shCd = 5.5 * rofMult(u);
+        u.lastFire = G.t;
+      }
+      return true;
+    }
+    if (o && o.type === 'amove') {
+      const dx = o.x - u.x, dy = o.y - u.y;
+      if (dx * dx + dy * dy < 256 || stalled(u, o)) u.order = null;
+      else navTo(u, o.x, o.y, dt, true);
+    }
+    return true;
   }
   const o = u.order;
   if (!o) return false;
@@ -748,12 +841,16 @@ function t10Act(team, a) {
       u.dwCd = G.t + T10_CONST.DW_CD;
       const tx = Math.max(30, Math.min(MAPW - 30, +a.x || u.x));
       const ty = Math.max(30, Math.min(MAPH - 30, +a.y || u.y));
-      for (let k = 0; k < T10_CONST.DW_N; k++) {
-        const d = addUnit(team, 'drone', u.x + simRnd(-20, 20), u.y + simRnd(-20, 20));
-        if (d) setMove(d, tx + simRnd(-45, 45), ty + simRnd(-45, 45), 'amove');
-      }
+      u.shIdx = 0;
+      u.shTx = tx;
+      u.shTy = ty;
+      u.shTgId = 0;
+      u.shQ = Math.max(0, T10_CONST.DW_N - 1);
+      u.shStg = 0.35;
+      t10LaunchDrone(u, tx, ty, null, 0);
+      u.lastFire = G.t;
       FXE('txt', [u.x | 0, u.y | 0, 'SWARM LAUNCHED!', team, -2]);
-      log(team, 'Launched 8-drone attack wave!', 'g', u.x, u.y);
+      log(team, 'Launched 5-drone saturation wave!', 'g', u.x, u.y);
       break;
     }
     case 'dcCtrl': {

@@ -20,10 +20,10 @@ BASE.ac130 = {
   desc: 'Circled heavy fire-support gunship. Orbits an area hammering ground forces with 105mm shells and 30mm bursts.'
 };
 BASE.dcarrier = {
-  name: 'Heavy Drone-Carrier Truck', cls: 'arty', hp: 1350, spd: 46, rng: 220, dmg: 24, rof: 0.9,
-  wpn: 'gun', aa: 1, cost: 2900, time: 28, from: 'factory', armor: 'heavy', r: 18,
+  name: 'Heavy Drone-Carrier Truck', cls: 'arty', hp: 1350, spd: 46, rng: 620, minr: 140, dmg: 240, rof: 5.5,
+  splash: 65, wpn: 'missile', aa: 0, cost: 2900, time: 28, from: 'factory', armor: 'heavy', r: 18,
   dom: 'ground', boss: 1, bossKind: 'dcarrier',
-  desc: 'Armored drone carrier with self-defense gun. Launches a full wave of 8 fast attack drones on a 45 s cooldown.'
+  desc: 'Mobile 5-rail Shahed and loitering-drone carrier. Automatically launches real attack drones at enemies up to 620 m away, plus a manual 5-drone saturation wave.'
 };
 BASE.c17 = {
   name: 'Heavy Cargo Plane', cls: 'heli', hp: 980, spd: 135, rng: 0, dmg: 0, rof: 1,
@@ -65,8 +65,8 @@ const T10_NAMES = {
   },
   c17: {
     US: 'C-17 Globemaster', IL: 'C-130J Shimshon', UA: 'An-124 Ruslan', IN: 'C-17 Globemaster',
-    RU: 'Il-76MD Candid', CN: 'Y-20 Kunpeng', KP: 'Il-76 Airlifter',
-    TR: 'A400M Atlas', SA: 'C-130H Hercules', PK: 'Il-78 Airlifter',
+    RU: 'Il-76MD Candid', CN: 'Y-20 Kunpeng', KP: 'Il-76MD Airlifter',
+    TR: 'A400M Atlas', SA: 'C-130H Hercules', PK: 'C-130H Hercules',
     GB: 'C-17 Globemaster', FR: 'A400M Atlas', DE: 'A400M Atlas',
     JP: 'Kawasaki C-2', KR: 'C-130J Super Hercules', AE: 'C-17 Globemaster', EG: 'C-130H Hercules'
   }
@@ -91,7 +91,7 @@ const T10_NAMES = {
       if (b === 'RES' || b === 'EUR') addEx(F, 'dcarrier');
       if (b === 'EUR' || b === 'MEC' || b === 'WST') addEx(F, 'overlord');
       if (!F.noAir) {
-        addEx(F, 'c17');
+        if (F.noHeavyLift) addEx(F, 'c17');
         if (b === 'WST' || b === 'MEC') addEx(F, 'ac130');
       }
     }
