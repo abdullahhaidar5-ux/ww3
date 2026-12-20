@@ -67,7 +67,7 @@ html body #info .orddock.zhin.zhb{justify-content:center!important;align-content
 #fmb.zhfm{position:fixed!important;z-index:8;display:flex!important;justify-content:center;gap:6px!important;margin:0!important}
 #fmb.zhfm button{min-width:86px;height:32px;font:700 13px system-ui,sans-serif!important;border:1px solid #9fc0e0!important;border-radius:3px!important;background:radial-gradient(circle at 50% 40%,#3b5566,#101a20 80%)!important;color:#eef3f6!important;padding:0 10px!important;cursor:pointer}
 html body #info .orddock.zhin .cmdrow{display:contents!important}
-html body #info .orddock.zhin button{pointer-events:auto;flex:0 0 auto!important;width:var(--zb,74px)!important;height:calc(var(--zb,74px)*.8)!important;margin:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;position:relative!important;font:700 10px/1.05 system-ui,sans-serif!important;letter-spacing:.03em!important;text-transform:uppercase;white-space:normal!important;text-align:center!important;padding:3px!important;overflow:hidden!important;color:#e3edf2!important;border:1px solid rgba(135,172,196,.62)!important;border-radius:3px!important;background:repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3b4c58 0%,#202c34 48%,#0f161b 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 6px rgba(0,0,0,.62),0 2px 5px rgba(0,0,0,.55)!important;transition:none!important}
+html body #info .orddock.zhin button{pointer-events:auto;flex:0 0 auto!important;width:var(--ozb,var(--zb,74px))!important;height:calc(var(--ozb,var(--zb,74px))*.78)!important;margin:0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;position:relative!important;font:700 10px/1.05 system-ui,sans-serif!important;letter-spacing:.03em!important;text-transform:uppercase;white-space:normal!important;text-align:center!important;padding:3px!important;overflow:hidden!important;color:#e3edf2!important;border:1px solid rgba(135,172,196,.62)!important;border-radius:3px!important;background:repeating-linear-gradient(90deg,rgba(255,255,255,.02) 0 1px,transparent 1px 3px),linear-gradient(180deg,#3b4c58 0%,#202c34 48%,#0f161b 100%)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 -2px 6px rgba(0,0,0,.62),0 2px 5px rgba(0,0,0,.55)!important;transition:none!important}
 html body #info .orddock.zhin button>i{position:static!important;flex:0 0 auto!important;width:54%!important;height:52%!important;margin:0 auto!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;text-align:center!important;line-height:1!important;padding:0!important;font-size:0!important;font-style:normal;background:center/contain no-repeat;filter:drop-shadow(0 0 4px rgba(0,0,0,.8))}
 html body #info .orddock.zhin button>i svg{display:block!important;width:100%!important;height:100%!important;margin:auto!important}
 html body #info .orddock.zhin button:hover{border-color:#ffd36a!important;box-shadow:inset 0 0 0 1px #ffd36a,inset 0 1px 0 rgba(255,255,255,.25)!important;transform:none!important}
@@ -312,17 +312,23 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
   const od=(ZH_R.odEl&&ZH_R.odEl.isConnected)?ZH_R.odEl:(ZH_R.odEl=document.querySelector('.orddock'));
   {const pn0=pn;if(od&&pn0&&innerWidth>=900){if((w==='none'||w==='build')&&!od.classList.contains('empty')){const z=+(od.currentCSSZoom||pn0.currentCSSZoom)||1;
       if(!ZH_R.pn||ZH_R.z!==z){ZH_R.pn=pn0.getBoundingClientRect();ZH_R.z=z;}
-      if(!ZH_R.zbOk&&w!=='none'){for(const b of ZH_R.hasics){if(!b.hidden){const bw=b.getBoundingClientRect().width;if(bw>20){ZH_R.zb=bw;ZH_R.zbOk=true;break;}}}}
+      const estZb=Math.max(64,Math.min(106,(ZH_R.pn.height/z-16)*0.55))*z;
+      if(!ZH_R.zbOk){const ob=od.querySelector('button');const bw=ob?ob.getBoundingClientRect().width:0;ZH_R.zb=bw>20?bw:estZb;ZH_R.zbOk=bw>20;}
       let visB=0;if(w==='build')for(let c=pn0.firstElementChild;c;c=c.nextElementSibling)if(c.classList.contains('btn')&&!c.hidden&&c.style.display!=='none')visB++;
       const r=ZH_R.pn,zb=ZH_R.zb,n=od.getElementsByTagName('button').length,fm=document.getElementById('fmb'),fmOn=!!(w==='none'&&fm&&!fm.hidden&&fm.style.display!=='none'&&fm.children.length);
       const ok=w+'|'+n+'|'+visB+'|'+(fmOn?1:0)+'|'+r.left+'|'+r.top+'|'+r.width+'|'+r.height+'|'+zb+'|'+z;
       if(ZH_R.odNode!==od||!od.classList.contains('zhin')||ZH_R.odKey!==ok){ZH_R.odKey=ok;ZH_R.odNode=od;
         const cols=w==='build'?Math.max(2,Math.ceil(n/2)):Math.max(1,Math.ceil(r.width/(zb+4*z)));
-        const ow=w==='build'?Math.min(Math.floor(r.width*.58),cols*(zb+4*z)+12*z+1):Math.min(r.width,cols*(zb+4*z)+12*z+1);
+        const ow=w==='build'?Math.min(Math.floor(r.width*.58),cols*(zb+4*z)+16*z):Math.min(r.width,cols*(zb+4*z)+16*z);
         od.classList.add('zhin');od.classList.toggle('zhb',w==='build');
         /* bar rects are window pixels, but #side carries the text-size zoom (Settings 115 / 130 %): style lengths are divided by it, or the dock lands below the window */
         if(w==='build'){od.style.left=(r.right-ow)/z+'px';od.style.top=r.top/z+'px';od.style.width=ow/z+'px';od.style.height=r.height/z+'px';}
         else{od.style.left=r.left/z+'px';od.style.top=(r.top/z+(fmOn?44:0))+'px';od.style.width=r.width/z+'px';od.style.height=(r.height/z-(fmOn?44:0))+'px';}
+        {const odW=parseFloat(od.style.width)-12,odH=parseFloat(od.style.height)-12,bz=zb/z;
+          const maxW=cols>0?Math.floor((odW-(cols-1)*4)/cols):bz,maxH2=Math.floor((odH-4)/2);
+          const need2=(n*(bz+4)-4>odW)||w==='build';
+          const capB=Math.min(bz,maxW,need2?Math.floor(maxH2/.78):Math.floor(odH/.78));
+          if(capB<bz-1)od.style.setProperty('--ozb',Math.max(44,capB)+'px');else od.style.removeProperty('--ozb');}
         if(fm){if(fmOn){fm.classList.add('zhfm');fm.style.left=r.left/z+'px';fm.style.width=r.width/z+'px';fm.style.top=(r.top/z+6)+'px';}else fm.classList.remove('zhfm');}
         if(w==='build'){pn0.style.setProperty('padding-right',Math.ceil(ow/z+8)+'px','important');
           const needC=Math.max(2,Math.ceil(Math.max(1,visB)/2)),availW=Math.floor((r.width-ow)/z)-16,rowHB=Math.max(46,Math.floor((r.height/z-12-3)/2));
@@ -330,8 +336,8 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;zhObs();
           pn0.style.setProperty('grid-template-columns','repeat('+needC+','+colW+'px)','important');
           pn0.style.setProperty('grid-auto-rows',rowHB+'px','important');ZH_R.fitKey='';}
         else{pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');ZH_R.fitKey='';}}
-    }else if(od.classList.contains('zhin')||pn0.style.paddingRight){ZH_R.odKey='';ZH_R.odNode=null;ZH_R.fitKey='';od.classList.remove('zhin');{const fm=document.getElementById('fmb');if(fm)fm.classList.remove('zhfm');}pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');od.style.left=od.style.top=od.style.width=od.style.height='';}}
-    else if(pn0&&(pn0.style.gridTemplateColumns||pn0.style.paddingRight||pn0.style.gridAutoRows)){ZH_R.odKey='';ZH_R.odNode=null;ZH_R.fitKey='';pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');pn0.style.removeProperty('grid-auto-rows');}}
+    }else if(od.classList.contains('zhin')||pn0.style.paddingRight){ZH_R.odKey='';ZH_R.odNode=null;ZH_R.fitKey='';od.classList.remove('zhin');od.style.removeProperty('--ozb');{const fm=document.getElementById('fmb');if(fm)fm.classList.remove('zhfm');}pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');od.style.left=od.style.top=od.style.width=od.style.height='';}}
+    else if(pn0&&(pn0.style.gridTemplateColumns||pn0.style.paddingRight||pn0.style.gridAutoRows)){ZH_R.odKey='';ZH_R.odNode=null;ZH_R.fitKey='';if(od)od.style.removeProperty('--ozb');pn0.style.removeProperty('padding-right');pn0.style.removeProperty('grid-template-columns');pn0.style.removeProperty('grid-auto-rows');}}
   if(pn&&innerWidth>=900&&!(w==='build'&&od&&od.classList.contains('zhin'))){
     const z=+(pn.currentCSSZoom)||1;
     if(!ZH_R.pn||ZH_R.z!==z){ZH_R.pn=pn.getBoundingClientRect();ZH_R.z=z;}
