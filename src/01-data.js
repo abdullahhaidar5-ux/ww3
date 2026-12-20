@@ -46,9 +46,9 @@ const LDR_NAME={
 };
 const LDR_ROLE={
   IR:'Chief of the General Staff',RS:'Military Chief of Staff',DW:'Chief of the General Staff',RV:'PMF Chief of Staff',OB:'Al-Qassam Brigades Commander',
-  US:'Chairman, Joint Chiefs of Staff',GB:'Chief of the Defence Staff',FR:'Chief of the Defence Staff',DE:'Chief of Defence',IL:'IDF Chief of the General Staff',UA:'Commander-in-Chief',
+  US:'Chairman, Joint Chiefs of Staff',GB:'Chief of the Defense Staff',FR:'Chief of the Defense Staff',DE:'Chief of Defense',IL:'IDF Chief of the General Staff',UA:'Commander-in-Chief',
   RU:'Chief of the General Staff',CN:'CMC Vice Chairman',KP:'KPA Chief of the General Staff',
-  IN:'Chief of Defence Staff',JP:'Chief of Staff, Joint Staff',KR:'Chairman, Joint Chiefs of Staff',PK:'Chief of Defence Forces',
+  IN:'Chief of Defense Staff',JP:'Chief of Staff, Joint Staff',KR:'Chairman, Joint Chiefs of Staff',PK:'Chief of Defense Forces',
   SA:'Chief of the General Staff',AE:'Chief of Staff, Armed Forces',TR:'Chief of the General Staff',EG:'Chief of Staff, Armed Forces'
 };
 function ldrName(fac){return LDR_NAME[fac]||'Force Commander';}
