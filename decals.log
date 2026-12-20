@@ -1,0 +1,5 @@
+[43s] battle loaded; building 13 unit types x 18 nations
+built 234 units in 5.9s
+kitDec total ms 237; kit build ms (kitGeo, per model/nation; total 388 for 164 kits): ship/EU/ship 25, m_frw/TR/ship 20, m_hilux/RU/jeep 18, m_frw/EG/ship 11, m_frw/KR/ship 9, m_frw/AE/ship 8, m_fre/KP/ship 8, m_ural/IR/aa 7
+audited 746 decals on 220 model/nation kits: flag 206, deckflag 63, roundel 44, numeral 246, free 152, unitletter 12, slogan 6, star 2, stencil 6, serial 9
+DECALCHECK PASS (746 decals, 18 nations, 50s)
