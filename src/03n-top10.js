@@ -81,7 +81,15 @@ function t10Init() {
       }
       return null;
     };
-    const rPos = pickLand(mx, Math.max(220, my - 260));
+    let px = 0, py = -1;
+    if (typeof BASES !== 'undefined' && BASES.length >= 2) {
+      const dx = BASES[1][0] - BASES[0][0], dy = BASES[1][1] - BASES[0][1];
+      const L = Math.hypot(dx, dy) || 1;
+      px = -dy / L; py = dx / L;
+    }
+    const tx1 = Math.max(220, Math.min(MAPW - 220, mx + px * 260));
+    const ty1 = Math.max(220, Math.min(MAPH - 220, my + py * 260));
+    const rPos = pickLand(tx1, ty1);
     if (rPos) {
       G.lmarks.push({
         id: 1, type: 'rail', name: 'Armored Rail Station', x: rPos[0], y: rPos[1],
@@ -89,7 +97,9 @@ function t10Init() {
       });
     }
     const hasWater = !!(G.map.rivers && G.map.rivers.length);
-    const sPos = pickLand(mx, Math.min(MAPH - 220, my + 260));
+    const tx2 = Math.max(220, Math.min(MAPW - 220, mx - px * 260));
+    const ty2 = Math.max(220, Math.min(MAPH - 220, my - py * 260));
+    const sPos = pickLand(tx2, ty2);
     if (sPos && Math.hypot(sPos[0] - (rPos ? rPos[0] : -999), sPos[1] - (rPos ? rPos[1] : -999)) > 160) {
       G.lmarks.push({
         id: 2, type: hasWater ? 'navy_radar' : 'mtn_silo',
