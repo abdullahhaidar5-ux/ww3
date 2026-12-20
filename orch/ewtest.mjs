@@ -212,7 +212,7 @@ try {
     const spot = [hq.x + 140, hq.y + 140];
     o.allowedKP = bldAllowed('KP', 'fort') && bldAllowed('IR', 'fort') && bldAllowed('DW', 'fort') && bldAllowed('RS', 'fort'); o.deniedUS = !bldAllowed('US', 'fort') && !bldAllowed('TR', 'fort');
     const f = addBld(me, 'fort', spot[0], spot[1], true); const hp0 = f.hp;
-    o.second = placeBld(me, 'fort', spot[0] + 200, spot[1], null);   // limit 1
+    o.second = placeBld(me, 'fort', spot[0] + 200, spot[1], null);   // no building cap (second fortress allowed)
     const foe = addUnit(en.id, 'tank', f.x + 120, f.y), foeA = addUnit(en.id, 'tank', f.x + 120, f.y); foe.max = foe.hp = 1e7;
     for (const w of ['gun', 'at', 'cannon', 'shell', 'boom', 'tower', 'missile', 'bomb', 'super', 'demo']) applyDmg(f, 5000, w, en.id, foe, 1);
     explode(f.x, f.y, 90, 9000, en.id, 'shell', 'bar', foe); explode(f.x, f.y, 90, 9000, en.id, 'super', 'sup', foe);
@@ -230,19 +230,19 @@ try {
   });
   console.log('fortress', JSON.stringify(ft));
   ck('fortress: only KP/IR/RS/DW can build it', ft.allowedKP && ft.deniedUS, JSON.stringify(ft));
-  ck('fortress: limit of 1 per player', ft.second === false, JSON.stringify(ft));
+  ck('fortress: no building cap (second fortress allowed)', ft.second === true, JSON.stringify(ft));
   ck('fortress: takes 0 damage from guns, cannon, artillery, bombs, superweapons', ft.immune, JSON.stringify(ft));
   ck('fortress: standalone garrison of its own (20), tunnel network stays 12', ft.entered && ft.exited && ft.cap === 20 && ft.capAfter === 12, JSON.stringify(ft));
   ck('fortress: infantry waiting inside slowly heal', ft.healed, JSON.stringify(ft));
   ck('bunker buster: locked first 5 min, costs $2200, cooldown, destroys the fortress', ft.early === false && ft.fired && ft.paid && ft.cd && ft.dead, JSON.stringify(ft));
   const fc = await page.evaluate(() => {
     G.sandbox = true;
-    const me = ME, hq = hqOf(me), f = addBld(me, 'fort', hq.x + 140, hq.y - 140, true), n = G.ents.filter(e => e.kind === 'fort' && !e.dead).length;
+    const me = ME, hq = hqOf(me), f = addBld(me, 'fort', hq.x + 140, hq.y - 140, true), fid = f.id, n = G.ents.filter(e => e.kind === 'fort' && !e.dead).length;
     f.hp = f.max * .45;
     // its garrison (b.gar: units off the map) must survive a host takeover too
     const us = ['inf', 'inf', 'cleric'].map((k, i) => addUnit(me, k, f.x + 40, f.y + 40 + i * 6)); for (const u of us) enterTunnel(u, f);
     const pk = JSON.parse(JSON.stringify(ckEncode())); ckRestore(pk);
-    const g = G.ents.find(e => e.kind === 'fort' && !e.dead && e.team === me);
+    const g = G.ents.find(e => e.id === fid && e.kind === 'fort' && !e.dead && e.team === me);
     const gar = g && g.gar ? g.gar.map(u => u.kind).sort().join(',') : '', why = g ? (g.gar || []).map(u => [!!u.s, u.s && u.s.name, u.s && u.s.dom, u.inTun, G.byId.has(u.id)].join('/')) : [], statsOk = !!g && (g.gar || []).every(u => u.s && u.s.name && u.s.dom === 'ground' && u.inTun && !G.byId.has(u.id));
     let out = false; if (g) { unloadTunnel(g); out = us.every(u => { const e = G.byId.get(u.id); return e && !e.dead && !e.inTun && G.ents.includes(e); }) && !(g.gar || []).length; }
     return { n, kept: !!g && Math.abs(g.hp - g.max * .45) < 2, tun: tunCap(me), gar, statsOk, why, out, fn: fortN(me) };
