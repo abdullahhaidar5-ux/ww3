@@ -21,7 +21,7 @@ const CAMEO_IMG=(function(){
   }
   function pick(K,isBld,fac){
     if(isBld){const bk='b_'+K;return MAP[bk]?bk:(K==='house'&&MAP.b_barracks?'b_barracks':null);}
-    if(K==='ayatollah'||K==='dearleader')return null;
+    if(K==='ayatollah'||K==='dearleader'){const lk='ldr_'+(fac||'');if(MAP[lk])return lk;return null;}
     const me=ME.test(fac||''),ea=EAST.test(fac||'');
     if(K==='inf')return me?'inf_me':ea?'inf_east':'inf_west';
     if(K==='at')return(me||ea)?'at_me':'at_west';

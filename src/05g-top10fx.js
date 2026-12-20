@@ -23,6 +23,7 @@ const T10FX = {
   pipeIM: null,
   pipeSig: -1,
   lmMap: new Map(),
+  seenLm: new Set(),
   mat: {},
   geo: {},
   grp: null,
@@ -369,7 +370,8 @@ function _t10fxTick(dt) {
 
   // Sync capturable map landmarks (G.lmarks; max 2 per map)
   const LM = G.lmarks || [];
-  const seenLm = new Set();
+  const seenLm = T10FX.seenLm;
+  seenLm.clear();
   for (let i = 0; i < LM.length; i++) {
     const lm = LM[i];
     seenLm.add(lm.id);
@@ -406,8 +408,10 @@ function _t10fxTick(dt) {
     if (rec.dish) rec.dish.rotation.y += dt * 0.9;
     rec.ring.material = lm.owner < 0 ? T10FX.mat.ringN : ally(lm.owner, ME) ? T10FX.mat.ringG : T10FX.mat.ringR;
   }
-  for (const [id, rec] of T10FX.lmMap) {
-    if (!seenLm.has(id)) { T10FX.grp.remove(rec.grp); T10FX.lmMap.delete(id); }
+  if (T10FX.lmMap.size > LM.length) {
+    for (const [id, rec] of T10FX.lmMap) {
+      if (!seenLm.has(id)) { T10FX.grp.remove(rec.grp); T10FX.lmMap.delete(id); }
+    }
   }
 }
 

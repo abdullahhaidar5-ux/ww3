@@ -10,7 +10,7 @@ const ULF={
   outPool:[],chutePool:[],bayPool:[],siloPool:[],hqPool:[],lampPool:[],flagPool:[],barPool:[],
   nvgPool:[],dugPool:[],shoutPool:[],paraPool:[],hqLifePool:[],minePool:[],salvPool:[],
   shouts:[],paras:[],seenDrones:new Set(),
-  chutes:[],geo:{},mat:{},
+  chutes:[],geo:{},mat:{},_dieT:0,_dieN:0,
   _facCache:{x:-9e9,y:-9e9,t:-9,f:'',b:'',k:''}
 };
 
@@ -93,9 +93,10 @@ function _ulfGeo(k){
   ULF.geo[k]=g;return g;
 }
 function _ulfMat(col,op,add){
-  const k=col+'_'+(op||1)+'_'+(add?1:0);
+  const o0=op==null?1:op,qo=Math.max(0,Math.min(1,Math.round(o0*20)/20));
+  const k=col+'_'+qo+'_'+(add?1:0);
   if(ULF.mat[k])return ULF.mat[k];
-  const m=new THREE.MeshBasicMaterial({color:col,transparent:(op||1)<1||!!add,opacity:op||1,depthWrite:!add&&(op||1)>=1,side:add||op<1?THREE.DoubleSide:THREE.FrontSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
+  const m=new THREE.MeshBasicMaterial({color:col,transparent:qo<1||!!add,opacity:qo,depthWrite:!add&&qo>=1,side:add||qo<1?THREE.DoubleSide:THREE.FrontSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
   ULF.mat[k]=m;return m;
 }
 function _ulfTag(m){m.userData.noRig=1;m.userData.noDecal=1;m.userData.noDepth=true;m.castShadow=false;m.receiveShadow=false;return m;}
@@ -241,7 +242,7 @@ function _ulfHookFX(){
     const col=b==='RES'?0xf5be3e:b==='EUR'?0x72f548:b==='MEC'?0x38e8d8:0x6cb6ff;
     let si=-1;for(let k=0;k<6;k++)if(!ULF.shouts.some(v=>v.pi===k)){si=k;break;}
     if(si>=0){
-      _ulfAddOrShow(ULF.shoutPool,si,()=>({m:new THREE.Mesh(_ulfGeo('ring'),_ulfMat(col,.85,true))}));
+      _ulfAddOrShow(ULF.shoutPool,si,()=>({m:new THREE.Mesh(_ulfGeo('ring'),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.85,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}))}));
       ULF.shouts.push({pi:si,x,y,h:groundH(x,y)+14,col,t:0,d:.55});
     }
   };
@@ -258,7 +259,7 @@ function _ulfHookFX(){
       for(let k=0;k<4&&ULF.paras.length<10;k++){
         let pi=-1;for(let j=0;j<10;j++)if(!ULF.paras.some(v=>v.pi===j)){pi=j;break;}
         if(pi<0)break;
-        _ulfAddOrShow(ULF.paraPool,pi,()=>({m:new THREE.Mesh(_ulfGeo('cone'),_ulfMat(col,.9,false))}));
+        _ulfAddOrShow(ULF.paraPool,pi,()=>({m:new THREE.Mesh(_ulfGeo('cone'),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.9,depthWrite:false,side:THREE.DoubleSide}))}));
         ULF.paras.push({pi,x:tx+rnd(-38,38),y:ty+rnd(-38,38),h:groundH(tx,ty)+rnd(78,108),col,ph:rnd(0,6.28),t:0,d:2.6});
       }
     },2050);
@@ -278,7 +279,8 @@ function _ulfHookFX(){
 
   // #137 Ammo-matched explosion palettes + autoloader cook-offs vs blowout panels vs technical sandbag/fuel blasts
   if(_die)FXH.die=function(id,x,y,ki,isB,team){
-    if(!_ulfSkip()&&G&&!G.headless&&inView(x,y,.35)&&typeof KINDS!=='undefined'){
+    const dn=performance.now();if(dn-ULF._dieT>60){ULF._dieT=dn;ULF._dieN=0;}
+    if(!_ulfSkip()&&G&&!G.headless&&++ULF._dieN<=8&&inView(x,y,.35)&&typeof KINDS!=='undefined'){
       const kind=KINDS[ki],g0=groundH(x,y)+5,fac=(G.teams&&G.teams[team]&&G.teams[team].fac)||'';
       if(kind==='tank'||kind==='apc'){
         if(fac==='RU'||fac==='KP'||fac==='IR'){
@@ -366,7 +368,7 @@ function _ulfTick(dt){
     if(s.t>=s.d){if(p&&p.m)p.m.visible=false;ULF.shouts.splice(i,1);continue;}
     if(p&&p.m){
       const u=s.t/s.d;
-      p.m.visible=true;p.m.material=_ulfMat(s.col,.85*(1-u),true);
+      p.m.visible=true;p.m.material.color.setHex(s.col);p.m.material.opacity=.85*(1-u);
       p.m.rotation.x=-Math.PI/2;p.m.position.set(s.x,s.h+u*10,s.y);p.m.scale.setScalar(5+u*16);
     }
   }
@@ -377,7 +379,7 @@ function _ulfTick(dt){
     if(c.t>=c.d){if(p&&p.m)p.m.visible=false;ULF.paras.splice(i,1);continue;}
     if(p&&p.m){
       const u=c.t/c.d,sw=Math.sin(c.t*2.8+c.ph);
-      p.m.visible=true;p.m.material=_ulfMat(c.col,.9*(u>.82?(1-u)/.18:1),false);
+      p.m.visible=true;p.m.material.color.setHex(c.col);p.m.material.opacity=.9*(u>.82?(1-u)/.18:1);
       p.m.position.set(c.x+sw*5,c.h*(1-u)+groundH(c.x,c.y)*u+6,c.y+Math.cos(c.t*1.9+c.ph)*3);
       p.m.rotation.set(0,0,sw*.22);p.m.scale.set(6.5,5.0,6.5);
     }
@@ -441,8 +443,9 @@ function _ulfTick(dt){
         const isEco=/ind|boom|resv|trade/.test(sk);
         const surge=(T.momT||0)>G.t;
         const col=surge?(bloc==='EUR'?0x72f548:bloc==='RES'?0xf5be3e:bloc==='MEC'?0x3ce8d8:0x52c4ff):(isDef?0x38d8ff:isEco?0x48e68a:0xffa030);
-        const hp=_ulfAddOrShow(ULF.hqPool,hi++,()=>({m:new THREE.Mesh(_ulfGeo('ring'),_ulfMat(col,.65,true))}));
-        hp.m.material=_ulfMat(col,(surge?.72:.55)+.2*Math.sin(now*(surge?7:3.2)+e.id),true);
+        const hp=_ulfAddOrShow(ULF.hqPool,hi++,()=>({m:new THREE.Mesh(_ulfGeo('ring'),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.65,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}))}));
+        hp.m.material.color.setHex(col);
+        hp.m.material.opacity=(surge?.72:.55)+.2*Math.sin(now*(surge?7:3.2)+e.id);
         hp.m.rotation.x=-Math.PI/2;hp.m.position.set(e.x,o.position.y+28,e.y);hp.m.scale.setScalar(surge?14+Math.sin(now*6)*1.6:11);
         if(surge&&Math.random()<dt*4.5)part({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),h:o.position.y+24,vh:rnd(28,58),add:true,c:bloc==='EUR'?[1.4,3.2,1.2]:bloc==='RES'?[3.4,2.5,.8]:bloc==='MEC'?[1.0,3.2,2.8]:[1.1,2.3,3.5],s:rnd(2.6,4.2),d:.75,a:.85,prio:0});
       }

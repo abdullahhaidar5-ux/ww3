@@ -8,16 +8,16 @@
 const LD_R=260;
 const LDS={
   // ---- Axis of Resistance (Shia twists + Palestinian Resistance) ----
-  IR:{n:'Maj. Gen. Ali Abdollahi',role:'Chief of the General Staff',col:0x4fe08a,
-    short:'Steadfast infantry, rallying banners & artillery/drone fire · Command Rally & Call to Arms',
-    a:{n:'Command Rally',cd:120,r:320,dur:25},u:{n:'Call to Arms',cd:300,k:6,cap:24}},
-  RS:{n:'Haytham Ali Tabatabai',role:'Military Chief of Staff',col:0x66e078,
+  IR:{n:'Mojtaba Khamenei',role:'Supreme Leader',col:0x4fe08a,
+    short:'Steadfast infantry, rallying banners & artillery/drone fire · Sermon & Call to Arms',
+    a:{n:'Sermon',cd:120,r:320,dur:25},u:{n:'Call to Arms',cd:300,k:6,cap:24}},
+  RS:{n:'Sheikh Naim Qassem',role:'Secretary-General',col:0x66e078,
     short:'Hardened cover & tunnels, ambush bonus & fast rockets · Steadfast Line & Hidden Reserves',
     a:{n:'Steadfast Line',cd:120,r:320,dur:25},u:{n:'Hidden Reserves',cd:300,k:5,cap:24}},
-  DW:{n:'Maj. Gen. Yusuf al-Madani',role:'Chief of the General Staff',col:0xe6b850,
+  DW:{n:'Abdul-Malik al-Houthi',role:'Leader of the Revolution',col:0xe6b850,
     short:'Faster raiders & technicals, quick rockets & coastal launchers · Highland Rally & Red Sea Storm',
     a:{n:'Highland Rally',cd:120,r:320,dur:25},u:{n:'Red Sea Storm',cd:300,k:4,cap:16}},
-  RV:{n:'Abu Fadak al-Muhammadawi',role:'PMF Chief of Staff',col:0xd9c24e,
+  RV:{n:'Ahmad al-Hamidawi',role:'Brigades Leader',col:0xd9c24e,
     short:'Blast-resistant troops, base-defense bonus & rallying banners · Shrine Guard & Brigade Call-Up',
     a:{n:'Shrine Guard',cd:120,r:320,dur:25},u:{n:'Brigade Call-Up',cd:300,k:4,cap:20}},
   OB:{n:'Mohammed Deif',role:'Al-Qassam Brigades Commander',col:0x47c978,
@@ -49,7 +49,7 @@ const LDS={
   CN:{n:'Gen. Zhang Shengmin',role:'CMC Vice Chairman',col:0xe85a4f,
     short:'+$4/s income, faster factories & rapid-fire infantry · Information Dominance & Total Industry',
     a:{n:'Information Dominance',cd:120,r:420,dur:25},u:{n:'Total Industry',cd:300,dur:25,k:4,cap:16}},
-  KP:{n:'Vice Marshal Ri Yong-gil',role:'KPA Chief of the General Staff',col:0xf0c45a,
+  KP:{n:'Kim Jong Un',role:'Supreme Leader',col:0xf0c45a,
     short:'Faster nearby build, quick artillery & tough wounded units · Supreme Order & Mass Mobilization',
     a:{n:"Supreme Commander's Order",cd:120,r:320,dur:25,aim:1},u:{n:'Mass Mobilization',cd:300,dur:20,k:8,cap:24}},
   // ---- Indo-Pacific ----
@@ -81,7 +81,7 @@ const LDS={
 };
 const LD_TIPS={
   IR:{p:'Steadfast: nearby infantry shake off pinning fire twice as fast and take 15% less artillery and air damage. Fallen soldiers near him raise rallying banners (+8% damage, up to 3). Nearby artillery and drones hit 10% harder.',
-    a:'Command Rally (120 s): green halo around him. For 25 s nearby ground units fire 20% faster, move 15% faster, and cannot be pinned down. [E]',
+    a:'Sermon (120 s): he raises his hand and a green halo spreads 320 around him. For 25 s nearby ground units fire 20% faster, move 15% faster, and cannot be pinned down. [E]',
     u:'Call to Arms (300 s): 6 volunteer riflemen muster at him and at each Barracks (up to 24). [Shift+E]'},
   RS:{p:'Fortified Defense: nearby troops in cover/garrisons and nearby buildings, tunnels, and fortresses take 20% less damage. Nearby infantry shake off pinning fire twice as fast, ambush shots hit 15% harder, and rockets/mortars reload 15% faster.',
     a:'Steadfast Line (120 s): nearby infantry and anti-tank teams heal 15%, cannot be pinned down, and deal 25% more damage for 25 s. [E]',
@@ -392,8 +392,8 @@ function ldCast(team,k,x,y){
     let n=0;
     if(fac==='IR'){
       for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s&&e.s.dom==='ground'&&e.kind!=='harv'&&e.kind!=='dozer'&&(e.x-u.x)**2+(e.y-u.y)**2<r2){e.insT=G.t+dur;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'COMMAND RALLY',team,-2]);
-      log(team,`${nm}: Command Rally! ${n} units Inspired for ${dur} s (+20% ROF, +15% speed, no suppression).`,'r:hab');
+      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('halo',[u.x|0,u.y|0,r*.55,0xa6ffc8],team);FXE('txt',[u.x|0,u.y|0,'SERMON',team,-2]);
+      log(team,`${nm} raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${dur} s (+20% ROF, +15% speed, no suppression).`,'r:hab');
     }else if(fac==='RS'){
       for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)&&(e.x-u.x)**2+(e.y-u.y)**2<r2){e.hp=Math.min(e.max,e.hp+e.max*.15);e.supp=0;e.insT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.25;n++;}
       FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'STEADFAST LINE',team,-2]);
