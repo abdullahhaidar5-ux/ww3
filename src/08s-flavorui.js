@@ -197,6 +197,20 @@ function _fuiUpdateSelectionUI(){
     }
   }else if(stWrap){stWrap.remove();FUI.lastStSig='';}
 
+  // #248 Unit Trait Badges on single-unit selection cards
+  let trWrap=document.getElementById('fuiTraits');
+  if(e0&&!e0.isB&&typeof _fuiUnitTraits==='function'){
+    const trs=_fuiUnitTraits(e0,G.teams[e0.team]||T);
+    const sig=e0.id+'|'+trs.join(',');
+    if(trs.length){
+      if(!trWrap){trWrap=document.createElement('div');trWrap.id='fuiTraits';trWrap.style.cssText='display:flex;gap:4px;flex-wrap:wrap;margin-top:4px';info.append(trWrap);}
+      if(FUI.lastTrSig!==sig){
+        FUI.lastTrSig=sig;trWrap.innerHTML='';
+        for(const t of trs){const sp=document.createElement('span');sp.textContent=t;sp.style.cssText='padding:1px 6px;border-radius:99px;background:rgba(255,255,255,.08);border:1px solid var(--fui-rim,rgba(255,255,255,.18));color:#dfeae4;font:600 10px/1.25 system-ui,sans-serif;letter-spacing:.02em';trWrap.append(sp);}
+      }
+    }else if(trWrap){trWrap.remove();FUI.lastTrSig='';}
+  }else if(trWrap){trWrap.remove();FUI.lastTrSig='';}
+
   // Track modded tanks medal
   if(e0&&!e0.isB&&e0.team===ME&&e0.mod>0&&G.ents){
     let mc=0;for(let i=0;i<G.ents.length;i++){const x=G.ents[i];if(!x.dead&&!x.isB&&x.team===ME&&x.mod>0)mc++;}
@@ -253,19 +267,74 @@ function _fuiTick(){
   if(ld&&!ld.dataset.fui){ld.dataset.fui='1';ld.textContent=FUI.tips[(Math.random()*FUI.tips.length)|0];}
 }
 
-// Inject AAR faction briefing title, 3 Battlefield MVPs, clickable Highlights Reel & Ribbon Rack
+const FUI_TITLES=[
+  {id:'field',n:'Field Commander',req:null},
+  {id:'blitz',n:'Blitz Commander',req:'blitz'},
+  {id:'shield',n:'Iron Shield',req:'shield'},
+  {id:'spec',n:'Munitions Master',req:'spec'},
+  {id:'mom',n:'Momentum Leader',req:'mom'},
+  {id:'veteran',n:'Old Guard',req:'veteran'},
+  {id:'adapt',n:'Grand Strategist',req:'adapt'}
+];
+function _fuiSvcLoad(){try{const s=JSON.parse(localStorage.getItem('ww3_service_v1')||'null');if(s&&typeof s==='object'){s.facs=s.facs||{};s.sts=s.sts||{};return s;}}catch(_){}return {n:0,w:0,streak:0,best:0,heroes:0,facs:{},sts:{},title:'field'};}
+function _fuiSvcSave(s){try{localStorage.setItem('ww3_service_v1',JSON.stringify(s));}catch(_){}}
+function _fuiCurTitle(){const s=_fuiSvcLoad(),t=FUI_TITLES.find(x=>x.id===s.title)||FUI_TITLES[0];return t.n;}
+function _fuiTopKey(obj){let bk='',bv=0;for(const k in obj)if(obj[k]>bv){bv=obj[k];bk=k;}return bk;}
+
+// #248 Unit Trait Badges derived from real unit & faction properties
+function _fuiUnitTraits(e,T){
+  if(!e||e.isB||!e.s||!T)return [];
+  const f=T.fac||'',s=e.s,c=s.cls,out=[];
+  if(f==='US'||f==='IL'||f==='KR'||f==='JP')out.push('Night Vision');
+  if(f==='DW'||f==='SA'||f==='AE'||f==='EG')out.push('Desert Hardy');
+  if(f==='RU'||f==='KP')out.push('Winter Hardy');
+  if((f==='RS'||f==='UA'||f==='CN')&&(c==='inf'||c==='at'))out.push('Ambush Cover');
+  if(f==='OB'&&c==='inf')out.push('Rubble Cover');
+  if(f==='UA'&&e.kind==='fpvt'&&((e.rank||0)>=1||(T.uaTier||0)>=1))out.push('Jam-Resistant');
+  if(f==='UA'&&e.kind==='boat'&&(T.uaTier||0)>=2)out.push('Sea Baby Turbo');
+  if(f==='IR'&&e.kind==='fast')out.push('Pack Evasion');
+  if((f==='IR'||f==='RS'||f==='OB')&&(c==='arty'||s.rocket))out.push('Storm Rocket');
+  if(f==='IL'&&c==='tank')out.push('Garrison Breacher');
+  if(f==='US'&&c==='inf')out.push('CQB Breacher');
+  if(e.ffPlow)out.push('Mine-Plow');
+  if(e.ffBlade)out.push('Dozer Blade');
+  if(e.ffEw)out.push('EW Dome');
+  if(e.mod===2)out.push('Active Protection');
+  if((e.rank||0)>=3)out.push('Hero Vet');
+  return out.slice(0,5);
+}
+
+// #238 Post-Battle War Correspondent Headline
+function _fuiHeadline(won,secs,kills,T){
+  const mins=Math.max(1,Math.round(secs/60));
+  if(won&&secs<600)return 'Lightning Spearhead Breaks the Line in '+mins+' Minutes';
+  if(won&&T&&((T.st&&T.st.ku)|0)>=30)return 'Overwhelming Firepower Shatters Enemy Forces';
+  if(won&&kills>=20)return 'Hard-Fought Armored Victory After '+mins+' Minutes';
+  if(won)return 'Command Secures Decisive Victory in '+mins+' Minutes';
+  if(!won&&mins>=15)return 'Valiant Stand Holds the Front for '+mins+' Minutes';
+  return 'Heavy Fighting Concludes — Regroup and Strike Again';
+}
+
+// Inject AAR faction briefing title, War Correspondent headline, 3 MVPs, Highlights Reel & Ribbon Rack
 function _fuiEnhanceAAR(){
   const box=document.getElementById('aarBox');if(!box||document.getElementById('fuiMvp'))return;
   const T=G&&G.teams&&G.teams[ME];if(!T)return;
   const st=typeof ffCurSt==='function'?ffCurSt(T):null;
+  const won=!!document.querySelector('#ends')?.textContent?.match(/victory/i);
   const wrap=document.createElement('div');wrap.id='fuiMvp';
   const hdr=document.createElement('div');
   hdr.style.cssText='font:700 11.5px IBM Plex Mono,monospace;letter-spacing:.08em;color:#e8c252;margin-top:10px';
-  hdr.textContent=(T.F?T.F.name.toUpperCase():'COMMAND')+' AFTER-ACTION DOSSIER'+(st?' · '+st.n.toUpperCase():'');
+  hdr.textContent=(T.F?T.F.name.toUpperCase():'COMMAND')+' AFTER-ACTION DOSSIER'+(st?' · '+st.n.toUpperCase():'')+' · '+_fuiCurTitle().toUpperCase();
   wrap.append(hdr);
 
+  // #238 War Correspondent Headline
+  const hl=document.createElement('div');
+  hl.style.cssText='margin:6px 0 4px;padding:7px 10px;border-radius:6px;background:rgba(232,194,82,.1);border-left:3px solid #e8c252;font:700 14px/1.25 system-ui,sans-serif;color:#fff2cc';
+  hl.textContent=_fuiHeadline(won,G.t||0,(T.kills|0),T);
+  wrap.append(hl);
+
   // Check end-screen medals
-  if(G.t>0&&G.t<600)if(document.querySelector('#ends')?.textContent?.match(/victory/i))_fuiEarnMedal('blitz');
+  if(G.t>0&&G.t<600&&won)_fuiEarnMedal('blitz');
   if((T.kills|0)>=30)_fuiEarnMedal('shield');
 
   // Top 3 Battlefield MVPs
@@ -311,14 +380,54 @@ function _fuiEnhanceAAR(){
   box.append(wrap);
 }
 
-// Interactive Encyclopedia upgrades: Test Fire, Biome Camo swatch, Voice Preview
+// #241 Encyclopedia Day/Dusk/Night/Rain lighting + #242 Live 3D Retrofit Preview
+const FUI_ENC_LIGHT=['day','dusk','night','rain'];
+function _fuiApplyEncLight(mode){
+  if(typeof ENC==='undefined'||!ENC.scn)return;
+  const sc=ENC.scn,lbl={day:'Day',dusk:'Dusk',night:'Night',rain:'Rain'};
+  FUI.encLight=mode;
+  const bg={day:'#2a2e2a',dusk:'#3b2e2a',night:'#0d131c',rain:'#202930'}[mode]||'#2a2e2a';
+  sc.background=new THREE.Color(bg).convertSRGBToLinear();
+  sc.traverse(o=>{
+    if(o.isHemisphereLight){o.intensity=(mode==='night'?.38:mode==='dusk'?.72:mode==='rain'?.75:1.0)*(typeof LUX!=='undefined'?LUX:1);}
+    else if(o.isDirectionalLight){
+      o.color.set(mode==='dusk'?'#ffae74':mode==='night'?'#8fb4e8':mode==='rain'?'#b8c8d8':'#ffe2bd').convertSRGBToLinear();
+      o.intensity=(mode==='night'?.65:mode==='dusk'?1.9:mode==='rain'?1.4:2.5)*(typeof LUX!=='undefined'?LUX:1);
+    }
+  });
+  if(ENC.gnd&&ENC.gnd.material){ENC.gnd.material.roughness=mode==='rain'?.38:1;ENC.gnd.material.color.set(mode==='rain'?'#343c40':mode==='night'?'#232830':'#4a4d44').convertSRGBToLinear();}
+  const btn=document.getElementById('fuiEncLight');if(btn)btn.textContent='Light: '+(lbl[mode]||'Day');
+  if(mode==='rain'&&!ENC._rain){
+    const n=240,pos=new Float32Array(n*6);for(let i=0;i<n;i++){const rx=(Math.random()-.5)*240,ry=Math.random()*160,rz=(Math.random()-.5)*240;pos.set([rx,ry,rz,rx+2,ry-12,rz],i*6);}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));
+    ENC._rain=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0xb8d4f0,transparent:true,opacity:.45}));sc.add(ENC._rain);
+  }
+  if(ENC._rain)ENC._rain.visible=(mode==='rain');
+}
+function _fuiApplyEncMod(en,mod){
+  if(typeof ENC==='undefined'||!ENC.obj||!en||typeof _flkKitGeo!=='function'||typeof mesh!=='function')return;
+  if(ENC._kit&&ENC._kit.parent)ENC._kit.parent.remove(ENC._kit);
+  ENC._kit=null;
+  if(!mod)return;
+  const col=(FACTIONS[en.f]&&FACTIONS[en.f].color)||'#f2c94c';
+  const geo=_flkKitGeo(en.f,en.s&&en.s.cls||'tank',0,mod,0,col);
+  if(!geo)return;
+  const m=mesh(geo);m.userData.noRig=1;
+  const host=ENC.obj.children[0]||ENC.obj;
+  host.add(m);ENC._kit=m;
+}
 function _fuiEnhanceEnc(){
-  const ov=typeof ENC!=='undefined'&&ENC.ov;if(!ov||document.getElementById('fuiEncTools'))return;
+  const ov=typeof ENC!=='undefined'&&ENC.ov;if(!ov)return;
   const host=ov.querySelector('.einfo')||ov.querySelector('.epane')||ov;
+  const old=document.getElementById('fuiEncTools');if(old)old.remove();
   const row=document.createElement('div');row.id='fuiEncTools';
   const bFire=document.createElement('button');bFire.type='button';bFire.textContent='Test Fire';
   bFire.onclick=()=>{if(typeof sfxShot==='function'&&typeof cam!=='undefined'&&cam)sfxShot(cam.x,cam.y,14);if(typeof sfxUI==='function')sfxUI(620);};
-  const bCamo=document.createElement('button');bCamo.type='button';bCamo.textContent='Camo: Desert';
+  const bLight=document.createElement('button');bLight.id='fuiEncLight';bLight.type='button';
+  const curL=FUI.encLight||'day';
+  bLight.textContent='Light: '+({day:'Day',dusk:'Dusk',night:'Night',rain:'Rain'}[curL]||'Day');
+  bLight.onclick=()=>{const nxt=FUI_ENC_LIGHT[(FUI_ENC_LIGHT.indexOf(FUI.encLight||'day')+1)%FUI_ENC_LIGHT.length];_fuiApplyEncLight(nxt);};
+  const bCamo=document.createElement('button');bCamo.type='button';bCamo.textContent='Camo: '+({desert:'Desert',green:'Woodland',snow:'Winter'}[FUI.encCamo]||'Desert');
   bCamo.onclick=()=>{
     const ord=['desert','green','snow'],lbl={desert:'Desert',green:'Woodland',snow:'Winter'};
     FUI.encCamo=ord[(ord.indexOf(FUI.encCamo)+1)%ord.length];
@@ -326,8 +435,118 @@ function _fuiEnhanceEnc(){
     const vp=ov.querySelector('canvas');if(vp)vp.style.filter=FUI.encCamo==='snow'?'saturate(.72) brightness(1.08)':FUI.encCamo==='green'?'hue-rotate(14deg) saturate(1.08)':'none';
   };
   const bVo=document.createElement('button');bVo.type='button';bVo.textContent='Voice Preview';
-  bVo.onclick=()=>{const en=typeof ENC!=='undefined'&&ENC.sel;const f=(en&&en.fac)||(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US';if(typeof voLoad==='function')voLoad(f);if(typeof voPlay==='function')voPlay(f,0);};
-  row.append(bFire,bCamo,bVo);host.append(row);
+  bVo.onclick=()=>{const en=typeof ENC!=='undefined'&&ENC.sel;const f=(en&&en.f)||(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US';if(typeof voLoad==='function')voLoad(f);if(typeof voPlay==='function')voPlay(f,0);};
+  row.append(bFire,bLight,bCamo,bVo);
+  host.append(row);
+
+  // #242 Live 3D Retrofit Preview buttons on tanks & RES Technicals
+  const en=typeof ENC!=='undefined'&&ENC.sel;
+  if(en&&!en.b&&(en.k==='tank'||(typeof FFL_BLOC!=='undefined'&&FFL_BLOC[en.f]==='RES'&&/Technical/i.test(en.n||'')))&&typeof ffModInfo==='function'){
+    const modRow=document.createElement('div');modRow.id='fuiEncMods';modRow.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin-top:6px';
+    const mkM=(lbl,m)=>{const b=document.createElement('button');b.type='button';b.textContent=lbl;b.style.cssText='background:#182428;color:#e8f0ec;border:1px solid rgba(127,184,230,.36);border-radius:4px;padding:4px 8px;font:600 11px system-ui,sans-serif;cursor:pointer';
+      b.onclick=()=>{_fuiApplyEncMod(en,m);for(const x of modRow.children)x.style.borderColor='rgba(127,184,230,.36)';b.style.borderColor='#f2c94c';};return b;};
+    modRow.append(mkM('Stock',0));
+    for(let m=1;m<=3;m++){const mi=ffModInfo(en.f,m);modRow.append(mkM(mi.s,m));}
+    const oldM=document.getElementById('fuiEncMods');if(oldM)oldM.remove();
+    host.append(modRow);
+  }else{const oldM=document.getElementById('fuiEncMods');if(oldM)oldM.remove();}
+}
+
+// #250 Personal Service Record Dossier & #243 Unlockable Titles on Profile page
+function _fuiEnhanceProfile(){
+  const o=document.getElementById('idProfile');if(!o)return;
+  const b=o.querySelector('.idbody');if(!b)return;
+  const old=document.getElementById('fuiService');if(old)old.remove();
+  const s=_fuiSvcLoad(),earned=_fuiLoadMedals();
+  const favF=_fuiTopKey(s.facs),favS=_fuiTopKey(s.sts);
+  const wPct=s.n?Math.round(s.w/s.n*100):0;
+  const wrap=document.createElement('div');wrap.id='fuiService';
+  wrap.style.cssText='margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.14)';
+  const h=document.createElement('div');h.className='label';h.textContent='Service Record Dossier';wrap.append(h);
+  const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0;font:12.5px/1.35 system-ui,sans-serif;color:#dbe5df';
+  const stat=(k,v)=>{const d=document.createElement('div');d.style.cssText='background:rgba(255,255,255,.04);padding:6px 9px;border-radius:6px';d.innerHTML='<span style="opacity:.65;font-size:11px;display:block">'+k+'</span><b>'+v+'</b>';grid.append(d);};
+  stat('Record',s.w+'W - '+Math.max(0,s.n-s.w)+'L ('+wPct+'%)');
+  stat('Best Win Streak',String(s.best|0));
+  stat('Favorite Nation',favF&&(typeof FACTIONS!=='undefined'&&FACTIONS[favF]?FACTIONS[favF].name:favF)||'—');
+  stat('Favorite Directive',favS||'—');
+  stat('Heroic Units Raised',String(s.heroes|0));
+  stat('Equipped Title',_fuiCurTitle());
+  wrap.append(grid);
+
+  // #243 Unlockable Commander Title selector
+  const tl=document.createElement('div');tl.className='label';tl.textContent='Commander Title (unlocked via doctrine medals)';wrap.append(tl);
+  const tr=document.createElement('div');tr.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin:6px 0';
+  for(const t of FUI_TITLES){
+    const ok=!t.req||!!earned[t.req];
+    const bt=document.createElement('button');bt.type='button';bt.textContent=(s.title===t.id?'★ ':'')+t.n;
+    bt.disabled=!ok;bt.title=ok?'Equip title':('Unlock by earning the '+t.n+' ribbon');
+    bt.style.cssText='padding:5px 9px;border-radius:5px;border:1px solid '+(s.title===t.id?'#e8c252':'rgba(255,255,255,.2)')+';background:'+(s.title===t.id?'rgba(232,194,82,.18)':'#18221e')+';color:'+(ok?'#eef4f0':'#6f7b75')+';font:600 11.5px system-ui,sans-serif;cursor:'+(ok?'pointer':'not-allowed');
+    bt.onclick=()=>{s.title=t.id;_fuiSvcSave(s);_fuiEnhanceProfile();};
+    tr.append(bt);
+  }
+  wrap.append(tr);
+
+  // Dress-Uniform Ribbon Rack inside Profile
+  const rr=document.createElement('div');rr.className='fui-ribbons';
+  for(const m of FUI.medals){
+    const d=document.createElement('span');d.className='fui-rib';
+    const on=!!earned[m.id];d.style.background=on?m.c:'rgba(255,255,255,.08)';d.style.color=on?'#111':'#889490';
+    d.title=m.n+': '+m.d+(on?' [Earned]':' [Locked]');d.textContent=(on?'★ ':'')+m.n;rr.append(d);
+  }
+  wrap.append(rr);b.append(wrap);
+}
+
+// #235 Interactive Lobby 3D Flagship Showcase (desktop only, throttled ~20 fps, pauses in battle)
+const FUI_SHOW={r:null,scn:null,cam:null,obj:null,fac:'',yaw:.65,drag:0,lx:0,el:null,lastR:0};
+function _fuiTickShowcase(){
+  if(innerWidth<900||(typeof TOUCHUI!=='undefined'&&TOUCHUI)||window.LOADING||document.body.classList.contains('playing')){
+    if(FUI_SHOW.el)FUI_SHOW.el.hidden=true;return;
+  }
+  const pick=document.getElementById('pickP');
+  if(!pick||!pick.offsetParent){if(FUI_SHOW.el)FUI_SHOW.el.hidden=true;return;}
+  if(typeof THREE==='undefined'||typeof makeObj!=='function'||typeof setup!=='object'||!setup.p)return;
+  if(!FUI_SHOW.el){
+    const box=document.createElement('div');box.id='fuiShow';
+    box.style.cssText='margin:8px auto 4px;width:100%;max-width:440px;height:142px;position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(232,194,82,.32);background:radial-gradient(circle at 50% 40%,#242d2b,#0f1414);cursor:grab';
+    const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';box.append(cv);
+    const lb=document.createElement('div');lb.id='fuiShowLbl';lb.style.cssText='position:absolute;left:10px;bottom:6px;font:600 11px system-ui,sans-serif;color:#f3cf65;pointer-events:none;text-shadow:0 1px 4px #000';box.append(lb);
+    box.addEventListener('pointerdown',e=>{FUI_SHOW.drag=1;FUI_SHOW.lx=e.clientX;});
+    window.addEventListener('pointerup',()=>{FUI_SHOW.drag=0;});
+    window.addEventListener('pointermove',e=>{if(!FUI_SHOW.drag)return;FUI_SHOW.yaw+=(e.clientX-FUI_SHOW.lx)*.014;FUI_SHOW.lx=e.clientX;});
+    pick.parentNode.insertBefore(box,pick);FUI_SHOW.el=box;
+    try{
+      const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputColorSpace=THREE.SRGBColorSpace;r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));r.setSize(440,142,false);
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xd8e6ff,0x483c2e,1.4));
+      const d=new THREE.DirectionalLight(0xffe8c8,2.2);d.position.set(-120,180,140);sc.add(d);
+      const cm=new THREE.PerspectiveCamera(34,440/142,1,900);
+      FUI_SHOW.r=r;FUI_SHOW.scn=sc;FUI_SHOW.cam=cm;
+    }catch(_){box.hidden=true;return;}
+  }
+  FUI_SHOW.el.hidden=false;
+  const f=setup.p;
+  if(FUI_SHOW.fac!==f&&FACTIONS[f]){
+    FUI_SHOW.fac=f;
+    if(FUI_SHOW.obj){FUI_SHOW.scn.remove(FUI_SHOW.obj);FUI_SHOW.obj=null;}
+    const lb=document.getElementById('fuiShowLbl');
+    const st=typeof stats==='function'?stats(f,'tank'):null;
+    if(lb)lb.textContent=FACTIONS[f].name+' · '+(st&&st.name||'Main Battle Vehicle')+' · '+_fuiCurTitle();
+    try{
+      if(typeof modelsFor==='function')Promise.resolve(modelsFor([f])).catch(()=>{});
+      const T={id:0,fac:f,F:FACTIONS[f],sup:FACTIONS[f].sup,color:FACTIONS[f].color,dark:'#222',credits:0,upg:{},pw:{},st:null};
+      const s0=st||{hp:500,r:14,cls:'tank',dom:'ground'};
+      const e={id:9,kind:'tank',team:0,isB:false,x:0,y:0,s:s0,hp:s0.hp,max:s0.hp,ang:0,va:0};
+      const g0=G,sPrev=SCN;G={teams:[T],t:0,ents:[],byId:new Map(),map:{theme:'desert'}};SCN=FUI_SHOW.scn;
+      let o=null;try{o=makeObj(e);}finally{G=g0;SCN=sPrev;}
+      if(o){o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o),ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+        const grp=new THREE.Group();o.position.sub(new THREE.Vector3(ct.x,bb.min.y,ct.z));grp.add(o);grp.userData.r=Math.max(sz.x,sz.y,sz.z)||36;FUI_SHOW.scn.add(grp);FUI_SHOW.obj=grp;}
+    }catch(_){}
+  }
+  const now=performance.now();if(now-FUI_SHOW.lastR<50||!FUI_SHOW.r||!FUI_SHOW.obj)return;
+  FUI_SHOW.lastR=now;if(!FUI_SHOW.drag)FUI_SHOW.yaw+=.022;
+  const R=FUI_SHOW.obj.userData.r*1.85+18;
+  FUI_SHOW.cam.position.set(Math.sin(FUI_SHOW.yaw)*R,R*.42,Math.cos(FUI_SHOW.yaw)*R);
+  FUI_SHOW.cam.lookAt(0,FUI_SHOW.obj.userData.r*.2,0);
+  try{FUI_SHOW.r.render(FUI_SHOW.scn,FUI_SHOW.cam);}catch(_){}
 }
 
 // Install idempotent wrappers (zero getBoundingClientRect per frame)
@@ -337,6 +556,18 @@ function _fuiHook(){
   if(typeof updateUI==='function'){
     const _uu=updateUI;
     updateUI=function(){_uu.apply(this,arguments);try{_fuiEnsureHUD();_fuiUpdateSelectionUI();}catch(_){}};
+  }
+  // #227 Bloc-styled order-click ground rings (move / line orders only; keeps attack crisp red/orange)
+  if(typeof ordMark==='function'){
+    const _om=ordMark;
+    ordMark=function(k,x,y,e,o){
+      if(k==='mv'||k==='ln'){
+        const b=_fuiBloc();
+        const col=b==='EUR'?0x72f548:b==='RES'?0xf5be3e:b==='MEC'?0x34e8f5:0x3ef5c8;
+        o=Object.assign({},o,{c:(o&&o.c)||col});
+      }
+      return _om.call(this,k,x,y,e,o);
+    };
   }
   if(typeof radGo==='function'){
     const _rg=radGo;
@@ -358,6 +589,32 @@ function _fuiHook(){
     const _eo=encOpen;
     encOpen=function(){_eo.apply(this,arguments);setTimeout(()=>{try{_fuiEnhanceEnc();}catch(_){}},60);};
   }
+  if(typeof encShow==='function'){
+    const _es=encShow;
+    encShow=function(en){const p=_es.apply(this,arguments);Promise.resolve(p).finally(()=>{setTimeout(()=>{try{_fuiEnhanceEnc();if(FUI.encLight)_fuiApplyEncLight(FUI.encLight);}catch(_){}},30);});return p;};
+  }
+  if(typeof idProfilePage==='function'){
+    const _ip=idProfilePage;
+    idProfilePage=function(){_ip.apply(this,arguments);try{_fuiEnhanceProfile();}catch(_){}};
+  }
+  if(typeof idFinish==='function'){
+    const _if=idFinish;
+    idFinish=function(winner,won){
+      const res=_if.apply(this,arguments);
+      try{
+        if(G&&!G.sandbox&&G.teams&&G.teams[ME]){
+          const T=G.teams[ME],s=_fuiSvcLoad();
+          s.n=(s.n|0)+1;if(won){s.w=(s.w|0)+1;s.streak=(s.streak|0)+1;s.best=Math.max(s.best|0,s.streak);}else s.streak=0;
+          s.facs[T.fac]=(s.facs[T.fac]|0)+1;
+          const st=typeof ffCurSt==='function'?ffCurSt(T):null;if(st&&st.n)s.sts[st.n]=(s.sts[st.n]|0)+1;
+          const hCnt=(G.ents||[]).filter(e=>!e.isB&&e.team===ME&&(e.rank||0)>=3).length;
+          s.heroes=(s.heroes|0)+hCnt;
+          _fuiSvcSave(s);
+        }
+      }catch(_){}
+      return res;
+    };
+  }
   // Major-kill ticker wired to FXH.die (lightweight, view-only)
   if(typeof FXH!=='undefined'&&FXH.die){
     const _hd=FXH.die;
@@ -378,6 +635,6 @@ function _fuiHook(){
     const t=ev.target;if(!t||!(t.id==='fac'||t.id==='facSel'||t.name==='fac'))return;
     const f=t.value;if(f&&f!==FUI.lastFac){FUI.lastFac=f;if(typeof fauStinger==='function')fauStinger('build');}
   });
-  setInterval(_fuiTick,120);
+  setInterval(()=>{_fuiTick();try{_fuiTickShowcase();}catch(_){}},120);
 }
 _fuiHook();

@@ -110,14 +110,17 @@ function _fauSyncReverb(){
 function _fauHook(){
   if(FAU.hooked)return;FAU.hooked=1;
 
-  // 1) Unit-class voice radio filters + live EW static burst
+  // 1) Unit-class voice radio filters + live EW static burst + #183 sign-off squelches + #184 stress intensity
   if(typeof voPlayBuf==='function'){
     const _vp=voPlayBuf;
     voPlayBuf=function(buf,o,d,vol,rate,opts){
       const u=_fauUnit();
       if(u&&AU&&AU.ctx&&AU.vox){
-        const jammed=_fauNearEnemyJam(u);
-        if(jammed)_fauNoise(AU.vox,AU.ctx.currentTime,Math.min(.55,d*.6),'bandpass',1850,920,.055,1.2);
+        const jammed=_fauNearEnemyJam(u),c=AU.ctx,t0=c.currentTime,fac=_fauFac(),b=_fauBloc(fac);
+        if(jammed)_fauNoise(AU.vox,t0,Math.min(.55,d*.6),'bandpass',1850,920,.055,1.2);
+        // #184 Stress-adaptive intensity when damaged (<35% HP) or hit within last 4 s
+        const stressed=(u.max>0&&u.hp/u.max<.35)||(typeof G!=='undefined'&&G&&G.t-(u.hitT||-99)<4);
+        if(stressed)_fauNoise(AU.vox,t0,Math.min(.75,d*.85),'lowpass',360,140,.034,.9);
         // Subtle rate shift per unit class for authentic mic identity without extra graph leaks
         let r=rate||1;
         if(u.s){
@@ -126,13 +129,22 @@ function _fauHook(){
           else if(u.s.dom==='naval')r*=.92;
           else if(u.kind==='sniper')r*=.96;
         }
+        if(stressed)r*=1.04;
+        // #183 Faction-flavor radio sign-off squelch scheduled cleanly at clip end
+        if(AU.voiceOn&&_fauCap(20)){
+          const tEnd=t0+Math.max(.08,Math.min(2.5,d/Math.max(.5,r)))+.01;
+          if(b==='RES'){_fauTone(AU.vox,tEnd,'square',1480,1480,.035,.018,.003);_fauNoise(AU.vox,tEnd+.032,.045,'highpass',2400,1500,.028,1.5);}
+          else if(b==='EUR')_fauNoise(AU.vox,tEnd,.095,'bandpass',1650,920,.034,1.3);
+          else if(b==='MEC'){_fauTone(AU.vox,tEnd,'triangle',1180,1560,.04,.022,.004);_fauTone(AU.vox,tEnd+.045,'triangle',1560,1180,.035,.018,.004);}
+          else{_fauTone(AU.vox,tEnd,'sine',1760,1760,.028,.02,.003);_fauTone(AU.vox,tEnd+.034,'sine',1320,1320,.028,.018,.003);}
+        }
         return _vp.call(this,buf,o,d,vol,r,opts);
       }
       return _vp.apply(this,arguments);
     };
   }
 
-  // 2) Faction weapon / cannon EQ signatures Layered subtly on sfxShot
+  // 2) Faction weapon / cannon EQ signatures + #181 autoloader vs manual tank reload clanks
   if(typeof sfxShot==='function'){
     const _ss=sfxShot;
     sfxShot=function(x,y,s){
@@ -140,11 +152,19 @@ function _fauHook(){
       if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!_fauCap(18))return;
       if(s<=5||Math.random()>.38)return;
       const sp=typeof spatial==='function'?spatial(x,y):null;if(!sp||sp.v<.14)return;
-      const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,.4):AU.sfx;if(!d)return;
-      const b=_fauBloc(_fauFac());
+      const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,.9):AU.sfx;if(!d)return;
+      const f=_fauFac(),b=_fauBloc(f);
       if(s>=12){
         // Heavy cannon metallic breech / muzzle thump tailored by bloc
         _fauTone(d,t,'triangle',b==='EUR'?132:b==='WST'?108:118,46,.16,.11*sp.v,.006);
+        // #181 Zoomed-in autoloader whirr vs manual breech slam
+        const now=performance.now();
+        if(typeof cam!=='undefined'&&cam&&cam.dist<420&&now-(FAU.reloadT||0)>450){
+          FAU.reloadT=now;
+          const autoL=f==='RU'||f==='CN'||f==='UA'||f==='KP'||f==='FR'||f==='JP'||f==='KR';
+          if(autoL){_fauTone(d,t+.36,'sawtooth',340,480,.19,.028*sp.v,.02);_fauNoise(d,t+.54,.04,'bandpass',1900,1100,.04*sp.v,2.5);}
+          else{_fauNoise(d,t+.44,.065,'bandpass',1250,420,.055*sp.v,1.8);_fauTone(d,t+.45,'triangle',220,95,.07,.045*sp.v,.005);}
+        }
       }else if(s>=6&&b==='RES'){
         // Crisp rocket rail hiss signature
         _fauNoise(d,t,.22,'bandpass',1500,3200,.06*sp.v,2.1);
@@ -196,7 +216,22 @@ function _fauHook(){
     };
   }
 
-  // 6) Cooling-embers quiet post-battle bed + terrain reverb sync + incoming shell whistle poll
+  // 6) #188 Regional incoming strike sirens layered on sfxAlarm
+  if(typeof sfxAlarm==='function'){
+    const _sa=sfxAlarm;
+    sfxAlarm=function(){
+      _sa.apply(this,arguments);
+      if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx||!_fauCap(20))return;
+      const now=performance.now();if(now-(FAU.sirenT||0)<3000)return;FAU.sirenT=now;
+      const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;if(!d)return;
+      const b=_fauBloc(_fauFac());
+      if(b==='EUR'){_fauTone(d,t,'sawtooth',420,860,.45,.045,.04);_fauTone(d,t+.48,'sawtooth',860,420,.45,.042,.04);}
+      else if(b==='RES'||b==='MEC'){for(let i=0;i<3;i++)_fauTone(d,t+i*.22,'triangle',980,740,.14,.045,.01);}
+      else{for(let i=0;i<2;i++)_fauTone(d,t+i*.34,'sawtooth',680,560,.24,.04,.02);}
+    };
+  }
+
+  // 7) Cooling-embers bed + terrain reverb + incoming whistle + #176 distinct engine audio families
   if(typeof droneAudio==='function'){
     const _da=droneAudio;
     droneAudio=function(dt){
@@ -208,6 +243,27 @@ function _fauHook(){
       }
       if(typeof G!=='undefined'&&G&&G.strikes&&G.strikes.length){
         for(let i=0;i<G.strikes.length;i++){const st=G.strikes[i];if(st&&st.t>0&&st.t<1.25&&st.t>.95){fauShellWhistle(st.x,st.y);break;}}
+      }
+      // #176 Distinct engine audio families when zoomed close to a moving selected ground vehicle
+      if(typeof cam!=='undefined'&&cam&&cam.dist<420&&AU&&AU.ctx&&AU.sfxOn&&!audioHeld()&&_fauCap(16)){
+        const now=performance.now();
+        if(now-(FAU.engT||0)>560){
+          const u=_fauUnit();
+          if(u&&!u.isB&&u.s&&u.s.dom==='ground'&&u.s.cls!=='inf'&&u.mv&&G&&G.t-u.mv<.5){
+            FAU.engT=now;
+            const sp=typeof spatial==='function'?spatial(u.x,u.y):null;
+            if(sp&&sp.v>.14){
+              const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,.65):AU.sfx;
+              const f=_fauFac(),b=_fauBloc(f);
+              if(d){
+                if(f==='US'&&u.s.cls==='tank'){_fauTone(d,t,'sine',480,530,.48,.018*sp.v,.08);_fauNoise(d,t,.46,'bandpass',900,1150,.018*sp.v,2.2);}
+                else if(f==='RU'||f==='CN'||f==='UA'||f==='KP'){_fauTone(d,t,'sawtooth',62,68,.5,.024*sp.v,.08);_fauNoise(d,t,.46,'lowpass',240,180,.028*sp.v,1.1);}
+                else if(b==='RES'&&/Technical/i.test(u.s.name||'')){_fauTone(d,t,'sawtooth',95,108,.44,.02*sp.v,.05);_fauNoise(d,t,.42,'bandpass',540,420,.02*sp.v,1.6);}
+                else{_fauTone(d,t,'triangle',86,96,.48,.02*sp.v,.08);_fauNoise(d,t,.44,'bandpass',420,520,.018*sp.v,1.4);}
+              }
+            }
+          }
+        }
       }
     };
   }
