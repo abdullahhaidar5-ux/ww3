@@ -427,14 +427,22 @@ function _cinTick(dt){
         // Unit body language micro-animations (never touches SOLB instanced batches)
         const P=o.userData.parts,uFac=(G.teams&&G.teams[e.team]&&G.teams[e.team].fac)||'';
         if(P&&e.s){
-          // Hull accel/brake pitch & cannon recoil rock
+          // Faction driving gait: stabilized western armor vs heavy diesel brake-rock vs agile technical body-roll + KR/JP firing crouch
           const lp=CIN.lastPos.get(o);
           if(lp){
             const vx=(o.position.x-lp.x)/Math.max(.016,dt),vz=(o.position.z-lp.z)/Math.max(.016,dt);
             const spd=Math.hypot(vx,vz),dv=spd-(lp.spd||0);
-            const wantPitch=Math.max(-.09,Math.min(.09,-dv*0.0028));
-            lp.p=(lp.p||0)+(wantPitch-(lp.p||0))*Math.min(1,dt*6);
-            if(P.hull)P.hull.rotation.x=lp.p;
+            const curY=o.rotation.y||0,dyaw=lp.y!=null?Math.atan2(Math.sin(curY-lp.y),Math.cos(curY-lp.y)):0;
+            const stab=uFac==='US'||uFac==='DE'||uFac==='KR'||uFac==='JP'||uFac==='GB'||uFac==='FR'||uFac==='IL';
+            const heavy=uFac==='RU'||uFac==='KP'||uFac==='IR'||uFac==='IN'||uFac==='PK';
+            const tech=(uFac==='DW'||uFac==='OB'||uFac==='RS'||uFac==='RV')&&(e.kind==='jeep'||e.kind==='raidlead'||e.kind==='atgm');
+            const pGain=stab?0.0014:heavy?0.0038:tech?0.0032:0.0026,pLim=stab?.055:heavy?.11:.09;
+            let wantPitch=Math.max(-pLim,Math.min(pLim,-dv*pGain));
+            if((uFac==='KR'||uFac==='JP')&&e.s.cls==='tank'&&typeof ULF!=='undefined'&&ULF.recoil&&ULF.recoil.has(o))wantPitch-=.045;
+            lp.p=(lp.p||0)+(wantPitch-(lp.p||0))*Math.min(1,dt*(stab?9:5.5));
+            const wantRoll=tech?Math.max(-.09,Math.min(.09,dyaw*spd*0.0014)):0;
+            lp.r=(lp.r||0)+(wantRoll-(lp.r||0))*Math.min(1,dt*6);
+            if(P.hull){P.hull.rotation.x=lp.p;if(tech||Math.abs(lp.r)>.001)P.hull.rotation.z=lp.r;}
             // Idle turret ±20° overwatch scan when stationary and without target
             if(P.turret&&spd<3&&!e.target&&e.s.dom==='ground'&&e.s.cls!=='inf'){
               P.turret.rotation.y+=Math.sin(now*.55+e.id*1.3)*.0022;
@@ -444,9 +452,9 @@ function _cinTick(dt){
               P.turret.rotation.x=-.22;
               if(Math.random()<dt*.22&&inView(e.x,e.y,.2))part({x:e.x,y:e.y,h:o.position.y+12,vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(55,95),add:true,c:[2.8,2.2,.6],s:3.2,d:.85,a:.9,prio:0});
             }
-            lp.x=o.position.x;lp.z=o.position.z;lp.spd=spd;
+            lp.x=o.position.x;lp.z=o.position.z;lp.spd=spd;lp.y=curY;
           }else{
-            CIN.lastPos.set(o,{x:o.position.x,z:o.position.z,spd:0,p:0});
+            CIN.lastPos.set(o,{x:o.position.x,z:o.position.z,spd:0,p:0,r:0,y:o.rotation.y||0});
           }
           // Drone terminal dive pitch
           if(e.s.cls==='drone'&&e.target&&!e.target.dead){
@@ -458,32 +466,32 @@ function _cinTick(dt){
           // Supply Truck cargo indicator (visible when carrying supplies)
           if(e.kind==='truck'&&P.cargo)P.cargo.visible=(e.load||0)>0;
         }
-        // Night vehicle headlights (IR blackout vs twin LED vs warm halogen vs asymmetric amber) & ship nav lights
+        // Night vehicle headlights (+X forward frame: cos(fwd), -sin(fwd)) & ship nav lights
         if(isNight&&ni<16&&e.s&&e.s.dom!=='air'&&inView(e.x,e.y,.15)){
           let lt=CIN.lightPool[ni++];
           if(!lt){
             const m=new THREE.Mesh(_cinGeo('sph'),_cinMat(0xfff1c4,.85,true));
             m.scale.setScalar(2.4);m.userData.noDepth=true;SCN.add(m);lt={m};CIN.lightPool.push(lt);
           }else if(lt.m.parent!==SCN)SCN.add(lt.m);
-          const fwd=o.rotation.y||0,off=(e.s.r||12)*.7;
+          const fwd=o.rotation.y||0,off=(e.s.r||12)*.7,fx=Math.cos(fwd)*off,fz=-Math.sin(fwd)*off;
           lt.m.visible=true;
           if(e.s.dom==='naval'){
             lt.m.material=_cinMat((e.id&1)?0xff2e2a:0x2cff68,.9,true);
-            lt.m.position.set(e.x+Math.cos(fwd)*off,o.position.y+5,e.y-Math.sin(fwd)*off);
+            lt.m.position.set(e.x+fx,o.position.y+5,e.y+fz);
           }else if(uFac==='US'||uFac==='IL'||uFac==='GB'){
             lt.m.material=_cinMat(0x7a9cff,.48,true); // dim IR blackout slit-lights
-            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+            lt.m.position.set(e.x+fx,o.position.y+4,e.y+fz);
           }else if(uFac==='CN'||uFac==='SA'||uFac==='AE'||uFac==='JP'||uFac==='KR'){
             lt.m.material=_cinMat(0xebf7ff,.92,true); // crisp white LED
-            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+            lt.m.position.set(e.x+fx,o.position.y+4,e.y+fz);
           }else if(uFac==='DW'||uFac==='OB'||uFac==='RS'||uFac==='RV'){
             const flick=Math.sin(now*14+e.id*5)>-.35;
             lt.m.visible=flick;
             lt.m.material=_cinMat(0xffa644,.52,true); // asymmetric dim amber
-            lt.m.position.set(e.x+Math.sin(fwd)*off+Math.cos(fwd)*2.2,o.position.y+3.8,e.y+Math.cos(fwd)*off-Math.sin(fwd)*2.2);
+            lt.m.position.set(e.x+fx+Math.sin(fwd)*2.2,o.position.y+3.8,e.y+fz+Math.cos(fwd)*2.2);
           }else{
             lt.m.material=_cinMat(0xffe08a,.82,true); // warm halogen (RU/KP/IN/PK/etc.)
-            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+            lt.m.position.set(e.x+fx,o.position.y+4,e.y+fz);
           }
         }
       }

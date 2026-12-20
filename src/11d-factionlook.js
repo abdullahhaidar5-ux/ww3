@@ -46,28 +46,70 @@ function _flkTint(hex){
 // Vehicle root frame (o) faces +X forward, -X rear, +/-Z sides; tanks already carry raycast-fitted kitGeo() and tankModGeo().
 function _flkKitGeo(fac,cls,rank,mod,inv,col){
   const rt=rank>=3?3:rank>=1?1:0,th=(G&&G.map&&G.map.theme)||'desert';
-  const k=fac+'|'+cls+'|'+rt+'|'+mod+'|'+inv+'|'+(rt>=3?col:'')+'|'+th;
+  const k=fac+'|'+cls+'|'+rt+'|'+mod+'|'+inv+'|'+(rt>=3||inv?col:'')+'|'+th;
   let geo=FLK.kitCache.get(k);if(geo)return geo;
   if(typeof Bld!=='function')return null;
   const B=Bld(),baseCol=_flkTint((FLOOK[fac]&&FLOOK[fac].veh)||'#5d604d'),dk='#2d312c';
+  const isRes=fac==='IR'||fac==='RS'||fac==='DW'||fac==='RV'||fac==='OB';
+  const isEur=fac==='RU'||fac==='KP'||fac==='UA'||fac==='CN';
+  const isMec=fac==='TR'||fac==='SA'||fac==='PK'||fac==='AE'||fac==='EG'||fac==='IN';
   let any=false;
   if(cls!=='tank'&&mod>0){
     if(mod===1){
-      B.box(2.2,2.4,10.2,12.0,4.2,0,baseCol);
-      B.box(1.0,1.2,11.0,13.1,3.2,0,dk);
+      if(isRes){
+        B.box(2.0,2.8,10.6,12.2,4.1,0,'#46423a');
+        for(let z=-4;z<=4;z+=2)B.box(1.1,1.6,.5,13.4,3.4,z,'#6e6656');
+      }else if(isEur){
+        B.box(2.6,2.2,10.4,12.2,3.8,0,baseCol,0,0,.22);
+        B.box(1.0,.9,11.0,13.2,2.9,0,dk);
+      }else{
+        B.box(2.0,2.4,10.2,12.0,4.2,0,baseCol);
+        B.box(1.0,1.2,11.0,13.1,3.2,0,dk);
+      }
       any=true;
     }else if(mod===2){
-      for(const s of [-1,1]){B.box(9.2,2.6,.45,-6.0,6.2,s*6.8,baseCol);B.box(9.4,.4,.65,-6.0,7.5,s*6.8,dk);}
+      if(isRes){
+        for(const s of [-1,1]){B.box(8.8,3.2,.45,-5.8,6.5,s*6.9,'#4b493c',s*.14,0,0);B.box(9.0,.4,.65,-5.8,8.0,s*6.9,'#262824');}
+      }else if(isEur){
+        for(const s of [-1,1]){B.box(9.6,.45,.55,-6.0,7.2,s*6.9,dk);B.box(9.6,.45,.55,-6.0,5.2,s*6.9,dk);
+          for(let x=-10;x<=-2;x+=2)B.box(.32,2.6,.4,x,6.2,s*6.9,baseCol);}
+      }else{
+        for(const s of [-1,1]){B.box(9.2,2.6,.48,-6.0,6.2,s*6.8,baseCol);B.box(9.4,.42,.68,-6.0,7.5,s*6.8,dk);}
+      }
       any=true;
     }else if(mod===3){
-      B.box(2.8,2.2,2.8,-11.0,7.2,-3.8,dk);
-      B.cyl(.11,.16,7.6,5,-11.0,11.2,-3.8,'#242723');
+      if(isRes){
+        B.box(3.2,2.0,3.2,-10.8,7.1,-3.6,'#3a382e');
+        B.cyl(.10,.14,8.2,5,-10.8,11.8,-3.6,'#222420');
+      }else if(isEur){
+        B.box(2.8,2.4,2.8,-11.0,7.3,-3.8,dk);
+        for(const z of [-4.4,-3.2])B.cyl(.09,.13,7.8,5,-11.0,11.4,z,'#242723');
+      }else{
+        B.cyl(1.4,1.6,1.2,10,-10.8,7.2,-3.6,'#d8d6ce');
+        B.cyl(.11,.15,7.4,5,-11.0,11.2,-3.6,'#242723');
+      }
       any=true;
     }
   }
-  if(rt>=1&&cls==='tank'){B.cyl(.58,.58,.55,8,12.5,9.2,0,rt>=3?'#d8b248':'#dad4c4',0,0,Math.PI/2);any=true;}
+  if(rt>=1){
+    const ins=isRes?(fac==='OB'?'#22b855':'#2aa055'):isEur?'#c82828':isMec?'#d8b448':'#e2c052';
+    const tri=rt>=3?'#f2cf58':ins;
+    if(cls==='tank'){
+      for(const s of [-1,1]){B.box(2.2,.8,.22,2.5,8.4,s*6.6,tri);B.box(2.5,.28,.24,2.5,7.85,s*6.6,ins);}
+      B.cyl(.52,.52,.45,8,12.5,9.1,0,rt>=3?'#d8b248':'#dad4c4',0,0,Math.PI/2);
+    }else{
+      for(const s of [-1,1])B.box(2.0,.72,.22,-1.0,6.2,s*7.4,tri);
+    }
+    any=true;
+  }
   if(rt>=3){B.cyl(.10,.15,8.5,5,-13.5,12.25,-4.2,dk);B.box(3.0,1.4,.16,-15.0,15.6,-4.2,col||'#d8b248');any=true;}
-  if(inv){for(const s of [-1,1])B.box(6.5,1.0,.25,-2.0,5.4,s*10.8,'#d4ad2a');any=true;}
+  if(inv){
+    // Authentic captured trophy repaint: matte painted-over flank patch + captor color bar + rear spare wheel + compact field pennant
+    for(const s of [-1,1]){B.box(6.8,1.5,.22,-2.0,5.2,s*10.7,'#3d4039');B.box(6.4,.62,.26,-2.0,5.3,s*10.82,col||'#d4ad2a');}
+    B.cyl(1.45,1.45,.7,10,-12.6,5.2,0,'#1e201d',Math.PI/2,0,0);
+    B.cyl(.09,.12,6.2,5,-12.8,10.2,4.0,dk);B.box(2.2,1.1,.14,-14.0,12.6,4.0,col||'#d4ad2a');
+    any=true;
+  }
   if(!any)return null;
   geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
   FLK.kitCache.set(k,geo);return geo;

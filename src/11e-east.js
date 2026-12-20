@@ -46,13 +46,15 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
     H.box(3.2,2.3,2.6,2,5.5,0,P.o);H.cyl(.9,.9,1.1,10,3.9,5.5,0,'#1a2528',0,0,Math.PI/2);H.sph(.6,4.6,5.5,0,'#2c4448');
   }else if(kind==='ew'){ // electronic-warfare truck: shelter with ribs, folded antenna mast, outriggers, twin dishes on a turning head
     S.box(14.5,1.2,12.8,-6.5,18.5,0,P.d);S.box(14,7.4,11.6,-7,22.9,0,P.o);S.box(14.4,.5,12,-7,26.8,0,P.d);
-    for(const x of [-13,-10,-7,-4,-1])for(const sg of [-1,1])S.box(.45,6.8,.35,x,22.9,sg*5.95,P.d);
+    for(const x of [-13,-10,-7,-4,-1])for(const sg of [-1,1])S.box(.45,6.8,.35,x,22.9,sg*5.95,fac==='CN'?'#b8bec2':P.d);
+    if(fac==='KP')for(const sg of [-1,1])S.box(13.6,.7,.28,-7,20.1,sg*6.02,'#9c2222');
+    if(fac==='RU')S.cyl(1.15,1.15,3.2,8,-13.2,20.2,4.8,'#454b34',Math.PI/2,0,0);
     S.box(.3,5,3,1,22.1,-2,P.d);for(const sg of [-1,1])S.box(.3,2.3,2.7,-2.5,22.9,sg*6,'#2a2c28');
     for(const [x,z] of [[-14,-7.8],[-14,7.8],[-1.5,-8.2],[-1.5,8.2]]){S.box(.9,.9,5.4,x,17.9,z*.8+(z>0?2.6:-2.6),P.d,0,0,0);S.box(3,.5,3,x,14.2,z*1.02,'#2a2b26');S.box(.8,4,.8,x,16.3,z,P.d);}
     S.cyl(.5,.6,4,8,-12.5,29.2,-4,P.d);S.cyl(.2,.2,3.5,6,-12.5,31.8,-4,P.m);
     H.box(1.2,5,1.2,0,2.5,0,P.d);H.cyl(.5,.5,5,8,0,5.2,0,'#2c2e29');
     for(const sg of [-1,1]){H.cyl(4.6,.9,1.3,16,0,6.5,sg*4.6,P.m,Math.PI/2.5,0,0);H.cyl(.28,.28,3.3,6,0,7.5,sg*4.6,'#2a2b26',Math.PI/2.5,0,0);H.box(.5,.5,.5,0,9,sg*4.6,'#2a2b26');}
-    for(let i=0;i<3;i++)H.box(.35,2.8,2.1,-1.6,7+i*.15,-3+i*3,P.l);
+    for(let i=0;i<3;i++)H.box(.35,2.8,2.1,-1.6,7+i*.15,-3+i*3,fac==='CN'?'#b8bec2':P.l);
   }else if(kind==='dozer'){ // Soviet/Russian B10M/T-170 armored bulldozer: 7-roller low-drive tracks, dual vertical front rams, 5-seg C-blade, ROPS cab, rear winch + 2-shank ripper
     const TR='#25251f',TRD='#181814',ST='#4b4e44',ED='#92979c',CR='#c2cbd0',GL='#1b2830',Y=P.w==='#85703f'?'#a58a31':P.w==='#8a7442'?'#9a8a38':'#8f8036',Yd=P.d;
     for(const sg of [-1,1]){const z=sg*6.5;
@@ -97,6 +99,8 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
     const L=kind==='lander'?52:kind==='minel'?50:46,Wd=kind==='lander'?22:18,hl=L/2;
     // hull body, waterline stripe, stepped bow, transom
     S.box(L*.66,5.2,Wd,-L*.17,2.6,0,HU);S.box(L*.66,1.4,Wd+.1,-L*.17,.9,0,BT);
+    if(fac==='KP')for(const sg of [-1,1])S.box(L*.32,.55,.22,L*.02,4.4,sg*(Wd*.5+.08),'#a42424');
+    if(fac==='CN')for(const sg of [-1,1])S.box(L*.22,.45,.22,L*.08,4.6,sg*(Wd*.5+.08),'#b8bec2');
     if(kind==='lander'){
       S.box(L*.34,4.4,Wd*.78,L*.33,2.2,0,HU);S.box(L*.34,1.4,Wd*.78+.1,L*.33,.9,0,BT);S.box(L*.34,.5,Wd*.72,L*.33,4.6,0,DK);
     }else{const bw=[[.9,.8],[.72,.62],[.5,.5],[.28,.4]];let bx=L*.16;for(const [f,ln] of bw){const l=L*.16*ln*1.4;S.box(l,5.2,Wd*f,bx+l/2,2.6,0,HU);S.box(l,1.4,Wd*f+.1,bx+l/2,.9,0,BT);bx+=l*.82;}}
