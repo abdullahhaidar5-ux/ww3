@@ -469,7 +469,7 @@ function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Arra
   T.pw={};for(const k in (d.pw||{}))if(POWERS[k]){const v=d.pw[k];T.pw[k]=Array.isArray(v)?{cd:+v[0]||0,lv:+v[1]||1}:{cd:+v||0,lv:1};}
   if(!d.rv||!d.rv.length){if(!T.reveals||T.reveals.length)T.reveals=[];}else T.reveals=d.rv.map(([x,y,r,t])=>({x,y,r,t}));
   T.rally=d.rl?{x:d.rl[0],y:d.rl[1]}:null;
-  if(Array.isArray(d.oil))d.oil.forEach((v,i)=>{const o=G.oil[i];if(o&&Array.isArray(v)){o.owner=v[0];if(Array.isArray(v[1]))o.cp=v[1].map(x=>+x||0);o.dead=!!v[2];o.hp=+v[3]||0;}});if(Array.isArray(d.out))d.out.forEach((x,i)=>{if(G.teams[i]&&x&&!G.teams[i].out){G.teams[i].out=true;if(i===ME&&!NET.spec)showElim();}});
+  if(Array.isArray(d.oil))d.oil.forEach((v,i)=>{const o=G.oil[i];if(o&&Array.isArray(v)){o.owner=v[0];if(Array.isArray(v[1]))o.cp=v[1].map(x=>+x||0);o.dead=!!v[2];o.hp=+v[3]||0;o.cont=v[4]?1:0;}});if(Array.isArray(d.out))d.out.forEach((x,i)=>{if(G.teams[i]&&x&&!G.teams[i].out){G.teams[i].out=true;if(i===ME&&!NET.spec)showElim();}});
   if(Array.isArray(d.dcg)&&G.lgd)G.lgd.ch=d.dcg.map(([id,x,y,team,bi,det])=>({id,x,y,team,bi,dt:det?{[ME]:1e9}:{}}));
   if(d.lg&&G.lgd)lgApply(d.lg);
   if(Array.isArray(d.sf))G.sfd=d.sf;

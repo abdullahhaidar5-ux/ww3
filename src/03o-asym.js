@@ -609,11 +609,12 @@ function asymOnKill(e, killerTeam, src) {
   // RV Instant Strongpoint RPG spawn (30s cooldown per grid cell)
   if (e.isB && e.rvStrong && (!VA.rvCd || VA.rvCd < G.t) && typeof addUnit === 'function') {
     VA.rvCd = G.t + 30;
-    const nu = addUnit(VT.id, 'at', e.x + 12, e.y + 12);
+    const sp = (typeof nearestPassXY === 'function' && nearestPassXY('ground', e.x + 12, e.y + 12)) || [e.x + 12, e.y + 12];
+    const nu = addUnit(VT.id, 'at', sp[0], sp[1]);
     if (nu) FXE('txt', [e.x | 0, e.y | 0, 'STRONGPOINT RPG!', VT.id, -2]);
   }
   // Surviving Veteran Crew bailout on destroyed veteran tanks
-  if (!e.isB && !e.sold && e.s && e.s.cls === 'tank' && (e.rank || 0) >= 1 && (typeof msOf !== 'function' || msOf(VT.fac).rout !== 0)) {
+  if (!e.isB && !e.sold && e.s && e.s.cls === 'tank' && (e.rank || 0) >= 1 && (typeof msOf !== 'function' || msOf(VT.fac).rout !== 0) && (typeof passXY !== 'function' || passXY('ground', e.x, e.y))) {
     if (VA.vets.length < 8 && typeof addUnit === 'function') {
       const cr = addUnit(VT.id, 'inf', e.x, e.y);
       if (cr) {

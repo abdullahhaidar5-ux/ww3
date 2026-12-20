@@ -825,14 +825,17 @@ function groundH0(x,y){if(!G||!G.map)return 0;const M=G.map,ed=-M.edge(x,y);
   let h=0;if(ed<50){const k=Math.max(0,Math.min(1,(ed+30)/80));h=-18+18*k*k*(3-2*k);}
   const far=Math.max(0,Math.min(1,(ed-90)/260));let bf=1;
   if(far>0){for(let bi=0;bi<BASES.length;bi++){const b=BASES[bi],dx=x-b[0],dy=y-b[1];if(dx>-580&&dx<580&&dy>-580&&dy<580){const d2=dx*dx+dy*dy;if(d2<336400){const v=(Math.sqrt(d2)-330)/250;if(v<=0){bf=0;break;}if(v<bf)bf=v;}}}
-  if(bf>0){h+=far*bf*(5+7*Math.sin(x*.0042+1.3)*Math.cos(y*.0051+.4)+4*Math.sin(x*.011+y*.007));
+  if(bf>0){h+=far*bf*(6+9.5*Math.sin(x*.0024+1.1)*Math.cos(y*.0028+.5)+5*Math.sin(x*.0052-y*.0037+.8)+2.4*Math.sin(x*.0105+y*.0074));
   let onR=0;
   if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
   if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
   if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
-  const fv=far*bf*mask;if(fv>.5){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.5,.8,fv);const rr=1-Math.pow(Math.abs(Math.sin(x*.009+y*.004+n1*2.4)),1.8),n2=.5+.5*Math.sin(x*.021+y*.013)*Math.cos(x*.011-y*.019),e=rr*(.75+.25*n2);
-  const mesa=(sm(.2,.9,e)*13+sm(.55,1.05,e)*5)*(M.rough||1),cap=sm(.4,.75,e)*.6*(Math.sin(x*.07+y*.05)*1.5+Math.sin(x*.13-y*.09));h+=gate*(1-onR)*(mesa+cap+sm(.3,.5,e)*5);}}}}}}
-  if(ed>=50)h=Math.max(h,-1);if(M.hasMtn){const m=M.mf(x,y);if(m>-90){const k=Math.max(0,Math.min(1,(m+90)/130)),sk=k*k*(3-2*k);const nn=.82+.12*Math.sin(x*.021+y*.017)+.08*Math.sin(x*.057-y*.049);const cr=1-Math.abs(Math.sin(x*.034+Math.sin(y*.021)*2.2)),cr2=1-Math.abs(Math.sin(y*.047+Math.sin(x*.029)*1.8));h+=sk*(48+.5*Math.min(Math.max(m,0),220))*nn+sk*(cr*cr*16+cr2*cr2*9)+Math.max(0,m)*.06*Math.abs(Math.sin(x*.09+y*.07));}}return h;}
+  const fv=far*bf*mask;if(fv>.45){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.45,.8,fv);
+  const rr1=1-Math.pow(Math.abs(Math.sin(x*.0068+y*.0032+n1*2.6)),1.55),rr2=1-Math.pow(Math.abs(Math.sin(x*.0145-y*.0098+n1*1.9)),1.7),e=rr1*(.68+.32*rr2);
+  const rawH=(sm(.18,.92,e)*23+sm(.50,1.0,e)*13)*(M.rough||1),terrStep=Math.sin(rawH*.48)*.85*sm(.22,.75,e);
+  const cap=sm(.42,.82,e)*(Math.sin(x*.042+y*.031)*1.4+Math.sin(x*.085-y*.061)*.75);
+  h+=gate*(1-onR)*(rawH+terrStep+cap+sm(.28,.52,e)*5);}}}}}}
+  if(ed>=50)h=Math.max(h,-1);if(M.hasMtn){const m=M.mf(x,y);if(m>-110){const k=Math.max(0,Math.min(1,(m+110)/145)),sk=k*k*(3-2*k);const nn=.84+.11*Math.sin(x*.019+y*.015)+.07*Math.sin(x*.051-y*.043);const cr1=Math.pow(1-Math.abs(Math.sin(x*.026+Math.sin(y*.018)*2.4)),1.6),cr2=Math.pow(1-Math.abs(Math.sin(y*.041+Math.sin(x*.024)*1.9)),1.8),gully=Math.abs(Math.sin(x*.019-y*.023+Math.sin(x*.007)*2.2));h+=sk*(64+.68*Math.min(Math.max(m,0),240))*nn+sk*(cr1*24+cr2*13-(1-gully)*7)+Math.max(0,m)*.08*Math.abs(Math.sin(x*.075+y*.062));}}return h;}
 function terrTexMax(){let m=3072;try{const s=typeof SET!=='undefined'&&SET?SET.gfx:'auto';if(s==='low'||s==='med'||(s!=='high'&&matchMedia('(pointer:coarse)').matches))m=2048;}catch(e){}
   return Math.min(m,(typeof R3!=='undefined'&&R3&&R3.capabilities)?R3.capabilities.maxTextureSize:4096);}
 // Battle start splits the terrain in two: paintTerrain() inside newGame only plans it (everything the simulation needs,
@@ -876,11 +879,12 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
       if(e>125){u=(e-125)*inv35;if(u>0){if(u>1)u=1;a=.5*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(12*a+r*al*ia)/na;g=(40*a+g*al*ia)/na;b=(56*a+b*al*ia)/na;al=na;}}}
       const k=(row+i)<<2;wd[k]=r;wd[k+1]=g;wd[k+2]=b;wd[k+3]=al*255;}}
     wx.putImageData(wi,0,0);t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high';t.drawImage(wc,0,0,W2*SP,H2*SP);}
-  // mountains: rock faces, scree at the foot, snow on the peaks
-  if(draw&&M.hasMtn){const SP=2/TS,hSP=SP*.5,W2=Math.ceil(MAPW/SP),H2=Math.ceil(MAPH/SP),mc=document.createElement('canvas');mc.width=W2;mc.height=H2;const mx2=mc.getContext('2d'),mi=mx2.createImageData(W2,H2),md=mi.data,snow=M.theme==='snow',cap=snow?20:75,inv70=1/70,inv30=1/30,mfFn=M.mf;
-    for(let j=0;j<H2;j++){const y=j*SP+hSP,y1=y*.031,y2=-y*.11,y3=y*.29,y4=y*.0225,row=j*W2;for(let i=0;i<W2;i++){const x=i*SP+hSP,m=mfFn(x,y);if(m<-70)continue;const n=Math.sin(x*.05+y1)*.5+Math.sin(x*.13+y2)*.3+Math.sin(x*.37+y3)*.2;const str=Math.sin(x*.054+y4+n*3);
-      let r,g,b,a;if(m<0){const k=(m+70)*inv70;r=120+20*n;g=106+16*n;b=86+12*n;a=k*k*178.5;}else{const v=.75+.18*n+.1*str;r=110*v;g=100*v;b=88*v;a=242.25;if(snow){r=r*.6+60;g=g*.6+66;b=b*.6+78;}}
-      if(m>cap){const k=(m-cap)*inv30;const kk=(k>1?1:k)*(.75+.25*(str>0?str:0)),ik=1-kk;r=r*ik+236*kk;g=g*ik+240*kk;b=b*ik+246*kk;}
+  // mountains: rock faces, scree at the foot, olive/maquis scrub on green foothills, snow on peaks
+  if(draw&&M.hasMtn){const SP=2/TS,hSP=SP*.5,W2=Math.ceil(MAPW/SP),H2=Math.ceil(MAPH/SP),mc=document.createElement('canvas');mc.width=W2;mc.height=H2;const mx2=mc.getContext('2d'),mi=mx2.createImageData(W2,H2),md=mi.data,snow=M.theme==='snow',green=M.theme==='green',cap=snow?20:88,inv90=1/90,inv34=1/34,mfFn=M.mf;
+    for(let j=0;j<H2;j++){const y=j*SP+hSP,y1=y*.031,y2=-y*.11,y3=y*.29,y4=y*.0225,row=j*W2;for(let i=0;i<W2;i++){const x=i*SP+hSP,m=mfFn(x,y);if(m<-90)continue;const n=Math.sin(x*.05+y1)*.5+Math.sin(x*.13+y2)*.3+Math.sin(x*.37+y3)*.2;const str=Math.sin(x*.054+y4+n*3);
+      let r,g,b,a;if(green){if(m<14){const k=(m+90)/(104);const sk=k*k*(3-2*k);if(str>.28&&m>-32){r=148+16*n;g=144+14*n;b=134+14*n;a=sk*222;}else{r=74+14*n;g=84+14*n;b=58+10*n;a=sk*218;}}else{const v=.76+.18*n+.12*str;if(str>.24){r=150+14*n;g=146+14*n;b=136+12*n;}else{r=104*v;g=102*v;b=92*v;}a=244;}}
+      else if(m<0){const k=(m+90)*inv90;r=106+16*n;g=94+14*n;b=78+12*n;a=k*k*196;}else{const v=.74+.18*n+.12*str;r=108*v;g=94*v;b=78*v;a=244;if(snow){r=r*.55+58;g=g*.55+64;b=b*.55+76;}}
+      if(m>cap){const k=(m-cap)*inv34;const kk=(k>1?1:k)*(.72+.28*(str>0?str:0)),ik=1-kk;r=r*ik+232*kk;g=g*ik+236*kk;b=b*ik+242*kk;}
       const q=(row+i)<<2;md[q]=r;md[q+1]=g;md[q+2]=b;md[q+3]=a;}}
     mx2.putImageData(mi,0,0);t.imageSmoothingEnabled=true;t.drawImage(mc,0,0,W2*SP,H2*SP);}
   // base pads
@@ -895,7 +899,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
      off(0,2);t.strokeStyle='rgba(168,146,104,.28)';t.lineWidth=w*.2;t.stroke();
      for(let i=0;i<P.length;i+=2){if(srand()>.35)continue;const [x,y]=P[i];t.fillStyle='rgba(66,54,38,.22)';t.beginPath();t.ellipse(x+srnd(-w*.35,w*.35),y+srnd(-w*.35,w*.35),srnd(2,6),srnd(1.5,4),srnd(0,3),0,7);t.fill();}}};
   /* roads removed */
-  if(draw&&typeof gmPaintFarm==='function')gmPaintFarm(t,M);
+  /* gmPaintFarm moved to gmPaintPostGrade after putImageData so fields stay true-color */
   if(!draw){const N0=Math.max(1,Math.round(2*276*TS0))**2,m=BASES.length*(3185+N0);for(let k=0;k<m;k++)srand();}
   else{const GRn=M.theme==='green',DC1=GRn?'146,144,138':'178,142,100',DC2=GRn?'146,144,138':'176,142,102',DA=GRn?.35:1;
     const stSl=[-8,-4,0,4,8].map(v=>{const gC=GRn?`${150+v},${149+v},${144+v}`:`${156+v},${143+v},${120+v}`;return _mkSt(32,[[0,`rgba(${gC},.22)`],[1,`rgba(${gC},0)`]]);});
@@ -954,13 +958,15 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
   if(draw){for(let i=0;i<90*TA;i++){const x=srnd(0,MAPW),y=srnd(0,MAPH);if(!clear(x,y)||roadD(x,y)<40)continue;const m=1+srand()*3|0;
     for(let j=0;j<m;j++){const cx=x+srnd(-18,18),cy=y+srnd(-12,12),r=srnd(7,20),pts=[],k=7+srand()*4|0;for(let q=0;q<k;q++){const a=q/k*6.28,rr=r*srnd(.7,1.1);pts.push([cx+Math.cos(a)*rr,cy+Math.sin(a)*rr*.75]);}
       const poly=(dx,dy)=>{t.beginPath();pts.forEach((p,q)=>q?t.lineTo(p[0]+dx,p[1]+dy):t.moveTo(p[0]+dx,p[1]+dy));t.closePath();};poly(r*.35,r*.3);t.fillStyle='rgba(25,22,14,.4)';t.fill();poly(0,0);const g=t.createLinearGradient(cx-r,cy-r,cx+r,cy+r);g.addColorStop(0,'#a59c86');g.addColorStop(.55,'#7a725f');g.addColorStop(1,'#4d473a');t.fillStyle=g;t.fill();t.strokeStyle='rgba(40,36,28,.5)';t.lineWidth=1;t.stroke();}}
-  for(const c of M.cities){const g=t.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r*1.15);g.addColorStop(0,'rgba(120,112,98,.55)');g.addColorStop(.85,'rgba(126,116,98,.35)');g.addColorStop(1,'rgba(126,116,98,0)');t.fillStyle=g;t.beginPath();t.arc(c.x,c.y,c.r*1.15,0,7);t.fill();}
-  for(const b of M.cityBlds){t.fillStyle=b.style==='russia'?'#77736c':b.style==='america'?'#8a8278':'#b8a888';t.fillRect(b.x-b.w/2,b.y-b.d/2,b.w,b.d);}
+  for(const c of M.cities){if(c.tier)continue;const g=t.createRadialGradient(c.x,c.y,0,c.x,c.y,c.r*1.15);g.addColorStop(0,'rgba(120,112,98,.55)');g.addColorStop(.85,'rgba(126,116,98,.35)');g.addColorStop(1,'rgba(126,116,98,0)');t.fillStyle=g;t.beginPath();t.arc(c.x,c.y,c.r*1.15,0,7);t.fill();}
+  for(const b of M.cityBlds){t.fillStyle=b.style==='russia'?'#77736c':b.style==='america'?'#8a8278':'#98958e';t.fillRect(b.x-b.w/2,b.y-b.d/2,b.w,b.d);}
   if(M.mud){ // Autumn mud: dark wet puddles with a grey-blue sheen (look only)
     const stMd=_mkSt(64,[[0,'rgba(92,100,106,.8)'],[.6,'rgba(40,34,26,.62)'],[1,'rgba(40,34,26,0)']]);
     const np=Math.round(MAPW*MAPH/38000);for(let k=0;k<np;k++){const x=srand()*MAPW,y=srand()*MAPH;if(M.edge(x,y)>-50)continue;const r=26+srand()*70,sq=.35+srand()*.4,rot=srand()*3.14;
       t.save();t.translate(x,y);t.rotate(rot);t.scale(1,sq);t.drawImage(stMd,-r,-r,r*2,r*2);t.restore();}}
   {const CW=c.width,CH=c.height,id=t.getImageData(0,0,CW,CH),d=id.data,total=CW*CH;const SN=M.theme==='snow',GR=M.theme==='green',MUD=!!M.mud;
+    const isMed=!!(M.gmMeta&&(M.gmMeta.style==='lebanon'||M.gmMeta.style==='turkey'||M.gmMeta.style==='mideast'||M.gmMeta.style==='southasia'));
+    const gMR=isMed?475:435,gMG=isMed?498:505,gMB=isMed?365:348,gWR=isMed?18:16,gAR=isMed?26:22,gAG=isMed?34:38,gAB=isMed?20:18;
     const isLE=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
     let ns=((M.seed|0)^0x5a17)|0;
     const satI=Math.round(TERR_SAT*1024),sat1I=1024-satI;
@@ -972,7 +978,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
           if(b>r+10){const n0=(ni+8)>>4,n8=(ni*51+512)>>10;or=r+n0;og=g+n0;ob=b+n8;}
           else{const d1=(r>=g?r-g:g-r)*100,d2=(g>=b?g-b:b-g)*72,gy100=d1>d2?d1:d2;
             if(gy100>500){const gk=gy100>=1800?1024:(((gy100-500)*807)>>10),ik=1024-gk,l=(r*307+g*604+b*113)>>10,w1024=((WS[px]*cy)>>7)+512,n0=(ni+8)>>4,n6=(ni*38+512)>>10;
-              or=(r*ik+(((l*430+18*w1024)>>10)+30+n0)*gk+512)>>10;og=(g*ik+(((l*532+10*w1024)>>10)+56+n0)*gk+512)>>10;ob=(b*ik+(((l*307)>>10)+22+n6)*gk+512)>>10;}
+              or=(r*ik+(((l*gMR+gWR*w1024)>>10)+gAR+n0)*gk+512)>>10;og=(g*ik+(((l*gMG+10*w1024)>>10)+gAG+n0)*gk+512)>>10;ob=(b*ik+(((l*gMB)>>10)+gAB+n6)*gk+512)>>10;}
             else{const l=(r*307+g*604+b*113)>>10,ls=l*sat1I+512,q=(ni*22+512)>>10,q8=(ni*18+512)>>10;or=((ls+r*satI)>>10)+q;og=((ls+g*satI)>>10)+q;ob=((ls+b*satI)>>10)+q8;}}
           if((or|og|ob)&~255){if(or<0)or=0;else if(or>255)or=255;if(og<0)og=0;else if(og>255)og=255;if(ob<0)ob=0;else if(ob>255)ob=255;}
           u32[p]=(pix&0xff000000)|(ob<<16)|(og<<8)|or;}}}
@@ -998,11 +1004,12 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
       for(let py=0,i=0;py<CH;py++){const cy=WC[py];for(let px=0;px<CW;px++,i+=4){ns=(Math.imul(ns,1664525)+1013904223)>>>0;const n=(ns/4294967296-.5)*16,r=d[i],g=d[i+1],b=d[i+2];
         if(b>r+10){d[i]=r+n;d[i+1]=g+n;d[i+2]=b+n*.8;continue;}
         const l=r*.3+g*.59+b*.11;
-        if(GR&&!MUD){const gy=Math.max(Math.abs(r-g),Math.abs(g-b)*.72),gk=Math.max(0,Math.min(1,(gy-5)/13));if(gk>0){const w=WS[px]*cy*.5+.5;d[i]=r*(1-gk)+(l*.42+30+18*w+n)*gk;d[i+1]=g*(1-gk)+(l*.52+56+10*w+n)*gk;d[i+2]=b*(1-gk)+(l*.3+22+n*.6)*gk;continue;}}
+        if(GR&&!MUD){const gy=Math.max(Math.abs(r-g),Math.abs(g-b)*.72),gk=Math.max(0,Math.min(1,(gy-5)/13));if(gk>0){const w=WS[px]*cy*.5+.5;d[i]=r*(1-gk)+(l*(gMR/1024)+gAR+gWR*w+n)*gk;d[i+1]=g*(1-gk)+(l*(gMG/1024)+gAG+10*w+n)*gk;d[i+2]=b*(1-gk)+(l*(gMB/1024)+gAB+n*.6)*gk;continue;}}
         if(SN){d[i]=l*.42+128+n*.6;d[i+1]=l*.44+134+n*.6;d[i+2]=l*.45+146+n*.6;continue;}
         if(MUD){d[i]=r*.12+(l*.4+34)*.88+n;d[i+1]=g*.12+(l*.32+25)*.88+n;d[i+2]=b*.12+(l*.2+15)*.88+n*.8;continue;}
         const q=n*.35;d[i]=l+(r-l)*TERR_SAT+q;d[i+1]=l+(g-l)*TERR_SAT+q;d[i+2]=l+(b-l)*TERR_SAT+q*.8;}}}
     t.putImageData(id,0,0);
+  if(typeof gmPaintPostGrade==='function')gmPaintPostGrade(t,M);
   if(typeof gmPaintMarkings==='function')gmPaintMarkings(t,M);
   const e=t.createRadialGradient(MAPW/2,MAPH/2,MAPH*.55,MAPW/2,MAPH/2,MAPW*.72);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.35)');t.fillStyle=e;t.fillRect(0,0,MAPW,MAPH);
   G.terrain=c;G.tctx=t;G.roadDraw=TERR_RD;  // the painted road curves (rendering only: 04-gfx draws the road mask from them, smooth at any angle)

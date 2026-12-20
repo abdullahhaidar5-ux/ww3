@@ -2402,19 +2402,36 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
   for(let oi=0;oi<OL.length;oi++){const o=OL[oi];if(o.cp.length!==N)o.cp=new Array(N).fill(0);
     for(let t=0;t<N;t++)here[t]=0;
     const nn=G.hash?nearbyN(o.x,o.y,o.sea?135:70,OILNB):G.ents.length,arr=G.hash?OILNB:G.ents;
-    for(let i=0;i<nn;i++){const e=arr[i];if(e.dead||e.isB||e.kind==='harv'||e.team===G.reb)continue;const dx=e.x-o.x,dy=e.y-o.y;
+    for(let i=0;i<nn;i++){const e=arr[i];if(e.dead||e.isB||e.inTun||e.kind==='harv'||e.kind==='ammot'||e.team===G.reb||e.team<0||e.team>=N)continue;const dx=e.x-o.x,dy=e.y-o.y;
       if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;here[e.team]++;continue;}
-      if(dx>-60&&dx<60&&dy>-60&&dy<60&&dx*dx+dy*dy<3600)here[e.team]++;}
+      if(e.kind==='dozer'&&!o.dead)continue;
+      if(dx>-60&&dx<60&&dy>-60&&dy<60&&dx*dx+dy*dy<3600)here[e.team]+=(o.dead&&e.kind==='dozer')?1:(typeof tcUnitPower==='function'?tcUnitPower(e):1);}
     let np=0;for(let t=0;t<N;t++)if(here[t])OIL_PRES[np++]=t;
+    let allA=np>0;if(allA){const p0=OIL_PRES[0];for(let i=1;i<np;i++)if(!ally(OIL_PRES[i],p0)){allA=false;break;}}
+    o.cont=(np>1&&!allA)?1:0;
     if(o.dead){o.burn=Math.max(0,o.burn-odt);let hasDz=false;
       if((o.pw||o.tb)&&np){const p0=OIL_PRES[0],dn=G.hash?nearbyN(o.x,o.y,PW_R,_DZ_N):G.ents.length,da=G.hash?_DZ_N:G.ents;
         for(let i=0;i<dn;i++){const e=da[i];if(e.kind==='dozer'&&!e.dead&&e.team===p0&&(e.x-o.x)*(e.x-o.x)+(e.y-o.y)*(e.y-o.y)<PW_R*PW_R){hasDz=true;break;}}}
-      const pwOk=!(o.pw||o.tb)||hasDz;let allA=np>0;if(allA){const p0=OIL_PRES[0];for(let i=1;i<np;i++)if(!ally(OIL_PRES[i],p0)){allA=false;break;}}
-      if(pwOk&&allA){const t=OIL_PRES[0];o.cp[t]+=odt;if(o.cp[t]>=((o.pw||o.tb)?PW_FIX:12)){o.dead=false;o.hp=o.max*.4;o.owner=t;o.cp.fill(0);log(t,o.tb?TB[o.tb].name+' repaired.':o.pw?'Power plant repaired.':'Oil derrick repaired and captured.','g',o.x,o.y);}}
-      else for(let t=0;t<N;t++)if(!here[t])o.cp[t]=Math.max(0,o.cp[t]-odt*.5);
+      const pwOk=!(o.pw||o.tb)||hasDz;
+      if(pwOk&&allA){const t=OIL_PRES[0];o.cp[t]+=odt;if(o.cp[t]>=((o.pw||o.tb)?PW_FIX:12)){o.dead=false;o.hp=o.max*.4;o.owner=t;o.cp.fill(0);o.cont=0;log(t,o.tb?TB[o.tb].name+' repaired.':o.pw?'Power plant repaired.':'Oil derrick repaired and captured.','g',o.x,o.y);}}
+      else if(!o.cont)for(let t=0;t<N;t++)if(!here[t])o.cp[t]=Math.max(0,o.cp[t]-odt*.5);
       continue;}
-    for(let t=0;t<N;t++){if(here[t]){let allA=true;for(let i=0;i<np;i++)if(!ally(OIL_PRES[i],t)){allA=false;break;}
-      if(allA&&!ally(o.owner,t)){o.cp[t]+=odt;if(o.cp[t]>=6){const prev=o.owner;o.owner=t;o.cp.fill(0);log(t,o.tb?TB[o.tb].name+' captured. '+TB[o.tb].eff:o.pw?'Power plant captured.':'Oil derrick captured.','g',o.x,o.y);if(prev>=0&&prev!==t){log(prev,o.tb?'The enemy captured our '+TB[o.tb].name+'!':o.pw?'The enemy captured one of our power plants!':'An oil derrick was captured by the enemy!','w',o.x,o.y);if(!o.pw&&!o.tb)pubNews('oil',t,prev);}}}}else o.cp[t]=Math.max(0,o.cp[t]-odt*.5);}
+    if(!o.cont){
+      if(allA&&np>0){
+        let t=OIL_PRES[0],bestP=here[t];for(let i=1;i<np;i++){const tm=OIL_PRES[i];if(here[tm]>bestP){bestP=here[tm];t=tm;}}
+        let totPow=0;for(let i=0;i<np;i++)if(ally(OIL_PRES[i],t))totPow+=here[OIL_PRES[i]];
+        if(!ally(o.owner,t)&&totPow>=1){
+          const sp=Math.min(1.8,1+Math.max(0,totPow-1)*.2);
+          o.cp[t]+=odt*sp;
+          if(o.cp[t]>=6){const prev=o.owner;o.owner=t;o.cp.fill(0);
+            const nm=o.tb?TB[o.tb].name:o.pw?'Power plant':'Oil derrick';
+            FXE('halo',[o.x|0,o.y|0,68,0xf2c94c]);FXE('txt',[o.x|0,o.y|0,nm.toUpperCase()+' SECURED!',t,prev]);
+            log(t,o.tb?TB[o.tb].name+' captured. '+TB[o.tb].eff:o.pw?'Power plant captured.':'Oil derrick captured.','g',o.x,o.y);
+            if(prev>=0&&prev!==t){log(prev,o.tb?'The enemy captured our '+TB[o.tb].name+'!':o.pw?'The enemy captured one of our power plants!':'An oil derrick was captured by the enemy!','w',o.x,o.y);if(!o.pw&&!o.tb)pubNews('oil',t,prev);}}
+        }
+        for(let k=0;k<N;k++)if(k!==t)o.cp[k]=Math.max(0,o.cp[k]-odt*.5);
+      }else for(let k=0;k<N;k++)o.cp[k]=Math.max(0,o.cp[k]-odt*.5);
+    }
     if(o.hp<o.max&&G.t-(o.hit??-99)>8)o.hp=Math.min(o.max,o.hp+o.max*.01*odt);
     if(o.owner>=0&&!o.pw&&(!o.tb||TB[o.tb].inc)){o.inc+=odt;if(o.inc>=2){o.inc=0;const T=G.teams[o.owner],cut=!o.sea&&lgOilCut(o)?.6:1;T.credits+=o.tb?Math.round(TB[o.tb].inc*(G.bs||1)*incMul(T)*cut):Math.round(14*(T.F.mods.oil||1)*(G.bs||1)*incMul(T)*cut);}}}}
   econTick(dt);}

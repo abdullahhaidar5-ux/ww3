@@ -1,19 +1,19 @@
 /* ===== Battle Settlement Capture (Big Cities, Suburbs, Towns, Villages) & Simple Road Supply Lines =====
    Pure deterministic simulation layer (zero Math.random, zero DOM/window/THREE).
    Runs in headless Node and Cloudflare battle servers via orch/headless.mjs SIM_FILES.
-   Vehicles and infantry capture settlements at the EXACT same speed (base = 1.0, TC_CAP_T = 8s).
+   Units capture by walking in uncontested: villages/hamlets need 1 unit, towns/suburbs need 3 force, big cities need 6 force.
    No ammo counting is added: settlements link back to HQs along passable roads and intact bridges. */
 
 const TC_CAP_R=95,TC_CAP_T=8,TC_FIX_T=6,TC_VOL_T=55,TC_VOL_MAX=4,TC_LINK_R=1300;
 
 const TC_TIER={
-  city:{label:'Big City',short:'BIG CITY',incMul:1.5,libMul:1.5,capR:110,volT:45,col:'#ffd460',
+  city:{label:'Big City',short:'BIG CITY',incMul:1.5,libMul:1.5,req:6,capT:14,capR:135,volT:45,col:'#ffd460',
     blur:'Major urban hub (+50% income & +$150 first capture).'},
-  suburb:{label:'Suburb',short:'SUBURB',incMul:1.15,libMul:1.1,capR:96,volT:55,col:'#7ec8ff',
+  suburb:{label:'Suburb',short:'SUBURB',incMul:1.15,libMul:1.1,req:3,capT:10,capR:115,volT:55,col:'#7ec8ff',
     blur:'Inner ring district (+15% income).'},
-  town:{label:'Town',short:'TOWN',incMul:1.0,libMul:1.0,capR:90,volT:55,col:'#6ae6a4',
+  town:{label:'Town',short:'TOWN',incMul:1.0,libMul:1.0,req:3,capT:9,capR:110,volT:55,col:'#6ae6a4',
     blur:'Regional hub linking roads and outer villages.'},
-  village:{label:'Village',short:'VILLAGE',incMul:0.75,libMul:0.6,capR:82,volT:65,col:'#d8b88a',
+  village:{label:'Village',short:'VILLAGE',incMul:0.75,libMul:0.6,req:1,capT:6,capR:95,volT:65,col:'#d8b88a',
     blur:'Outer ring hamlet with fast flank value.'}
 };
 
@@ -29,8 +29,20 @@ const TC_ROLE={
 };
 
 const _TC_NB=[];
+let _TC_POW=new Int16Array(16),_TC_OPEN=new Int16Array(16),_TC_GAR=new Uint8Array(16);
 
 function tcTierOf(t){return TC_TIER[t&&t.tier]||TC_TIER.town;}
+function tcReqOf(t){return tcTierOf(t).req||1;}
+function tcCapTimeOf(t){return tcTierOf(t).capT||TC_CAP_T;}
+function tcUnitPower(e){
+  if(!e||e.dead||e.isB||e.inTun||!e.s)return 0;
+  const k=e.kind,s=e.s,c=s.cls;
+  if(k==='harv'||k==='dozer'||k==='ammot')return 0;
+  if(k==='overlord'||k==='boss'||c==='hero'||k==='cleric')return 2;
+  if(c==='tank'&&(s.hp>=460||s.cost>=680))return 2;
+  if(c==='apc'&&(s.cap>=4||s.hp>=380))return 2;
+  return 1;
+}
 
 function tcInit(M,N){
   G.tcap=[];G.tcapT=0;G.tcapV=1;G.tcapSupT=0;G.tcapAiT=0;G.tcapIncT=0;G.tcapRevT=0;
@@ -43,11 +55,11 @@ function tcInit(M,N){
   const civs=G.civ||[];
   for(let i=0;i<src.length;i++){
     const s=src[i],tier=TC_TIER[s.tier]?s.tier:'town',TM=TC_TIER[tier];
-    const sr=Math.max(120,(s.r||90)+45),civIdx=[];
+    const sr=Math.max(130,(s.r||90)+55),civIdx=[];
     for(let j=0;j<civs.length;j++){const c=civs[j];if(!c||c.dug||c.dead)continue;if(Math.hypot(c.x-s.x,c.y-s.y)<=sr)civIdx.push(j);}
     G.tcap.push({i:G.tcap.length,name:s.name||('Point '+(i+1)),tier,ring:s.ring|0,role:TC_ROLE[s.role]?s.role:'market',note:s.note||'',
-      x:Math.round(s.x),y:Math.round(s.y),r:Math.round(s.r||90),capR:Math.round(s.capR||TM.capR||TC_CAP_R),civIdx,
-      owner:-1,capTeam:-1,capP:0,cut:0,linkTo:-2,damaged:0,repaired:0,fixP:0,holdT:0,volId:0,firstCap:0,locked:0,cont:0,reg:0});
+      x:Math.round(s.x),y:Math.round(s.y),r:Math.round(s.r||90),capR:Math.round(Math.max(s.capR||0,TM.capR||TC_CAP_R)),civIdx,
+      owner:-1,capTeam:-1,capP:0,curPow:0,curTm:-1,cut:0,linkTo:-2,damaged:0,repaired:0,fixP:0,holdT:0,volId:0,firstCap:0,locked:0,cont:0,reg:0});
   }
   G.tcapSupT=1.0;
   void N;
@@ -142,7 +154,7 @@ function tcPack(){
   const out=new Array(list.length);
   for(let i=0;i<list.length;i++){
     const t=list[i],fl=(t.cut?1:0)|(t.damaged?2:0)|(t.locked?4:0)|(t.cont?8:0),vt=tcTierOf(t).volT||TC_VOL_T;
-    out[i]=[t.owner,+t.capP.toFixed(2),t.capTeam,fl,t.linkTo,Math.min(vt,t.holdT|0)];
+    out[i]=[t.owner,+t.capP.toFixed(2),t.capTeam,fl,t.linkTo,Math.min(vt,t.holdT|0),t.curPow|0,t.curTm!=null?t.curTm:-1];
   }
   return out;
 }
@@ -154,7 +166,7 @@ function tcApply(arr){
     const t=list[i],r=arr[i];if(!r)continue;
     const ow=r[0],fl=r[3]|0,ct=fl&1,dm=fl&2?1:0,lt=r[4];
     if(t.owner!==ow||t.cut!==ct||t.damaged!==dm||t.linkTo!==lt)ch=true;
-    t.owner=ow;t.capP=r[1];t.capTeam=r[2];t.cut=ct;t.damaged=dm;t.locked=fl&4?1:0;t.cont=fl&8?1:0;t.linkTo=lt;t.holdT=r[5]|0;
+    t.owner=ow;t.capP=r[1];t.capTeam=r[2];t.cut=ct;t.damaged=dm;t.locked=fl&4?1:0;t.cont=fl&8?1:0;t.linkTo=lt;t.holdT=r[5]|0;t.curPow=r[6]|0;t.curTm=r[7]!=null?r[7]:-1;
   }
   if(G.teams&&G.teams.length){
     const N=G.teams.length,heldCnt=new Array(N).fill(0);
@@ -177,24 +189,42 @@ function tcapTick(dt){
   const list=G.tcap,N=G.teams.length,civs=G.civ||[];
   let needSup=false;
 
-  // 1. Capture (vehicles and infantry capture at identical speed: base = 1.0), garrison lockdown, damage & repair
+  // 1. Walk-in scaled capture (villages 1, towns/suburbs 3, cities 6), garrison force & lockdown, damage & repair
+  if(N>_TC_POW.length){_TC_POW=new Int16Array(N);_TC_OPEN=new Int16Array(N);_TC_GAR=new Uint8Array(N);}
   for(let i=0;i<list.length;i++){
     const t=list[i],capR=t.capR||TC_CAP_R,capR2=capR*capR;
+    _TC_POW.fill(0,0,N);_TC_OPEN.fill(0,0,N);_TC_GAR.fill(0,0,N);
     const nn=G.hash?nearbyN(t.x,t.y,capR+25,_TC_NB):G.ents.length,arr=G.hash?_TC_NB:G.ents;
-    let firstTm=-1,cont=0,hasDz=0;
+    let hasDz=0;
     for(let ei=0;ei<nn;ei++){
       const e=arr[ei];if(e.dead||e.isB||e.inTun||!e.s||e.s.dom!=='ground'||e.team<0||e.team>=N||e.team===G.reb)continue;
       const dx=e.x-t.x,dy=e.y-t.y,d2=dx*dx+dy*dy;
       if(e.kind==='dozer'&&e.team===t.owner&&d2<=(capR+20)*(capR+20))hasDz=1;
-      if(e.kind==='harv'||e.kind==='dozer'||d2>capR2)continue;
-      if(firstTm<0)firstTm=e.team;
-      else if(!ally(firstTm,e.team)){cont=1;break;}
+      if(d2>capR2)continue;
+      const pw=tcUnitPower(e);
+      if(pw>0){_TC_POW[e.team]+=pw;_TC_OPEN[e.team]+=pw;}
     }
-    let deadN=0,locked=0;
+    let deadN=0;
     for(let ci=0;ci<t.civIdx.length;ci++){
       const c=civs[t.civIdx[ci]];if(!c)continue;
       if(c.dead){deadN++;continue;}
-      if(c.g&&firstTm>=0&&!cont&&!ally(c.g.team,firstTm))locked=1;
+      if(c.g&&!c.g.dead&&c.g.team>=0&&c.g.team<N&&c.g.team!==G.reb){
+        const gp=Math.max(1,(c.occ&&c.occ.length)||1);
+        _TC_POW[c.g.team]+=gp;_TC_GAR[c.g.team]=1;
+      }
+    }
+    let firstTm=-1,bestP=0;
+    for(let tm=0;tm<N;tm++){const pw=_TC_POW[tm];if(pw>bestP){bestP=pw;firstTm=tm;}}
+    let cont=0,locked=0;
+    if(firstTm>=0){
+      let foeOpen=0,foeGar=0;
+      for(let tm=0;tm<N;tm++){
+        if(_TC_POW[tm]<=0||ally(tm,firstTm))continue;
+        if(_TC_OPEN[tm]>0)foeOpen=1;
+        else if(_TC_GAR[tm])foeGar=1;
+      }
+      if(foeOpen)cont=1;
+      else if(foeGar)locked=1;
     }
     const nowDmg=(t.civIdx.length>=2&&!t.repaired&&deadN/t.civIdx.length>=.6)?1:0;
     if(nowDmg&&!t.damaged){t.damaged=1;G.tcapV=(G.tcapV|0)+1;if(t.owner>=0)log(t.owner,t.name+' is heavily damaged (-50% cash). Send a Construction Vehicle to rebuild!','w',t.x,t.y);}
@@ -206,30 +236,47 @@ function tcapTick(dt){
     }else if(t.damaged&&!hasDz)t.fixP=Math.max(0,t.fixP-st*.25);
 
     t.cont=cont;t.locked=locked;
-    if(firstTm>=0&&!cont&&!locked&&firstTm!==t.owner){
-      const T=G.teams[firstTm];
-      const base=1.0,rm=(typeof FFL_BLOC!=='undefined'&&T&&FFL_BLOC[T.fac]==='RES')?1.25:1.0;
-      if(t.capTeam!==firstTm){t.capTeam=firstTm;t.capP=0;}
-      t.capP+=st*base*rm/TC_CAP_T;
-      if(t.capP>=1){
-        const prev=t.owner;
-        t.owner=firstTm;t.capTeam=-1;t.capP=0;t.holdT=0;t.volId=0;t.locked=0;
-        needSup=true;G.tcapV=(G.tcapV|0)+1;
-        const R=TC_ROLE[t.role],TM=tcTierOf(t);
-        if(T){
-          if(!t.firstCap){
-            t.firstCap=1;
-            const bonus=t.role==='market'?Math.round((R.lib||180)*TM.libMul):(t.tier==='city'?150:0);
-            if(bonus>0){T.credits+=bonus;FXE('txt',[t.x|0,t.y|0,'+$'+bonus+' LIBERATED',firstTm,-1]);}
+    if(firstTm>=0&&!cont&&!locked){
+      let totPow=0;for(let tm=0;tm<N;tm++)if(ally(tm,firstTm))totPow+=_TC_POW[tm];
+      t.curTm=firstTm;t.curPow=totPow;
+      if(t.owner<0||!ally(firstTm,t.owner)){
+        const req=tcReqOf(t);
+        if(totPow>=req){
+          const T=G.teams[firstTm],capT=tcCapTimeOf(t);
+          const spdMul=Math.min(2.0,1+Math.max(0,totPow-req)*.15);
+          const rm=(typeof FFL_BLOC!=='undefined'&&T&&FFL_BLOC[T.fac]==='RES')?1.25:1.0;
+          if(t.capTeam!==firstTm){t.capTeam=firstTm;t.capP=0;}
+          t.capP+=st*spdMul*rm/capT;
+          if(t.capP>=1){
+            const prev=t.owner;
+            t.owner=firstTm;t.capTeam=-1;t.capP=0;t.holdT=0;t.volId=0;t.locked=0;
+            needSup=true;G.tcapV=(G.tcapV|0)+1;
+            const R=TC_ROLE[t.role],TM=tcTierOf(t);
+            if(T){
+              if(!t.firstCap){
+                t.firstCap=1;
+                const bonus=t.role==='market'?Math.round((R.lib||180)*TM.libMul):(t.tier==='city'?150:0);
+                if(bonus>0){T.credits+=bonus;FXE('txt',[t.x|0,t.y|0,'+$'+bonus+' LIBERATED',firstTm,-1]);}
+              }
+              T.mom=Math.min(100,(T.mom||0)+(t.tier==='city'?9:5));
+            }
+            FXE('halo',[t.x|0,t.y|0,capR,0xf2c94c]);FXE('txt',[t.x|0,t.y|0,t.name.toUpperCase()+' SECURED!',firstTm,prev]);
+            log(firstTm,t.name+' captured! ('+TM.label+' · '+R.name+')','g',t.x,t.y);
+            if(prev>=0)log(prev,t.name+' was lost!','bad',t.x,t.y);
+            if(typeof radio==='function'){try{radio(firstTm,'town_taken',t.x,t.y);}catch(_){}if(prev>=0)try{radio(prev,'town_lost',t.x,t.y);}catch(_){}}
           }
-          T.mom=Math.min(100,(T.mom||0)+(t.tier==='city'?9:5));
+        }else{
+          t.capP=Math.max(0,t.capP-st*.08);
+          if(t.capP<=0)t.capTeam=-1;
         }
-        FXE('halo',[t.x|0,t.y|0,capR,0xf2c94c]);FXE('txt',[t.x|0,t.y|0,t.name.toUpperCase()+' SECURED!',firstTm,prev]);
-        log(firstTm,t.name+' captured! ('+TM.label+' · '+R.name+')','g',t.x,t.y);
-        if(prev>=0)log(prev,t.name+' was lost!','bad',t.x,t.y);
-        if(typeof radio==='function'){try{radio(firstTm,'town_taken',t.x,t.y);}catch(_){}if(prev>=0)try{radio(prev,'town_lost',t.x,t.y);}catch(_){}}
+      }else{
+        t.capP=Math.max(0,t.capP-st*.25);
+        if(t.capP<=0)t.capTeam=-1;
       }
-    }else if(!cont&&!locked&&t.capP>0){
+    }else if(cont||locked){
+      t.curTm=firstTm;t.curPow=firstTm>=0?_TC_POW[firstTm]:0;
+    }else{
+      t.curTm=-1;t.curPow=0;
       t.capP=Math.max(0,t.capP-st*.12);
       if(t.capP<=0)t.capTeam=-1;
     }
@@ -301,23 +348,34 @@ function tcapTick(dt){
     }
   }
 
-  // 5. Lightweight AI settlement-contesting nudge (every 8.0 s after G.t >= 35)
+  // 5. Force-aware AI settlement-contesting nudge (every 8.0 s after G.t >= 35)
   G.tcapAiT=(G.tcapAiT||0)+st;
   if(G.t>=35&&G.tcapAiT>=8.0){
     G.tcapAiT=0;const wk=typeof WK!=='undefined'?WK:1,lim=1800*wk;
     for(let tm=0;tm<N;tm++){
       const T=G.teams[tm];if(!T||!T.ai||T.reb||T.out)continue;
-      let best=null,bd=1e18;
       const hq=G.ents.find(e=>e.isB&&e.team===tm&&e.kind==='hq'&&!e.dead);if(!hq)continue;
+      let idlePow=0;
+      for(let i=0;i<G.ents.length;i++){
+        const u=G.ents[i];if(u.dead||u.isB||u.team!==tm||u.order||u.target||u.inTun||!u.s||u.s.dom!=='ground')continue;
+        idlePow+=tcUnitPower(u);
+      }
+      if(idlePow<=0)continue;
+      let best=null,bd=1e18,fb=null,fd=1e18;
       for(let i=0;i<list.length;i++){
         const t=list[i];if(t.owner>=0&&ally(t.owner,tm))continue;
-        const d=Math.hypot(t.x-hq.x,t.y-hq.y);if(d<lim&&d<bd){bd=d;best=t;}
+        const d=Math.hypot(t.x-hq.x,t.y-hq.y);if(d>=lim)continue;
+        if(d<fd){fd=d;fb=t;}
+        if(tcReqOf(t)<=idlePow&&d<bd){bd=d;best=t;}
       }
+      best=best||fb;
       if(!best)continue;
-      let sent=0;
-      for(let i=0;i<G.ents.length&&sent<3;i++){
-        const u=G.ents[i];if(u.dead||u.isB||u.team!==tm||u.order||u.target||u.inTun||!u.s||u.s.dom!=='ground'||u.kind==='harv'||u.kind==='dozer')continue;
-        setMove(u,best.x,best.y,'amove');sent++;
+      const needPow=tcReqOf(best),maxSent=Math.max(3,needPow+1);
+      let sent=0,sentPow=0;
+      for(let i=0;i<G.ents.length&&sent<maxSent&&sentPow<needPow;i++){
+        const u=G.ents[i];if(u.dead||u.isB||u.team!==tm||u.order||u.target||u.inTun||!u.s||u.s.dom!=='ground')continue;
+        const pw=tcUnitPower(u);if(pw<=0)continue;
+        setMove(u,best.x,best.y,'amove');sent++;sentPow+=pw;
       }
     }
   }
