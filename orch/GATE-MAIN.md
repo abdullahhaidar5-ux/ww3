@@ -65,3 +65,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 02:51Z 1f153061 **GREEN** (28 gates) — Add Top 30 faction visual, audio, combat spectacle, and UI polish
 - 2026-12-20 03:48Z 7f862301 **GREEN** (28 gates) — Give all 22 playable factions unique adaptive YouTube soundtracks
 - 2026-12-20 04:18Z a13d60c3 **RED** (28 gates) failing: mpsync — fix(visuals): use B.box in factionlook and keep order dock buttons ins
+- 2026-12-20 05:00Z a92c901e **RED** (28 gates) failing: decisions — Fit all command bar icons without scrolling
