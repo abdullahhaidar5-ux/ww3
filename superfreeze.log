@@ -1,0 +1,399 @@
+  page: shader warm-up 13937 ms, 62 models, 120 objects in 1386 steps (longest 3679 ms), 149 programs, textures 158 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 20 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=286 normal=20ms (quiet max 43) longest=131ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 131ms@0.4s {} ; 72ms@3.6s {} ; 68ms@3.0s {} ; 65ms@4.6s {} ; 65ms@0.0s {}
+IR worst JS call (not drawing): simUpdate 34ms; ok
+  page: shader warm-up 5958 ms, 59 models, 114 objects in 1498 steps (longest 118 ms), 141 programs, textures 136 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 21 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=305 normal=21ms (quiet max 55) longest=86ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 86ms@2.1s {} ; 68ms@1.9s {} ; 63ms@4.9s {} ; 56ms@0.4s {} ; 49ms@0.3s {}
+RU worst JS call (not drawing): simUpdate 42ms; ok
+  page: shader warm-up 4947 ms, 49 models, 95 objects in 1202 steps (longest 58 ms), 125 programs, textures 56 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 21 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=358 normal=21ms (quiet max 52) longest=54ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 54ms@0.0s {} ; 53ms@4.3s {} ; 46ms@1.6s {} ; 45ms@1.3s {} ; 45ms@7.4s {}
+US worst JS call (not drawing): simUpdate 30ms; ok
+SUPERFREEZE PASS
+  [IR +22s] range loaded (bm_splitridge; warm-up {"ms":12826,"models":62,"steps":1307,"maxStep":4309,"progs":151,"late":0,"phone":0,"req":30})
+  [IR +36s] normal frame 16 ms (quiet max 85)
+  [IR +36s] waves: harv dozer inf at officer medic champ cleric spy aa apc tank arty uav drone ew bmt dtank dsam darty heli jet airlift heavylift boat fast sub ship minel sweep lander
+  [IR +83s] powers: recon para barrage repair mil smug nat
+  [IR +101s] strike: Qadr / Khorramshahr MIRV Strike launched
+IR {"longest":170,"quietMax":85,"normal":16,"over50":214,"frames":3025,"programs":0,"shaders":0,"textures":0,"texKB":47232,"bufKB":1283,"canvases":0,"audioDecodes":0,"cpu":2}
+  by phase:
+    quiet: worst 17ms, 0/1 frames >50ms
+    wave harv: worst 35ms, 0/89 frames >50ms
+    wave dozer: worst 37ms, 0/90 frames >50ms
+    wave inf: worst 46ms, 0/85 frames >50ms
+    wave at: worst 57ms, 1/83 frames >50ms
+    wave officer: worst 60ms, 1/85 frames >50ms
+    wave medic: worst 68ms, 1/87 frames >50ms
+    wave champ: worst 52ms, 1/79 frames >50ms
+    wave cleric: worst 32ms, 0/81 frames >50ms
+    wave spy: worst 37ms, 0/83 frames >50ms
+    wave aa: worst 34ms, 0/80 frames >50ms
+    wave apc: worst 43ms, 0/73 frames >50ms
+    wave tank: worst 38ms, 0/78 frames >50ms
+    wave arty: worst 40ms, 0/77 frames >50ms
+    wave uav: worst 35ms, 0/75 frames >50ms
+    wave drone: worst 35ms, 0/75 frames >50ms
+    wave ew: worst 64ms, 12/45 frames >50ms
+    wave bmt: worst 48ms, 0/55 frames >50ms
+    wave dtank: worst 67ms, 2/54 frames >50ms
+    wave dsam: worst 59ms, 2/57 frames >50ms
+    wave darty: worst 58ms, 4/56 frames >50ms
+    wave heli: worst 58ms, 4/55 frames >50ms
+    wave jet: worst 69ms, 6/50 frames >50ms
+    wave airlift: worst 66ms, 6/49 frames >50ms
+    wave heavylift: worst 69ms, 7/50 frames >50ms
+    wave boat: worst 74ms, 4/52 frames >50ms
+    wave fast: worst 71ms, 8/51 frames >50ms
+    wave sub: worst 80ms, 10/47 frames >50ms
+    wave ship: worst 77ms, 8/50 frames >50ms
+    wave minel: worst 84ms, 11/49 frames >50ms
+    wave sweep: worst 85ms, 10/50 frames >50ms
+    wave lander: worst 69ms, 13/50 frames >50ms
+    power recon: worst 170ms, 15/90 frames >50ms
+    power para: worst 70ms, 10/105 frames >50ms
+    power barrage: worst 94ms, 10/92 frames >50ms
+    power repair: worst 105ms, 7/96 frames >50ms
+    power mil: worst 60ms, 5/102 frames >50ms
+    power smug: worst 69ms, 6/98 frames >50ms
+    power nat: worst 49ms, 0/108 frames >50ms
+    strike: worst 109ms, 50/293 frames >50ms
+  slowest calls:
+    renderFrame max 84ms (power barrage) tot 52149ms n3814
+    syncScene max 52ms (wave medic) tot 5733ms n3814
+    updateUI max 43ms (power recon) tot 552ms n395
+    simUpdate max 22ms (power barrage) tot 8291ms n5982
+    rpRecTick max 7ms (strike) tot 162ms n3814
+    qpUpdate max 7ms (power recon) tot 29ms n395
+    launch max 6ms (strike) tot 6ms n1
+    addUnit max 5ms (wave champ) tot 11ms n157
+    usePower max 4ms (power recon) tot 11ms n7
+    sfxBoom max 3ms (power barrage) tot 16ms n50
+    annSay max 3ms (wave champ) tot 4ms n8
+    hudTick max 3ms (power barrage) tot 35ms n3814
+  frames >50 ms (214, slowest first):
+    170ms @84723 [power recon] ents=177 {"simUpdate":10,"syncScene":2,"renderFrame":18} {"texUp":1,"c2d":66}
+    109ms @104777 [strike] ents=176 {"simUpdate":11,"renderFrame":35} {"texUp":5,"texKB":2944,"vao":3,"c2d":38}
+    105ms @92856 [power repair] ents=174 {"simUpdate":8,"renderFrame":21} {"texUp":1,"c2d":66}
+    94ms @91175 [power barrage] ents=174 {"simUpdate":7,"syncScene":3,"renderFrame":84} {"texUp":1,"vao":6,"c2d":36}
+    90ms @84348 [power recon] ents=177 {"simUpdate":2,"renderFrame":12} {"texUp":1,"c2d":66}
+    89ms @104573 [strike] ents=178 {"simUpdate":18,"rpRecTick":5,"renderFrame":19} {"texUp":1,"c2d":38}
+    85ms @82305 [wave sweep] ents=177 {"simUpdate":9,"syncScene":2,"renderFrame":27} {"texUp":1,"c2d":36}
+    84ms @104404 [strike] ents=179 {"simUpdate":5,"renderFrame":17} {"texUp":1,"c2d":38}
+    84ms @79619 [wave minel] ents=177 {"simUpdate":6,"renderFrame":17} {"texUp":1,"c2d":42}
+    81ms @101675 [strike] ents=179 {"launch":6,"simUpdate":12,"rpRecTick":7,"renderFrame":27} {"texUp":1,"buf":4,"bufKB":0.7,"vao":1,"c2d":39}
+    80ms @76487 [wave sub] ents=177 {"simUpdate":4,"renderFrame":16} {"texUp":1,"c2d":68}
+    79ms @102150 [strike] ents=179 {"simUpdate":9,"renderFrame":20} {"texUp":1,"c2d":39}
+    77ms @79319 [wave ship] ents=177 {"simUpdate":5,"renderFrame":18} {"texUp":1,"c2d":42}
+    77ms @79481 [wave minel] ents=177 {"simUpdate":5,"renderFrame":14} {"texUp":1,"c2d":42}
+    74ms @101868 [strike] ents=179 {"simUpdate":9,"renderFrame":18} {"texUp":1,"c2d":39}
+    74ms @74693 [wave boat] ents=177 {"simUpdate":6,"rpRecTick":6,"syncScene":2,"renderFrame":21} {"texUp":1,"c2d":34}
+    73ms @77215 [wave sub] ents=177 {"simUpdate":5,"syncScene":2,"renderFrame":17} {"texUp":1,"c2d":68}
+    73ms @84421 [power recon] ents=177 {"simUpdate":6,"renderFrame":15} {"texUp":1,"c2d":31}
+    71ms @75978 [wave fast] ents=177 {"simUpdate":5,"renderFrame":20} {"texUp":1,"c2d":36}
+    70ms @87970 [power para] ents=177 {"simUpdate":6,"syncScene":7,"renderFrame":22} {"texUp":1,"c2d":31}
+    69ms @102255 [strike] ents=179 {"simUpdate":8,"renderFrame":15} {"texUp":1,"c2d":85}
+    69ms @73372 [wave heavylift] ents=177 {"simUpdate":5,"syncScene":2,"renderFrame":22} {"texUp":1,"c2d":34}
+    69ms @96626 [power smug] ents=173 {"simUpdate":9,"rpRecTick":3,"syncScene":2,"renderFrame":16} {"texUp":3,"texKB":1536,"vao":3,"c2d":40}
+    69ms @68877 [wave jet] ents=165 {"simUpdate":8,"syncScene":9,"renderFrame":27} {"texUp":1,"buf":5,"bufKB":32.9,"vao":1,"c2d":34}
+    69ms @83939 [wave lander] ents=177 {"simUpdate":3,"renderFrame":17} {"texUp":1,"c2d":36}
+  slow 3D objects built (makeObj > 15 ms):
+    40ms at
+    20ms at
+    38ms officer
+    18ms officer
+    20ms officer
+    47ms medic
+    27ms champ
+    20ms champ
+    22ms champ
+IR ok
+  [RS +12s] range loaded (bm_splitridge; warm-up {"ms":5214,"models":61,"steps":1246,"maxStep":75,"progs":149,"late":0,"phone":0,"req":31})
+  [RS +27s] normal frame 16 ms (quiet max 36)
+  [RS +27s] waves: harv dozer inf at mortar medic champ cleric spy aa apc tank arty drone ew dtank dsam darty boat fast lander
+  [RS +58s] powers: recon para barrage repair mil smug nat
+  [RS +76s] strike: Heavy Rocket Barrage launched
+RS {"longest":93,"quietMax":36,"normal":16,"over50":110,"frames":2577,"programs":0,"shaders":0,"textures":0,"texKB":37888,"bufKB":1159,"canvases":0,"audioDecodes":0,"cpu":2}
+  by phase:
+    quiet: worst 17ms, 0/1 frames >50ms
+    wave harv: worst 41ms, 0/90 frames >50ms
+    wave dozer: worst 36ms, 0/89 frames >50ms
+    wave inf: worst 57ms, 1/84 frames >50ms
+    wave at: worst 84ms, 1/80 frames >50ms
+    wave mortar: worst 60ms, 1/84 frames >50ms
+    wave medic: worst 58ms, 1/88 frames >50ms
+    wave champ: worst 60ms, 1/79 frames >50ms
+    wave cleric: worst 37ms, 0/78 frames >50ms
+    wave spy: worst 35ms, 0/82 frames >50ms
+    wave aa: worst 30ms, 0/79 frames >50ms
+    wave apc: worst 43ms, 0/75 frames >50ms
+    wave tank: worst 38ms, 0/77 frames >50ms
+    wave arty: worst 37ms, 0/76 frames >50ms
+    wave drone: worst 36ms, 0/73 frames >50ms
+    wave ew: worst 63ms, 7/47 frames >50ms
+    wave dtank: worst 62ms, 6/51 frames >50ms
+    wave dsam: worst 78ms, 8/51 frames >50ms
+    wave darty: worst 63ms, 5/51 frames >50ms
+    wave boat: worst 57ms, 5/53 frames >50ms
+    wave fast: worst 65ms, 6/54 frames >50ms
+    wave lander: worst 66ms, 7/52 frames >50ms
+    power recon: worst 61ms, 5/107 frames >50ms
+    power para: worst 56ms, 1/115 frames >50ms
+    power barrage: worst 57ms, 3/114 frames >50ms
+    power repair: worst 52ms, 2/115 frames >50ms
+    power mil: worst 51ms, 1/118 frames >50ms
+    power smug: worst 54ms, 1/117 frames >50ms
+    power nat: worst 62ms, 2/117 frames >50ms
+    strike: worst 93ms, 46/280 frames >50ms
+  slowest calls:
+    renderFrame max 54ms (strike) tot 44677ms n3409
+    syncScene max 44ms (wave mortar) tot 4812ms n3409
+    updateUI max 38ms (power recon) tot 456ms n333
+    simUpdate max 32ms (strike) tot 5788ms n5071
+    launch max 8ms (strike) tot 8ms n1
+    rpRecTick max 4ms (power para) tot 115ms n3409
+    addUnit max 4ms (wave champ) tot 11ms n123
+    usePower max 4ms (power recon) tot 10ms n7
+    fpsHud max 3ms (wave darty) tot 14ms n3409
+    annSay max 3ms (wave champ) tot 3ms n8
+    qpUpdate max 2ms (power recon) tot 23ms n333
+    hudTick max 2ms (power recon) tot 33ms n3409
+  frames >50 ms (110, slowest first):
+    93ms @77179 [strike] ents=156 {"simUpdate":10,"renderFrame":14} {"texUp":1,"c2d":132}
+    91ms @79576 [strike] ents=156 {"simUpdate":4,"renderFrame":21} {"texUp":1,"c2d":66}
+    86ms @79328 [strike] ents=156 {"simUpdate":7,"renderFrame":21} {"texUp":1,"c2d":66}
+    84ms @32129 [wave at] ents=56 {"simUpdate":12,"syncScene":40,"renderFrame":48} {"texUp":1,"buf":8,"bufKB":48.2,"vao":1,"c2d":28}
+    84ms @77293 [strike] ents=156 {"simUpdate":14,"renderFrame":13} {"texUp":1,"c2d":66}
+    78ms @52250 [wave dsam] ents=134 {"simUpdate":8,"syncScene":5,"renderFrame":36} {"texUp":1,"c2d":36}
+    78ms @83169 [strike] ents=152 {"simUpdate":12,"renderFrame":20} {"texUp":5,"texKB":2944,"c2d":55}
+    77ms @79080 [strike] ents=156 {"updateUI":3,"renderFrame":20} {"texUp":1,"c2d":66}
+    77ms @83936 [strike] ents=150 {"simUpdate":11,"syncScene":8,"renderFrame":24} {"texUp":5,"texKB":2816,"c2d":50}
+    72ms @81904 [strike] ents=153 {"simUpdate":3,"updateUI":2,"renderFrame":21} {"texUp":1,"c2d":59}
+    69ms @78478 [strike] ents=156 {"simUpdate":9,"renderFrame":14} {"texUp":1,"c2d":133}
+    68ms @80047 [strike] ents=153 {"simUpdate":13,"renderFrame":20} {"texUp":1,"c2d":69}
+    67ms @77449 [strike] ents=156 {"simUpdate":8,"renderFrame":20} {"texUp":1,"c2d":66}
+    67ms @78581 [strike] ents=156 {"simUpdate":5,"renderFrame":18} {"texUp":1,"c2d":66}
+    66ms @78331 [strike] ents=156 {"simUpdate":5,"renderFrame":20} {"texUp":1,"c2d":66}
+    66ms @58802 [wave lander] ents=140 {"simUpdate":4,"syncScene":2,"renderFrame":19} {"texUp":1,"c2d":36}
+    66ms @78063 [strike] ents=156 {"simUpdate":8,"renderFrame":17} {"texUp":1,"c2d":66}
+    66ms @79842 [strike] ents=156 {"simUpdate":3,"syncScene":2,"renderFrame":20} {"texUp":1,"c2d":66}
+    65ms @82836 [strike] ents=153 {"simUpdate":8,"renderFrame":18} {"texUp":5,"texKB":2944,"c2d":58}
+    65ms @83374 [strike] ents=152 {"simUpdate":5,"updateUI":3,"syncScene":5,"renderFrame":39} {"texUp":1,"c2d":54}
+    65ms @56291 [wave fast] ents=140 {"simUpdate":4,"syncScene":3,"renderFrame":24} {"texUp":1,"c2d":38}
+    64ms @81419 [strike] ents=153 {"simUpdate":7,"syncScene":2,"renderFrame":20} {"texUp":1,"c2d":59}
+    63ms @82181 [strike] ents=153 {"simUpdate":5,"renderFrame":21} {"texUp":5,"texKB":2944,"c2d":59}
+    63ms @58949 [wave lander] ents=140 {"simUpdate":4,"syncScene":2,"renderFrame":17} {"texUp":1,"c2d":36}
+    63ms @79905 [strike] ents=152 {"simUpdate":34,"renderFrame":19} {"texUp":1,"c2d":66}
+  slow 3D objects built (makeObj > 15 ms):
+    38ms at
+    33ms at
+    40ms mortar
+    20ms mortar
+    20ms mortar
+    37ms medic
+    26ms champ
+    24ms champ
+    26ms champ
+RS ok
+  [US +12s] range loaded (bm_splitridge; warm-up {"ms":5001,"models":62,"steps":1256,"maxStep":56,"progs":134,"late":0,"phone":0,"req":26})
+  [US +26s] normal frame 16 ms (quiet max 34)
+  [US +26s] waves: harv dozer inf at hero medic champ spy aa apc tank arty uav ew dtank dsam darty heli jet airlift heavylift boat fast sub ship carrier minel sweep lander
+  [US +70s] powers: recon para barrage repair mil bb smug nat
+  [US +90s] strike: Tomahawk Cruise-Missile Salvo launched
+US {"longest":86,"quietMax":34,"normal":16,"over50":208,"frames":3027,"programs":1,"shaders":2,"textures":0,"texKB":28736,"bufKB":1266,"canvases":0,"audioDecodes":0,"cpu":2}
+  by phase:
+    wave harv: worst 33ms, 0/89 frames >50ms
+    wave dozer: worst 32ms, 0/91 frames >50ms
+    wave inf: worst 58ms, 1/84 frames >50ms
+    wave at: worst 58ms, 1/83 frames >50ms
+    wave hero: worst 51ms, 1/85 frames >50ms
+    wave medic: worst 77ms, 1/84 frames >50ms
+    wave champ: worst 50ms, 0/80 frames >50ms
+    wave spy: worst 44ms, 0/82 frames >50ms
+    wave aa: worst 39ms, 0/83 frames >50ms
+    wave apc: worst 38ms, 0/81 frames >50ms
+    wave tank: worst 51ms, 1/71 frames >50ms
+    wave arty: worst 40ms, 0/81 frames >50ms
+    wave uav: worst 54ms, 1/74 frames >50ms
+    wave ew: worst 64ms, 9/48 frames >50ms
+    wave dtank: worst 81ms, 9/49 frames >50ms
+    wave dsam: worst 65ms, 7/53 frames >50ms
+    wave darty: worst 74ms, 8/50 frames >50ms
+    wave heli: worst 66ms, 10/52 frames >50ms
+    wave jet: worst 80ms, 7/49 frames >50ms
+    wave airlift: worst 64ms, 6/53 frames >50ms
+    wave heavylift: worst 64ms, 5/54 frames >50ms
+    wave boat: worst 63ms, 7/56 frames >50ms
+    wave fast: worst 66ms, 7/52 frames >50ms
+    wave sub: worst 84ms, 11/49 frames >50ms
+    wave ship: worst 67ms, 12/50 frames >50ms
+    wave carrier: worst 74ms, 9/49 frames >50ms
+    wave minel: worst 72ms, 12/52 frames >50ms
+    wave sweep: worst 64ms, 14/54 frames >50ms
+    wave lander: worst 69ms, 12/54 frames >50ms
+    power recon: worst 86ms, 6/101 frames >50ms
+    power para: worst 74ms, 9/94 frames >50ms
+    power barrage: worst 53ms, 3/101 frames >50ms
+    power repair: worst 52ms, 2/106 frames >50ms
+    power mil: worst 53ms, 3/107 frames >50ms
+    power bb: worst 56ms, 2/109 frames >50ms
+    power smug: worst 55ms, 3/108 frames >50ms
+    power nat: worst 53ms, 4/106 frames >50ms
+    strike: worst 81ms, 25/303 frames >50ms
+  slowest calls:
+    renderFrame max 56ms (wave medic) tot 50702ms n3860
+    syncScene max 43ms (wave medic) tot 5409ms n3860
+    updateUI max 39ms (power recon) tot 605ms n394
+    simUpdate max 28ms (power para) tot 7942ms n6028
+    sfxBoom max 10ms (power para) tot 23ms n23
+    rpRecTick max 5ms (wave ship) tot 163ms n3860
+    usePower max 4ms (power recon) tot 11ms n8
+    launch max 4ms (strike) tot 4ms n1
+    addUnit max 4ms (wave champ) tot 10ms n132
+    annSay max 2ms (wave champ) tot 3ms n7
+    qpUpdate max 2ms (power nat) tot 30ms n394
+    netTick max 1ms (wave dtank) tot 16ms n3860
+  frames >50 ms (208, slowest first):
+    86ms @71020 [power recon] ents=159 {"usePower":4,"simUpdate":21,"syncScene":4,"renderFrame":25} {"texUp":1,"buf":29,"bufKB":581.8,"vao":11,"c2d":35}
+    84ms @62340 [wave sub] ents=159 {"simUpdate":12,"renderFrame":18} {"texUp":1,"c2d":64}
+    81ms @48318 [wave dtank] ents=123 {"simUpdate":11,"syncScene":5,"renderFrame":20} {"texUp":1,"c2d":34}
+    81ms @94727 [strike] ents=162 {"simUpdate":7,"renderFrame":27} {"texUp":1,"c2d":39}
+    80ms @54408 [wave jet] ents=147 {"simUpdate":6,"syncScene":16,"renderFrame":36} {"texUp":1,"buf":5,"bufKB":32.9,"vao":1,"c2d":34}
+    77ms @34719 [wave medic] ents=69 {"simUpdate":4,"syncScene":43,"renderFrame":56} {"texUp":1,"buf":19,"bufKB":111.6,"vao":5,"c2d":24}
+    77ms @99860 [strike] ents=160 {"simUpdate":8,"syncScene":2,"renderFrame":20} {"texUp":1,"c2d":84}
+    77ms @55151 [wave jet] ents=147 {"simUpdate":3,"syncScene":3,"renderFrame":20} {"texUp":1,"c2d":32}
+    75ms @97268 [strike] ents=162 {"simUpdate":5,"renderFrame":18} {"texUp":1,"c2d":37}
+    74ms @75617 [power para] ents=157 {"sfxBoom":5,"simUpdate":28,"syncScene":3,"renderFrame":22} {"texUp":1,"vao":2,"c2d":38}
+    74ms @65242 [wave carrier] ents=159 {"simUpdate":5,"renderFrame":18} {"texUp":1,"c2d":38}
+    74ms @62642 [wave sub] ents=159 {"simUpdate":4,"renderFrame":15} {"texUp":1,"c2d":64}
+    74ms @52275 [wave darty] ents=135 {"simUpdate":5,"renderFrame":22} {"texUp":1,"c2d":36}
+    73ms @97539 [strike] ents=162 {"simUpdate":8,"updateUI":3,"syncScene":2,"renderFrame":24} {"texUp":1,"c2d":37}
+    72ms @67060 [wave minel] ents=159 {"simUpdate":3,"renderFrame":13} {"texUp":1,"c2d":70}
+    71ms @61957 [wave sub] ents=159 {"simUpdate":5,"renderFrame":16} {"texUp":1,"c2d":34}
+    70ms @71208 [power recon] ents=159 {"simUpdate":7,"renderFrame":19} {"texUp":1,"vao":12,"c2d":35}
+    70ms @49176 [wave dtank] ents=123 {"simUpdate":4,"syncScene":2,"renderFrame":20} {"texUp":1,"c2d":66}
+    69ms @49047 [wave dtank] ents=123 {"updateUI":3,"syncScene":3,"renderFrame":21} {"texUp":1,"c2d":34}
+    69ms @63014 [wave sub] ents=159 {"syncScene":2,"renderFrame":16} {"texUp":1,"c2d":64}
+    69ms @67142 [wave minel] ents=159 {"simUpdate":4,"renderFrame":14} {"texUp":1,"c2d":36}
+    69ms @70110 [wave lander] ents=159 {"simUpdate":4,"renderFrame":17} {"texUp":1,"c2d":32}
+    68ms @67929 [wave minel] ents=159 {"simUpdate":4,"renderFrame":14} {"texUp":1,"c2d":66}
+    67ms @64539 [wave ship] ents=159 {"simUpdate":5,"updateUI":2,"renderFrame":22} {"texUp":1,"c2d":36}
+    67ms @75758 [power para] ents=157 {"simUpdate":13,"renderFrame":51} {"texUp":1,"vao":3,"c2d":38}
+  slow 3D objects built (makeObj > 15 ms):
+    32ms at
+    22ms at
+    20ms hero
+    31ms hero
+    27ms hero
+    39ms medic
+    26ms champ
+    25ms champ
+    24ms champ
+  new programs vs the nearest loaded one:
+    depth differs from a loaded one in 52:8532992->8530944
+  programs linked:
+    power para DRAWING MeshDepthMaterial 23832v rigBatches/rigBatch/ inst top=rigBatches ent=null mat= side=2 alphaTest=0 det=1.00 SRC=MeshStandardMaterial side2 aT0 mapfalse aMapfalse trfalse a2cfalse dispfalse  inst  shSidenull vctrue morphfalse clip0 name:lForeArm_0-FACES KEY= new wS (index.html:4876:267) < Object.x [as acquireProgram] (index.html:4883:12191) < Ul (index.html:4934:39715) < d_ (index.html:4934:43996) < _f.renderBufferDirect (index.html:4934:29712) < r.renderBufferDirect (index.html:11640:120)
+US ok
+  [OB +12s] range loaded (bm_splitridge; warm-up {"ms":4893,"models":57,"steps":1214,"maxStep":58,"progs":133,"late":0,"phone":0,"req":26})
+  [OB +26s] normal frame 16 ms (quiet max 43)
+  [OB +26s] waves: harv dozer inf at recon medic champ atk mortar hero spy aa apc tank arty ew drone dtank dsam darty boat fast lander
+  [OB +61s] powers: recon para barrage repair mil smug nat
+  [OB +79s] strike: Heavy Rocket Barrage launched
+OB {"longest":101,"quietMax":43,"normal":16,"over50":117,"frames":2741,"programs":0,"shaders":0,"textures":0,"texKB":10304,"bufKB":1709,"canvases":0,"audioDecodes":0,"cpu":2}
+  by phase:
+    quiet: worst 11ms, 0/1 frames >50ms
+    wave harv: worst 36ms, 0/89 frames >50ms
+    wave dozer: worst 31ms, 0/90 frames >50ms
+    wave inf: worst 39ms, 0/85 frames >50ms
+    wave at: worst 76ms, 2/83 frames >50ms
+    wave recon: worst 72ms, 1/87 frames >50ms
+    wave medic: worst 73ms, 1/82 frames >50ms
+    wave champ: worst 47ms, 0/78 frames >50ms
+    wave atk: worst 44ms, 0/75 frames >50ms
+    wave mortar: worst 54ms, 2/78 frames >50ms
+    wave hero: worst 61ms, 2/75 frames >50ms
+    wave spy: worst 42ms, 0/75 frames >50ms
+    wave aa: worst 37ms, 0/76 frames >50ms
+    wave apc: worst 35ms, 0/78 frames >50ms
+    wave tank: worst 42ms, 0/74 frames >50ms
+    wave arty: worst 40ms, 0/74 frames >50ms
+    wave ew: worst 68ms, 7/48 frames >50ms
+    wave drone: worst 62ms, 6/50 frames >50ms
+    wave dtank: worst 73ms, 6/50 frames >50ms
+    wave dsam: worst 76ms, 6/51 frames >50ms
+    wave darty: worst 68ms, 6/50 frames >50ms
+    wave boat: worst 68ms, 7/52 frames >50ms
+    wave fast: worst 64ms, 9/52 frames >50ms
+    wave lander: worst 63ms, 10/53 frames >50ms
+    power recon: worst 66ms, 4/108 frames >50ms
+    power para: worst 60ms, 3/118 frames >50ms
+    power barrage: worst 56ms, 4/113 frames >50ms
+    power repair: worst 52ms, 2/118 frames >50ms
+    power mil: worst 58ms, 2/119 frames >50ms
+    power smug: worst 57ms, 3/119 frames >50ms
+    power nat: worst 65ms, 3/117 frames >50ms
+    strike: worst 101ms, 31/323 frames >50ms
+  slowest calls:
+    renderFrame max 64ms (wave recon) tot 46106ms n3575
+    syncScene max 55ms (wave recon) tot 5391ms n3575
+    updateUI max 35ms (power recon) tot 501ms n346
+    simUpdate max 18ms (strike) tot 6103ms n5311
+    rpRecTick max 6ms (power recon) tot 120ms n3575
+    launch max 5ms (strike) tot 5ms n1
+    usePower max 5ms (power recon) tot 12ms n7
+    addUnit max 4ms (wave champ) tot 11ms n132
+    annSay max 3ms (wave champ) tot 4ms n7
+    qpUpdate max 2ms (strike) tot 26ms n346
+    sfxBoom max 2ms (strike) tot 3ms n3
+    qualTick max 1ms (quiet) tot 20ms n3575
+  frames >50 ms (117, slowest first):
+    101ms @85406 [strike] ents=168 {"simUpdate":17,"syncScene":7,"renderFrame":28} {"texUp":1,"c2d":40}
+    84ms @85569 [strike] ents=168 {"simUpdate":6,"renderFrame":19} {"texUp":1,"c2d":73}
+    76ms @31487 [wave at] ents=56 {"simUpdate":3,"syncScene":45,"renderFrame":53} {"texUp":1,"buf":8,"bufKB":50,"vao":1,"c2d":28}
+    76ms @55034 [wave dsam] ents=146 {"simUpdate":2,"renderFrame":22} {"texUp":1,"c2d":38}
+    73ms @34519 [wave medic] ents=68 {"simUpdate":4,"syncScene":50,"renderFrame":59} {"texUp":1,"buf":16,"bufKB":107.7,"vao":2,"c2d":28}
+    73ms @53974 [wave dtank] ents=140 {"renderFrame":25} {"texUp":1,"c2d":42}
+    72ms @33000 [wave recon] ents=62 {"simUpdate":3,"syncScene":55,"renderFrame":64} {"texUp":1,"buf":18,"bufKB":110.6,"vao":4,"c2d":28}
+    69ms @86835 [strike] ents=168 {"simUpdate":7,"renderFrame":20} {"texUp":1,"c2d":38}
+    68ms @50920 [wave ew] ents=128 {"renderFrame":18} {"texUp":1,"c2d":36}
+    68ms @58090 [wave boat] ents=152 {"simUpdate":5,"syncScene":3,"renderFrame":23} {"texUp":1,"c2d":36}
+    68ms @55692 [wave darty] ents=152 {"simUpdate":12,"syncScene":5,"renderFrame":20} {"texUp":1,"c2d":68}
+    68ms @53708 [wave dtank] ents=140 {"simUpdate":4,"renderFrame":19} {"texUp":1,"c2d":44}
+    66ms @61869 [power recon] ents=152 {"simUpdate":4,"updateUI":35,"syncScene":2,"renderFrame":18} {"texUp":1,"c2d":33}
+    66ms @81510 [strike] ents=168 {"simUpdate":6,"renderFrame":15} {"texUp":1,"c2d":92}
+    65ms @50703 [wave ew] ents=128 {"simUpdate":3,"syncScene":3,"renderFrame":21} {"texUp":1,"c2d":36}
+    65ms @86710 [strike] ents=168 {"simUpdate":7,"syncScene":2,"renderFrame":16} {"texUp":1,"c2d":70}
+    65ms @52977 [wave dtank] ents=140 {"simUpdate":6,"syncScene":3,"renderFrame":19} {"texUp":1,"c2d":42}
+    65ms @77268 [power nat] ents=158 {"simUpdate":8,"renderFrame":15} {"texUp":1,"c2d":71}
+    64ms @60058 [wave fast] ents=152 {"syncScene":2,"renderFrame":15} {"texUp":1,"c2d":36}
+    64ms @59253 [wave fast] ents=152 {"simUpdate":5,"syncScene":2,"renderFrame":19} {"texUp":1,"c2d":36}
+    63ms @60171 [wave lander] ents=152 {"simUpdate":5,"updateUI":3,"syncScene":2,"renderFrame":18} {"texUp":1,"c2d":36}
+    63ms @82902 [strike] ents=168 {"simUpdate":6,"syncScene":3,"renderFrame":25} {"texUp":1,"vao":3,"c2d":40}
+    63ms @57425 [wave boat] ents=152 {"simUpdate":5,"syncScene":3,"renderFrame":19} {"texUp":1,"c2d":36}
+    63ms @79536 [strike] ents=168 {"simUpdate":9,"renderFrame":15} {"texUp":1,"c2d":96}
+    63ms @82428 [strike] ents=168 {"simUpdate":7,"syncScene":2,"renderFrame":20} {"texUp":1,"c2d":42}
+  slow 3D objects built (makeObj > 15 ms):
+    44ms at
+    33ms at
+    51ms recon
+    48ms medic
+    16ms champ
+    20ms champ
+    23ms champ
+    26ms atk
+    24ms atk
+    24ms atk
+    26ms mortar
+    28ms mortar
+    21ms mortar
+    38ms hero
+    24ms hero
+    21ms hero
+OB ok
+RANGEFREEZE PASS
