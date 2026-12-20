@@ -299,7 +299,7 @@ function asymBlowFuel(ty, team) {
   FXE('boom', [ty.x | 0, ty.y | 0, 32, 0]);
   FXE('txt', [ty.x | 0, ty.y | 0, 'FUEL BLAST!', team == null ? -1 : team, -2]);
   if (typeof explode === 'function') {
-    explode(ty.x, ty.y, 130, 360, team == null ? -1 : team, 'bomb', 'fuel', null);
+    explode(ty.x, ty.y, 130, 360, (team != null && team >= 0) ? team : null, 'bomb', 'fuel', null);
   }
 }
 
@@ -858,7 +858,7 @@ function asymTick(dt) {
     // Crater cover healing (Hold the Line plan / IN whileAlive) + burning crater damage
     const cov = asymCoverAt(u.x, u.y);
     if (cov === 1 && u.s.dom === 'ground') {
-      applyDmg(u, 8 * st, 'gun', -1, null);
+      applyDmg(u, 8 * st, 'gun', null, null);
       u.supp = Math.min(1, (u.supp || 0) + 0.15 * st);
     } else if (cov === 2 && isInf(u.s) && u.hp < u.max) {
       const hRate = (A.plan === 'hold' ? 4 : 0) + (T.fac === 'IN' && typeof ldAlive === 'function' && ldAlive(T.id) ? 5 : 0);
