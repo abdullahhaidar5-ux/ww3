@@ -1,0 +1,54 @@
+  page: shader warm-up 24680 ms, 62 models, 120 objects in 1402 steps (longest 541 ms), 151 programs, textures 161 MB
+parallel shader compile extension: false
+own-work stretches over 200 ms: 15 (longest 1429 ms; this slow test machine hiccups by itself, so the gate fails only above 2500 ms or more than 20 stretches over 200 ms)
+quiet-stretch longest gap after loading (the test machine's own hiccups): 136
+most programs linked between two breaks: 11 at step shared
+gaps over 190 ms:
+  496 request b_barr
+  192 request m_f18
+  250 step shared
+  227 request garrison
+  609 request garrison
+  212 request soldiers IR inf
+  340 request soldiers IR at
+  441 request soldiers DW inf
+  192 request range IR aa
+  577 request range IR airlift
+  237 request range IR boat
+  208 request range IR ship
+  696 request range US jet
+  587 request rangeB IR hq
+  1429 step rangeB IR hq
+  444 request rangeB US hq
+  540 request rangeB US sam
+IR warm-up {"ms":24680,"models":62,"steps":1402,"maxStep":541,"progs":151,"late":0,"phone":0,"stage":[["requests",1831],["models",5920],["extras",15282],["battlefield",1642]],"slow":[["build m_f18",131],["models b_barr",293,54,1],["models barrel",156,30,51],["models m_apache",220,54,15],["models m_ah1",300,32,231],["models m_mi8",200,58,16],["models tree_tex",188,44,9],["shared",541,106,20],["rangeB IR hq",174,34,20],["pass mBright",15],["pass mBlur",10],["pass mFinal",17],["pass mAO",17],["slice 12",160],["pip",15]],"req":30} own-work gaps >50 [496,165,61,66,85,72,192,182,95,55,68,66,52,65,81,53,88,73,65,76,53,57,52,53,54,56,58,60,72,54,250,67,227,609,212,340,108,59,441,153,98,99,97,186,99,192,98,100,97,119,74,58,577,237,208,135,57,80,93,63,111,83,696,180,100,115,92,106,70,587,1429,67,444,540,56,63,82,81] raw long tasks [72,64,75,65,200,111,87,52,57,67,79,52,63,226,106,116,66,52,57,74,84,65,68,78,56,146,60,128,72,64,130,321,402,50,206,372,224,97,65,186,138,51,54,195,131,97,90,57,81,94,97,188,98,186,92,98,95,62,68,52,479,97,178,136,62,94,92,56,77,89,60,107,79,693,61,69,97,65,88,64,605,614,476,261,51,111,440,250,133,57,182,67,96,754] stages [["Generating terrain…",8092],["Loading 3D models…",3374],["Building the battlefield…",576],["Building the battlefield…",3134],["Preparing graphics…",25538],["Deploying forces…",542],["Deploying forces…",454],["total",42757]]
+  World War 3 performance log
+  Graphics card: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+  Screen: 480×270 @1  44 FPS now
+  Machine: Chrome 153 · plugged in 100% · screen 60 Hz · frame 22.5 ms (game code 27.2 ms, rest 0.0 ms) · detail 0/3
+  Last battle load (ms per stage): Generating terrain 8092, Loading 3D models 3374, Building the battlefield 576, Building the battlefield 3134, Preparing graphics 25538, Deploying forces 542, Deploying forces 454, total 42757
+  Shader warm-up: 24680 ms, 62 models, 151 programs compiled, 1402 steps (longest 541 ms) [requests 1831, models 5920, extras 15282, battlefield 1642], 30 requested side by side
+IR ok (longest task 1429 ms)
+  page: shader warm-up 14433 ms, 50 models, 96 objects in 1228 steps (longest 179 ms), 128 programs, textures 68 MB
+parallel shader compile extension: false
+own-work stretches over 200 ms: 8 (longest 770 ms; this slow test machine hiccups by itself, so the gate fails only above 2500 ms or more than 20 stretches over 200 ms)
+quiet-stretch longest gap after loading (the test machine's own hiccups): 110
+most programs linked between two breaks: 11 at step shared
+gaps over 190 ms:
+  770 request b_barr
+  374 request garrison
+  221 request soldiers DW inf
+  654 request range US jet
+  364 request range US ship
+  584 request rangeB US hq
+  572 request rangeB US depot
+  327 request rangeB US turret
+US warm-up {"ms":14433,"models":50,"steps":1228,"maxStep":179,"progs":128,"late":0,"phone":0,"stage":[["requests",1026],["models",2660],["extras",9502],["battlefield",1243]],"req":23,"slow":[["shared",179,61,9],["pass mBright",5],["pass mBlur",5],["pass mFinal",4],["pass mAO",3],["pip",11]]} own-work gaps >50 [770,101,114,77,51,81,69,53,53,190,161,374,143,185,154,221,161,80,74,92,125,70,654,364,85,57,113,63,71,98,124,161,113,584,572,140,128,327,72,52,88,92,63,52,82] raw long tasks [64,78,70,50,60,217,94,144,245,119,68,72,105,76,150,146,70,54,56,77,58,90,65,56,70,602,72,161,82,64,110,59,67,63,120,62,94,70,584,321,159,79,78,55,124,182,55,82,155,131,642] stages [["Generating terrain…",6111],["Loading 3D models…",1783],["Building the battlefield…",402],["Building the battlefield…",2973],["Preparing graphics…",15167],["Deploying forces…",507],["Deploying forces…",389],["total",28436]]
+  World War 3 performance log
+  Graphics card: ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero) (0x0000C0DE)), SwiftShader driver)
+  Screen: 480×270 @1  38 FPS now
+  Machine: Chrome 153 · plugged in 100% · screen 60 Hz · frame 26.5 ms (game code 25.7 ms, rest 0.8 ms) · detail 0/3
+  Last battle load (ms per stage): Generating terrain 6111, Loading 3D models 1783, Building the battlefield 402, Building the battlefield 2973, Preparing graphics 15167, Deploying forces 507, Deploying forces 389, total 28436
+  Shader warm-up: 14433 ms, 50 models, 128 programs compiled, 1228 steps (longest 179 ms) [requests 1026, models 2660, extras 9502, battlefield 1243], 23 requested side by side
+US ok (longest task 770 ms)
+LOADFREEZE PASS
