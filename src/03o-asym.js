@@ -910,6 +910,7 @@ function asymSig(team, x, y, tid) {
   if (!G.sandbox) T.credits -= cost;
   A.sigCd = G.t + (F.signature.cd || 60);
   const f = T.fac;
+  const _gsp = (px, py) => (typeof nearestPassXY === 'function' ? nearestPassXY('ground', px, py) : [px, py]);
   if (f === 'IR') {
     if (G.asymSilo.length >= ASYM_SILO_MAX) G.asymSilo.shift();
     G.asymSilo.push({ id: G.asymId++, team, x: Math.round(tx), y: Math.round(ty), hp: 600, max: 600, openT: G.t + 10 });
@@ -922,14 +923,16 @@ function asymSig(team, x, y, tid) {
   } else if (f === 'RS') {
     FXE('txt', [tx | 0, ty | 0, 'TUNNEL RUMBLE 3s!', team, -2]);
     _tmPush(3, () => {
-      if (typeof addUnit === 'function') for (let i = 0; i < 3; i++) addUnit(team, 'inf', tx + _asRndRange(-25, 25), ty + _asRndRange(-25, 25));
-      if (typeof addBld === 'function') addBld(team, 'tunnel', tx, ty, true);
+      if (typeof addUnit === 'function') for (let i = 0; i < 3; i++) { const p = _gsp(tx + _asRndRange(-25, 25), ty + _asRndRange(-25, 25)); if (p) addUnit(team, 'inf', p[0], p[1]); }
+      const bp = _gsp(tx, ty);
+      if (bp && typeof addBld === 'function') addBld(team, 'tunnel', bp[0], bp[1], true);
     });
   } else if (f === 'DW') {
     if (typeof addStrike === 'function') addStrike(tx, ty, 1.8, 85, 280, team, '');
     FXE('txt', [tx | 0, ty | 0, 'PHANTOM SALVO!', team, -2]);
   } else if (f === 'RV') {
-    const b = typeof addBld === 'function' ? addBld(team, 'bunker', tx, ty, true) : null;
+    const bp = _gsp(tx, ty);
+    const b = (bp && typeof addBld === 'function') ? addBld(team, 'bunker', bp[0], bp[1], true) : null;
     if (b) b.rvStrong = 1;
     FXE('txt', [tx | 0, ty | 0, 'STRONGPOINT!', team, -2]);
   } else if (f === 'OB') {
@@ -942,8 +945,9 @@ function asymSig(team, x, y, tid) {
     FXE('txt', [tx | 0, ty | 0, 'AIR-BRIDGE FLARE 4s', team, -2]);
     _tmPush(4, () => {
       if (typeof addUnit === 'function') {
-        for (let i = 0; i < 4; i++) addUnit(team, 'inf', tx + _asRndRange(-30, 30), ty + _asRndRange(-30, 30));
-        addUnit(team, 'apc', tx, ty);
+        for (let i = 0; i < 4; i++) { const p = _gsp(tx + _asRndRange(-30, 30), ty + _asRndRange(-30, 30)); if (p) addUnit(team, 'inf', p[0], p[1]); }
+        const ap = _gsp(tx, ty);
+        if (ap) addUnit(team, 'apc', ap[0], ap[1]);
       }
     });
   } else if (f === 'GB') {
@@ -957,7 +961,8 @@ function asymSig(team, x, y, tid) {
     const h = G.bfHulk && G.bfHulk.length ? G.bfHulk[0] : null;
     if (h) {
       if (typeof hulkGone === 'function') hulkGone(h.k, true);
-      if (typeof addUnit === 'function') addUnit(team, 'tank', h.x, h.y);
+      const hp = _gsp(h.x, h.y);
+      if (hp && typeof addUnit === 'function') addUnit(team, 'tank', hp[0], hp[1]);
       FXE('txt', [h.x | 0, h.y | 0, 'RECOVERED TANK!', team, -2]);
     }
   } else if (f === 'IL') {
@@ -990,7 +995,8 @@ function asymSig(team, x, y, tid) {
     }
     if (!cnt && typeof addStrike === 'function') addStrike(tx, ty, 1.8, 75, 220, team, '');
   } else if (f === 'IN') {
-    if (typeof addBld === 'function') addBld(team, 'bunker', tx, ty, true);
+    const bp = _gsp(tx, ty);
+    if (bp && typeof addBld === 'function') addBld(team, 'bunker', bp[0], bp[1], true);
     FXE('txt', [tx | 0, ty | 0, 'ALTITUDE OUTPOST', team, -2]);
   } else if (f === 'JP') {
     if (typeof addStrike === 'function') {
@@ -1008,9 +1014,10 @@ function asymSig(team, x, y, tid) {
     FXE('txt', [tx | 0, ty | 0, 'KILLBOX CLOAK', team, -2]);
   } else if (f === 'SA') {
     if (typeof addUnit === 'function') {
-      addUnit(team, 'tank', tx, ty);
-      addUnit(team, 'tank', tx + 28, ty);
-      addUnit(team, 'aa', tx - 28, ty);
+      const p1 = _gsp(tx, ty), p2 = _gsp(tx + 28, ty), p3 = _gsp(tx - 28, ty);
+      if (p1) addUnit(team, 'tank', p1[0], p1[1]);
+      if (p2) addUnit(team, 'tank', p2[0], p2[1]);
+      if (p3) addUnit(team, 'aa', p3[0], p3[1]);
     }
     FXE('txt', [tx | 0, ty | 0, 'CONTRACT CALL-IN', team, -2]);
   } else if (f === 'AE') {
@@ -1287,7 +1294,7 @@ function asymAct(team, a) {
     const tx = a.x > 0 ? a.x : MAPW * 0.5, ty = a.y > 0 ? a.y : MAPH * 0.5;
     if (d.id === 'res_r1') { for (const e of G.ents) if (!e.dead && !e.isB && e.team === team && isInf(e.s)) e.stlT = G.t + 22; }
     else if (d.id === 'res_r2') { for (let i = 0; i < 4; i++) if (typeof addStrike === 'function') addStrike(tx + _asRndRange(-65, 65), ty + _asRndRange(-65, 65), 1.4 + i * 0.35, 68, 210, team, ''); }
-    else if (d.id === 'res_r3') { const hq = typeof hqCached === 'function' ? hqCached(team) : null; if (hq) for (let i = 0; i < 6; i++) addUnit(team, 'inf', hq.x + _asRndRange(-50, 50), hq.y + 50); }
+    else if (d.id === 'res_r3') { const hq = typeof hqCached === 'function' ? hqCached(team) : null; if (hq) for (let i = 0; i < 6; i++) { const p = typeof nearestPassXY === 'function' ? nearestPassXY('ground', hq.x + _asRndRange(-50, 50), hq.y + 50) : [hq.x + _asRndRange(-50, 50), hq.y + 50]; if (p) addUnit(team, 'inf', p[0], p[1]); } }
     else if (d.id === 'wst_r1') { (T.reveals = T.reveals || []).push({ x: tx, y: ty, r: 420, t: 20 }); }
     else if (d.id === 'wst_r2') { for (let i = 0; i < 2; i++) if (typeof addStrike === 'function') addStrike(tx + (i ? 25 : -25), ty, 1.5 + i * 0.3, 75, 320, team, ''); }
     else if (d.id === 'wst_r3') { if (typeof addUnit === 'function') addUnit(team, 'ac130', tx, ty); }

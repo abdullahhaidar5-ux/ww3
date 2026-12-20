@@ -17689,6 +17689,7 @@ function asymSig(team, x, y, tid) {
   if (!G.sandbox) T.credits -= cost;
   A.sigCd = G.t + (F.signature.cd || 60);
   const f = T.fac;
+  const _gsp = (px, py) => (typeof nearestPassXY === 'function' ? nearestPassXY('ground', px, py) : [px, py]);
   if (f === 'IR') {
     if (G.asymSilo.length >= ASYM_SILO_MAX) G.asymSilo.shift();
     G.asymSilo.push({ id: G.asymId++, team, x: Math.round(tx), y: Math.round(ty), hp: 600, max: 600, openT: G.t + 10 });
@@ -17701,14 +17702,16 @@ function asymSig(team, x, y, tid) {
   } else if (f === 'RS') {
     FXE('txt', [tx | 0, ty | 0, 'TUNNEL RUMBLE 3s!', team, -2]);
     _tmPush(3, () => {
-      if (typeof addUnit === 'function') for (let i = 0; i < 3; i++) addUnit(team, 'inf', tx + _asRndRange(-25, 25), ty + _asRndRange(-25, 25));
-      if (typeof addBld === 'function') addBld(team, 'tunnel', tx, ty, true);
+      if (typeof addUnit === 'function') for (let i = 0; i < 3; i++) { const p = _gsp(tx + _asRndRange(-25, 25), ty + _asRndRange(-25, 25)); if (p) addUnit(team, 'inf', p[0], p[1]); }
+      const bp = _gsp(tx, ty);
+      if (bp && typeof addBld === 'function') addBld(team, 'tunnel', bp[0], bp[1], true);
     });
   } else if (f === 'DW') {
     if (typeof addStrike === 'function') addStrike(tx, ty, 1.8, 85, 280, team, '');
     FXE('txt', [tx | 0, ty | 0, 'PHANTOM SALVO!', team, -2]);
   } else if (f === 'RV') {
-    const b = typeof addBld === 'function' ? addBld(team, 'bunker', tx, ty, true) : null;
+    const bp = _gsp(tx, ty);
+    const b = (bp && typeof addBld === 'function') ? addBld(team, 'bunker', bp[0], bp[1], true) : null;
     if (b) b.rvStrong = 1;
     FXE('txt', [tx | 0, ty | 0, 'STRONGPOINT!', team, -2]);
   } else if (f === 'OB') {
@@ -17721,8 +17724,9 @@ function asymSig(team, x, y, tid) {
     FXE('txt', [tx | 0, ty | 0, 'AIR-BRIDGE FLARE 4s', team, -2]);
     _tmPush(4, () => {
       if (typeof addUnit === 'function') {
-        for (let i = 0; i < 4; i++) addUnit(team, 'inf', tx + _asRndRange(-30, 30), ty + _asRndRange(-30, 30));
-        addUnit(team, 'apc', tx, ty);
+        for (let i = 0; i < 4; i++) { const p = _gsp(tx + _asRndRange(-30, 30), ty + _asRndRange(-30, 30)); if (p) addUnit(team, 'inf', p[0], p[1]); }
+        const ap = _gsp(tx, ty);
+        if (ap) addUnit(team, 'apc', ap[0], ap[1]);
       }
     });
   } else if (f === 'GB') {
@@ -17736,7 +17740,8 @@ function asymSig(team, x, y, tid) {
     const h = G.bfHulk && G.bfHulk.length ? G.bfHulk[0] : null;
     if (h) {
       if (typeof hulkGone === 'function') hulkGone(h.k, true);
-      if (typeof addUnit === 'function') addUnit(team, 'tank', h.x, h.y);
+      const hp = _gsp(h.x, h.y);
+      if (hp && typeof addUnit === 'function') addUnit(team, 'tank', hp[0], hp[1]);
       FXE('txt', [h.x | 0, h.y | 0, 'RECOVERED TANK!', team, -2]);
     }
   } else if (f === 'IL') {
@@ -17769,7 +17774,8 @@ function asymSig(team, x, y, tid) {
     }
     if (!cnt && typeof addStrike === 'function') addStrike(tx, ty, 1.8, 75, 220, team, '');
   } else if (f === 'IN') {
-    if (typeof addBld === 'function') addBld(team, 'bunker', tx, ty, true);
+    const bp = _gsp(tx, ty);
+    if (bp && typeof addBld === 'function') addBld(team, 'bunker', bp[0], bp[1], true);
     FXE('txt', [tx | 0, ty | 0, 'ALTITUDE OUTPOST', team, -2]);
   } else if (f === 'JP') {
     if (typeof addStrike === 'function') {
@@ -17787,9 +17793,10 @@ function asymSig(team, x, y, tid) {
     FXE('txt', [tx | 0, ty | 0, 'KILLBOX CLOAK', team, -2]);
   } else if (f === 'SA') {
     if (typeof addUnit === 'function') {
-      addUnit(team, 'tank', tx, ty);
-      addUnit(team, 'tank', tx + 28, ty);
-      addUnit(team, 'aa', tx - 28, ty);
+      const p1 = _gsp(tx, ty), p2 = _gsp(tx + 28, ty), p3 = _gsp(tx - 28, ty);
+      if (p1) addUnit(team, 'tank', p1[0], p1[1]);
+      if (p2) addUnit(team, 'tank', p2[0], p2[1]);
+      if (p3) addUnit(team, 'aa', p3[0], p3[1]);
     }
     FXE('txt', [tx | 0, ty | 0, 'CONTRACT CALL-IN', team, -2]);
   } else if (f === 'AE') {
@@ -18066,7 +18073,7 @@ function asymAct(team, a) {
     const tx = a.x > 0 ? a.x : MAPW * 0.5, ty = a.y > 0 ? a.y : MAPH * 0.5;
     if (d.id === 'res_r1') { for (const e of G.ents) if (!e.dead && !e.isB && e.team === team && isInf(e.s)) e.stlT = G.t + 22; }
     else if (d.id === 'res_r2') { for (let i = 0; i < 4; i++) if (typeof addStrike === 'function') addStrike(tx + _asRndRange(-65, 65), ty + _asRndRange(-65, 65), 1.4 + i * 0.35, 68, 210, team, ''); }
-    else if (d.id === 'res_r3') { const hq = typeof hqCached === 'function' ? hqCached(team) : null; if (hq) for (let i = 0; i < 6; i++) addUnit(team, 'inf', hq.x + _asRndRange(-50, 50), hq.y + 50); }
+    else if (d.id === 'res_r3') { const hq = typeof hqCached === 'function' ? hqCached(team) : null; if (hq) for (let i = 0; i < 6; i++) { const p = typeof nearestPassXY === 'function' ? nearestPassXY('ground', hq.x + _asRndRange(-50, 50), hq.y + 50) : [hq.x + _asRndRange(-50, 50), hq.y + 50]; if (p) addUnit(team, 'inf', p[0], p[1]); } }
     else if (d.id === 'wst_r1') { (T.reveals = T.reveals || []).push({ x: tx, y: ty, r: 420, t: 20 }); }
     else if (d.id === 'wst_r2') { for (let i = 0; i < 2; i++) if (typeof addStrike === 'function') addStrike(tx + (i ? 25 : -25), ty, 1.5 + i * 0.3, 75, 320, team, ''); }
     else if (d.id === 'wst_r3') { if (typeof addUnit === 'function') addUnit(team, 'ac130', tx, ty); }
@@ -20232,10 +20239,10 @@ function buildDecals(){for(const d of [SCORCH,TRACKS,CRATER])if(d){SCN.remove(d)
 const _decS=new THREE.Vector3(),_decUp=new THREE.Vector3(0,1,0),_decN=new THREE.Vector3(),_decQ=new THREE.Quaternion();
 function _decDirty(m,i){const d=m.userData;if(d._d0===undefined||i<d._d0)d._d0=i;if(d._d1===undefined||i>d._d1)d._d1=i;}
 function _decFlush(m){if(!m)return;const d=m.userData;if(d._d0===undefined||d._d0>d._d1)return;const A=m.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(d._d0*16,(d._d1-d._d0+1)*16);}A.needsUpdate=true;d._d0=1e9;d._d1=-1;}
-function decal(m,i,x,y,s,r){const d=Math.max(4,s*.25),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);_decN.set(-hx/(d*2),1,-hz/(d*2)).normalize();
+function _groundDecal(m,i,x,y,s,r){const d=Math.max(4,s*.25),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);_decN.set(-hx/(d*2),1,-hz/(d*2)).normalize();
   _decQ.setFromUnitVectors(_decUp,_decN);TMPQ.setFromAxisAngle(_decUp,r||0).premultiply(_decQ);TMPM.compose(TMP.set(x,groundH(x,y)+.55,y),TMPQ,_decS.set(s,1,s));m.setMatrixAt(i,TMPM);_decDirty(m,i);}
-function scorch(x,y,s){if(!SCORCH)return;const i=decI++%320;if(i+1>SCORCH.count)SCORCH.count=i+1;decal(SCORCH,i,x,y,s*2.4,Math.random()*6);}
-function crater(x,y,s){if(!CRATER)return;const i=crI++%160;if(i+1>CRATER.count)CRATER.count=i+1;decal(CRATER,i,x,y,s,Math.random()*6);}
+function scorch(x,y,s){if(!SCORCH)return;const i=decI++%320;if(i+1>SCORCH.count)SCORCH.count=i+1;_groundDecal(SCORCH,i,x,y,s*2.4,Math.random()*6);}
+function crater(x,y,s){if(!CRATER)return;const i=crI++%160;if(i+1>CRATER.count)CRATER.count=i+1;_groundDecal(CRATER,i,x,y,s,Math.random()*6);}
 // Burst-queued scorch/crater: spreads expensive scarAdd() terrain rasterization across frames during MIRV/salvo strikes
 const SCARQ=[];let _sqT=0,_sqN=0;
 function scorchQ(x,y,s){const now=performance.now();if(now-_sqT>20){_sqT=now;_sqN=0;}if(++_sqN<=1){scorch(x,y,s);return;}if(SCARQ.length<64)SCARQ.push(0,x,y,s);}
@@ -23769,7 +23776,7 @@ function rgTick(m,ud,W,on,c0,o){
   if(rgBuild(m)){ud.rgA=1;m.updateMatrixWorld=rgUMW;}else ud.rgS=-60;}   // rebuilt every time a figure settles: the pose it settles in is the one measured
 function umwVis(f){if(!this.visible){this.matrixWorldNeedsUpdate=true;return;}Object.getPrototypeOf(this).updateMatrixWorld.call(this,f);}
 const _liveSet=new Set(),_selSet=new Set(),_INF_CLS=new Set(['inf','at','hero','hacker']),_mkE=[],_mkD=[],_mkU=[],_mkD2=[],_ashQ=new THREE.Quaternion(),_ashYq=new THREE.Quaternion(),_ashV=new THREE.Vector3(),_ashUp=new THREE.Vector3(0,1,0);let _syncFr=0;const MK_BUDGET=3;
-function syncEnt(e,o,dt,d2C,on,ghIn){
+function syncEnt(e,o,dt,d2C,on,ghIn){if(!(dt>0))dt=1/60;
     o.visible=true;o.matrixWorldAutoUpdate=true;if(o.updateMatrixWorld!==umwVis)o.updateMatrixWorld=umwVis;
     if(MODE==='client'&&!e.isB&&e.s&&e.s.dom==='air'&&e.s.cap){const tgt=e.landed?0:1;if(e.altK==null)e.altK=tgt;else if(e.altK>tgt)e.altK=Math.max(tgt,e.altK-dt*.85);else if(e.altK<tgt)e.altK=Math.min(tgt,e.altK+dt*.95);}
     const P=o.userData.parts;let gh=ghIn!==undefined?ghIn:unitH(e),iva=e.va,itang=e.tang,ialt=e.altK;{let ex=e.x,ey=e.y;if(MODE!=='client'&&!e.isB&&e.ox!=null){const dx=e.x-e.ox,dy=e.y-e.oy;if(dx*dx+dy*dy<900){const a=G.alpha??1;ex=e.ox+dx*a;ey=e.oy+dy*a;if(e._ova!=null)iva=lerpA(e._ova,e.va,a);if(e._otang!=null&&e.tang!=null)itang=lerpA(e._otang,e.tang,a);if(e._oalt!=null&&e.altK!=null){ialt=e._oalt+(e.altK-e._oalt)*a;if(e.s&&e.s.dom==='air'&&e.s.cap){const g0=groundH(ex,ey),b0=g0+1,ek=Math.max(0,Math.min(1,e.altK)),ik=Math.max(0,Math.min(1,ialt)),es=ek*ek*(3-2*ek),is=ik*ik*(3-2*ik);if(es>1e-4)gh=b0+(gh-b0)*(is/es);else gh=b0+(55+Math.sin(G.t*2+e.id)*2)*is;}}}}if(!e.isB&&e.s&&e.s.dom==='air'&&!e.landed){const ud=o.userData;if(ud.airH==null||Math.abs(gh-ud.airH)>95)ud.airH=gh;else ud.airH+=(gh-ud.airH)*Math.min(1,dt*(e.kind==='jet'?4.5:5.5));gh=ud.airH;}o.position.set(ex,gh-(G.dugN&&!e.isB?holeDrop(e):0),ey);if(o.userData.walker&&!o.userData.toss){/* drawing only: foot soldiers glide through small position/height jitter (crowd pushes, bridge ends, snapshot steps) - never touches the simulation */const ud=o.userData;if(ud.sx===undefined||Math.abs(ud.sx-ex)>24||Math.abs(ud.sz-ey)>24){ud.sx=ex;ud.sz=ey;ud.sh=gh;}else{const k=1-Math.exp(-dt*26);ud.sx+=(ex-ud.sx)*k;ud.sz+=(ey-ud.sz)*k;const dh=gh-ud.sh;ud.sh=Math.abs(dh)>9?gh:ud.sh+dh*(1-Math.exp(-dt*16));}o.position.set(ud.sx,ud.sh,ud.sz);}}{const ts=o.userData.toss;if(ts){ts.vh-=260*dt;ts.h+=ts.vh*dt;ts.r+=ts.sp*dt;if(ts.h<=0){o.userData.toss=null;if(P.body)P.body.rotation.z=0;}else{o.position.y+=ts.h;if(P.body)P.body.rotation.z=ts.r;}}}
@@ -29905,7 +29912,6 @@ function cqBanner(){if(!G||!(G.battle||G.camp)||window.LOADING){const o=$('cqBn'
   if(G.battle){const pw=pwView(),pc=pw.low?'#ff6a55':'#7fe08a',fr=Math.min(1,pw.make/Math.max(1,pw.use,pw.make));h+=`<div id="pwMeter" style="margin-top:3px;display:inline-flex;align-items:center;gap:8px;font:700 12px system-ui,sans-serif;color:${pc};background:rgba(8,12,10,.72);border:1px solid ${pc};border-radius:6px;padding:2px 10px"><span>&#9889; POWER ${pw.make} produced &middot; ${pw.use} used</span><span style="display:inline-block;width:70px;height:7px;background:rgba(255,255,255,.18);border-radius:4px;overflow:hidden"><i style="display:block;height:100%;width:${Math.round(fr*100)}%;background:${pc}"></i></span>${pw.low?'<span>LOW POWER - build a Generator</span>':''}</div>`;}
   if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h;}
   if(GOAL.top!==topPx){GOAL.top=topPx;b.style.top=topPx+'px';}}
-function strikeSecs(T){let f;if(MODE==='client'&&G.sfd)f=G.sfd[T.id];else f=T._upl?100*T.charge/T.sup.charge:-1;if(f==null||f<0)return -1;return (1-f/100)*T.sup.charge/.5;}
 setInterval(()=>{try{if(G&&!G.camp&&(!G.battle||G.paused||(!window.LOADING&&!document.getElementById('cqBn'))))cqBanner();}catch(e){}},400);
 /* ---------- Spy UI (orch/reports/politics-intel.md): the Infiltrator's command card + right-click jobs. The rules live in 03e-politics.js. */
 const SPY_LBL={steal:['Steal funds','Right-click an enemy HQ: take up to 15% of their money (max $2000).'],
@@ -31100,8 +31106,8 @@ FXH.emp=(x,y,r)=>{PINGS.push({x,y,r,t:0,d:1,c:0x66ccff});setTimeout(()=>{try{PIN
   if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist)MWV.empFl=performance.now();
   mwPipShow(x,y,'ELECTROMAGNETIC PULSE',0);};
 FXH.mmst=(vt,dur)=>{if(vt===ME)MWV.mm=performance.now()+dur*1000;};
-{const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}
-{const _t=FXH.tping;FXH.tping=function(team,x,y,k){_t.apply(this,arguments);if(team===ME&&(k===1||k===2))mwPipShow(x,y,k===2?'TOWN CAPTURED':'TOWN LOST',0);};}
+{const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){if(_s)_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}
+{const _t=FXH.tping;FXH.tping=function(team,x,y,k){if(_t)_t.apply(this,arguments);if(team===ME){(G.tpings=G.tpings||[]).push({x,y,k:k|0,t:performance.now()});if(k===1||k===2)mwPipShow(x,y,k===2?'ALERT':'SPOTTED',0);}};}
 // The EW jam ring is big (radius 280 m): zoomed in, its outline runs thousands of pixels beyond the screen, and the card spent 300 ms to
 // seconds drawing that off-screen length (Test range froze after an EW wave; with the stroke off 0 of 20 runs froze, with it 7 of 20).
 // So only the part inside the screen (plus a margin) is drawn: the fill is clipped to the screen rectangle, the dashes (plain short lines
@@ -34017,9 +34023,10 @@ function _t10UiStyle() {
     #t10Bar button{background:linear-gradient(180deg,rgba(36,44,48,.94),rgba(18,23,26,.95));color:#f2ead2;border:1px solid rgba(232,194,82,.55);border-radius:4px;padding:4px 9px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     #t10Bar button:hover{background:#2d3c42;border-color:#ffd86b}
     #t10Bar button.on{background:#5a4416;border-color:#ffd86b;color:#fff4cc}
-    #t10LmBtn{position:fixed;right:14px;top:92px;z-index:36;background:linear-gradient(180deg,#6e4e12,#3d2a09);color:#ffe9a6;border:1px solid #ffd86b;border-radius:6px;padding:6px 12px;font:700 11.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.55)}
-    body.inSandbox #t10LmBtn{right:calc(min(300px,100vw - 16px) + 16px);top:82px}
-    body.inSandbox.sbFolded #t10LmBtn{right:210px;top:82px}
+    #t10LmBtn{position:fixed;right:148px;top:52px;z-index:35;background:linear-gradient(180deg,#6e4e12,#3d2a09);color:#ffe9a6;border:1px solid #ffd86b;border-radius:5px;padding:5px 10px;font:700 11.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+    body.inSandbox #t10LmBtn{right:calc(min(300px,100vw - 16px) + 150px);top:46px}
+    body.inSandbox.sbFolded #t10LmBtn{right:344px;top:46px}
+    @media(max-width:680px){body.inSandbox #t10LmBtn,body.inSandbox.sbFolded #t10LmBtn{right:auto;left:142px;top:46px}}
     #t10LmBtn[hidden]{display:none!important}
     #sbx{width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - 230px);overflow-y:auto;background:rgba(12,17,15,.94)!important;border:1px solid rgba(232,194,82,.55)!important;border-radius:7px;padding:8px 9px!important;gap:7px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;scrollbar-width:thin}
     #sbx.fold{width:auto!important;min-width:170px;max-height:none;overflow:visible}
@@ -34799,6 +34806,12 @@ function asymUiTick() {
     }
     ASYM_UI.bar.innerHTML = bh;
     ASYM_UI.bar.hidden = !bh;
+  }
+  if (!ASYM_UI.bar.hidden) {
+    const t10b = document.getElementById('t10Bar');
+    const t10h = (t10b && !t10b.hidden && t10b.offsetHeight > 0) ? t10b.offsetHeight + 8 : 0;
+    const baseB = (typeof innerWidth === 'number' && innerWidth <= 720) ? 12 : 168;
+    ASYM_UI.bar.style.bottom = `calc(${baseB + t10h}px + env(safe-area-inset-bottom,0px))`;
   }
 }
 

@@ -30,9 +30,10 @@ function _t10UiStyle() {
     #t10Bar button{background:linear-gradient(180deg,rgba(36,44,48,.94),rgba(18,23,26,.95));color:#f2ead2;border:1px solid rgba(232,194,82,.55);border-radius:4px;padding:4px 9px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     #t10Bar button:hover{background:#2d3c42;border-color:#ffd86b}
     #t10Bar button.on{background:#5a4416;border-color:#ffd86b;color:#fff4cc}
-    #t10LmBtn{position:fixed;right:14px;top:92px;z-index:36;background:linear-gradient(180deg,#6e4e12,#3d2a09);color:#ffe9a6;border:1px solid #ffd86b;border-radius:6px;padding:6px 12px;font:700 11.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.55)}
-    body.inSandbox #t10LmBtn{right:calc(min(300px,100vw - 16px) + 16px);top:82px}
-    body.inSandbox.sbFolded #t10LmBtn{right:210px;top:82px}
+    #t10LmBtn{position:fixed;right:148px;top:52px;z-index:35;background:linear-gradient(180deg,#6e4e12,#3d2a09);color:#ffe9a6;border:1px solid #ffd86b;border-radius:5px;padding:5px 10px;font:700 11.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+    body.inSandbox #t10LmBtn{right:calc(min(300px,100vw - 16px) + 150px);top:46px}
+    body.inSandbox.sbFolded #t10LmBtn{right:344px;top:46px}
+    @media(max-width:680px){body.inSandbox #t10LmBtn,body.inSandbox.sbFolded #t10LmBtn{right:auto;left:142px;top:46px}}
     #t10LmBtn[hidden]{display:none!important}
     #sbx{width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - 230px);overflow-y:auto;background:rgba(12,17,15,.94)!important;border:1px solid rgba(232,194,82,.55)!important;border-radius:7px;padding:8px 9px!important;gap:7px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;scrollbar-width:thin}
     #sbx.fold{width:auto!important;min-width:170px;max-height:none;overflow:visible}

@@ -43,8 +43,8 @@ FXH.emp=(x,y,r)=>{PINGS.push({x,y,r,t:0,d:1,c:0x66ccff});setTimeout(()=>{try{PIN
   if(typeof cam!=='undefined'&&Math.hypot(cam.x-x,cam.y-y)<r+cam.dist)MWV.empFl=performance.now();
   mwPipShow(x,y,'ELECTROMAGNETIC PULSE',0);};
 FXH.mmst=(vt,dur)=>{if(vt===ME)MWV.mm=performance.now()+dur*1000;};
-{const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}
-{const _t=FXH.tping;FXH.tping=function(team,x,y,k){_t.apply(this,arguments);if(team===ME&&(k===1||k===2))mwPipShow(x,y,k===2?'TOWN CAPTURED':'TOWN LOST',0);};}
+{const _s=FXH.strike;FXH.strike=function(x,y,t,r,sup,arc){if(_s)_s.apply(this,arguments);if(sup)mwPipShow(x,y,'MISSILE STRIKE',Math.max(0,(+t||2)-1.2));};}
+{const _t=FXH.tping;FXH.tping=function(team,x,y,k){if(_t)_t.apply(this,arguments);if(team===ME){(G.tpings=G.tpings||[]).push({x,y,k:k|0,t:performance.now()});if(k===1||k===2)mwPipShow(x,y,k===2?'ALERT':'SPOTTED',0);}};}
 // The EW jam ring is big (radius 280 m): zoomed in, its outline runs thousands of pixels beyond the screen, and the card spent 300 ms to
 // seconds drawing that off-screen length (Test range froze after an EW wave; with the stroke off 0 of 20 runs froze, with it 7 of 20).
 // So only the part inside the screen (plus a margin) is drawn: the fill is clipped to the screen rectangle, the dashes (plain short lines

@@ -240,6 +240,12 @@ function asymUiTick() {
     ASYM_UI.bar.innerHTML = bh;
     ASYM_UI.bar.hidden = !bh;
   }
+  if (!ASYM_UI.bar.hidden) {
+    const t10b = document.getElementById('t10Bar');
+    const t10h = (t10b && !t10b.hidden && t10b.offsetHeight > 0) ? t10b.offsetHeight + 8 : 0;
+    const baseB = (typeof innerWidth === 'number' && innerWidth <= 720) ? 12 : 168;
+    ASYM_UI.bar.style.bottom = `calc(${baseB + t10h}px + env(safe-area-inset-bottom,0px))`;
+  }
 }
 
 setInterval(() => { try { asymUiTick(); } catch (_) {} }, 350);

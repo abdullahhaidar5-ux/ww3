@@ -170,10 +170,10 @@ function buildDecals(){for(const d of [SCORCH,TRACKS,CRATER])if(d){SCN.remove(d)
 const _decS=new THREE.Vector3(),_decUp=new THREE.Vector3(0,1,0),_decN=new THREE.Vector3(),_decQ=new THREE.Quaternion();
 function _decDirty(m,i){const d=m.userData;if(d._d0===undefined||i<d._d0)d._d0=i;if(d._d1===undefined||i>d._d1)d._d1=i;}
 function _decFlush(m){if(!m)return;const d=m.userData;if(d._d0===undefined||d._d0>d._d1)return;const A=m.instanceMatrix;if(A.clearUpdateRanges){A.clearUpdateRanges();A.addUpdateRange(d._d0*16,(d._d1-d._d0+1)*16);}A.needsUpdate=true;d._d0=1e9;d._d1=-1;}
-function decal(m,i,x,y,s,r){const d=Math.max(4,s*.25),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);_decN.set(-hx/(d*2),1,-hz/(d*2)).normalize();
+function _groundDecal(m,i,x,y,s,r){const d=Math.max(4,s*.25),hx=groundH(x+d,y)-groundH(x-d,y),hz=groundH(x,y+d)-groundH(x,y-d);_decN.set(-hx/(d*2),1,-hz/(d*2)).normalize();
   _decQ.setFromUnitVectors(_decUp,_decN);TMPQ.setFromAxisAngle(_decUp,r||0).premultiply(_decQ);TMPM.compose(TMP.set(x,groundH(x,y)+.55,y),TMPQ,_decS.set(s,1,s));m.setMatrixAt(i,TMPM);_decDirty(m,i);}
-function scorch(x,y,s){if(!SCORCH)return;const i=decI++%320;if(i+1>SCORCH.count)SCORCH.count=i+1;decal(SCORCH,i,x,y,s*2.4,Math.random()*6);}
-function crater(x,y,s){if(!CRATER)return;const i=crI++%160;if(i+1>CRATER.count)CRATER.count=i+1;decal(CRATER,i,x,y,s,Math.random()*6);}
+function scorch(x,y,s){if(!SCORCH)return;const i=decI++%320;if(i+1>SCORCH.count)SCORCH.count=i+1;_groundDecal(SCORCH,i,x,y,s*2.4,Math.random()*6);}
+function crater(x,y,s){if(!CRATER)return;const i=crI++%160;if(i+1>CRATER.count)CRATER.count=i+1;_groundDecal(CRATER,i,x,y,s,Math.random()*6);}
 // Burst-queued scorch/crater: spreads expensive scarAdd() terrain rasterization across frames during MIRV/salvo strikes
 const SCARQ=[];let _sqT=0,_sqN=0;
 function scorchQ(x,y,s){const now=performance.now();if(now-_sqT>20){_sqT=now;_sqN=0;}if(++_sqN<=1){scorch(x,y,s);return;}if(SCARQ.length<64)SCARQ.push(0,x,y,s);}
