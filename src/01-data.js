@@ -38,16 +38,16 @@ const dist=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);};
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 let srand=Math.random;const srnd=(a,b)=>a+srand()*(b-a);
 const LDR_NAME={
-  IR:'Maj. Gen. Ali Abdollahi',RS:'Haytham Ali Tabatabai',DW:'Maj. Gen. Yusuf al-Madani',RV:'Abu Fadak al-Muhammadawi',OB:'Mohammed Deif',
+  IR:'Mojtaba Khamenei',RS:'Sheikh Naim Qassem',DW:'Abdul-Malik al-Houthi',RV:'Ahmad al-Hamidawi',OB:'Khalil al-Hayya',
   US:'Gen. Dan Caine',GB:'ACM Sir Richard Knighton',FR:'Gen. Fabien Mandon',DE:'Gen. Carsten Breuer',IL:'Lt. Gen. Eyal Zamir',UA:'Gen. Mykhailo Drapatyi',
-  RU:'Gen. Valery Gerasimov',CN:'Gen. Zhang Shengmin',KP:'Vice Marshal Ri Yong-gil',
+  RU:'Gen. Valery Gerasimov',CN:'Gen. Zhang Shengmin',KP:'Kim Jong Un',
   IN:'Gen. N. S. Raja Subramani',JP:'Gen. Hiroaki Uchikura',KR:'Gen. Jin Yong-seung',PK:'Field Marshal Asim Munir',
   SA:'Gen. Fayyad al-Ruwaili',AE:'Lt. Gen. Issa Saif Al Mazrouei',TR:'Gen. Selçuk Bayraktaroğlu',EG:'Lt. Gen. Ahmed Khalifa'
 };
 const LDR_ROLE={
-  IR:'Chief of the General Staff',RS:'Military Chief of Staff',DW:'Chief of the General Staff',RV:'PMF Chief of Staff',OB:'Al-Qassam Brigades Commander',
+  IR:'Supreme Leader',RS:'Secretary-General',DW:'Leader of the Revolution',RV:'Brigades Leader',OB:'Chairman, Hamas Political Bureau',
   US:'Chairman, Joint Chiefs of Staff',GB:'Chief of the Defense Staff',FR:'Chief of the Defense Staff',DE:'Chief of Defense',IL:'IDF Chief of the General Staff',UA:'Commander-in-Chief',
-  RU:'Chief of the General Staff',CN:'CMC Vice Chairman',KP:'KPA Chief of the General Staff',
+  RU:'Chief of the General Staff',CN:'CMC Vice Chairman',KP:'Supreme Leader',
   IN:'Chief of Defense Staff',JP:'Chief of Staff, Joint Staff',KR:'Chairman, Joint Chiefs of Staff',PK:'Chief of Defense Forces',
   SA:'Chief of the General Staff',AE:'Chief of Staff, Armed Forces',TR:'Chief of the General Staff',EG:'Chief of Staff, Armed Forces'
 };
