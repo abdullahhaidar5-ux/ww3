@@ -579,28 +579,35 @@ function _fuiTickShowcase(){
   if(typeof THREE==='undefined'||typeof makeObj!=='function'||typeof setup!=='object'||!setup.p)return;
   if(!FUI_SHOW.el){
     const box=document.createElement('div');box.id='fuiShow';
-    box.style.cssText='margin:8px auto 4px;width:100%;max-width:440px;height:176px;position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(232,194,82,.35);background:radial-gradient(circle at 50% 38%,#273230,#0e1314);cursor:grab';
+    box.style.cssText='margin:8px auto 4px;width:100%;max-width:440px;height:196px;position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(232,194,82,.35);background:radial-gradient(circle at 50% 38%,#273230,#0e1314);cursor:grab';
     const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';box.append(cv);
     const badge=document.createElement('div');badge.id='fuiShowBadge';badge.style.cssText='position:absolute;left:10px;top:8px;padding:2px 7px;border-radius:4px;background:rgba(10,14,16,.72);border:1px solid rgba(232,194,82,.42);font:700 9.5px system-ui,sans-serif;letter-spacing:.08em;color:#f3cf65;pointer-events:none';badge.textContent='FORCE COMMANDER · PERMANENT IF LOST';box.append(badge);
+    const pv=document.createElement('canvas');pv.id='fuiShowPort';pv.width=144;pv.height=112;pv.style.cssText='position:absolute;right:10px;top:8px;width:72px;height:56px;border-radius:5px;border:1px solid rgba(243,207,101,.65);box-shadow:0 4px 14px rgba(0,0,0,.65);pointer-events:none;background:#12171b';box.append(pv);
     const lb=document.createElement('div');lb.id='fuiShowLbl';lb.style.cssText='position:absolute;left:0;right:0;bottom:0;padding:18px 12px 7px;background:linear-gradient(transparent,rgba(8,11,13,.9) 55%);font:600 11.5px/1.32 system-ui,sans-serif;color:#f3cf65;pointer-events:none;text-shadow:0 1px 4px #000';box.append(lb);
     box.addEventListener('pointerdown',e=>{FUI_SHOW.drag=1;FUI_SHOW.lx=e.clientX;});
     window.addEventListener('pointerup',()=>{FUI_SHOW.drag=0;});
     window.addEventListener('pointermove',e=>{if(!FUI_SHOW.drag)return;FUI_SHOW.yaw+=(e.clientX-FUI_SHOW.lx)*.014;FUI_SHOW.lx=e.clientX;});
     pick.parentNode.insertBefore(box,pick);FUI_SHOW.el=box;
     try{
-      const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputColorSpace=THREE.SRGBColorSpace;r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));r.setSize(440,176,false);
-      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xdce8ff,0x4a3e30,1.45));
-      const d=new THREE.DirectionalLight(0xffe9c8,2.25);d.position.set(-120,180,140);sc.add(d);
-      const cm=new THREE.PerspectiveCamera(34,440/176,1,900);
+      const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputColorSpace=THREE.SRGBColorSpace;r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));r.setSize(400,196,false);
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xe4eeff,0x3e362c,1.25));
+      const keyL=new THREE.DirectionalLight(0xfff0d8,2.15);keyL.position.set(-90,145,160);sc.add(keyL);
+      const rimL=new THREE.DirectionalLight(0xa4ceff,1.15);rimL.position.set(115,95,-135);sc.add(rimL);
+      const fillL=new THREE.DirectionalLight(0xffe8d2,0.7);fillL.position.set(45,55,165);sc.add(fillL);
+      const cm=new THREE.PerspectiveCamera(34,400/196,1,900);
       FUI_SHOW.r=r;FUI_SHOW.scn=sc;FUI_SHOW.cam=cm;
     }catch(_){box.hidden=true;return;}
   }
   FUI_SHOW.el.hidden=false;
   const f=setup.p,mg=(typeof MODELS==='object'&&MODELS)?(MODELS.gen|0):0;
   if((FUI_SHOW.fac!==f||FUI_SHOW.gen!==mg)&&FACTIONS[f]){
+    if(FUI_SHOW.fac!==f&&!FUI_SHOW.drag)FUI_SHOW.yaw=0.22;
     FUI_SHOW.fac=f;FUI_SHOW.gen=mg;
     FUI_SHOW.el.style.borderColor=(FACTIONS[f]&&FACTIONS[f].color)||'rgba(232,194,82,.35)';
     if(FUI_SHOW.obj){FUI_SHOW.scn.remove(FUI_SHOW.obj);FUI_SHOW.obj=null;}
+    const pv=document.getElementById('fuiShowPort');
+    if(pv){const drawP=()=>{if(FUI_SHOW.fac!==f)return;try{const px=pv.getContext('2d');px.clearRect(0,0,144,112);if(typeof CAMEO_IMG==='object'&&CAMEO_IMG.drawPortrait(px,f,144,112,{vignette:true}))return;if(typeof UK==='object'&&UK.drawUnit)UK.drawUnit(px,'cleric',144,112,(FACTIONS[f]&&FACTIONS[f].color)||'#e8c252',typeof stats==='function'?stats(f,'cleric'):null,f,true);}catch(_){}};
+      if(typeof CAMEO_IMG==='object'&&!CAMEO_IMG.ready()){drawP();CAMEO_IMG.defer(pv,drawP);}else drawP();}
     const lb=document.getElementById('fuiShowLbl');
     if(lb){
       lb.textContent='';
@@ -619,15 +626,19 @@ function _fuiTickShowcase(){
       const e={id:9,kind:'cleric',team:0,isB:false,x:0,y:0,s:s0,hp:s0.hp,max:s0.hp,ang:0,va:0};
       const g0=G,sPrev=SCN;G={teams:[T],t:0,ents:[],byId:new Map(),map:{theme:'desert'}};SCN=FUI_SHOW.scn;
       let o=null;try{o=makeObj(e);}finally{G=g0;SCN=sPrev;}
-      if(o){o.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o),ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
-        const grp=new THREE.Group();o.position.sub(new THREE.Vector3(ct.x,bb.min.y,ct.z));grp.add(o);grp.userData.h=sz.y||24;grp.userData.r=Math.max(sz.x,sz.y,sz.z)||24;FUI_SHOW.scn.add(grp);FUI_SHOW.obj=grp;}
+      if(o){o.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});o.updateMatrixWorld(true);
+        const bb=new THREE.Box3(),mb=new THREE.Box3();
+        o.traverse(m=>{if(m.isMesh&&m.name!=='ldrAura'&&!/ring/i.test(m.name||'')){try{mb.setFromObject(m);if(!mb.isEmpty())bb.union(mb);}catch(_){}}});
+        if(bb.isEmpty())bb.setFromObject(o);
+        const ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+        const grp=new THREE.Group();o.position.sub(new THREE.Vector3(ct.x,bb.min.y,ct.z));grp.add(o);grp.userData.h=sz.y||14;grp.userData.r=Math.max(sz.x,sz.y,sz.z)||18;FUI_SHOW.scn.add(grp);FUI_SHOW.obj=grp;}
     }catch(_){}
   }
   const now=performance.now();if(now-FUI_SHOW.lastR<50||!FUI_SHOW.r||!FUI_SHOW.obj)return;
   FUI_SHOW.lastR=now;if(!FUI_SHOW.drag)FUI_SHOW.yaw+=.018;
-  const R=FUI_SHOW.obj.userData.r*1.42+10,H=FUI_SHOW.obj.userData.h||24;
-  FUI_SHOW.cam.position.set(Math.sin(FUI_SHOW.yaw)*R,H*.56,Math.cos(FUI_SHOW.yaw)*R);
-  FUI_SHOW.cam.lookAt(0,H*.48,0);
+  const H=FUI_SHOW.obj.userData.h||14,R=Math.max(40,Math.min(58,H*2.55+Math.min(12,FUI_SHOW.obj.userData.r*0.35)));
+  FUI_SHOW.cam.position.set(Math.sin(FUI_SHOW.yaw)*R,H*.54,Math.cos(FUI_SHOW.yaw)*R);
+  FUI_SHOW.cam.lookAt(0,H*.44,0);
   try{FUI_SHOW.r.render(FUI_SHOW.scn,FUI_SHOW.cam);}catch(_){}
 }
 

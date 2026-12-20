@@ -76,7 +76,10 @@ async function encShow(en){const my=++ENC.seq;ENC.sel=en;encInfo(en);encClear();
   if(my!==ENC.seq||!ENC.on)return;
   try{encStage();const o=encBuild(en);if(!o)throw new Error('no model');o.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;}});
     // fit: put the object's footprint centre at the origin, stand it on the ground and frame it
-    o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o),ctr=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+    o.updateMatrixWorld(true);const bb=new THREE.Box3();
+    if(!en.b&&en.k==='cleric'){const mb=new THREE.Box3();o.traverse(m=>{if(m.isMesh&&m.name!=='ldrAura'&&!/ring/i.test(m.name||'')){try{mb.setFromObject(m);if(!mb.isEmpty())bb.union(mb);}catch(_){}}});}
+    if(bb.isEmpty())bb.setFromObject(o);
+    const ctr=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
     const wrap=new THREE.Group();o.position.sub(new THREE.Vector3(ctr.x,bb.min.y-(o.position.y*0),ctr.z));wrap.add(o);wrap.userData.r=Math.max(sz.x,sz.y,sz.z)||40;
     ENC.scn.add(wrap);ENC.obj=wrap;{const k=Math.max(.35,wrap.userData.r/75);ENC.gnd.scale.setScalar(k);ENC.rng.scale.setScalar(k);ENC.gnd.position.y=ENC.rng.position.y-.2;}ENC.zoom=1;ENC.yaw=.7;ENC.pitch=.3;ENC.idle=performance.now();st.hidden=true;encStart();}
   catch(err){console.warn('encyclopedia 3D',err);st.textContent='3D preview is not available for this entry on this device.';st.hidden=false;}}
@@ -88,7 +91,17 @@ function encFrame(){ENC.raf=0;if(!ENC.on||!ENC.r)return;const o=ENC.obj,cv2=ENC.
 function encStart(){if(!ENC.raf&&ENC.on)ENC.raf=requestAnimationFrame(encFrame);}
 // ----- the facts -----
 function encInfo(en){const P=ENC.ov.querySelector('.einfo'),s=en.s,F=FACTIONS[en.f];P.innerHTML='';
-  const hd=encE('div','ehd');hd.append(encE('div','enat',F.name),encE('h2','',en.n));P.append(hd);
+  const hd=encE('div','ehd');
+  if(!en.b&&en.k==='cleric'){
+    hd.style.cssText='display:flex;gap:10px;align-items:center;margin-bottom:8px';
+    const pc=document.createElement('canvas');pc.width=144;pc.height=112;pc.style.cssText='width:90px;height:70px;flex:none;border-radius:6px;border:1px solid rgba(236,198,96,.6);box-shadow:0 3px 12px rgba(0,0,0,.55);background:#12171b';
+    const drawP=()=>{try{const x=pc.getContext('2d');x.clearRect(0,0,144,112);if(typeof CAMEO_IMG==='object'&&CAMEO_IMG.drawPortrait(x,en.f,144,112,{vignette:true,border:true}))return;if(typeof UK==='object'&&UK.drawUnit)UK.drawUnit(x,'cleric',144,112,F.color||'#e8c252',s,en.f,true);}catch(_){}};
+    if(typeof CAMEO_IMG==='object'&&!CAMEO_IMG.ready()){drawP();CAMEO_IMG.defer(pc,drawP);}else drawP();
+    const tx=encE('div');tx.style.minWidth='0';tx.append(encE('div','enat',F.name),encE('h2','',en.n));
+    if(typeof ldrRole==='function'){const rl=encE('div','',ldrRole(en.f));rl.style.cssText='font-size:12px;color:#b8c4c0;margin:-6px 0 0';tx.append(rl);}
+    hd.append(pc,tx);
+  }else{hd.append(encE('div','enat',F.name),encE('h2','',en.n));}
+  P.append(hd);
   const row=(a,b)=>{const r=encE('div','erow');r.append(encE('span','ek',a),encE('span','ev',b));P.append(r);};
   row('Cost','$'+(s.cost||0).toLocaleString('en-US')+(s.time&&!en.b?'  ·  trains in '+Math.round(s.time)+' s':en.b&&s.time?'  ·  builds in '+Math.round(s.time)+' s':''));
   row('Health',String(s.hp));
