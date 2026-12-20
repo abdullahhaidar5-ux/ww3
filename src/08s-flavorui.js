@@ -47,9 +47,14 @@ function _fuiStyle(){
     #info.fui-aps{box-shadow:inset 0 0 0 1px rgba(90,220,255,.65),0 0 14px rgba(90,220,255,.22)!important}
     #info.fui-ew{background-image:repeating-linear-gradient(0deg,rgba(120,210,255,.06) 0 1px,transparent 1px 4px)!important}
     @keyframes fuiPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
-    #fuiMom{margin-top:2px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;position:relative;cursor:help}
-    #fuiMom>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--fui-acc,#f2c94c),#ffe680);transition:width .25s ease}
-    #fuiMomRow{display:flex;align-items:center;gap:6px;font:600 10.5px/1.2 system-ui,sans-serif;color:#cfd8dc;margin-top:2px;letter-spacing:.03em}
+    #fuiMomWrap{cursor:help}
+    html body #side #zhTop #fuiMomWrap{display:flex!important;align-items:center;gap:6px!important;padding:0 12px!important;font:700 11.5px system-ui,sans-serif;letter-spacing:.04em;color:#f3cf65;cursor:help}
+    html body #side #zhTop #fuiMomWrap #fuiMomLbl{font-size:10.5px;color:#cfdbe3;opacity:.88}
+    html body #side #zhTop #fuiMomWrap #fuiMom{width:54px;height:7px;margin:0;border-radius:2px;background:#000;overflow:hidden;box-shadow:inset 0 0 0 1px #333;display:block;flex:none}
+    html body #side #zhTop #fuiMomWrap #fuiMom>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--fui-acc,#f2c94c),#ffe680);transition:width .25s ease}
+    html body #side #zhTop #fuiMomWrap #fuiMomTxt{min-width:26px;text-align:right;color:#ffd75e}
+    @media(min-width:900px){html body #side>#fuiMomWrap{display:none!important}}
+    @media(max-width:899px){#fuiMomWrap{display:flex;align-items:center;gap:6px;padding:2px 6px;font:600 10.5px/1.2 system-ui,sans-serif;color:#cfd8dc}#fuiMomWrap #fuiMom{flex:1;height:5px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;display:block}#fuiMomWrap #fuiMom>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--fui-acc,#f2c94c),#ffe680)}}
     @media (max-width:760px){#fuiCompass,#fuiTicker,#fuiRadar{display:none!important}}
     body.touch #fuiCompass,body.touch #fuiTicker{display:none!important}
     #fuiRadar{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
@@ -107,17 +112,21 @@ function _fuiPushKill(text){
   setTimeout(()=>{if(d.parentNode)d.remove();},4500);
 }
 
-// Compact War Momentum bar inside #side + Bloc theme attribute + Minimap Radar Sweep & Wind Compass
+// Compact War Momentum bar docked in #zhTop on desktop (never steals a grid row from #side)
 function _fuiEnsureHUD(){
   _fuiStyle();
   const bl=_fuiBloc();if(document.body.dataset.fbloc!==bl)document.body.dataset.fbloc=bl;
   const side=document.getElementById('side');
-  if(side&&!document.getElementById('fuiMom')){
-    const r=document.createElement('div');r.id='fuiMomRow';
-    r.innerHTML='<span>MOMENTUM</span><span id="fuiMomTxt" style="margin-left:auto">0%</span>';
-    const b=document.createElement('div');b.id='fuiMom';b.title='War Momentum: rises as enemies fall. At 100%, activates a 20 s Surge (+12% damage & fire rate).';
-    b.innerHTML='<i></i>';
-    side.append(r,b);
+  if(side){
+    let wrap=document.getElementById('fuiMomWrap');
+    if(!wrap){
+      wrap=document.createElement('div');wrap.id='fuiMomWrap';
+      wrap.title='War Momentum: rises as enemies fall. At 100%, activates a 20 s Surge (+12% damage & fire rate).';
+      wrap.innerHTML='<span id="fuiMomLbl">MOMENTUM</span><span id="fuiMom"><i></i></span><span id="fuiMomTxt">0%</span>';
+    }
+    const tp=document.getElementById('zhTop');
+    const host=(tp&&innerWidth>=900)?tp:side;
+    if(host&&wrap.parentNode!==host)host.append(wrap);
   }
   const mm=document.getElementById('mmwrap');
   if(mm&&!document.getElementById('fuiRadar')){
@@ -405,15 +414,20 @@ function _fuiApplyEncLight(mode){
   if(ENC._rain)ENC._rain.visible=(mode==='rain');
 }
 function _fuiApplyEncMod(en,mod){
-  if(typeof ENC==='undefined'||!ENC.obj||!en||typeof _flkKitGeo!=='function'||typeof mesh!=='function')return;
+  if(typeof ENC==='undefined'||!ENC.obj||!en)return;
   if(ENC._kit&&ENC._kit.parent)ENC._kit.parent.remove(ENC._kit);
   ENC._kit=null;
-  if(!mod)return;
-  const col=(FACTIONS[en.f]&&FACTIONS[en.f].color)||'#f2c94c';
-  const geo=_flkKitGeo(en.f,en.s&&en.s.cls||'tank',0,mod,0,col);
+  const host=ENC.obj.children[0]||ENC.obj;
+  const mods=(ENC.obj.userData&&ENC.obj.userData.parts&&ENC.obj.userData.parts.mods)||(host.userData&&host.userData.parts&&host.userData.parts.mods);
+  if(mods&&mods.length){
+    for(let i=0;i<mods.length;i++)mods[i].visible=(i+1===mod);
+    return;
+  }
+  if(!mod||typeof _flkKitGeo!=='function'||typeof mesh!=='function')return;
+  const col=(FACTIONS[en.f]&&FACTIONS[en.f].color)||'#d8b248';
+  const geo=_flkKitGeo(en.f,'technical',0,mod,0,col);
   if(!geo)return;
   const m=mesh(geo);m.userData.noRig=1;
-  const host=ENC.obj.children[0]||ENC.obj;
   host.add(m);ENC._kit=m;
 }
 function _fuiEnhanceEnc(){

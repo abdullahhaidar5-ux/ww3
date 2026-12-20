@@ -3668,10 +3668,9 @@ function kitGeo(e,c,fac,k,air,nav,P){const B=kitBuilder(),{bb,L,W,H,cx}=P,minx=b
         if(kd)for(const fa of [0,Math.PI/2])B.rbox(L*.022,r*4.2,r*.35,sx-ln*.42,yy,z,'#9a9c98',fa,0,0);}}}
     else{// helicopters / transports: a small flag on the tail boom (or the fuselage side), never wider than the panel it sits on
       outer2:for(const xf of [.14,.2,.1,.26,.32,.4])for(const yf of [.55,.5,.6,.45,.4,.65]){const x=minx+L*xf,y=miny+H*yf,p=P.side(x,y,1);if(p&&Math.abs(p.z)<W*.3){if(sideD(x,y,L*.07,L*.042,'f:'+fac,null,{fa:.7,fb:.7,maxw:L*.08,maxh:L*.05,tag:'flag'}))break outer2;}}
-      // transport helicopters: a door gunner in each cabin door behind a pintle machine gun
-      if(!low&&(k==='airlift'||c.m==='m_uh60'||c.m==='m_mi8')){const u=L/17,dx=cx+L*.1,dy=miny+H*.36,LK=FLOOK[fac]||{uni:'#5d6247'};
+      // transport helicopters: pintle machine gun mounted in each cabin door
+      if(!low&&(k==='airlift'||c.m==='m_uh60'||c.m==='m_mi8')){const u=L/17,dx=cx+L*.1,dy=miny+H*.36;
         for(const sg of [1,-1]){const p=P.side(dx,dy,sg);if(!p)continue;const hz=Math.abs(p.z)-u*.25;
-          B.cyl(u*.2,u*.24,u*.55,6,dx-u*.15,dy+u*.28,sg*hz,LK.uni);B.ell(u*.12,u*.13,u*.12,dx-u*.15,dy+u*.68,sg*hz,'#9c7a5c');B.ell(u*.15,u*.1,u*.15,dx-u*.15,dy+u*.76,sg*hz,'#3b3e33');
           B.bar(dx+u*.05,dy+u*.45,sg*(hz+u*.1),dx+u*.1,dy+u*.3,sg*(hz+u*1.1),u*.045,'#1c1d1b',5);B.rbox(u*.22,u*.16,u*.36,dx+u*.04,dy+u*.44,sg*(hz+u*.25),'#262724');}}}
   }else if(nav){
     // hull side height: for a warship the mast makes H tall, so measure the bow deck and paint below it
@@ -3735,9 +3734,9 @@ function kitGeo(e,c,fac,k,air,nav,P){const B=kitBuilder(),{bb,L,W,H,cx}=P,minx=b
         if(rearD)for(let i=0;i<4;i++)sandbag(minx+L*.1+i*u*.45,rearD.y,W*.42,.1*i);
         const s=sideAt(cx-L*.15,miny+H*.42);if(s)for(const sg of [1,-1])B.rbox(L*.32,u*.12,u*.04,cx-L*.15,miny+H*.42,sg*(s+u*.03),'#1ca64a');
       }
-      if(fac==='IR'&&(tank||k==='arty'||k==='aa'||k==='apc'||k==='cbr'||k==='ew'||k==='idome')){// slat armour over the rear hull sides, Persian hull number up front, signature turquoise-green stripe
-        const y0=miny+H*.12,y1=miny+H*.34,s=sideAt(cx-L*.2,miny+H*.3);if(s){const z=s+u*.28;if(tank||k==='arty'||k==='aa'||k==='apc'){for(const sg of [1,-1]){for(let i=0;i<11;i++){const x=minx+L*.08+i*L*.04;B.bar(x,y0,sg*z,x,y1,sg*z,u*.025,'#4a4f3c',4);}for(const yy of [y0,y1])B.bar(minx+L*.06,yy,sg*z,minx+L*.5,yy,sg*z,u*.035,'#3f4334',4);}}
-          for(const sg of [1,-1]){B.rbox(u*1.2,u*.12,u*.04,cx+L*.15,miny+H*.42,sg*(s+u*.03),'#189090');B.rbox(u*1.2,u*.10,u*.04,cx+L*.15,miny+H*.34,sg*(s+u*.03),'#1c7e3a');}}
+      if(fac==='IR'&&(tank||k==='arty'||k==='aa'||k==='apc'||k==='cbr'||k==='ew'||k==='idome')){// slat armor welded to rear hull sides, Persian hull number up front, weathered recognition bands flush on mid-rear skirt
+        const y0=miny+H*.12,y1=miny+H*.34,s=sideAt(cx-L*.2,miny+H*.3);if(s){const z=s+u*.14;if(tank||k==='arty'||k==='aa'||k==='apc'){for(const sg of [1,-1]){for(let i=0;i<11;i++){const x=minx+L*.08+i*L*.04;B.bar(x,y0,sg*z,x,y1,sg*z,u*.025,'#4a4f3c',4);}for(const yy of [y0,y1]){B.bar(minx+L*.06,yy,sg*z,minx+L*.5,yy,sg*z,u*.035,'#3f4334',4);for(const xf of [.10,.28,.46])B.bar(minx+L*xf,yy,sg*(s-u*.04),minx+L*xf,yy,sg*z,u*.028,'#3a3e31',4);}}}}
+        const sx=sideAt(cx-L*.12,miny+H*.26);if(sx)for(const sg of [1,-1]){B.rbox(u*.85,u*.065,u*.02,cx-L*.12,miny+H*.29,sg*(sx+u*.008),'#285552');B.rbox(u*.85,u*.065,u*.02,cx-L*.12,miny+H*.225,sg*(sx+u*.008),'#2b4d32');}
         for(const yf of [.5,.42,.58])if(digitsD(maxx-L*.22,miny+H*yf,u*.4,String(100+((e.id*7)%6)*111),'p:'))break;}
       if(fac==='KP'){
         for(const yf of [.5,.42,.58])if(sideD(cx-L*.28,miny+H*yf,u*1.2,u*.8,'s:kp',[.03,.12,.97,.88],{tag:'slogan'}))break;
@@ -3746,7 +3745,7 @@ function kitGeo(e,c,fac,k,air,nav,P){const B=kitBuilder(),{bb,L,W,H,cx}=P,minx=b
       if((fac==='RU'||fac==='UA')&&(tank||k==='apc')&&tt){// cope cage: round bars on posts over the turret/roof
         const y=tt.y+u*1.05,ww=L*.3,dd=W*.42,x0=cx-L*.02,col='#2e312a';for(const z of [-1,0,1])B.bar(x0-ww/2,y,z*dd/2,x0+ww/2,y,z*dd/2,u*.035,col);for(let i=0;i<5;i++){const x=x0-ww/2+i*ww/4;B.bar(x,y,-dd/2,x,y,dd/2,u*.035,col);}
         for(const sx of [-1,1])for(const sz of [-1,1])B.bar(x0+sx*ww/2,y,sz*dd/2,x0+sx*ww*.42,tt.y-u*.1,sz*dd*.42,u*.04,col);
-        if(fac==='UA')for(const sg of [1,-1]){B.rbox(u*.9,u*.18,u*.05,x0,tt.y-u*.2,sg*(W*.38),'#1c64c8');B.rbox(u*.9,u*.16,u*.05,x0,tt.y-u*.36,sg*(W*.38),'#f2c618');}}
+        if(fac==='UA'){const uts=sideAt(x0,tt.y-u*.25);if(uts)for(const sg of [1,-1]){B.rbox(u*.9,u*.16,u*.04,x0,tt.y-u*.2,sg*(uts+u*.02),'#235596');B.rbox(u*.9,u*.14,u*.04,x0,tt.y-u*.35,sg*(uts+u*.02),'#c8a024');}}}
       if(fac==='UA'&&frontD&&(tank||k==='apc')){for(const sg of [1,-1])B.rbox(u*.5,u*.14,u*.45,frontD.x-u*.3,frontD.y+u*.06,sg*W*.24,sg>0?'#1c64c8':'#f2c618',0,0,.18);}
       if(fac==='RU'&&(tank||k==='arty'||k==='aa'||k==='apc'||k==='cbr'||k==='ew'||k==='idome')){if(frontD&&tank)for(let i=0;i<6;i++)for(let j=0;j<2;j++)B.rbox(u*.42,u*.11,u*.36,frontD.x-u*.3-j*u*.42,frontD.y+u*.04+j*u*.07,(i-2.5)*u*.4,'#4e5838',0,0,.18);
         if(rearD&&tank)for(const sg of [-1,1])B.cyl(u*.24,u*.24,u*1.1,10,minx+L*.06,rearD.y+u*.22,sg*W*.24,'#4a5436',Math.PI/2,0,0);
@@ -3762,9 +3761,9 @@ function kitGeo(e,c,fac,k,air,nav,P){const B=kitBuilder(),{bb,L,W,H,cx}=P,minx=b
       if((tank||k==='apc')&&tt&&(fac==='IN'||fac==='PK'||fac==='JP'||fac==='KR'||fac==='TR')){// art-regional: Arjun / Al-Khalid / Type 10 / K2 / Altay & IFV/APC ID stripes
         const ts=sideAt(cx+L*.04,tt.y-u*.3)||W*.3,ty0=tt.y-u*.35,eraC=fac==='PK'?'#4b5036':fac==='TR'?'#5a5e46':'#444a35',eraD='#2b2e25';
         if(tank&&(fac==='IN'||fac==='PK'||fac==='TR')){for(let i=0;i<4;i++)for(const sg of [1,-1])for(let j=0;j<2;j++){B.rbox(u*.34,u*.34,u*.09,cx+L*.02+i*u*.4,ty0+j*u*.38,sg*(ts+u*.05),eraC);B.rbox(u*.3,u*.04,u*.1,cx+L*.02+i*u*.4,ty0+j*u*.38+u*.19,sg*(ts+u*.05),eraD);}}
-        if(fac==='IN'){for(const sg of [1,-1]){if(tank)for(let i=0;i<4;i++)B.rbox(u*.65,u*.42,u*.1,cx-L*.15+i*u*.75,miny+H*.34,sg*(W*.48),'#6c6e44');B.rbox(u*.7,u*.10,u*.05,cx-L*.08,ty0+u*.58,sg*(ts+u*.08),'#ef7e1c');B.rbox(u*.7,u*.10,u*.05,cx-L*.08,ty0+u*.46,sg*(ts+u*.08),'#1e8238');}}
-        if(fac==='PK'){for(const sg of [1,-1]){B.rbox(u*.7,u*.24,u*.05,cx-L*.08,ty0+u*.52,sg*(ts+u*.08),'#146e34');B.rbox(u*.22,u*.22,u*.06,cx-L*.08,ty0+u*.52,sg*(ts+u*.09),'#f2f2ea');}}
-        if(fac==='TR'){for(const sg of [1,-1])B.rbox(u*.7,u*.24,u*.05,cx-L*.08,ty0+u*.52,sg*(ts+u*.08),'#c81428');}
+        if(fac==='IN'){for(const sg of [1,-1]){if(tank)for(let i=0;i<4;i++)B.rbox(u*.65,u*.42,u*.1,cx-L*.15+i*u*.75,miny+H*.34,sg*(W*.48),'#6c6e44');B.rbox(u*.7,u*.10,u*.05,cx-L*.08,ty0+u*.58,sg*(ts+u*.025),'#ef7e1c');B.rbox(u*.7,u*.10,u*.05,cx-L*.08,ty0+u*.46,sg*(ts+u*.025),'#1e8238');}}
+        if(fac==='PK'){for(const sg of [1,-1]){B.rbox(u*.7,u*.24,u*.05,cx-L*.08,ty0+u*.52,sg*(ts+u*.025),'#146e34');B.rbox(u*.22,u*.22,u*.06,cx-L*.08,ty0+u*.52,sg*(ts+u*.03),'#f2f2ea');}}
+        if(fac==='TR'){for(const sg of [1,-1])B.rbox(u*.7,u*.24,u*.05,cx-L*.08,ty0+u*.52,sg*(ts+u*.025),'#c81428');}
         if(tank&&(fac==='IN'||fac==='PK')){const fx=cx+L*.1,fz=ts*.8;for(let i=0;i<5;i++)for(let j=0;j<2;j++)B.rbox(u*.1,u*.36,u*.34,fx+j*u*.02,ty0+u*.2,(i-2)*fz*.4,eraC,0,0,.05);}
         if(tank&&fac==='JP'){for(const sg of [1,-1]){B.rbox(u*1.1,u*.62,u*.14,cx+L*.07,ty0+u*.3,sg*(ts-u*.02),'#4a5040',0,-sg*.35,0);B.rbox(u*.9,u*.5,u*.12,cx-L*.03,ty0+u*.28,sg*(ts+u*.1),'#434a37');}}
         if(tank&&fac==='KR'){const x=cx-L*.1,y=tt.y;B.cyl(u*.16,u*.2,u*.16,8,x,y+u*.08,W*.14,'#3b3f38');B.rbox(u*.34,u*.22,u*.26,x,y+u*.28,W*.14,'#454a3f');B.bar(x+u*.15,y+u*.3,W*.14,x+u*.9,y+u*.3,W*.14,u*.04,'#1c1d1b',5);for(const sg of [1,-1])B.rbox(u*.4,u*.3,u*.07,cx+L*.1,ty0+u*.3,sg*(ts+u*.03),'#3d4235');}
@@ -3782,14 +3781,16 @@ function kitGeo(e,c,fac,k,air,nav,P){const B=kitBuilder(),{bb,L,W,H,cx}=P,minx=b
       if(fac==='SA'){
         // SA: emerald/white royal hull stripe + turret AC shroud box
         if((tank||k==='apc')&&tt)B.rbox(u*.72,u*.42,W*.46,cx-L*.24,tt.y-u*.15,0,'#dcd4be');
-        const s=sideAt(cx,miny+H*.36);if(s)for(const sg of [1,-1]){B.rbox(u*1.8,u*.12,u*.04,cx,miny+H*.38,sg*(s+u*.03),'#117a3b');B.rbox(u*1.8,u*.08,u*.04,cx,miny+H*.30,sg*(s+u*.03),'#f4f4ee');}
+        const s=sideAt(cx,miny+H*.36);if(s)for(const sg of [1,-1]){B.rbox(u*1.8,u*.12,u*.04,cx,miny+H*.38,sg*(s+u*.015),'#1a6134');B.rbox(u*1.8,u*.08,u*.04,cx,miny+H*.30,sg*(s+u*.015),'#dad6ca');}
       }
       if((fac==='PK'||fac==='CU'||fac==='KR'||fac==='IN')&&rearD)roll(minx+L*.12,rearD.y,0,W*.6,fac==='CU'?'#4f5236':'#5a5c3f');
       if(fac==='EG'&&frontD)for(let i=0;i<4;i++)sandbag(frontD.x-u*.35,frontD.y,(i-1.5)*u*.6,.15*i);
-      // crew and stowage: a tank commander standing in his hatch, a bedroll on the turret side
-      if(tank&&tt){const x=cx-L*.08,z=W*.13,d=P.down(x,z);if(d){const y=d.y;B.cyl(u*.32,u*.32,u*.08,10,x-u*.42,y+u*.18,z,LK.veh||'#555',0,0,1.2);B.cyl(u*.21,u*.26,u*.6,7,x,y+u*.22,z,LK.uni);
-          B.ell(u*.11,u*.13,u*.11,x,y+u*.64,z,'#a07c5e');B.ell(u*.15,u*.08,u*.15,x,y+u*.73,z,fac==='US'||fac==='IL'?'#5d5a48':'#2c2e28');}
-        const bs=sideAt(cx-L*.12,tt.y-u*.3);if(bs&&fac!=='IL')B.cyl(u*.14,u*.14,u*.8,8,cx-L*.12,tt.y-u*.3,-(bs+u*.12),'#5d5a44',0,0,Math.PI/2);}
+      // buttoned-up combat turret: low-profile armored commander panoramic thermal optic seated flush on roof + tight turret stowage roll
+      if(tank&&tt){const x=cx-L*.08,z=W*.13,d=P.down(x,z);if(d&&d.y<=tt.y+u*.12){const y=Math.min(d.y,tt.y);
+          B.cyl(u*.14,u*.17,u*.11,10,x,y+u*.05,z,LK.veh||'#4a4e42');
+          B.cyl(u*.10,u*.11,u*.14,10,x,y+u*.16,z,'#2d312b');
+          B.rbox(u*.06,u*.08,u*.13,x+u*.08,y+u*.17,z,'#151a1d');}
+        const bs=sideAt(cx-L*.12,tt.y-u*.3);if(bs&&fac!=='IL')B.cyl(u*.12,u*.12,u*.76,8,cx-L*.12,tt.y-u*.3,-(bs+u*.09),'#53513e',0,0,Math.PI/2);}
       if((fac==='US'||fac==='IL'||fac==='EU'||fac==='FR'||fac==='DE')&&k!=='jeep'){const rp=P.down(cx-L*.34,W*.2);if(rp){for(const sg of [1,-1])B.cyl(.07,.1,H*.8,4,cx-L*.34,rp.y+H*.38,sg*W*.2,'#202220',0,0,sg*.12);}}}
   }
   {const g=B.geo();if(g)g.userData.P=P;return g;}}

@@ -42,66 +42,57 @@ function _flkTint(hex){
   return '#'+c.getHexString();
 }
 
-// Single merged Bld() geometry cached per (fac|cls|rankTier|inv|mod|col|theme) -> at most 1 draw call per decorated vehicle
+// Single merged Bld() geometry cached per (fac|cls|rankTier|inv|mod|col|theme) -> at most 1 draw call per decorated vehicle.
+// Vehicle root frame (o) faces +X forward, -X rear, +/-Z sides; tanks already carry raycast-fitted kitGeo() and tankModGeo().
 function _flkKitGeo(fac,cls,rank,mod,inv,col){
   const rt=rank>=3?3:rank>=1?1:0,th=(G&&G.map&&G.map.theme)||'desert';
   const k=fac+'|'+cls+'|'+rt+'|'+mod+'|'+inv+'|'+(rt>=3?col:'')+'|'+th;
   let geo=FLK.kitCache.get(k);if(geo)return geo;
   if(typeof Bld!=='function')return null;
-  const B=Bld(),baseCol=_flkTint((FLOOK[fac]&&FLOOK[fac].veh)||'#6d705c'),dk='#30332e';
+  const B=Bld(),baseCol=_flkTint((FLOOK[fac]&&FLOOK[fac].veh)||'#5d604d'),dk='#2d312c';
   let any=false;
-  if(cls==='tank'||cls==='apc'||cls==='arty'||cls==='aa'){
-    const isTank=cls==='tank';
-    if(fac==='US'){B.box(9,2.1,3.2,0,5.2,-7.6,dk);any=true;}
-    else if(fac==='IL'&&isTank){B.box(8.6,1.8,.4,0,3.8,-8.2,dk);any=true;}
-    else if(fac==='UA'){
-      for(const s of [-1,1])B.box(1.1,1.3,7.2,s*6.2,3.4,0,baseCol);
-      if(isTank||mod===1)B.box(10.5,.35,9.5,0,9.4,0,dk);
+  if(cls!=='tank'&&mod>0){
+    if(mod===1){
+      B.rbox(2.2,2.4,10.2,12.0,4.2,0,baseCol);
+      B.rbox(1.0,1.2,11.0,13.1,3.2,0,dk);
       any=true;
-    }else if(fac==='RU'){
-      B.cyl(.85,.85,8.6,7,0,2.8,-8.6,'#6e4f32',0,0,Math.PI/2);
-      if(mod===1)B.box(11.2,.4,10.2,0,9.8,0,dk);
+    }else if(mod===2){
+      for(const s of [-1,1]){B.rbox(9.2,2.6,.45,-6.0,6.2,s*6.8,baseCol);B.rbox(9.4,.4,.65,-6.0,7.5,s*6.8,dk);}
       any=true;
-    }else if(fac==='CN'){
-      for(const s of [-1,1])B.cyl(.32,.32,3.4,6,s*3.4,7.8,-2.2,dk);
+    }else if(mod===3){
+      B.rbox(2.8,2.2,2.8,-11.0,7.2,-3.8,dk);
+      B.cyl(.11,.16,7.6,5,-11.0,11.2,-3.8,'#242723');
       any=true;
-    }else if(fac==='KP'){
-      for(const s of [-1,1])B.box(1.5,1.8,4.2,s*6.1,6.4,-1.0,'#4c523c');
-      any=true;
-    }else if(fac==='IR'){B.box(5.4,1.9,2.8,0,4.1,-8.4,'#9b8a68');any=true;}
-    else if(fac==='RS'){B.cyl(1.1,1.1,7.8,7,0,6.8,-3.5,'#877a58',0,0,Math.PI/2);any=true;}
-    else if(fac==='DW'){B.box(7.6,2.2,.7,0,2.8,7.8,'#5c4e40',-.45,0,0);any=true;}
-    else if(fac==='SA'||fac==='AE'){
-      for(const s of [-1,1])B.box(1.2,1.6,3.4,s*5.9,4.2,-4.2,'#dfd6c0');
-      any=true;
-    }else if(fac==='PK'){B.box(8.2,2.4,2.8,0,5.6,-7.0,baseCol);any=true;}
-    else if(fac==='GB'||fac==='FR'||fac==='DE'){B.box(7.2,2.0,2.6,0,5.8,-6.8,baseCol);any=true;}
+    }
   }
-  if(rt>=1){B.cyl(.52,.52,.55,8,0,5.2,9.2,rt>=3?'#f2c94c':'#e8e2d0',Math.PI/2,0,0);any=true;}
-  if(rt>=3){B.cyl(.12,.12,5.6,5,3.2,8.8,-4.2,dk);B.box(.2,1.6,3.0,3.2,10.8,-5.7,col||'#f2c94c');any=true;}
-  if(inv){for(const s of [-1,1])B.box(.25,1.2,5.2,s*6.4,3.1,2.2,'#f2c618');any=true;}
+  if(rt>=1&&cls==='tank'){B.cyl(.58,.58,.55,8,12.5,9.2,0,rt>=3?'#d8b248':'#dad4c4',0,0,Math.PI/2);any=true;}
+  if(rt>=3){B.cyl(.10,.15,8.5,5,-13.5,12.25,-4.2,dk);B.rbox(3.0,1.4,.16,-15.0,15.6,-4.2,col||'#d8b248');any=true;}
+  if(inv){for(const s of [-1,1])B.rbox(6.5,1.0,.25,-2.0,5.4,s*10.8,'#d4ad2a');any=true;}
   if(!any)return null;
   geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
   FLK.kitCache.set(k,geo);return geo;
 }
 
-// Attach single cached merged mesh on tanks, or any veteran/modded/captured vehicle
+// Attach single cached merged mesh only on veteran, captured, or modded non-tank vehicles (stock tanks use kitGeo + tankModGeo)
 function _flkDecorateUnit(e,o){
   if(!e||!o||e.isB||!e.s||e.s.dom==='air'||e.s.cls==='inf')return;
   const T=G&&G.teams&&G.teams[e.team];if(!T)return;
   const fac=T.fac||'',inv=(e.ofac&&e.ofac!==fac)?1:0,rank=e.rank||0,mod=e.mod||0;
-  if(e.s.cls!=='tank'&&rank<1&&mod===0&&!inv)return;
-  const P=o.userData.parts||{},host=P.turret||o;
+  if(rank<1&&!inv&&(e.s.cls==='tank'||mod===0)){
+    if(o.userData.flkGrp&&o.userData.flkGrp.parent){o.userData.flkGrp.parent.remove(o.userData.flkGrp);o.userData.flkGrp=null;}
+    o.userData.flkKey=fac+'|'+rank+'|'+(e.ofac||'')+'|'+mod;
+    return;
+  }
   const key=fac+'|'+rank+'|'+(e.ofac||'')+'|'+mod;
   if(o.userData.flkKey===key)return;
   o.userData.flkKey=key;
 
   if(o.userData.flkGrp&&o.userData.flkGrp.parent)o.userData.flkGrp.parent.remove(o.userData.flkGrp);
-  const geo=_flkKitGeo(fac,e.s.cls,rank,mod,inv,T.color||'#f2c94c');
+  const geo=_flkKitGeo(fac,e.s.cls,rank,mod,inv,T.color||'#d8b248');
   if(!geo)return;
   const m=mesh(geo);
   m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;m.receiveShadow=false;
-  host.add(m);o.userData.flkGrp=m;
+  o.add(m);o.userData.flkGrp=m;
 }
 
 // Living territory props around held oil derricks: ONE merged Bld() mesh per team color
@@ -153,7 +144,7 @@ function _flkHook(){
       if(e.s.dom==='air'||e.s.cls==='inf')continue;
       const T=G.teams&&G.teams[e.team];if(!T)continue;
       const fac=T.fac||'',inv=(e.ofac&&e.ofac!==fac)?1:0,rank=e.rank||0,mod=e.mod||0;
-      if(e.s.cls!=='tank'&&rank<1&&mod===0&&!inv)continue;
+      if(rank<1&&!inv&&(e.s.cls==='tank'||mod===0))continue;
       const o=OBJ.get(e.id);if(!o||!o.visible)continue;
       const key=fac+'|'+rank+'|'+(e.ofac||'')+'|'+mod;
       if(o.userData.flkKey!==key){_flkDecorateUnit(e,o);done++;}
