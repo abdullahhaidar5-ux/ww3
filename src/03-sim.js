@@ -601,6 +601,32 @@ function sharePath(us,x,y){let gn=0;for(let i=0;i<us.length;i++){const u=us[i];i
 const PF_RATE=60,PF_BURST=4,PF_N=5000,_UST_DA=[1.57,-1.57,2.3,-2.3,1.57],_UST_R=[45,45,60,60,80];
 function navTo(u,x,y,dt,fin){if(G.rubN&&rubHeavy(u)){u.ffx=null;P_H=true;try{navTo0(u,x,y,dt,fin);}finally{P_H=false;}}else navTo0(u,x,y,dt,fin);}
 function losB(d,x0,y0,x1,y1,rad){if(d!=='ground')return los(d,x0,y0,x1,y1);const pb=P_B;if(G.boccU!==G.upN||!G.bocc||G.bdirty)bocc();P_B=true;try{return losWide(d,x0,y0,x1,y1,rad||0);}finally{P_B=pb;}}
+function findBridgeDetour(sx,sy,tx,ty,wRad){const bs=G&&G.map&&G.map.bridges;if(!bs||!bs.length)return null;
+  let water=false;const gw=GW,gh=GH,grid=G.grid;
+  for(let i=1;i<=20;i++){const t=i/21,cx=Math.floor((sx+(tx-sx)*t)/CELL),cy=Math.floor((sy+(ty-sy)*t)/CELL);if(cx>=0&&cy>=0&&cx<gw&&cy<gh&&grid[cy*gw+cx]===1){water=true;break;}}
+  if(!water)return null;
+  const s0=nearestPass('ground',Math.floor(sx/CELL),Math.floor(sy/CELL));if(!s0)return null;
+  const g0=nearestPass('ground',Math.floor(tx/CELL),Math.floor(ty/CELL),s0[0],s0[1]);if(!g0)return null;
+  const R=regions('ground'),rs=R[s0[1]*gw+s0[0]];if(!rs||R[g0[1]*gw+g0[0]]!==rs)return null;
+  let best=null,bd=1e18;const bdMap=G.lgd&&G.lgd.bd;
+  for(let i=0;i<bs.length;i++){const b=bs[i];if(!b||b.dead||(bdMap&&bdMap[i]&&bdMap[i].dead)||!b.a||!b.b)continue;
+    const bc=nearestPass('ground',Math.floor(b.x/CELL),Math.floor(b.y/CELL));if(!bc||R[bc[1]*gw+bc[0]]!==rs)continue;
+    const d=Math.hypot(sx-b.x,sy-b.y)+Math.hypot(tx-b.x,ty-b.y);if(d<bd){bd=d;best=b;}}
+  if(!best)return null;
+  const dA=Math.hypot(sx-best.a[0],sy-best.a[1]),dB=Math.hypot(sx-best.b[0],sy-best.b[1]);
+  const near0=dA<dB?best.a:best.b,far0=dA<dB?best.b:best.a;
+  const near=nearestPassXY('ground',near0[0],near0[1])||near0,far=nearestPassXY('ground',far0[0],far0[1])||far0;
+  let P1;if(Math.hypot(sx-near[0],sy-near[1])<=120||losB('ground',sx,sy,near[0],near[1],wRad))P1=[[near[0],near[1]]];
+  else P1=findPath('ground',sx,sy,near[0],near[1]);
+  if(!P1||!P1.length)return null;
+  const e1=P1[P1.length-1];if(Math.hypot(e1[0]-near[0],e1[1]-near[1])>160)return P1;
+  if(best.h>400)P1.push([(near[0]+best.x)*.5,(near[1]+best.y)*.5]);
+  P1.push([best.x,best.y]);
+  if(best.h>400)P1.push([(best.x+far[0])*.5,(best.y+far[1])*.5]);
+  P1.push([far[0],far[1]]);
+  if(losB('ground',far[0],far[1],tx,ty,wRad))P1.push([tx,ty]);
+  else{const P2=findPath('ground',far[0],far[1],tx,ty);if(P2&&P2.length)for(let k=0;k<P2.length;k++)P1.push(P2[k]);}
+  return P1;}
 function navTo0(u,x,y,dt,fin){const d=u.s.dom;if(d==='air'){stepTo(u,x,y,dt,fin);return;}
   if(d==='ground'&&u.ffx!=null){const fx=u.ffx-x,fy=u.ffy-y,gx=x-u.x,gy=y-u.y;if(fx*fx+fy*fy>202500||gx*gx+gy*gy<48400)u.ffx=null;else{const r=ffStep(u,x,y);if(r===_FF_HOLD){u.v=(u.v||0)*.88;return;}if(r){stepTo(u,r[0],r[1],dt,r[2]&&fin);return;}}}
   if(d==='ground'&&(G.boccU!==G.upN||!G.bocc||G.bdirty))bocc();
@@ -613,7 +639,7 @@ function navTo0(u,x,y,dt,fin){const d=u.s.dom;if(d==='air'){stepTo(u,x,y,dt,fin)
   if(goalMoved||(due&&(dirty||u._pSt||u._pFail))){
     const stag=10+(u.id%40)*.05;
     if(losB(d,u.x,u.y,x,y,wRad)){u.path=[[x,y]];u.pgx=x;u.pgy=y;u._pGv=gv;u._pBv=bv;u._pRv=rv;u._pSt=0;u._pFail=0;u.prt=G.t+stag;}   // a straight line counts only when no building stands on it (vehicles used to drive into a building and lean on it)
-    else if((G.pfTok||0)>=1&&(G.pfN||0)<PF_N){G.pfTok-=1;if(d==='ground')P_B=true;let P;try{P_ROAD=false;P=findPath(d,u.x,u.y,x,y);}finally{P_ROAD=false;P_B=false;}
+    else if((G.pfTok||0)>=1&&(G.pfN||0)<PF_N){G.pfTok-=1;if(d==='ground')P_B=true;let P;try{P_ROAD=false;P=findPath(d,u.x,u.y,x,y);if(!P&&d==='ground')P=findBridgeDetour(u.x,u.y,x,y,wRad);}finally{P_ROAD=false;P_B=false;}
       u.path=P||[[x,y]];u.pgx=x;u.pgy=y;u._pGv=gv;u._pBv=bv;u._pRv=rv;u._pSt=0;u._pFail=P?0:1;u.prt=G.t+stag;}
     else if(goalMoved){u.v=(u.v||0)*.85;return;}
     else u.prt=G.t+.25+(u.id%10)*.03;}
@@ -621,6 +647,7 @@ function navTo0(u,x,y,dt,fin){const d=u.s.dom;if(d==='air'){stepTo(u,x,y,dt,fin)
     if(u.path.length>1&&losB(d,u.x,u.y,x,y,wRad)){u.path=[[x,y]];u.pgx=x;u.pgy=y;u._pGv=gv;u._pBv=bv;u._pRv=rv;}
     u.prt=G.t+10+(u.id%40)*.05;}
   const sk=foot?12:Math.max(26,u.r*2),sk2=sk*sk;while(u.path.length>1){const wx=u.path[0][0]-u.x,wy=u.path[0][1]-u.y,wd2=wx*wx+wy*wy;if(wd2<sk2||(!u._pSt&&wd2<8100&&((G.upN+u.id)&3)===0&&losB(d,u.x,u.y,u.path[1][0],u.path[1][1],wRad)))u.path.shift();else break;}
+  if(u.path.length===1&&!goalMoved&&!u._pFail){const lp=u.path[0],gdx=lp[0]-x,gdy=lp[1]-y,udx=lp[0]-u.x,udy=lp[1]-u.y;if(gdx*gdx+gdy*gdy>3600&&udx*udx+udy*udy<10000){u._pSt=1;u.prt=Math.min(u.prt,G.t);}}
   // unstick: no progress toward the next waypoint for 1.4s (jammed on a corner or in a crowd) -> sidestep, then re-plan
   const wp=u.path[0],wx=wp[0]-u.x,wy=wp[1]-u.y,dd=Math.sqrt(wx*wx+wy*wy);let hadOk=false;
   if(u.npW!==wp){u.npW=wp;u.npD=dd;u.npT=G.t;}else if(dd<u.npD-3){u.npD=dd;u.npT=G.t;}

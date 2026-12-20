@@ -44,7 +44,8 @@ function lgBridgeDown(i,team){const bs=G&&G.map&&G.map.bridges,b=bs&&bs[i],st=G&
     const dx=e.x-b.x,dy=e.y-b.y,along=dx*b.t[0]+dy*b.t[1],acr=dx*b.n[0]+dy*b.n[1];
     if(Math.abs(along)<38&&Math.abs(acr)<b.h+6){
       FXE('txt',[e.x|0,e.y|0,'DROPPED IN RIVER',team!=null?team:-2,e.team]);
-      kill(e,team,null);}}
+      kill(e,team,null);}
+    else if(Math.abs(along)<76&&Math.abs(acr)<b.h+48&&!passXY('ground',e.x,e.y)){const np=nearestPass('ground',Math.floor(e.x/CELL),Math.floor(e.y/CELL));if(np){e.x=np[0]*CELL+CELL/2;e.y=np[1]*CELL+CELL/2;e.path=null;e.ffx=null;}else kill(e,team,null);}}
   FXE('br',[i,1,b.x|0,b.y|0,Math.round(b.h),Math.round(Math.atan2(b.n[1],b.n[0])*1000)]);
   lgCover();
   for(const T of G.teams)if(!T.out&&!T.reb)log(T.id,(team!=null&&ally(team,T.id))?'Bridge destroyed!':'Warning: a bridge was destroyed! Send a Construction Vehicle or Combat Engineers to repair it.','w',b.x,b.y);}
