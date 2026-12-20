@@ -59,7 +59,7 @@ try {
       out.ult = ldCast(ME, 'u');
       out.ultCd = T.ld.c2 - G.t;
       if (n === 'IR') {
-        out.ins = near.every(u => u.insT > G.t) && !(far.insT > G.t);
+        out.ins = near.every(u => u.insT > G.t) && far.insT > G.t;
         near[1].hp = 1; applyDmg(near[1], 999, 'gun', foe, null); out.ph = T.ld.ph.length; out.mban = (G.mban || []).length;
         out.tk = ldTaken(near[2], 'shell', null); out.tkFar = ldTaken(far, 'shell', null); out.sup2 = ldSupp(near[2]); out.sup1 = ldSupp(far);
       } else if (n === 'RS') {
@@ -74,7 +74,7 @@ try {
         out.heal = v.hp > h0; out.critCleared = !(v.crit & 3);
       }
       out.drawn = (() => { try { G.sel = [L]; updateUI(); return [...document.querySelectorAll('button.btn.wide')].map(b => b.textContent).filter(t => t.includes(S.a.n) || t.includes(S.u.n)); } catch (e) { return String(e); } })();
-      kill(L, null, null); out.ldDead = !!T.ldDead; out.rebuyBlocked = enqueue(ME, 'cleric') === false;
+      kill(L, null, null); ldTick(.2); if (n === 'IR') { out.tkDead = ldTaken(far, 'shell', null); out.supDead = ldSupp(far); } out.ldDead = !!T.ldDead; out.rebuyBlocked = enqueue(ME, 'cleric') === false;
       cam.x = hq.x; cam.y = hq.y; return out; }, nat);
     console.log(nat, JSON.stringify(r));
     ck(r.hasLeader && r.kind === nat, nat + ': leader not found / wrong kind: ' + r.kind);
@@ -83,7 +83,7 @@ try {
     ck(r.ult && r.ultCd > 0, nat + ': ultimate failed');
     ck(r.ldDead && r.rebuyBlocked, nat + ': permanent death did not block rebuy');
     ck(Array.isArray(r.drawn) && r.drawn.length === 2, nat + ': the two leader buttons are not shown: ' + JSON.stringify(r.drawn));
-    if (nat === 'IR') { ck(r.ins && r.ph >= 1 && r.mban >= 1 && Math.abs(r.tk - .85) < 1e-6 && r.tkFar === 1 && r.sup2 === 2 && r.sup1 === 1, 'IR twist checks failed'); }
+    if (nat === 'IR') { ck(r.ins && r.ph >= 1 && r.mban >= 1 && Math.abs(r.tk - .85) < 1e-6 && Math.abs(r.tkFar - .85) < 1e-6 && r.sup2 === 2 && r.sup1 === 2 && r.tkDead === 1 && r.supDead === 1, 'IR twist checks failed'); }
     if (nat === 'RS') { ck(r.sup2 === 2, 'RS Steadfast suppression recovery wrong'); }
     if (nat === 'DW') { ck(r.spd >= 1.14 && r.tk <= .87, 'DW raider tempo wrong: ' + JSON.stringify([r.spd, r.tk])); }
     if (nat === 'RV') { ck(r.ph >= 1 && Math.abs(r.tk - .85) < 1e-6, 'RV banner/blast resist wrong'); }
