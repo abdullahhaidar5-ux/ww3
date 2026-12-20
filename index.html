@@ -12418,7 +12418,7 @@ const T10_CONST = {
   LM_STRIKE_CD: 115
 };
 
-const T10_CHAIN_K = { arty: 1, bmt: 1, dcarrier: 1, harv: 1, ammot: 1, overlord: 1, btrain: 1 };
+const T10_CHAIN_K = { arty: 1, bmt: 1, dcarrier: 1, harv: 1, overlord: 1, btrain: 1 };
 const T10_CAP_BLDS = { barracks: 1, factory: 1, airfield: 1, shipyard: 1 };
 const T10_IC_MAG = { idome: 6, sam: 4, dsam: 4, ship: 3 };
 let _T10_SB_CK = null; // Test Range snapshot for instant rematch (local solo only, never networked)
@@ -12686,21 +12686,6 @@ function t10OnCollapseCiv(c, team) {
     const my = Math.max(30, Math.min(MAPH - 30, cy + uy * fallLen * 0.55));
     explode(mx, my, Math.max(36, w * 0.9), 480, team != null ? team : -1, 'demo', 'fallb');
     FXE('txt', [mx | 0, my | 0, 'BUILDING TOPPLED!', team != null ? team : -1, -2]);
-    // Stamp extra rubble cells along the collapse footprint
-    if (G.rub && G.grid) {
-      for (let s = 0.3; s <= 1.0; s += 0.35) {
-        const rx = cx + ux * fallLen * s, ry = cy + uy * fallLen * s;
-        const gx = Math.floor(rx / CELL), gy = Math.floor(ry / CELL);
-        if (gx >= 0 && gy >= 0 && gx < GW && gy < GH) {
-          const k = gy * GW + gx;
-          if (!G.rub[k] && G.grid[k] === 0) {
-            G.rub[k] = 1;
-            G.rubN = (G.rubN || 0) + 1;
-            G.rubV = (G.rubV | 0) + 1;
-          }
-        }
-      }
-    }
   });
 }
 
