@@ -136,7 +136,8 @@ function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!==
     if(K[1]===6&&m.x2!=null){const dx=m.x2-m.x,dy=m.y2-m.y;x=(m.x+m.x2)/2;y=(m.y+m.y2)/2;yaw=-Math.atan2(dy,dx);sx=Math.max(6,Math.hypot(dx,dy)/2);sz=7;}
     const air=m.e&&m.e.s&&m.e.s.dom==='air'&&!m.e.landed;
     ofPut(M,n++,x,y,(air?unitH(m.e):groundH(x,y))+1.6,yaw,K[1]===6?20:sx,!air,m.c||K[0],a*.96,K[1],0,K[2],sx,sz,k);}
-  if(hasRally&&n<maxN){const tSec=now*.001,beacR=Math.max(15,15/Math.max(PPU,.05)),rCol=0x38dcff;const seen=_OFR;seen.length=0;
+  if(hasRally&&n<maxN){const tSec=now*.001,beacR=Math.max(15,15/Math.max(PPU,.05)),pFac=(T&&T.fac)||'',pB=(typeof FFL_BLOC!=='undefined'&&FFL_BLOC[pFac])||'WST';
+    const rCol=pB==='EUR'?0x5cf58e:pB==='RES'?0xf5be3e:pB==='MEC'?0x3ce8d8:0x38dcff;const seen=_OFR;seen.length=0;
     const putBeacon=(rx,ry,al)=>{for(let j=0;j<seen.length;j+=2)if(Math.abs(seen[j]-rx)<4&&Math.abs(seen[j+1]-ry)<4)return;
       if(n>=maxN)return;seen.push(rx,ry);ofPut(M,n++,rx,ry,groundH(rx,ry)+1.7,0,beacR,true,rCol,al,10,0,2.5,beacR,beacR,tSec%1);};
     if(selBs.length){for(let bi=0;bi<selBs.length&&bi<4&&n<maxN;bi++){const b=selBs[bi],rr=b.rally||(T&&T.rally);if(!rr)continue;

@@ -34,6 +34,10 @@ const CAMEO_IMG=(function(){
     if(K==='heavylift')return MAP.heavylift?'heavylift':'lift';
     return MAP[K]?K:null;
   }
+  const RIM={IR:'rgba(46,184,138,.28)',RS:'rgba(218,176,72,.28)',DW:'rgba(214,126,72,.28)',RV:'rgba(148,168,92,.26)',OB:'rgba(42,196,96,.30)',
+    US:'rgba(116,186,255,.26)',GB:'rgba(130,174,232,.24)',FR:'rgba(110,162,250,.24)',DE:'rgba(222,184,78,.24)',IL:'rgba(96,178,255,.26)',UA:'rgba(242,204,54,.28)',
+    RU:'rgba(218,92,82,.26)',CN:'rgba(232,192,74,.26)',KP:'rgba(210,74,68,.26)',IN:'rgba(242,158,64,.26)',JP:'rgba(142,184,236,.24)',KR:'rgba(96,162,248,.26)',
+    PK:'rgba(58,194,108,.26)',SA:'rgba(76,192,118,.26)',AE:'rgba(94,196,136,.24)',TR:'rgba(228,88,88,.26)',EG:'rgba(224,186,88,.26)'};
   function draw(c,K,isBld,W,H,col,fac){
     const tk=pick(K,isBld,fac),pt=tk&&MAP[tk];
     if(!pt||!READY||!IMG)return false;
@@ -43,7 +47,10 @@ const CAMEO_IMG=(function(){
     const sg=c.createLinearGradient(0,H*.62,0,H);
     sg.addColorStop(0,'rgba(6,10,14,0)');sg.addColorStop(1,'rgba(6,10,14,0.68)');
     c.fillStyle=sg;c.fillRect(0,H*.62,W,H*.38);
-    c.fillStyle='rgba(255,255,255,0.16)';c.fillRect(0,0,W,1.5);
+    const rc=RIM[fac||''];
+    if(rc){const rg=c.createLinearGradient(W,0,W*.45,H*.55);rg.addColorStop(0,rc);rg.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=rg;c.fillRect(0,0,W,H);}
+    c.fillStyle='rgba(255,255,255,0.20)';c.fillRect(0,0,W,1.5);
+    c.fillStyle='rgba(255,255,255,0.08)';c.fillRect(0,H-4,W,1);
     c.strokeStyle='rgba(0,0,0,0.45)';c.lineWidth=1;c.strokeRect(.5,.5,W-1,H-1);
     if(col){c.fillStyle=col;c.fillRect(0,H-3,W,3);c.fillRect(0,0,3,H);}
     c.restore();

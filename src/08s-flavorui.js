@@ -31,6 +31,7 @@ const FUI={
 };
 
 function _fuiBloc(){const f=(typeof G!=='undefined'&&G&&G.teams&&typeof ME!=='undefined'&&G.teams[ME]&&G.teams[ME].fac)||'';return (typeof FFL_BLOC!=='undefined'&&FFL_BLOC[f])||'WST';}
+function _fuiFac(){return (typeof G!=='undefined'&&G&&G.teams&&typeof ME!=='undefined'&&G.teams[ME]&&G.teams[ME].fac)||'';}
 function _fuiStyle(){
   if(FUI.styleAdded)return;FUI.styleAdded=1;
   const st=document.createElement('style');
@@ -40,8 +41,34 @@ function _fuiStyle(){
     body[data-fbloc="EUR"]{--fui-acc:#5ee39a;--fui-rim:rgba(94,227,154,.38)}
     body[data-fbloc="RES"]{--fui-acc:#f2be54;--fui-rim:rgba(242,190,84,.42)}
     body[data-fbloc="MEC"]{--fui-acc:#5de0e6;--fui-rim:rgba(93,224,230,.38)}
+    body[data-fac="US"]{--fui-acc:#74baff;--fui-rim:rgba(116,186,255,.42)}
+    body[data-fac="GB"]{--fui-acc:#82aee8;--fui-rim:rgba(130,174,232,.40)}
+    body[data-fac="FR"]{--fui-acc:#6ea2fa;--fui-rim:rgba(110,162,250,.40)}
+    body[data-fac="DE"]{--fui-acc:#deb84e;--fui-rim:rgba(222,184,78,.40)}
+    body[data-fac="IL"]{--fui-acc:#60b2ff;--fui-rim:rgba(96,178,255,.42)}
+    body[data-fac="UA"]{--fui-acc:#f2cc36;--fui-rim:rgba(242,204,54,.44)}
+    body[data-fac="RU"]{--fui-acc:#da5c52;--fui-rim:rgba(218,92,82,.42)}
+    body[data-fac="CN"]{--fui-acc:#e8c04a;--fui-rim:rgba(232,192,74,.42)}
+    body[data-fac="KP"]{--fui-acc:#d24a44;--fui-rim:rgba(210,74,68,.42)}
+    body[data-fac="IN"]{--fui-acc:#f29e40;--fui-rim:rgba(242,158,64,.42)}
+    body[data-fac="JP"]{--fui-acc:#8eb8ec;--fui-rim:rgba(142,184,236,.40)}
+    body[data-fac="KR"]{--fui-acc:#60a2f8;--fui-rim:rgba(96,162,248,.42)}
+    body[data-fac="PK"]{--fui-acc:#3ac26c;--fui-rim:rgba(58,194,108,.42)}
+    body[data-fac="SA"]{--fui-acc:#4cc076;--fui-rim:rgba(76,192,118,.42)}
+    body[data-fac="AE"]{--fui-acc:#5ec488;--fui-rim:rgba(94,196,136,.40)}
+    body[data-fac="TR"]{--fui-acc:#e45858;--fui-rim:rgba(228,88,88,.42)}
+    body[data-fac="EG"]{--fui-acc:#e0ba58;--fui-rim:rgba(224,186,88,.42)}
+    body[data-fac="IR"]{--fui-acc:#2eb88a;--fui-rim:rgba(46,184,138,.44)}
+    body[data-fac="RS"]{--fui-acc:#dab048;--fui-rim:rgba(218,176,72,.44)}
+    body[data-fac="DW"]{--fui-acc:#d67e48;--fui-rim:rgba(214,126,72,.44)}
+    body[data-fac="RV"]{--fui-acc:#94a85c;--fui-rim:rgba(148,168,92,.42)}
+    body[data-fac="OB"]{--fui-acc:#2ac460;--fui-rim:rgba(42,196,96,.46)}
     #cmd,#side,#mmwrap{transition:border-color .35s ease}
     body[data-fbloc] #info{border-top:2px solid var(--fui-rim,#6cb6ff)}
+    #info.fui-st-def{border-top:2px solid #38d8ff!important}
+    #info.fui-st-eco{border-top:2px solid #48e68a!important}
+    #info.fui-st-off{border-top:2px solid #ffa030!important}
+    body[data-fac] #side{box-shadow:inset 2px 0 0 var(--fui-rim,transparent)}
     #info.fui-low{box-shadow:inset 0 0 0 1px rgba(255,70,60,.65),0 0 16px rgba(255,50,40,.28)!important;animation:fuiPulse 1.1s ease-in-out infinite}
     #info.fui-hero{box-shadow:inset 0 0 0 1px rgba(248,210,80,.72),0 0 18px rgba(248,210,80,.26)!important}
     #info.fui-aps{box-shadow:inset 0 0 0 1px rgba(90,220,255,.65),0 0 14px rgba(90,220,255,.22)!important}
@@ -58,7 +85,10 @@ function _fuiStyle(){
     @media (max-width:760px){#fuiCompass,#fuiTicker,#fuiRadar{display:none!important}}
     body.touch #fuiCompass,body.touch #fuiTicker{display:none!important}
     #fuiRadar{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
-    #fuiRadar>i{position:absolute;inset:-40%;background:conic-gradient(from 0deg,rgba(110,255,160,.22),rgba(110,255,160,0) 24%);animation:none}
+    #fuiRadar>i{position:absolute;inset:-40%;background:conic-gradient(from 0deg,rgba(90,210,255,.26),rgba(90,210,255,0) 24%);animation:none}
+    body[data-fbloc="EUR"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(90,255,130,.28),rgba(90,255,130,0) 26%)}
+    body[data-fbloc="RES"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(245,190,80,.26),rgba(245,190,80,0) 22%)}
+    body[data-fbloc="MEC"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(80,235,215,.26),rgba(80,235,215,0) 24%)}
     #fuiCompass{position:fixed;right:12px;bottom:224px;z-index:26;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;background:rgba(10,16,18,.72);border:1px solid var(--fui-rim,rgba(255,255,255,.18));font:600 10.5px/1.1 system-ui,sans-serif;color:#e6efe9;backdrop-filter:blur(6px)}
     #fuiTicker{position:fixed;right:12px;top:76px;z-index:24;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:250px}
     .fui-kt{background:rgba(12,18,22,.82);border-left:2px solid var(--fui-acc,#f2be54);padding:4px 8px;border-radius:4px;color:#edf2f0;font:600 11px/1.25 system-ui,sans-serif;animation:fuiFade 4.4s ease forwards}
@@ -77,21 +107,37 @@ function _fuiStyle(){
   document.head.append(st);
 }
 
-// Deterministic tactical unit call-sign (consistent across UI cards & death logs)
+const FUI_CALLS={
+  IR:['Khaibar','Zolfaghar','Quds','Raad'],RS:['Radwan','Badr','Khaibar','Litani'],DW:['Ansar','Burkan','Tufan','Sanaa'],RV:['Hashed','Badr','Fatah','Karbala'],OB:['Yassin','Badr','Ribat','Quds'],
+  US:['Viper','Abrams','Eagle','Sabre'],GB:['Challenger','Lancer','Lion','Guards'],FR:['Leclerc','Mistral','Valkyrie','Rafale'],DE:['Panther','Adler','Iron','Fuchs'],IL:['Merkava','Barak','Sufa','Lavi'],UA:['Kozak','Sich','Tryzub','Bayraktar'],
+  RU:['Volk','Berkut','Granit','Strela'],CN:['Dragon','Lijian','Changfeng','Tian'],KP:['Chollima','Paektu','Hwasong','Iron'],IN:['Arjun','Garuda','BrahMos','Agni'],JP:['Hayabusa','Type-X','Fuji','Kaze'],KR:['Baekdu','K-Thunder','Tiger','Hwarang'],
+  PK:['Shaheen','Al-Khalid','Ghazi','Zarb'],SA:['Faisal','Desert','Saqr','Royal'],AE:['Emirates','Falcon','Shaheen','Mirage'],TR:['Altay','Anka','Bozkurt','Kizil'],EG:['Horus','Ramses','Nile','Sinai']
+};
+const FUI_SEC={
+  WST:['Ridge','Outpost','Airfield','Crossroads','Bridgehead','Depot','Heights','Sector'],
+  EUR:['Oblast','Depot','Railhead','Heights','Junction','Steppe','Approach','Works'],
+  RES:['Valley','Pass','Quarter','Oasis','Ridge','Gorge','Compound','Tunnel'],
+  MEC:['Citadel','Oasis','Harbor','Gate','Ridge','Crossing','Heights','Depot']
+};
+
+// Deterministic 22-nation tactical unit call-sign (consistent across UI cards & death logs)
 function unitCallsign(u){
   if(!u||u.isB)return '';
   const id=Math.abs(u.id|0);
-  const a=FUI.callA[id%FUI.callA.length];
+  const fac=(typeof G!=='undefined'&&G&&G.teams&&G.teams[u.team]&&G.teams[u.team].fac)||'';
+  const list=FUI_CALLS[fac]||FUI.callA;
+  const a=list[id%list.length];
   const n=FUI.callN[((id*7)>>2)%FUI.callN.length];
   return a+' '+n;
 }
 
-// Named military grid sectors (A1-H6 + landmark name)
+// Named military grid sectors with bloc-flavored landmarks
 function fuiSector(x,y){
   const w=(typeof MAPW!=='undefined'&&MAPW)||2400,h=(typeof MAPH!=='undefined'&&MAPH)||1800;
   const col=Math.max(0,Math.min(7,Math.floor(x/w*8)));
   const row=Math.max(0,Math.min(5,Math.floor(y/h*6)));
-  return String.fromCharCode(65+col)+(row+1)+' '+FUI.sectors[(col+row)%FUI.sectors.length];
+  const names=FUI_SEC[_fuiBloc()]||FUI.sectors;
+  return String.fromCharCode(65+col)+(row+1)+' '+names[(col+row)%names.length];
 }
 
 // Doctrine Mastery Medals persistence
@@ -116,6 +162,7 @@ function _fuiPushKill(text){
 function _fuiEnsureHUD(){
   _fuiStyle();
   const bl=_fuiBloc();if(document.body.dataset.fbloc!==bl)document.body.dataset.fbloc=bl;
+  const fc=_fuiFac();if(fc&&document.body.dataset.fac!==fc)document.body.dataset.fac=fc;
   const side=document.getElementById('side');
   if(side){
     let wrap=document.getElementById('fuiMomWrap');
@@ -186,8 +233,11 @@ function _fuiUpdateSelectionUI(){
     if((e0.rank||0)>=3)_fuiEarnMedal('veteran');
   }else{FUI.lastSelId=0;if(cs)cs.remove();}
 
-  // HQ Command Stance toggle button on HQ selection card
+  // HQ Command Stance toggle button on HQ selection card + subtle #info top accent class
   let stWrap=document.getElementById('fuiStance');
+  const curStObj=typeof ffCurSt==='function'?ffCurSt(T):null,curSk=curStObj?curStObj.k:'';
+  const stCls=/wall|aegis|mask|city|street|garrison|prep|ridge|laby|alert|kweb/.test(curSk)?'fui-st-def':/ind|boom|resv|trade/.test(curSk)?'fui-st-eco':curSk?'fui-st-off':'';
+  if(FUI.lastStBar!==stCls){FUI.lastStBar=stCls;info.classList.remove('fui-st-def','fui-st-eco','fui-st-off');if(stCls)info.classList.add(stCls);}
   if(e0&&e0.isB&&e0.team===ME&&e0.kind==='hq'&&e0.built>=1&&typeof ffStances==='function'){
     const L=ffStances(T.fac),cur=T.fSt|0,cd=Math.max(0,Math.ceil((T.fStCd||0)-G.t));
     const sig=T.fac+'|'+cur+'|'+cd;
@@ -244,8 +294,9 @@ function _fuiTick(){
   }
   const rd=document.querySelector('#fuiRadar>i');
   if(rd&&inPlay){
-    const low=!!(G.battle&&typeof pwView==='function'&&pwView().low);
-    FUI.radarDeg=(FUI.radarDeg+(low?(Math.sin(performance.now()*.02)>0?18:-12):4.5))%360;
+    const low=!!(G.battle&&typeof pwView==='function'&&pwView().low),bl=_fuiBloc();
+    const spd=bl==='RES'?3.4:bl==='EUR'?4.0:5.2;
+    FUI.radarDeg=(FUI.radarDeg+(low?(Math.sin(performance.now()*.02)>0?18:-12):spd))%360;
     rd.style.transform='rotate('+FUI.radarDeg.toFixed(1)+'deg)';
     rd.style.opacity=low?'0.35':'0.85';
   }
@@ -313,14 +364,16 @@ function _fuiUnitTraits(e,T){
   return out.slice(0,5);
 }
 
-// #238 Post-Battle War Correspondent Headline
+// #238 Post-Battle War Correspondent Headline (bloc-flavored, strictly American spelling)
 function _fuiHeadline(won,secs,kills,T){
-  const mins=Math.max(1,Math.round(secs/60));
-  if(won&&secs<600)return 'Lightning Spearhead Breaks the Line in '+mins+' Minutes';
-  if(won&&T&&((T.st&&T.st.ku)|0)>=30)return 'Overwhelming Firepower Shatters Enemy Forces';
-  if(won&&kills>=20)return 'Hard-Fought Armored Victory After '+mins+' Minutes';
-  if(won)return 'Command Secures Decisive Victory in '+mins+' Minutes';
-  if(!won&&mins>=15)return 'Valiant Stand Holds the Front for '+mins+' Minutes';
+  const mins=Math.max(1,Math.round(secs/60)),fac=(T&&T.fac)||'';
+  const bl=(typeof FFL_BLOC!=='undefined'&&FFL_BLOC[fac])||_fuiBloc();
+  const lead=bl==='RES'?'Resistance':bl==='EUR'?'Frontline':bl==='MEC'?'Coalition':'Task Force';
+  if(won&&secs<600)return lead+' Spearhead Breaks the Line in '+mins+' Minutes';
+  if(won&&T&&((T.st&&T.st.ku)|0)>=30)return 'Overwhelming '+lead+' Firepower Shatters Enemy Forces';
+  if(won&&kills>=20)return 'Hard-Fought '+lead+' Victory After '+mins+' Minutes';
+  if(won)return lead+' Command Secures Decisive Victory in '+mins+' Minutes';
+  if(!won&&mins>=15)return 'Valiant '+lead+' Stand Holds the Front for '+mins+' Minutes';
   return 'Heavy Fighting Concludes — Regroup and Strike Again';
 }
 
@@ -332,13 +385,13 @@ function _fuiEnhanceAAR(){
   const won=!!document.querySelector('#ends')?.textContent?.match(/victory/i);
   const wrap=document.createElement('div');wrap.id='fuiMvp';
   const hdr=document.createElement('div');
-  hdr.style.cssText='font:700 11.5px IBM Plex Mono,monospace;letter-spacing:.08em;color:#e8c252;margin-top:10px';
+  hdr.style.cssText='font:700 11.5px IBM Plex Mono,monospace;letter-spacing:.08em;color:var(--fui-acc,#e8c252);margin-top:10px';
   hdr.textContent=(T.F?T.F.name.toUpperCase():'COMMAND')+' AFTER-ACTION DOSSIER'+(st?' · '+st.n.toUpperCase():'')+' · '+_fuiCurTitle().toUpperCase();
   wrap.append(hdr);
 
   // #238 War Correspondent Headline
   const hl=document.createElement('div');
-  hl.style.cssText='margin:6px 0 4px;padding:7px 10px;border-radius:6px;background:rgba(232,194,82,.1);border-left:3px solid #e8c252;font:700 14px/1.25 system-ui,sans-serif;color:#fff2cc';
+  hl.style.cssText='margin:6px 0 4px;padding:7px 10px;border-radius:6px;background:rgba(255,255,255,.06);border-left:3px solid var(--fui-acc,#e8c252);font:700 14px/1.25 system-ui,sans-serif;color:#fff2cc';
   hl.textContent=_fuiHeadline(won,G.t||0,(T.kills|0),T);
   wrap.append(hl);
 
@@ -455,6 +508,11 @@ function _fuiEnhanceEnc(){
 
   // #242 Live 3D Retrofit Preview buttons on tanks & RES Technicals
   const en=typeof ENC!=='undefined'&&ENC.sel;
+  if(typeof ENC!=='undefined'&&ENC.gnd&&ENC.gnd.material&&ENC.gnd.material.color&&(!FUI.encLight||FUI.encLight==='day')){
+    const ef=en&&en.f||'';
+    const pl=/^(IR|RS|DW|RV|OB|SA|AE|EG)$/.test(ef)?'#6c5e46':/^(RU|CN|KP|UA|IN|JP|KR)$/.test(ef)?'#434b44':'#4a4e52';
+    ENC.gnd.material.color.set(pl).convertSRGBToLinear();
+  }
   if(en&&!en.b&&(en.k==='tank'||(typeof FFL_BLOC!=='undefined'&&FFL_BLOC[en.f]==='RES'&&/Technical/i.test(en.n||'')))&&typeof ffModInfo==='function'){
     const modRow=document.createElement('div');modRow.id='fuiEncMods';modRow.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin-top:6px';
     const mkM=(lbl,m)=>{const b=document.createElement('button');b.type='button';b.textContent=lbl;b.style.cssText='background:#182428;color:#e8f0ec;border:1px solid rgba(127,184,230,.36);border-radius:4px;padding:4px 8px;font:600 11px system-ui,sans-serif;cursor:pointer';
@@ -541,6 +599,7 @@ function _fuiTickShowcase(){
   const f=setup.p,mg=(typeof MODELS==='object'&&MODELS)?(MODELS.gen|0):0;
   if((FUI_SHOW.fac!==f||FUI_SHOW.gen!==mg)&&FACTIONS[f]){
     FUI_SHOW.fac=f;FUI_SHOW.gen=mg;
+    FUI_SHOW.el.style.borderColor=(FACTIONS[f]&&FACTIONS[f].color)||'rgba(232,194,82,.35)';
     if(FUI_SHOW.obj){FUI_SHOW.scn.remove(FUI_SHOW.obj);FUI_SHOW.obj=null;}
     const lb=document.getElementById('fuiShowLbl');
     if(lb){

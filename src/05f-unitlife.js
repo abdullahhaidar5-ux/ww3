@@ -8,7 +8,8 @@ const ULF={
   wear:new WeakMap(),recoil:new WeakMap(),wasLanded:new Map(),lastCargo:new Map(),
   mrsiI:0,vfx:[],vaporPool:[],
   outPool:[],chutePool:[],bayPool:[],siloPool:[],hqPool:[],lampPool:[],flagPool:[],barPool:[],
-  nvgPool:[],dugPool:[],shoutPool:[],paraPool:[],shouts:[],paras:[],seenDrones:new Set(),
+  nvgPool:[],dugPool:[],shoutPool:[],paraPool:[],hqLifePool:[],minePool:[],salvPool:[],
+  shouts:[],paras:[],seenDrones:new Set(),
   chutes:[],geo:{},mat:{},
   _facCache:{x:-9e9,y:-9e9,t:-9,f:'',b:'',k:''}
 };
@@ -30,12 +31,43 @@ function _ulfGeo(k){
       B.box(2.4,1.2,2.4,sx*11.4,.6,sz*10.8,dk);
     }
     g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
-  }else if(k==='barricade'&&typeof Bld==='function'){
+  }else if(k==='bar_WST'&&typeof Bld==='function'){
+    const B=Bld();
+    for(const sx of [-1,1]){B.box(5.8,1.5,1.8,sx*6.2,9.2,10.6,'#b8a67e');B.box(1.4,4.2,1.4,sx*9.2,11.0,9.8,'#a49470');}
+    B.cyl(.08,.12,8.5,4,-8.2,20.0,6.2,'#262824');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if((k==='bar_EUR'||k==='barricade')&&typeof Bld==='function'){
     const B=Bld(),wd='#7c5b3a',sb='#a89872';
-    for(const sx of [-1,1]){
-      B.box(5.6,1.4,1.6,sx*6.2,9.2,10.6,sb);
-      B.box(4.8,3.2,.45,sx*6.2,11.6,10.4,wd);
-    }
+    for(const sx of [-1,1]){B.box(5.6,1.4,1.6,sx*6.2,9.2,10.6,sb);B.box(4.8,3.2,.45,sx*6.2,11.6,10.4,wd);}
+    B.box(5.2,3.4,.35,0,11.6,-10.4,'#4d524e');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='bar_RES'&&typeof Bld==='function'){
+    const B=Bld();
+    for(const sx of [-1,1]){B.sph(2.2,sx*6.2,9.6,10.4,'#8f7e5c',1.4,.7,.8);B.box(5.4,.35,4.2,sx*6.2,14.8,8.0,'#4e5438',.25,0,0);}
+    B.box(10.5,.4,5.5,0,17.2,2.0,'#5c543c',.08,0,0);
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='bar_MEC'&&typeof Bld==='function'){
+    const B=Bld();
+    for(const sx of [-1,1])B.box(5.8,1.5,1.6,sx*6.2,9.2,10.6,'#cfc09a');
+    B.cyl(2.2,.6,.8,10,6.0,18.2,-4.0,'#d4d6d2',Math.PI/2.5,0,0);
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='hqLife_WST'&&typeof Bld==='function'){
+    const B=Bld();B.box(4.2,2.4,3.0,-4,1.2,0,'#5f684e');B.box(2.6,1.6,2.2,2.5,.8,2.0,'#b8a67e');B.cyl(.12,.14,9.5,5,4.2,4.75,-2,'#2c302e');B.box(3.4,1.8,.2,5.9,8.4,-2,'#4a82c8');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='hqLife_EUR'&&typeof Bld==='function'){
+    const B=Bld();B.box(4.4,2.2,3.2,-3.5,1.1,0,'#4d543e');B.cyl(1.4,1.4,2.8,8,2.2,1.4,2.2,'#434b34');B.cyl(.12,.14,9.5,5,4.0,4.75,-2,'#282a26');B.box(3.4,1.8,.2,5.7,8.4,-2,'#b8342e');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='hqLife_RES'&&typeof Bld==='function'){
+    const B=Bld();B.box(4.0,2.2,2.8,-3.8,1.1,0,'#7c6c50');B.box(2.8,1.8,2.4,1.8,.9,2.2,'#5e5a44');B.cyl(.12,.14,9.5,5,4.0,4.75,-2,'#262822');B.box(3.4,1.8,.2,5.7,8.4,-2,'#1e8a42');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='hqLife_MEC'&&typeof Bld==='function'){
+    const B=Bld();B.box(4.2,2.4,3.0,-3.8,1.2,0,'#c9b890');B.box(2.8,1.6,2.2,2.0,.8,2.0,'#a6956e');B.cyl(.12,.14,9.5,5,4.0,4.75,-2,'#2a2d2b');B.box(3.4,1.8,.2,5.7,8.4,-2,'#1e7a52');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='mine_stake'&&typeof Bld==='function'){
+    const B=Bld();B.cyl(.22,.22,4.8,5,0,2.4,0,'#2e302c');B.cone(1.8,2.8,3,0,5.2,0,'#f2be38');
+    g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  }else if(k==='salv_RES'&&typeof Bld==='function'){
+    const B=Bld();B.box(4.2,1.6,3.4,0,.8,0,'#564c3a');B.cyl(1.4,1.4,.9,8,3.2,1.0,2.4,'#222422',Math.PI/2,0,0);B.cyl(1.4,1.4,.9,8,2.8,2.4,1.8,'#222422',Math.PI/2,0,.4);B.box(3.6,.35,2.8,-2.4,2.2,-1.6,'#6e7274',.2,.3,.35);
     g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
   }else if(k==='dug_WST'&&typeof Bld==='function'){
     const B=Bld();
@@ -79,7 +111,7 @@ function _ulfReset(){
   if(ULF.G===G)return;ULF.G=G;
   ULF.vfx.length=0;ULF.chutes.length=0;ULF.shouts.length=0;ULF.paras.length=0;
   ULF.wasLanded.clear();ULF.lastCargo.clear();ULF.seenDrones.clear();
-  for(const p of [ULF.outPool,ULF.chutePool,ULF.bayPool,ULF.siloPool,ULF.hqPool,ULF.lampPool,ULF.flagPool,ULF.barPool,ULF.vaporPool,ULF.nvgPool,ULF.dugPool,ULF.shoutPool,ULF.paraPool])_ulfHideRest(p,0);
+  for(const p of [ULF.outPool,ULF.chutePool,ULF.bayPool,ULF.siloPool,ULF.hqPool,ULF.lampPool,ULF.flagPool,ULF.barPool,ULF.vaporPool,ULF.nvgPool,ULF.dugPool,ULF.shoutPool,ULF.paraPool,ULF.hqLifePool,ULF.minePool,ULF.salvPool])_ulfHideRest(p,0);
 }
 
 // Fast cached lookup of nearest unit/building around muzzle or projectile origin
@@ -352,7 +384,7 @@ function _ulfTick(dt){
   }
 
   if(skip||!G.ents||typeof OBJ==='undefined'){
-    for(const p of [ULF.outPool,ULF.bayPool,ULF.siloPool,ULF.hqPool,ULF.lampPool,ULF.flagPool,ULF.barPool,ULF.nvgPool,ULF.dugPool])_ulfHideRest(p,0);
+    for(const p of [ULF.outPool,ULF.bayPool,ULF.siloPool,ULF.hqPool,ULF.lampPool,ULF.flagPool,ULF.barPool,ULF.nvgPool,ULF.dugPool,ULF.hqLifePool,ULF.minePool,ULF.salvPool])_ulfHideRest(p,0);
     return;
   }
 
@@ -363,7 +395,7 @@ function _ulfTick(dt){
   const isWet=wk==='rain'||wk==='storm';
   const nearCam=typeof cam!=='undefined'&&cam?cam.dist<460:true;
 
-  let oi=0,bi=0,si=0,hi=0,li=0,fi=0,bri=0,ni=0,di=0;
+  let oi=0,bi=0,si=0,hi=0,li=0,fi=0,bri=0,ni=0,di=0,hli=0,svi=0,mi=0;
   const ents=G.ents;
   for(let i=0;i<ents.length;i++){
     const e=ents[i];if(e.dead||e.inTun||!e.vis)continue;
@@ -407,10 +439,28 @@ function _ulfTick(dt){
         const st=typeof ffCurSt==='function'?ffCurSt(T):null,sk=st?st.k:'';
         const isDef=/wall|aegis|mask|city|street|garrison|prep|ridge|laby|alert|kweb/.test(sk);
         const isEco=/ind|boom|resv|trade/.test(sk);
-        const col=isDef?0x38d8ff:isEco?0x48e68a:0xffa030;
+        const surge=(T.momT||0)>G.t;
+        const col=surge?(bloc==='EUR'?0x72f548:bloc==='RES'?0xf5be3e:bloc==='MEC'?0x3ce8d8:0x52c4ff):(isDef?0x38d8ff:isEco?0x48e68a:0xffa030);
         const hp=_ulfAddOrShow(ULF.hqPool,hi++,()=>({m:new THREE.Mesh(_ulfGeo('ring'),_ulfMat(col,.65,true))}));
-        hp.m.material=_ulfMat(col,.55+.18*Math.sin(now*3.2+e.id),true);
-        hp.m.rotation.x=-Math.PI/2;hp.m.position.set(e.x,o.position.y+28,e.y);hp.m.scale.setScalar(11);
+        hp.m.material=_ulfMat(col,(surge?.72:.55)+.2*Math.sin(now*(surge?7:3.2)+e.id),true);
+        hp.m.rotation.x=-Math.PI/2;hp.m.position.set(e.x,o.position.y+28,e.y);hp.m.scale.setScalar(surge?14+Math.sin(now*6)*1.6:11);
+        if(surge&&Math.random()<dt*4.5)part({x:e.x+rnd(-14,14),y:e.y+rnd(-14,14),h:o.position.y+24,vh:rnd(28,58),add:true,c:bloc==='EUR'?[1.4,3.2,1.2]:bloc==='RES'?[3.4,2.5,.8]:bloc==='MEC'?[1.0,3.2,2.8]:[1.1,2.3,3.5],s:rnd(2.6,4.2),d:.75,a:.85,prio:0});
+      }
+      // Ambient HQ / Depot courtyard micro-life (single merged Bld() per bloc)
+      if((e.kind==='hq'||e.kind==='depot')&&e.built>=1&&hli<6&&inView(e.x,e.y,.25)){
+        const hg=_ulfGeo('hqLife_'+bloc);
+        const hl=_ulfAddOrShow(ULF.hqLifePool,hli++,()=>({m:mesh(hg),bk:bloc}));
+        if(hl.bk!==bloc){hl.m.geometry=hg;hl.bk=bloc;}
+        const off=(e.size||36)*.54;
+        hl.m.position.set(e.x-off,groundH(e.x-off,e.y+off*.6),e.y+off*.6);
+        hl.m.rotation.y=Math.sin(now*1.4+e.id)*.04;
+      }
+      // Resistance War Factory / Depot scrap & salvage racks
+      if((e.kind==='factory'||e.kind==='depot')&&e.built>=1&&bloc==='RES'&&svi<6&&inView(e.x,e.y,.25)){
+        const sg=_ulfGeo('salv_RES');
+        const sv=_ulfAddOrShow(ULF.salvPool,svi++,()=>({m:mesh(sg)}));
+        const off=(e.size||36)*.52;
+        sv.m.position.set(e.x+off,groundH(e.x+off,e.y+off*.5),e.y+off*.5);
       }
       if(isNight&&li<10&&(e.kind==='hq'||e.kind==='factory'||e.kind==='barracks'||e.kind==='depot')&&inView(e.x,e.y,.2)){
         const isIL=fac==='IL',isResL=fac==='OB'||fac==='RS'||fac==='DW'||fac==='RV';
@@ -423,6 +473,7 @@ function _ulfTick(dt){
         lp.m.position.set(e.x+(e.size||36)*.42,o.position.y+12,e.y+(e.size||36)*.42);
         lp.m.scale.setScalar(isIL?5.8:isResL?3.8:4.8);
       }
+      // Occupied garrison flag + all-4-bloc occupier barricades/tarps/antennas
       if(e.kind==='garrison'&&e.team>=0&&fi<8&&inView(e.x,e.y,.25)){
         const occ=e.civ&&e.civ.occ&&e.civ.occ.length;
         if(occ||e.occN>0){
@@ -430,8 +481,10 @@ function _ulfTick(dt){
           const fp=_ulfAddOrShow(ULF.flagPool,fi++,()=>({m:mesh(_ulfFlagGeo(col)),col}));
           if(fp.col!==col){fp.m.geometry=_ulfFlagGeo(col);fp.col=col;}
           fp.m.position.set(e.x+9,o.position.y+16,e.y+10);
-          if(fac==='RU'&&e.ffFortT&&e.ffFortT<G.t&&bri<6){
-            const bp=_ulfAddOrShow(ULF.barPool,bri++,()=>({m:mesh(_ulfGeo('barricade'))}));
+          if(bri<8){
+            const bg=_ulfGeo('bar_'+bloc);
+            const bp=_ulfAddOrShow(ULF.barPool,bri++,()=>({m:mesh(bg),bk:bloc}));
+            if(bp.bk!==bloc){bp.m.geometry=bg;bp.bk=bloc;}
             bp.m.position.set(e.x,o.position.y,e.y);
           }
         }
@@ -461,7 +514,6 @@ function _ulfTick(dt){
       }
       prev.x=e.x;prev.y=e.y;ULF.wear.set(o,prev);
 
-      // Night infantry NVG glow dots (WST/JP/KR) vs dim warm flashlight dots (RU/KP/RES)
       if(isNight&&nearCam&&ni<16&&e.s.cls==='inf'&&inView(e.x,e.y,.15)){
         const nvg=fac==='US'||fac==='IL'||fac==='GB'||fac==='DE'||fac==='FR'||fac==='KR'||fac==='JP';
         const col=nvg?0x4aff78:0xffcf7a;
@@ -471,12 +523,10 @@ function _ulfTick(dt){
         np.m.position.set(e.x,o.position.y+9.5,e.y);
       }
 
-      // #12 Winter frost breath puffs on infantry in snow maps
       if(isSnow&&nearCam&&e.s.cls==='inf'&&spd<6&&Math.random()<dt*.32&&inView(e.x,e.y,.12)){
         part({x:e.x,y:e.y,h:o.position.y+8.5,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(4,7),c:[.95,.98,1],s:rnd(1.8,2.8),g:2.2,d:.65,a:.45,prio:0});
       }
 
-      // JATO drone launch plume on first airborne frame in view
       if(e.s.cls==='drone'&&!e.landed&&!ULF.seenDrones.has(e.id)){
         ULF.seenDrones.add(e.id);
         if(inView(e.x,e.y,.25)){
@@ -485,7 +535,6 @@ function _ulfTick(dt){
         }
       }
 
-      // #51 Jet afterburners + Mach shock diamonds + #63 drag chute & #69 touchdown tire smoke
       if(e.kind==='jet'){
         const was=ULF.wasLanded.get(e.id);
         if(was===false&&e.landed&&inView(e.x,e.y,.25)){
@@ -507,7 +556,7 @@ function _ulfTick(dt){
           const blue=fac==='US'||fac==='IL'||fac==='FR'||fac==='JP'||fac==='KR'||fac==='GB'||fac==='DE'||fac==='AE';
           const fwd=o.rotation.y||0,bx=e.x-Math.cos(fwd)*14,bz=e.y+Math.sin(fwd)*14;
           part({x:bx,y:bz,h:o.position.y,add:true,c:blue?[1.2,1.9,3.5]:[3.4,1.65,.35],s:rnd(3.0,4.8),d:.12,a:.88,prio:0});
-          if(Math.random()<.45)part({x:bx-Math.cos(fwd)*8,y:bz+Math.sin(fwd)*8,h:o.position.y,add:!blue&&false,c:blue?[.9,.94,1]:[.94,.9,.82],s:rnd(2.6,4.2),d:.42,a:.26,prio:0});
+          if(Math.random()<.45)part({x:bx-Math.cos(fwd)*8,y:bz+Math.sin(fwd)*8,h:o.position.y,add:false,c:blue?[.9,.94,1]:[.94,.9,.82],s:rnd(2.6,4.2),d:.42,a:.26,prio:0});
         }
       }
 
@@ -528,6 +577,15 @@ function _ulfTick(dt){
       if(G.over&&(e.kind==='ship'||e.kind==='carrier')&&typeof ally==='function'&&ally(e.team,ME)&&Math.random()<dt*7&&inView(e.x,e.y,.3)){
         for(const s of [-1,1])part({x:e.x+s*8,y:e.y,h:o.position.y+9,vx:s*rnd(26,42),vy:rnd(-8,8),vh:rnd(38,62),f:.45,grav:1,c:[.92,.97,1],s:rnd(3.2,5.5),g:5,d:.95,a:.72,prio:0});
       }
+    }
+  }
+
+  // Owner-only native landmine warning stakes (never leaks enemy mines!)
+  if(G.mines&&G.mines.length&&typeof ME!=='undefined'){
+    for(let i=0;i<G.mines.length&&mi<16;i++){
+      const m=G.mines[i];if(!m||m.nav||m.team!==ME||!inView(m.x,m.y,.15))continue;
+      const mp=_ulfAddOrShow(ULF.minePool,mi++,()=>({m:mesh(_ulfGeo('mine_stake'))}));
+      mp.m.position.set(m.x,groundH(m.x,m.y),m.y);
     }
   }
 
@@ -564,6 +622,9 @@ function _ulfTick(dt){
   _ulfHideRest(ULF.barPool,bri);
   _ulfHideRest(ULF.nvgPool,ni);
   _ulfHideRest(ULF.dugPool,di);
+  _ulfHideRest(ULF.hqLifePool,hli);
+  _ulfHideRest(ULF.salvPool,svi);
+  _ulfHideRest(ULF.minePool,mi);
 }
 
 if(typeof fxUpdate==='function'){

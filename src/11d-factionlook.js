@@ -28,7 +28,7 @@
 })();
 
 const FLK={
-  G:null,kitCache:new Map(),terrGeo:new Map(),terrPool:[],hooked:0,
+  G:null,kitCache:new Map(),terrGeo:new Map(),terrPool:[],rallyPool:[],rallyGeo:new Map(),hooked:0,
   biomeMul:{desert:[1.06,1.01,0.92],green:[0.95,1.02,0.94],snow:[0.98,1.01,1.08]}
 };
 
@@ -36,9 +36,11 @@ function _flkSkip(){
   return (typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||(typeof fxLv==='function'&&fxLv()>=2);
 }
 function _flkTint(hex){
-  const th=(G&&G.map&&G.map.theme)||'desert',m=FLK.biomeMul[th]||FLK.biomeMul.desert;
+  const th=(G&&G.map&&G.map.theme)||'desert',wk=(G&&G.wx&&G.wx.k)||'clear';
+  const m=FLK.biomeMul[th]||FLK.biomeMul.desert;
   const c=new THREE.Color(hex);
   c.setRGB(Math.min(1,c.r*m[0]),Math.min(1,c.g*m[1]),Math.min(1,c.b*m[2]));
+  if(th==='snow'||wk==='snow'||wk==='blizzard')c.lerp(new THREE.Color('#dce3e8'),.28);
   return '#'+c.getHexString();
 }
 
@@ -137,41 +139,109 @@ function _flkDecorateUnit(e,o){
   o.add(m);o.userData.flkGrp=m;
 }
 
-// Living territory props around held oil derricks: ONE merged Bld() mesh per team color
-function _flkTerrGeo(col){
-  let geo=FLK.terrGeo.get(col);if(geo)return geo;
+// Living territory props around held oil derricks: 10 regional mini-outpost silhouettes, ONE merged Bld() mesh per fac|col
+function _flkTerrGeo(fac,col){
+  const th=(G&&G.map&&G.map.theme)||'desert',k=fac+'|'+col+'|'+th;
+  let geo=FLK.terrGeo.get(k);if(geo)return geo;
+  if(typeof Bld!=='function')return null;
+  const B=Bld(),f=fac||'',t=_flkTint;
+  const pole=(x,z,h,fc)=>{B.cyl(.22,.26,h,5,x,h*.5,z,'#2b2e2a');B.box(.2,1.9,3.4,x,h-1.1,z+1.7,fc);};
+  if(f==='IL'){
+    B.box(4.6,4.2,1.0,0,2.1,2.6,t('#dad4c4'));B.box(4.6,4.2,1.0,0,2.1,-2.6,t('#dad4c4'));
+    B.sph(2.1,0,4.8,0,t('#d2ccc0'),1,.8,1);pole(3.0,0,7.5,col);
+  }else if(f==='RU'||f==='KP'||f==='UA'){
+    B.cyl(2.6,2.6,5.2,8,0,2.0,0,t('#6a726a'),0,0,Math.PI/2);B.box(4.6,1.2,1.4,0,.6,3.2,t('#a69672'));
+    B.box(.5,3.2,.5,4.2,1.5,2.2,'#2c302e',.5,0,.4);B.box(.5,3.2,.5,4.2,1.5,2.2,'#2c302e',-.5,0,-.4);
+    if(f==='UA'){B.box(4.8,.45,.25,0,1.2,3.95,'#1c66d0');B.box(4.8,.45,.25,0,.75,3.95,'#f2c414');}
+    pole(-2.8,0,7.5,col);
+  }else if(f==='CN'||f==='JP'||f==='KR'){
+    B.box(4.2,3.2,3.4,0,1.6,0,t('#dce0e2'));B.box(4.6,.35,3.8,0,3.35,0,t('#8c96a0'));
+    B.box(3.4,.22,2.4,0,4.1,0,'#1e3a5a',.32,0,0);B.cyl(.18,.22,6.5,5,3.2,3.25,-1.5,'#c8cfd4');pole(-2.8,1.5,7.2,col);
+  }else if(f==='IR'){
+    B.box(4.4,3.8,3.6,0,1.9,0,t('#c8b48a'));B.box(4.6,.65,3.8,0,3.7,0,'#1e8c88');
+    B.box(1.5,2.2,.4,0,1.1,1.85,'#1e1a14');pole(2.8,-1.2,8.0,col);
+  }else if(f==='RS'){
+    B.box(4.6,2.8,3.8,0,1.4,0,t('#a69e8e'));B.box(5.6,.35,4.6,0,3.1,1.0,t('#545e3e'),.18,0,0);
+    for(const x of [-1.6,0,1.6])B.sph(1.1,x,.6,3.1,t('#b8a47c'),1.1,.65,.8);pole(-2.8,-1.0,7.5,col);
+  }else if(f==='DW'){
+    B.box(3.6,6.8,3.6,0,3.4,0,t('#b87d52'));B.box(3.8,.6,3.8,0,6.6,0,'#ebe4d4');
+    for(const sx of [-1.4,0,1.4])B.box(.7,.8,.7,sx,7.2,1.5,'#ebe4d4');pole(2.4,0,8.2,col);
+  }else if(f==='RV'){
+    B.box(4.8,3.8,1.1,0,1.9,2.2,t('#929086'));B.box(4.8,.3,3.8,0,3.9,.5,t('#6a6c68'),.1,0,0);
+    B.cyl(1.1,1.1,.7,8,3.0,.4,2.4,'#1e201e');B.cyl(1.1,1.1,.7,8,3.0,1.1,2.4,'#1e201e');pole(-2.6,-.8,7.6,col);
+  }else if(f==='OB'){
+    for(let i=0;i<4;i++)B.sph(1.4,-1.8+i*1.2,.7,2.4,t('#8c8270'),1.1,.7,.9);
+    B.box(4.4,.3,3.2,0,2.8,0,t('#686a62'),.14,0,0);B.box(2.2,.9,2.2,-1.2,.45,-1.8,'#3a3c34');pole(2.4,-1.2,7.8,'#1ca64a');
+  }else if(f==='SA'||f==='AE'||f==='EG'||f==='TR'||f==='PK'||f==='IN'){
+    if(f==='TR')B.cyl(2.4,2.8,3.2,8,0,1.6,0,t('#9c9a90'));
+    else{B.box(4.2,3.4,3.4,0,1.7,0,t('#d8cbb0'));B.box(4.8,.4,4.0,0,3.55,0,t('#c4b494'));}
+    pole(2.8,0,7.8,col);
+  }else{
+    for(const x of [-1.6,0,1.6])B.box(1.5,2.4,1.5,x,1.2,2.4,t('#b8a67e'));
+    B.cyl(1.6,1.6,3.4,8,-1.2,1.1,-1.0,t('#4e543e'),0,0,Math.PI/2);
+    B.cyl(.08,.12,6.2,4,2.2,3.1,-1.8,'#242724');pole(2.8,1.2,7.6,col);
+  }
+  geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
+  FLK.terrGeo.set(k,geo);return geo;
+}
+function _flkRallyGeo(col){
+  let g=FLK.rallyGeo.get(col);if(g)return g;
   if(typeof Bld!=='function')return null;
   const B=Bld();
-  B.cyl(.4,.4,7,6,0,3.5,0,'#3a3e38');
-  B.box(3.4,2.2,2.4,2.8,1.1,1.2,'#8f7e58');
-  B.box(.25,2.2,4.0,0,6.2,2.0,col);
-  geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
-  FLK.terrGeo.set(col,geo);return geo;
+  B.cyl(.32,.4,18,6,0,9,0,'#262926');
+  B.box(.28,4.6,8.2,0,15.6,4.2,col);
+  B.cyl(2.2,2.6,.6,10,0,.3,0,col);
+  g=B.geo();if(typeof gcKeep==='function')gcKeep(g);
+  FLK.rallyGeo.set(col,g);return g;
 }
 function _flkSyncTerritory(){
-  if(!G||!G.oil||typeof SCN==='undefined'||!SCN||_flkSkip())return;
+  if(!G||typeof SCN==='undefined'||!SCN||_flkSkip())return;
   if(FLK.G!==G){
     FLK.G=G;
     for(let i=0;i<FLK.terrPool.length;i++)if(FLK.terrPool[i].m)FLK.terrPool[i].m.visible=false;
+    for(let i=0;i<FLK.rallyPool.length;i++)if(FLK.rallyPool[i].m)FLK.rallyPool[i].m.visible=false;
   }
   let idx=0;
-  for(let i=0;i<G.oil.length&&idx<12;i++){
+  if(G.oil)for(let i=0;i<G.oil.length&&idx<12;i++){
     const o=G.oil[i];if(!o||o.owner==null||o.owner<0)continue;
     const T=G.teams&&G.teams[o.owner];if(!T)continue;
-    const col=T.color||'#f2c94c';
+    const col=T.color||'#f2c94c',fac=T.fac||'',key=fac+'|'+col;
     let p=FLK.terrPool[idx];
     if(!p){
-      const geo=_flkTerrGeo(col);if(!geo)continue;
+      const geo=_flkTerrGeo(fac,col);if(!geo)continue;
       const m=mesh(geo);m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;
-      SCN.add(m);p={m,col};FLK.terrPool.push(p);
-    }else if(p.col!==col){
-      const geo=_flkTerrGeo(col);if(geo){p.m.geometry=geo;p.col=col;}
+      SCN.add(m);p={m,key};FLK.terrPool.push(p);
+    }else if(p.key!==key){
+      const geo=_flkTerrGeo(fac,col);if(geo){p.m.geometry=geo;p.key=key;}
     }
     if(p.m.parent!==SCN)SCN.add(p.m);
     p.m.visible=true;p.m.position.set(o.x+24,groundH(o.x+24,o.y+24),o.y+24);
     idx++;
   }
   for(let i=idx;i<FLK.terrPool.length;i++)if(FLK.terrPool[i].m)FLK.terrPool[i].m.visible=false;
+
+  // 3D animated building rally-point pennants (pooled Bld flag geometry)
+  let ri=0;
+  const now=performance.now()*.001,TM=G.teams&&typeof ME!=='undefined'&&G.teams[ME];
+  if(TM&&G.sel&&typeof CATS!=='undefined'){
+    const rCol=TM.color||'#38dcff';
+    for(let i=0;i<G.sel.length&&ri<4;i++){
+      const b=G.sel[i];if(!b||!b.isB||b.team!==ME||b.dead||b.built<1||!CATS.includes(b.kind))continue;
+      const rr=b.rally||TM.rally;if(!rr)continue;
+      let rp=FLK.rallyPool[ri];
+      if(!rp){
+        const geo=_flkRallyGeo(rCol);if(!geo)continue;
+        const m=mesh(geo);m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;
+        SCN.add(m);rp={m,col:rCol};FLK.rallyPool.push(rp);
+      }else if(rp.col!==rCol){
+        const geo=_flkRallyGeo(rCol);if(geo){rp.m.geometry=geo;rp.col=rCol;}
+      }
+      if(rp.m.parent!==SCN)SCN.add(rp.m);
+      rp.m.visible=true;rp.m.position.set(rr.x,groundH(rr.x,rr.y),rr.y);rp.m.rotation.y=Math.sin(now*3.5+ri)*.22;
+      ri++;
+    }
+  }
+  for(let i=ri;i<FLK.rallyPool.length;i++)if(FLK.rallyPool[i].m)FLK.rallyPool[i].m.visible=false;
 }
 
 function _flkHook(){
