@@ -581,6 +581,32 @@ function t10ReleaseDrop(tr, tx, ty) {
 // Per-tick Top 10 simulation update (called inside simUpdate)
 function t10Tick(dt) {
   if (!G || MODE === 'client') return;
+  // Test Range God Mode cheats (strictly sandbox only; keeps 03-sim.js Battle rules clean)
+  if (G.sandbox && G.sbGod) {
+    const gm = G.sbGod, T0 = G.teams && G.teams[0], E0 = G.ents;
+    if (T0 && (gm.inv || gm.ammo || gm.fast)) {
+      if (gm.fast && T0.rq) {
+        for (const cat in T0.rq) { const r = T0.rq[cat]; if (r) r.t = 9999; }
+      }
+      for (let i = 0; i < E0.length; i++) {
+        const e = E0[i];
+        if (!e || e.dead || e.team !== 0) continue;
+        if (gm.inv) {
+          e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; e.aband = 0;
+        }
+        if (e.isB) {
+          if (gm.fast) {
+            if (e.built < 1) { e.built = 1; e.hp = e.max; G.bdirty = true; }
+            if (e.q && e.q.length) e.q[0].t = 9999;
+          }
+        } else if (gm.ammo) {
+          if (e.amx) e.am = e.amx;
+          e.sup = true;
+          if (typeof FL_MAX === 'number') e.fl = FL_MAX;
+        }
+      }
+    }
+  }
   // Active parachute drops fall every tick
   const PD = G.pdrops;
   if (PD && PD.length) {
@@ -953,28 +979,167 @@ function t10Act(team, a) {
       }
       break;
     }
-    // #10 Test Range Battle Simulator (strictly sandbox only)
+    // #10 Test Range God Mode Simulator (strictly sandbox only)
+    case 'sbAi': {
+      if (!G.sandbox) break;
+      const D = G.teams[1];
+      if (!D) break;
+      if (a.d != null) D.sbDiff = Math.max(0, Math.min(DIFF.length - 1, a.d | 0));
+      const mode = a.mode || D.sbMode || 'passive';
+      D.sbMode = mode;
+      if (mode === 'passive') {
+        D.dummy = true; D.fight = false; D.ai = null;
+        for (const e of G.ents) {
+          if (e.team !== 1 || e.dead) continue;
+          if (!e.isB) { e.target = null; e.order = null; e.guard = null; }
+          else if (e.q && e.q.length) e.q.length = 0;
+        }
+        log(0, 'Enemy set to Passive (will not fight back).', 'g');
+      } else if (mode === 'defend') {
+        D.dummy = true; D.fight = true; D.ai = null;
+        D._lastActiveMode = 'defend';
+        log(0, 'Enemy set to Defend (returns fire without AI base-building).', 'g');
+      } else {
+        const diff = D.sbDiff ?? 1;
+        D.dummy = false; D.fight = true; D._lastActiveMode = 'ai';
+        D.credits = Math.max(D.credits || 0, 3000);
+        if (!D.gdoc) D.gdoc = (typeof GDOC_AI !== 'undefined' && GDOC_AI[D.fac]) || 'arm';
+        let dh = G.ents.find(e => e.team === 1 && e.kind === 'hq' && !e.dead);
+        if (!dh && typeof sbSpot === 'function') {
+          const hp = sbSpot(1, 'hq', { x: BASES[1][0], y: BASES[1][1] }, 0, 220);
+          if (hp) dh = addBld(1, 'hq', hp[0], hp[1], true);
+        }
+        if (G.battle && dh && !G.ents.some(e => e.team === 1 && e.kind === 'gen' && !e.dead) && typeof sbSpot === 'function') {
+          const gp = sbSpot(1, 'gen', dh, 140, 380);
+          if (gp) addBld(1, 'gen', gp[0], gp[1], true);
+        }
+        if (D.ai) {
+          D.ai.d = diff; D.ai.inc = DIFF[diff].inc;
+          D.ai.wave = Math.max(4, Math.round(DIFF[diff].wave * ((G && G.bs) || 1)));
+        } else {
+          D.ai = mkAI(diff);
+        }
+        if (G.aiTT && G.aiTT.length > 1) G.aiTT[1] = 0.05;
+        const nm = ['Easy', 'Normal', 'Hard', 'Brutal'][diff] || 'Normal';
+        log(0, `Enemy AI active: ${nm} intelligence.`, 'g');
+      }
+      break;
+    }
+    case 'sbGod': {
+      if (!G.sandbox) break;
+      if (!G.sbGod) G.sbGod = { inv: 0, ammo: 0, fast: 1 };
+      const k = a.k;
+      if (k !== 'inv' && k !== 'ammo' && k !== 'fast') break;
+      G.sbGod[k] = a.v ? 1 : 0;
+      const lbl = k === 'inv' ? 'God Units (Invincible)' : k === 'ammo' ? 'Infinite Ammo & Fuel' : 'Instant Build & Train';
+      log(0, `${lbl}: ${G.sbGod[k] ? 'ON' : 'OFF'}.`, 'g');
+      break;
+    }
     case 'sbPaint': {
-      if (!G.sandbox || !BASE[a.k]) break;
+      if (!G.sandbox || typeof a.k !== 'string') break;
       const tTm = a.tt | 0;
       if (tTm < 0 || tTm > 1) break;
       const cnt = Math.max(1, Math.min(10, a.n | 0));
       const tx = Math.max(40, Math.min(MAPW - 40, +a.x || MAPW / 2));
       const ty = Math.max(40, Math.min(MAPH - 40, +a.y || MAPH / 2));
+      if (a.k.startsWith('b:')) {
+        const bk = a.k.slice(2);
+        if (!STRUCT[bk]) break;
+        const bCnt = Math.min(5, cnt), bCols = Math.ceil(Math.sqrt(bCnt));
+        const sp = Math.max(70, (STRUCT[bk].size || 56) + 22);
+        let placed = 0;
+        for (let i = 0; i < bCnt; i++) {
+          const rx = tx + ((i % bCols) - (bCols - 1) / 2) * sp;
+          const ry = ty + (Math.floor(i / bCols) - Math.floor((bCnt - 1) / bCols) / 2) * sp;
+          let p = null;
+          if (STRUCT[bk].shore) {
+            if (!G.map || !G.map.hasWater) { log(0, 'This map has no coastline for shore buildings.', 'w'); break; }
+            p = typeof sbSpot === 'function' ? sbSpot(tTm, bk, { x: rx, y: ry }, 0, 500) : null;
+          } else {
+            p = nearestPassXY('ground', rx, ry) || [rx, ry];
+          }
+          if (p) { addBld(tTm, bk, p[0], p[1], true); placed++; }
+        }
+        if (placed && tTm === 1) G._sbNoAuto = 1;
+        break;
+      }
+      if (!BASE[a.k]) break;
+      const dom = BASE[a.k].dom || 'ground';
+      if (dom === 'naval' && !nearestPassXY('naval', tx, ty)) {
+        log(0, 'This map has no water for naval units.', 'w');
+        break;
+      }
       const cols = Math.ceil(Math.sqrt(cnt));
       for (let i = 0; i < cnt; i++) {
         const rx = tx + ((i % cols) - (cols - 1) / 2) * 34;
         const ry = ty + (Math.floor(i / cols) - Math.floor((cnt - 1) / cols) / 2) * 34;
-        const dom = BASE[a.k].dom || 'ground';
-        const p = dom === 'air' ? [rx, ry] : (nearestPassXY(dom, rx, ry) || [rx, ry]);
-        addUnit(tTm, a.k, p[0], p[1]);
+        const p = dom === 'air' ? [rx, ry] : nearestPassXY(dom, rx, ry);
+        if (p) addUnit(tTm, a.k, p[0], p[1]);
       }
+      if (tTm === 1) G._sbNoAuto = 1;
+      break;
+    }
+    case 'sbClearSide': {
+      if (!G.sandbox) break;
+      const tt = a.tt | 0;
+      for (const e of G.ents) {
+        if (e.dead || e.isB) continue;
+        if (tt === 2 ? (e.team === 0 || e.team === 1) : e.team === tt) {
+          e.dead = true; G.byId.delete(e.id);
+          FXE('die', [e.id, e.x | 0, e.y | 0, KINDS.indexOf(e.kind), 0, e.team]);
+        }
+      }
+      if (tt === 1 || tt === 2) G._sbNoAuto = 1;
+      break;
+    }
+    case 'sbReady': {
+      if (!G.sandbox) break;
+      const P = G.teams[0];
+      if (!P) break;
+      if (typeof upgList === 'function' && typeof applyUpgrade === 'function') {
+        for (const k of upgList(P.fac)) if (!P.upg[k]) applyUpgrade(P, k);
+      }
+      P.gxp = RANKS[RANKS.length - 1]; promoteGeneral(P);
+      P.ldDead = 0; P.rebuy = 0;
+      for (const k in P.pw) P.pw[k].cd = 0;
+      P.charge = P.sup.charge;
+      if (P.asym) { P.asym.tier = 3; P.asym.fHeavy = 1; P.asym.fAir = 1; P.asym.bp = Math.max(P.asym.bp || 0, 2000); }
+      for (const e of G.ents) if (e.team === 0 && !e.dead) { e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; }
+      log(0, 'Max Tech, Upgrades, Superweapon & Powers ready!', 'g');
+      break;
+    }
+    case 'sbVet': {
+      if (!G.sandbox) break;
+      const ids = Array.isArray(a.ids) && a.ids.length ? new Set(a.ids) : null;
+      let n = 0;
+      for (const e of G.ents) {
+        if (e.dead || e.isB) continue;
+        if (ids ? !ids.has(e.id) : e.team !== 0) continue;
+        e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; e.aband = 0;
+        e.rank = 3; e.xp = Math.max(e.xp || 0, Math.max(300, (e.s && e.s.cost) || 300) * 6);
+        FXE('rank', [e.id, 3, e.x | 0, e.y | 0]); n++;
+      }
+      log(0, n ? `Healed & promoted ${n} unit${n === 1 ? '' : 's'} to Elite ★3.` : 'No units to promote.', n ? 'g' : 'w');
+      break;
+    }
+    case 'sbKillSel': {
+      if (!G.sandbox || !Array.isArray(a.ids) || !a.ids.length) break;
+      let n = 0;
+      for (const id of a.ids) {
+        const e = G.byId.get(id);
+        if (!e || e.dead) continue;
+        if (e.isB && e.kind === 'hq' && G.ents.filter(q => !q.dead && q.isB && q.kind === 'hq' && q.team === e.team).length <= 1) continue;
+        e.dead = true; G.byId.delete(e.id);
+        if (e.isB) G.bdirty = true;
+        FXE('gone', [e.id, e.x | 0, e.y | 0, -1, 1]); n++;
+      }
+      if (n) log(0, `Removed ${n} selected unit${n === 1 ? '' : 's'}/building${n === 1 ? '' : 's'}.`, 'g');
       break;
     }
     case 'sbSave': {
       if (!G.sandbox || typeof ckEncode !== 'function') break;
       _T10_SB_CK = ckEncode(0);
-      log(0, 'Battle setup saved — click Reset / Rematch anytime!', 'g');
+      log(0, 'Battle setup saved — click Rematch anytime!', 'g');
       break;
     }
     case 'sbReset': {

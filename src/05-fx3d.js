@@ -551,23 +551,146 @@ const FXH={
     for(let i=0;i<8;i++){const a=i/8*6.283;part({x:x+Math.cos(a)*10,y:y+Math.sin(a)*10,h:g+2,vx:Math.cos(a)*34,vy:Math.sin(a)*34,rise:8,c:C_DUST,s:rnd(6,10),g:8,d:rnd(.6,.95),a:.48});}},
 };
 const _AMC_MAP=new Map(),_AMC_POOL=[];let _AMC_GEO=null;
+function _amCrate(B,w,h,d,x,y,z,ry,body,lid,stripe){
+  const cs=Math.cos(ry),sn=Math.sin(ry),P=(lx,lz)=>[x+lx*cs+lz*sn,z-lx*sn+lz*cs];
+  B.box(w,h,d,x,y+h*.5,z,body,0,ry,0);
+  B.box(w+.35,Math.max(.35,h*.14),d+.35,x,y+h*.94,z,lid,0,ry,0);
+  if(stripe){B.box(w+.14,Math.max(.26,h*.12),d+.14,x,y+h*.52,z,stripe,0,ry,0);}
+  for(const sx of [-1,1]){const [bx,bz]=P(sx*(w*.42),0);B.box(.42,h+.12,d+.28,bx,y+h*.5,bz,'#2c2b24',0,ry,0);}
+  for(const sz of [-1,1]){const [lx,lz]=P(0,sz*(d*.52));B.box(.75,.95,.28,lx,y+h*.72,lz,'#22241f',0,ry,0);}
+  for(const sx of [-1,1]){const [hx,hz]=P(sx*(w*.52),0);B.box(.26,.45,d*.38,hx,y+h*.56,hz,'#23261f',0,ry,0);}
+}
+function _amCan(B,x,y,z,ry,body='#434b35',lid='#343b29'){
+  const cs=Math.cos(ry),sn=Math.sin(ry),P=(lx,lz)=>[x+lx*cs+lz*sn,z-lx*sn+lz*cs];
+  B.box(3.4,2.45,1.8,x,y+1.22,z,body,0,ry,0);
+  B.box(3.55,.42,1.95,x,y+2.52,z,lid,0,ry,0);
+  const [hx,hz]=P(0,0);B.box(1.6,.22,.26,hx,y+2.85,hz,'#20221d',0,ry,0);
+  for(const sx of [-1,1]){const [cx,cz]=P(sx*1.76,0);B.box(.22,.8,.55,cx,y+2.05,cz,'#252721',0,ry,0);}
+}
+function _amShell(B,x,y,z,len,rad,rx,ry,rz,casing='#b99842',war='#565e44',fuze='#a88a3a'){
+  const cs=Math.cos(ry),sn=Math.sin(ry);
+  B.cyl(rad*.96,rad,len*.58,8,x,y,z,casing,rx,ry,rz);
+  if(Math.abs(rx)<.1&&Math.abs(rz)<.1){
+    B.cyl(rad*.72,rad*.94,len*.28,8,x,y+len*.43,z,war,rx,ry,rz);
+    B.cone(rad*.72,len*.22,8,x,y+len*.68,z,fuze,rx,ry,rz);
+  }else{
+    B.cyl(rad*.72,rad*.94,len*.28,8,x+len*.42*cs,y,z-len*.42*sn,war,rx,ry,rz);
+    B.cone(rad*.72,len*.22,8,x+len*.66*cs,y,z-len*.66*sn,fuze,rx,ry,rz);
+  }
+}
+function _amPallet(B,W,D,H=1.45){
+  for(let i=-1;i<=1;i++)B.box(W,H*.56,1.5,0,H*.28,i*(D*.36),'#493825');
+  const n=5,slW=(W-(n-1)*.5)/n;
+  for(let i=0;i<n;i++){const x=-W/2+slW/2+i*(slW+.5);B.box(slW,H*.44,D,x,H*.78,0,i%2?'#695339':'#5b4730');}
+}
+function _amBag(B,x,y,z,len,w,h,ry,col){
+  B.sph(1,x,y+h*.48,z,col,len*.52,h*.52,w*.52);
+  if(ry){const p=B._p[B._p.length-1];const m=new THREE.Matrix4().makeTranslation(x,y+h*.48,z).multiply(new THREE.Matrix4().makeRotationY(ry));p.m=m;}
+}
 function amCacheGeo(){if(_AMC_GEO)return _AMC_GEO;
-  const bGeo=new THREE.BoxGeometry(26,3.2,22),cGeo=new THREE.BoxGeometry(9,6.5,6.5),pGeo=new THREE.BoxGeometry(2.5,2.5,2.5);
-  gcKeep(bGeo);gcKeep(cGeo);gcKeep(pGeo);
-  const mBase=new THREE.MeshStandardMaterial({color:lin('#8a7b5e'),roughness:.95,metalness:.05});
-  const mCrate=new THREE.MeshStandardMaterial({color:lin('#59603f'),roughness:.85,metalness:.1});
-  const mBand=new THREE.MeshStandardMaterial({color:lin('#c9b04a'),roughness:.7,metalness:.2});
-  const mStealth=new THREE.MeshStandardMaterial({color:lin('#4b543c'),roughness:.9,transparent:true,opacity:.6});
-  const mAir=new THREE.MeshStandardMaterial({color:lin('#d8d2be'),roughness:.85});
-  _AMC_GEO={bGeo,cGeo,pGeo,mBase,mCrate,mBand,mStealth,mAir};return _AMC_GEO;}
-function amCacheMake(){const A=amCacheGeo(),g=new THREE.Group(),base=new THREE.Mesh(A.bGeo,A.mBase);base.position.y=1.6;base.castShadow=false;base.receiveShadow=true;
-  const stack=new THREE.Group();stack.position.y=3.2;
-  const c1=new THREE.Mesh(A.cGeo,A.mCrate);c1.position.set(-5.5,3.25,-4);c1.castShadow=true;
-  const c2=new THREE.Mesh(A.cGeo,A.mCrate);c2.position.set(5.5,3.25,-4);c2.castShadow=true;
-  const c3=new THREE.Mesh(A.cGeo,A.mCrate);c3.position.set(-4.5,3.25,4.2);c3.rotation.y=.18;c3.castShadow=true;
-  const c4=new THREE.Mesh(A.cGeo,A.mCrate);c4.position.set(0,9.5,-1.5);c4.rotation.y=-.14;c4.castShadow=true;
-  const b1=new THREE.Mesh(A.pGeo,A.mBand);b1.position.set(5.5,3.25,3.5);
-  stack.add(c1,c2,c3,c4,b1);g.add(base,stack);g.userData.stack=stack;g.userData.crates=[c1,c2,c3,c4];g.userData.base=base;return g;}
+  if(typeof mats==='function'&&typeof MAT!=='undefined'&&!MAT.std)mats();
+  const useStd=typeof Bld==='function'&&typeof MAT!=='undefined'&&!!MAT.std;
+  if(!useStd){
+    const bGeo=new THREE.BoxGeometry(20,2,16),cGeo=new THREE.BoxGeometry(10,5,7);
+    gcKeep(bGeo);gcKeep(cGeo);
+    const mStd=new THREE.MeshStandardMaterial({color:lin('#59603f'),roughness:.85,metalness:.1});
+    const mStealth=new THREE.MeshStandardMaterial({color:lin('#4b543c'),roughness:.9,transparent:true,opacity:.56});
+    _AMC_GEO={kits:{salvage:{b:bGeo,s:cGeo,y:2,sc:1},cache:{b:bGeo,s:cGeo,y:2,sc:1},air:{b:bGeo,s:cGeo,y:2,sc:.92}},mStd,mStealth};
+    return _AMC_GEO;
+  }
+  const mStd=MAT.std;
+  const mStealth=mStd.clone();
+  mStealth.transparent=true;mStealth.opacity=.56;mStealth.depthWrite=false;
+  if(mStd.onBeforeCompile)mStealth.onBeforeCompile=mStd.onBeforeCompile;
+  if(mStd.customProgramCacheKey)mStealth.customProgramCacheKey=mStd.customProgramCacheKey;
+
+  // 1) SALVAGE: compact weathered pallet + olive crate + open box of brass shells + 2 steel 50-cal ammo cans
+  const sB=Bld();
+  _amPallet(sB,14.5,11.8,1.2);
+  sB.box(5.6,.22,4.4,-3.8,1.28,3.2,'#464f36',0,.24,0);
+  const sS=Bld();
+  _amCrate(sS,6.8,3.2,4.8,-2.8,0,-2.4,.08,'#535b3d','#3f462e','#bba04b');
+  // Open wooden shell box showing dark interior and 5 upright/angled brass-cased shells
+  sS.box(6.2,.42,4.6,3.4,.21,1.6,'#5c472e',0,-.12,0);
+  sS.box(6.2,1.9,.38,3.4,.95,-.52,'#6a5438',0,-.12,0);
+  sS.box(6.2,1.9,.38,3.4,.95,3.72,'#675238',0,-.12,0);
+  sS.box(.38,1.9,4.2,6.32,.95,1.6,'#644f35',0,-.12,0);
+  sS.box(.38,1.9,4.2,.48,.95,1.6,'#644f35',0,-.12,0);
+  sS.box(5.4,.22,3.8,3.4,.52,1.6,'#282119',0,-.12,0);
+  for(let i=0;i<5;i++){
+    const sx=1.55+i*.95,sz=1.1+(i%2)*.85;
+    _amShell(sS,sx,1.55,sz,2.6,.36,.08*(i-2),0,-.06);
+  }
+  // Open lid propped casually against the side of the box
+  sS.box(6.1,.34,4.2,3.6,2.1,-1.65,'#57442d',-.82,-.14,0);
+  // Two dark-olive steel NATO 50-cal ammo cans with hinged lids & carry handles
+  _amCan(sS,-4.2,0,2.7,.34,'#434c35','#333a28');
+  _amCan(sS,-1.3,0,3.2,-.28,'#4b533b','#39402d');
+  // One loose shell beside the open crate
+  _amShell(sS,3.8,.48,-2.8,2.9,.38,0,.4,-Math.PI/2,'#c09f45','#5a6246','#a88a3a');
+
+  // 2) CACHE (Ammo Pile): heavy timber pallet + sandbag berm + staggered olive crates + 155mm shell rack + tarp + marker post
+  const cB=Bld();
+  _amPallet(cB,24.5,19.8,1.6);
+  const bc1='#9b8b67',bc2='#857655';
+  for(let i=0;i<4;i++){_amBag(cB,-8.5+i*5.6,0,-10.2,6.2,3.4,2.5,(i%2?.06:-.05),i%2?bc1:bc2);if(i<3)_amBag(cB,-5.6+i*5.6,1.9,-10.1,5.8,3.2,2.2,(i%2?-.05:.05),i%2?bc2:bc1);}
+  for(let i=0;i<3;i++){_amBag(cB,-12.3,0,-6.2+i*5.8,3.4,6.1,2.5,0,i%2?bc2:bc1);if(i<2)_amBag(cB,-12.2,1.9,-3.3+i*5.8,3.2,5.8,2.2,0,i%2?bc1:bc2);}
+  const cS=Bld();
+  _amCrate(cS,7.8,3.8,6.2,-6.5,0,-4.2,.04,'#555e3f','#414830','#bea24a');
+  _amCrate(cS,7.8,3.8,6.2,2.0,0,-4.2,-.05,'#4f573b','#3d432c','#bea24a');
+  _amCrate(cS,7.4,3.5,5.8,-6.0,0,3.2,.14,'#576042','#424931','#bda048');
+  _amCrate(cS,7.6,3.6,6.0,-2.4,3.8,-3.6,-.12,'#545d3f','#3f472e','#c1a64d');
+  _amCrate(cS,6.8,3.3,5.2,2.8,3.8,-3.5,.09,'#4b5338','#383e2a','#bfa34a');
+  // Side wooden rack holding 6 horizontal 155mm brass-tipped artillery shells
+  cS.box(8.8,.55,7.4,6.6,.28,3.2,'#5c4830');
+  cS.box(.65,1.2,7.2,2.9,.95,3.2,'#4d3b27');
+  cS.box(.65,1.2,7.2,10.2,.95,3.2,'#4d3b27');
+  for(let r=0;r<2;r++)for(let i=0;i<3;i++){
+    const sz=.9+i*2.3,sy=1.45+r*1.55;
+    _amShell(cS,5.2,sy,sz,5.2,.62,0,0,-Math.PI/2,'#5e644b','#b79640','#a08338');
+  }
+  // Rolled olive canvas tarp & steel ammo cans
+  cS.cyl(1.15,1.15,7.6,10,-6.6,4.55,3.0,'#4b533b',0,.14,Math.PI/2);
+  _amCan(cS,.2,0,5.2,.18,'#424a33','#323927');
+  _amCan(cS,-1.2,0,7.2,-.36,'#4b533a','#39402d');
+  // Low dark-steel marker rod with muted amber ordnance flag
+  cS.cyl(.18,.22,10.5,6,-10.2,5.25,6.8,'#262924');
+  cS.box(3.4,1.6,.22,-8.5,9.6,6.8,'#b6963c');
+
+  // 3) AIR (Air Drop): steel airdrop cargo skid + crush-pad + strapped Pelican cases + folded white parachute canopy
+  const aB=Bld();
+  aB.box(21.5,.9,18.2,0,.45,0,'#373c37');
+  aB.box(19.6,.75,16.4,0,1.25,0,'#8f7b58');
+  for(const sz of [-7.6,7.6])aB.box(21.6,.55,1.1,0,1.15,sz,'#2b2f2b');
+  const aS=Bld();
+  _amCrate(aS,8.4,4.2,6.4,-4.4,0,-3.2,.03,'#7d7559','#686148','#c2a64c');
+  _amCrate(aS,8.2,4.2,6.4,4.5,0,-3.0,-.04,'#555d40','#424831','#c2a64c');
+  _amCrate(aS,7.8,3.6,5.8,-3.6,0,3.8,.07,'#555d40','#424831');
+  _amCrate(aS,7.8,3.6,5.8,4.6,0,3.6,-.06,'#7d7559','#686148');
+  _amCrate(aS,8.6,3.4,5.8,-.2,4.2,-.2,.05,'#6b694e','#56553e','#c4aa50');
+  // Black nylon ratchet straps securing the airdrop pallet
+  for(const sx of [-4.4,4.2]){
+    aS.box(.55,4.45,14.8,sx,2.25,.2,'#1f2220');
+  }
+  aS.box(17.8,.42,.55,0,4.3,-3.1,'#1f2220');
+  aS.box(17.8,.42,.55,0,4.3,3.7,'#1f2220');
+  // Collapsed off-white pleated parachute canopy draped off the side onto the ground
+  aS.sph(1,11.8,1.15,1.8,'#d7d1c2',4.6,1.3,6.2);
+  aS.sph(1,13.6,.72,4.4,'#c6bfb0',3.6,.9,4.2);
+  aS.sph(1,12.4,.85,-2.2,'#cfc9b8',3.2,1.0,3.8);
+  for(const dz of [-3.2,-1.0,1.2,3.4])aS.cyl(.09,.09,5.6,4,8.6,2.1,dz,'#c8c1b0',0,.15,1.12);
+
+  const kits={
+    salvage:{b:sB.geo(),s:sS.geo(),y:1.2,sc:1.0},
+    cache:{b:cB.geo(),s:cS.geo(),y:1.6,sc:1.0},
+    air:{b:aB.geo(),s:aS.geo(),y:1.62,sc:.92}
+  };
+  for(const k in kits){gcKeep(kits[k].b);gcKeep(kits[k].s);}
+  _AMC_GEO={kits,mStd,mStealth};return _AMC_GEO;}
+function amCacheMake(){const A=amCacheGeo(),K=A.kits.cache,g=new THREE.Group();
+  const base=new THREE.Mesh(K.b,A.mStd);base.castShadow=false;base.receiveShadow=true;
+  const stack=new THREE.Mesh(K.s,A.mStd);stack.position.y=K.y;stack.castShadow=true;stack.receiveShadow=true;
+  g.add(base,stack);g.userData.base=base;g.userData.stack=stack;g.userData.kind='cache';return g;}
 function amCacheTick3D(){if(!G||G.headless||typeof SCN==='undefined'||!SCN)return;const L=G.amCaches;
   if(!L||!L.length){if(_AMC_MAP.size){for(const [,m] of _AMC_MAP){m.visible=false;if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}_AMC_MAP.clear();}return;}
   const A=amCacheGeo(),st=(G.upN|0)+1;
@@ -577,13 +700,14 @@ function amCacheTick3D(){if(!G||G.headless||typeof SCN==='undefined'||!SCN)retur
     if(hide){if(m)m.visible=false;continue;}
     if(!m){m=_AMC_POOL.pop()||amCacheMake();if(m.parent!==SCN)SCN.add(m);_AMC_MAP.set(c.id,m);}
     m.userData._st=st;m.visible=true;
-    const sc=c.kind==='salvage'?.55:c.kind==='air'?.85:1;
-    m.scale.set(sc,sc,sc);m.position.set(c.x,groundH(c.x,c.y),c.y);
-    const f=Math.max(.18,Math.min(1,(c.am||0)/Math.max(1,c.amx||1)));
+    const kk=c.kind==='salvage'?'salvage':c.kind==='air'?'air':'cache',K=A.kits[kk];
+    if(m.userData.kind!==kk){m.userData.kind=kk;m.userData.base.geometry=K.b;m.userData.stack.geometry=K.s;m.userData.stack.position.y=K.y;}
+    m.scale.setScalar(K.sc);m.rotation.y=((c.id*2.39996)%6.28318);
+    m.position.set(c.x,groundH(c.x,c.y),c.y);
+    const f=Math.max(.22,Math.min(1,(c.am||0)/Math.max(1,c.amx||1)));
     m.userData.stack.scale.y=f;
-    m.userData.base.visible=c.kind==='cache';
-    const mat=c.kind==='air'?A.mAir:c.kind==='salvage'?A.mBand:(c.stealth&&ally(c.team,ME)?A.mStealth:A.mCrate);
-    const cr=m.userData.crates;if(cr[0].material!==mat)for(let j=0;j<cr.length;j++)cr[j].material=mat;}
+    const mat=(c.stealth&&ally(c.team,ME))?A.mStealth:A.mStd;
+    if(m.userData.base.material!==mat){m.userData.base.material=mat;m.userData.stack.material=mat;}}
   for(const [id,m] of _AMC_MAP)if(m.userData._st!==st){m.visible=false;_AMC_MAP.delete(id);if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}}
 // Kill-cam (08-ui.js): the visual-only effects are also noted for the end-of-match replay, on the host (via fxPlay) and
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting

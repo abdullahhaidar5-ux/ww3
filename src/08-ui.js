@@ -1880,7 +1880,7 @@ if($('barGrip'))$('barGrip').onclick=()=>barMin(!barMin());
 if($('mmBtn'))$('mmBtn').onclick=()=>mapPeek();
 {let m=false;try{m=localStorage.getItem('ww3_barMin')==='1';}catch(e){}if(m)barMin(true);}
 // Test Range controls fold to their title so they don't cover the battlefield
-if($('sbFold')){const sb=$('sbx'),f=v=>{sb.classList.toggle('fold',v);$('sbFold').setAttribute('aria-expanded',v?'false':'true');};let v=false;try{v=localStorage.getItem('ww3_sbFold')==='1';}catch(e){}f(v);
+if($('sbFold')){const sb=$('sbx'),f=v=>{sb.classList.toggle('fold',v);document.body.classList.toggle('sbFolded',v);$('sbFold').setAttribute('aria-expanded',v?'false':'true');};let v=false;try{v=localStorage.getItem('ww3_sbFold')==='1';}catch(e){}f(v);
   $('sbFold').onclick=()=>{const n=!sb.classList.contains('fold');f(n);try{localStorage.setItem('ww3_sbFold',n?'1':'0');}catch(e){}};}
 $('quitNo').onclick=()=>{$('quitOv').hidden=true;if(G&&G.qPause){G.qPause=false;togglePause(false);}};
 $('again').onclick=()=>{initAudio();try{if(NET.ownW!=null){wxSet(NET.ownW);NET.ownW=null;}}catch(e){}startSingle();};$('change').onclick=()=>{$('end').hidden=true;$('menu').hidden=false;if(MODE!=='single')leaveNet();MODE='single';ME=0;G=null;try{kcReset();}catch(e){}renderGames();};
@@ -2040,16 +2040,16 @@ requestAnimationFrame(loop);netInit();
 
 // Test range: the same Conditions picker, applied live (the range is never synced, so changing the sky mid-battle is safe).
 function condLive(b){if(!G||!G.sandbox)return;b=condFit(b,condTheme(G.mapKey||setup.map,setup.w),G.seed);G.wxB=b;todSetup(b);const fx=[0,3,4].includes(b)?'clear':{6:'sandstorm',7:'rain',8:'snow'}[b];G.fixWx=fx;G.wx={k:fx,t:0,next:1e9};setup.w=wxJoin(b,wxSsn(setup.w));try{WXG=null;applyWeather(b);}catch(e){}sbCond();}
-function sbCond(){const sb=$('sbx');if(!sb||!G)return;let r=$('sbCond');if(!r){r=document.createElement('div');r.id='sbCond';r.className='seg';r.style.cssText='flex-wrap:wrap;margin-top:6px';for(const c of CONDS){if(c.w<0)continue;const b=document.createElement('button');b.type='button';b.dataset.w=c.w;b.textContent=c.n;try{icoPut(b,{0:'sun',1:'sun',2:'cloud',3:'dusk',4:'moon',5:'dusk',6:'storm',7:'rain',8:'snow'}[c.w]||'sun');}catch(e){}b.onclick=()=>condLive(c.w);r.append(b);}sb.insertBefore(r,$('sbFight'));}
+function sbCond(){const sb=$('sbx');if(!sb||!G)return;let r=$('sbCond');if(!r){r=document.createElement('div');r.id='sbCond';r.className='seg';r.style.cssText='flex-wrap:wrap;margin-top:6px';for(const c of CONDS){if(c.w<0)continue;const b=document.createElement('button');b.type='button';b.dataset.w=c.w;b.textContent=c.n;try{icoPut(b,{0:'sun',1:'sun',2:'cloud',3:'dusk',4:'moon',5:'dusk',6:'storm',7:'rain',8:'snow'}[c.w]||'sun');}catch(e){}b.onclick=()=>condLive(c.w);r.append(b);}const wx=$('t10WxSlot'),fb=$('sbFight');if(wx)wx.append(r);else if(fb&&fb.parentElement===sb)sb.insertBefore(r,fb);else sb.append(r);}
   const th=condTheme(setup.map,setup.w);r.querySelectorAll('button').forEach(b=>{const w=+b.dataset.w,fit=condFits(w,th);b.disabled=!fit;b.classList.toggle('on',w===G.wxB);b.title=fit?(CONDS.find(c=>c.w===w)||{}).t:'Does not fit this map';});}
-function sbPanel(){const el=$('sbx');if(!el)return;el.hidden=!(G&&G.sandbox);if(el.hidden)return;if(!$('sbCond'))sbCond();const D=G.teams[1];const b=$('sbFight');if(b){{const tx=D.fight?'Enemy fights back: ON':'Enemy fights back: OFF';if(b.dataset.tx!==tx){b.dataset.tx=tx;b.textContent=tx;try{icoHud();}catch(e){}}}b.classList.toggle('on',!!D.fight);}
-  let n=0;for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.team===1&&!e.dead&&!e.isB)n++;}
-  const c=$('sbCount');if(c){const nt=`${n} enemy target${n===1?'':'s'} left`;if(c.textContent!==nt)c.textContent=nt;}}
+function sbPanel(){const el=$('sbx');if(!el)return;el.hidden=!(G&&G.sandbox);document.body.classList.toggle('inSandbox',!el.hidden&&!(G&&G.over));if(el.hidden)return;document.body.classList.toggle('sbFolded',el.classList.contains('fold'));if(!$('sbCond'))sbCond();const D=G.teams[1];const b=$('sbFight');if(b){const dNames=['Easy','Normal','Hard','Brutal'];const mode=D.ai?'ai':D.fight?'defend':'passive';const tx=mode==='passive'?'Enemy: OFF (Passive)':mode==='defend'?'Enemy: ON · Defend':`Enemy: ON · ${dNames[D.ai.d??1]||'Normal'} AI`;if(b.dataset.tx!==tx){b.dataset.tx=tx;b.textContent=tx;try{icoHud();}catch(e){}}b.classList.toggle('on',mode!=='passive');b.dataset.mode=mode;}
+  let n0=0,n1=0;for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.isB)continue;if(e.team===0)n0++;else if(e.team===1)n1++;}
+  const c=$('sbCount');if(c){const nt=`${n0} Blue · ${n1} Red`;if(c.textContent!==nt)c.textContent=nt;}}
 if($('sbx')&&!$('sbNations')){const b=document.createElement('button');b.id='sbNations';b.type='button';b.textContent='Change nations…';b.title='Pick both nations (and the map) again and restart the range';$('sbx').insertBefore(b,$('sbCount'));}
 if($('sbNations'))$('sbNations').onclick=()=>{if(G&&G.sandbox&&typeof mxTrOpen==='function')mxTrOpen(true);};
-if($('sbTargets'))$('sbTargets').onclick=()=>{if(G&&G.sandbox){sandboxTargets();pushLog('New targets have arrived.','g');updateUI();}};
-if($('sbFight'))$('sbFight').onclick=()=>{if(G&&G.sandbox){const D=G.teams[1];D.fight=!D.fight;updateUI();}};
-if($('sbClear'))$('sbClear').onclick=()=>{if(G&&G.sandbox){for(const e of G.ents)if(e.team===1&&!e.isB&&!e.dead){e.dead=true;G.byId.delete(e.id);FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),0,1]);}updateUI();}};
+if($('sbTargets'))$('sbTargets').onclick=()=>{if(G&&G.sandbox){G._sbNoAuto=0;sandboxTargets();pushLog('New targets have arrived.','g');updateUI();}};
+if($('sbFight'))$('sbFight').onclick=()=>{if(G&&G.sandbox){const D=G.teams[1];const on=!!(D.fight||D.ai);doAct({t:'t10',op:'sbAi',mode:on?'passive':(D._lastActiveMode||'ai'),d:D.sbDiff??1});updateUI();}};
+if($('sbClear'))$('sbClear').onclick=()=>{if(G&&G.sandbox){doAct({t:'t10',op:'sbClearSide',tt:1});updateUI();}};
 
 
 /* ---------- live news ticker ----------
