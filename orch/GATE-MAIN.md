@@ -73,3 +73,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 15:31Z aeb11f08 **RED** (28 gates) failing: ew — fix(boss,caps): make all faction boss units visible in scene and remov
 - 2026-12-20 16:26Z a3bf56c3 **RED** (28 gates) failing: ew — feat(maps): Google Maps-level realism, settlement rings, 3-tier road n
 - 2026-12-20 17:43Z 122ec43c **RED** (28 gates) failing: cfclient — Realistic airfields/transports, sculpted 3D boss models, and live Shah
+- 2026-12-20 18:07Z 8aa15f32 **RED** (28 gates) failing: stuckscan — Add micro-detail Google Maps cartography (incl. Arab Salim) and distin
