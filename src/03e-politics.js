@@ -36,8 +36,9 @@ function polSpyAct(u,j,tg){const team=u.team,T=G.teams[team],V=G.teams[tg.vt];if
     const ns=bstats(b.ofac||T.fac,b.kind);if(ns)b.s=ns;G.bdirty=true;if(b.kind==='uplink')T.charge=Math.max(T.charge,(T.sup?T.sup.charge:360)*.25);
     done=true;log(team,`Captured enemy ${bstats(prevFac,b.kind).name}!`,'g',b.x,b.y);msgV=`Our ${bstats(prevFac,b.kind).name} was captured!`;
     FXE('halo',[b.x|0,b.y|0,58,0x74d08f]);FXE('txt',[b.x|0,b.y|0,'CAPTURED!',team,tg.vt]);
-    if(typeof aiTaunt==='function')aiTaunt(V,team,'cap',b.x,b.y);}}
+    if(typeof aiTaunt==='function')aiTaunt(V,team,'cap',b.x,b.y);if((T.fac==='IR'||T.fac==='CN')&&!T.revEng){T.revEng=1;log(team,'Reverse Engineering unlocked: +8% combat bonus for the match!','g');}}}
   else if(j.k==='hijack'){const v=tg.u;if(v&&!v.dead&&!ally(v.team,team)){const prevFac=v.ofac||V.fac;v.ofac=(prevFac!==T.fac)?prevFac:null;v.team=team;v.order=null;v.target=null;v.sq=null;v.capP=0;v.aband=0;v.hijackT=G.t;
+    if(T.fac==='UA'){v.hp=v.max;v.rank=Math.max(v.rank||0,1);}if((T.fac==='IR'||T.fac==='CN')&&!T.revEng){T.revEng=1;log(team,'Reverse Engineering unlocked: +8% combat bonus for the match!','g');}
     done=true;const nm=v.s?v.s.name:v.kind;log(team,v.kind==='carrier'?`Aircraft Carrier seized: ${nm}!`:`Hijacked enemy ${nm}!`,'g',v.x,v.y);msgV=`Enemy infiltrator hijacked our ${nm}!`;
     FXE('halo',[v.x|0,v.y|0,46,0xf2c94c]);FXE('txt',[v.x|0,v.y|0,v.kind==='carrier'?'CARRIER SEIZED!':'HIJACKED!',team,tg.vt]);
     if(typeof aiTaunt==='function')aiTaunt(V,team,'hijack',v.x,v.y);}}

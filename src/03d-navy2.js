@@ -17,7 +17,7 @@ function sonarPing(u){if(!u||u.dead||u.isB||!u.s||u.s.dom!=='naval'||!u.s.sonar|
 // ---- mines ----
 function navMines(team){let n=0;for(const m of G.mines)if(m.nav&&m.team===team)n++;return n;}
 function mineKnown(m,team){return ally(m.team,team)||!!(m.dt&&m.dt[team]>G.t);}
-function layNavMine(u){if(navMines(u.team)>=MINE_CAP)return false;for(const m of G.mines)if(m.nav&&Math.hypot(m.x-u.x,m.y-u.y)<45)return false;
+function layNavMine(u){const cap=(G&&G.teams&&G.teams[u.team]&&G.teams[u.team].fac==='CN')?MINE_CAP*2:MINE_CAP;if(navMines(u.team)>=cap)return false;for(const m of G.mines)if(m.nav&&Math.hypot(m.x-u.x,m.y-u.y)<45)return false;
   G.mines.push({x:u.x|0,y:u.y|0,team:u.team,arm:G.t+3,nav:1,dt:{}});return true;}
 // minelayer / minesweeper behaviour, called from specialTick (every 1.2 s per unit)
 function navy2Special(u,o){const s=u.s;
@@ -30,8 +30,8 @@ function navy2Detect(){if(!G.mines.some(m=>m.nav))return;for(const e of G.ents){
     for(const m of G.mines)if(m.nav&&!ally(m.team,e.team)&&Math.hypot(m.x-e.x,m.y-e.y)<R)markMine(m,e.team);}}
 // naval mine detonation, called from updMines for each armed naval mine; returns true if it blew up
 function navMineBlast(m){for(const e of nearby(m.x,m.y,MINE_TRIG+40,N2B)){if(e.dead||e.isB||e.s.dom!=='naval'||e.s.sweep||ally(e.team,m.team))continue;
-    if(Math.hypot(e.x-m.x,e.y-m.y)<MINE_TRIG+e.r*.5){m.done=true;FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);FXE('boom',[m.x|0,m.y|0,34,0]);
-      for(const v of G.ents){if(v.dead||v.isB||v.s.dom!=='naval'||ally(v.team,m.team))continue;const dd=Math.hypot(v.x-m.x,v.y-m.y)-v.r;if(dd>MINE_SPL)continue;applyDmg(v,MINE_DMG*(1-.5*Math.max(0,dd)/MINE_SPL),'torp',m.team,null,1);}
+    if(Math.hypot(e.x-m.x,e.y-m.y)<MINE_TRIG+e.r*.5){m.done=true;FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);FXE('boom',[m.x|0,m.y|0,34,0]);const isCN=G&&G.teams&&G.teams[m.team]&&G.teams[m.team].fac==='CN';
+      for(const v of G.ents){if(v.dead||v.isB||v.s.dom!=='naval'||ally(v.team,m.team))continue;const dd=Math.hypot(v.x-m.x,v.y-m.y)-v.r;if(dd>MINE_SPL)continue;applyDmg(v,MINE_DMG*(1-.5*Math.max(0,dd)/MINE_SPL),'torp',m.team,null,1);if(isCN)v.jamSlow=Math.max(v.jamSlow||0,G.t+4);}
       return true;}}return false;}
 // swarm bonus (fast boats hit harder with sister boats close by) and the counters: ship CIWS and helicopters shred small boats
 function navalMult(e,src){let m=1;if(!src||src.isB||!src.s)return m;

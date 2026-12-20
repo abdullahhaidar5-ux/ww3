@@ -7851,11 +7851,11 @@ function dmgOut(src){const wx=wxNow();if(src.isB)return wx.acc;const T=G.teams[s
     if(D.homeland){if(G.t-(src.hlT||-9)>2){src.hlT=G.t;src.hl=false;const hn=nearbyN(src.x,src.y,700,MOR_H);for(let i=0;i<hn;i++){const b=MOR_H[i];if(b.isB&&b.team===src.team&&!b.dead){src.hl=true;break;}}}if(src.hl)m*=1.15;}}}
   if(T.gdoc&&((c==='tank'&&gdHas(T,'a3'))||(inf&&gdHas(T,'g2')))&&(G.t-(src.mv||-9)>3||coverAt(src.x,src.y)))m*=1.25;
   if(c==='arty'&&src.target&&blocSpot(src))m*=1.15;/* Eurasian bloc: target marked by an ally's drone / recon team */
-  if(src.jamSlow>G.t)m*=.75;m*=uUpg(T,src,'dmg');return m;}
-function dmgIn(e,wpn){if(e.isB){const TB=G.teams[e.team];return TB?upgK(TB,e.kind,'taken')*(e.s&&e.s.dugout&&TB.F.mods.dugIn?TB.F.mods.dugIn:1):1;}const T=G.teams[e.team],inf=e._inf!==undefined?e._inf:isInf(e.s),ms=T._ms||(T._ms=msOf(T.fac));let m=e.retreat?.7:1;if(e.hambT>G.t)m*=.67;/* martyr bonus also hardens them: -10% damage taken under a martyrdom banner, and after the Ayatollah / Dear Leader falls */if(inf&&auraNear(e,'mart'))m*=.9;if((T.mart||0)>G.t)m*=.9;if(e.rlyT>G.t)m*=.85;if((T.fervor||0)>G.t&&T.fervInf&&inf)m*=.85;if(G.shields&&G.shields.length){const SH=G.shields;for(let i=0;i<SH.length;i++){const S=SH[i];if(S.t>G.t&&S.team===e.team){const dx=e.x-S.x,dy=e.y-S.y;if(dx*dx+dy*dy<S.r*S.r){m*=S.k||.4;break;}}}}if(e.rout>G.t)m*=1.25;m*=uUpg(T,e,'taken')*(ms.taken||1);
-  if(wpn==='at'||wpn==='missile')m*=uUpg(T,e,'mis')*(e.mod===2?.75:1);return m;}
-function rofMult(u){const T=G.teams[u.team],inf=u._inf!==undefined?u._inf:isInf(u.s),veh=u._veh!==undefined?u._veh:isVeh(u.s);return (u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*uUpg(T,u,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.75:1)*(inf&&auraNear(u,'rof')?.8:1)*(inf&&auraNear(u,'mart')?.91:1)*ldRof(u)*(inf&&u.s.wpn==='gun'&&u.am!==undefined&&u.am<=0?1.5:1)*(u.jamSlow>G.t?1.35:1)*(veh&&(u.mod===3||auraNear(u,'cmd'))?.9:1)*(u.s&&u.s.carrier&&T&&T.upg&&T.upg.navfc?.82:1)*(u._dr===false?1:typeof droneLinkK==='function'?droneLinkK(u).rof:1);}
-function rngOf(e){return e.s.rng*(e.cbrLink>G.t?1.15:e.iadsT>G.t?1.1:1)*(e.ordT>G.t?1.15:1)*(e.isB?upgK(G.teams[e.team],e.kind,'rng'):uUpg(G.teams[e.team],e,'rng'))*(e.s.droneSpot&&e.target&&droneSees(e.team,e.target)?1.4:1)*(e.s.cls==='arty'&&e.target&&blocSpot(e)?1.25:1);}
+  if(src.jamSlow>G.t)m*=.75;m*=uUpg(T,src,'dmg');if(typeof ffDmgOut==='function')m*=ffDmgOut(src,T);return m;}
+function dmgIn(e,wpn){if(e.isB){const TB=G.teams[e.team];return TB?upgK(TB,e.kind,'taken')*(e.s&&e.s.dugout&&TB.F.mods.dugIn?TB.F.mods.dugIn:1)*(typeof ffDmgIn==='function'?ffDmgIn(e,wpn,TB):1):1;}const T=G.teams[e.team],inf=e._inf!==undefined?e._inf:isInf(e.s),ms=T._ms||(T._ms=msOf(T.fac));let m=e.retreat?.7:1;if(e.hambT>G.t)m*=.67;/* martyr bonus also hardens them: -10% damage taken under a martyrdom banner, and after the Ayatollah / Dear Leader falls */if(inf&&auraNear(e,'mart'))m*=.9;if((T.mart||0)>G.t)m*=.9;if(e.rlyT>G.t)m*=.85;if((T.fervor||0)>G.t&&T.fervInf&&inf)m*=.85;if(G.shields&&G.shields.length){const SH=G.shields;for(let i=0;i<SH.length;i++){const S=SH[i];if(S.t>G.t&&S.team===e.team){const dx=e.x-S.x,dy=e.y-S.y;if(dx*dx+dy*dy<S.r*S.r){m*=S.k||.4;break;}}}}if(e.rout>G.t)m*=1.25;m*=uUpg(T,e,'taken')*(ms.taken||1);
+  if(wpn==='at'||wpn==='missile')m*=uUpg(T,e,'mis')*(e.mod===2?.75:1);if(typeof ffDmgIn==='function')m*=ffDmgIn(e,wpn,T);return m;}
+function rofMult(u){const T=G.teams[u.team],inf=u._inf!==undefined?u._inf:isInf(u.s),veh=u._veh!==undefined?u._veh:isVeh(u.s);return (u.crit&2?1.6:1)*((u.crewT||0)>G.t?4:1)*uUpg(T,u,'rof')*((u.rofT||0)>G.t?.8:1)*((u.supp||0)>.5?1.75:1)*(inf&&auraNear(u,'rof')?.8:1)*(inf&&auraNear(u,'mart')?.91:1)*ldRof(u)*(inf&&u.s.wpn==='gun'&&u.am!==undefined&&u.am<=0?1.5:1)*(u.jamSlow>G.t?1.35:1)*(veh&&(u.mod===3||auraNear(u,'cmd'))?.9:1)*(u.s&&u.s.carrier&&T&&T.upg&&T.upg.navfc?.82:1)*(u._dr===false?1:typeof droneLinkK==='function'?droneLinkK(u).rof:1)*(typeof ffRofMul==='function'?ffRofMul(u,T):1);}
+function rngOf(e){return e.s.rng*(e.cbrLink>G.t?1.15:e.iadsT>G.t?1.1:1)*(e.ordT>G.t?1.15:1)*(e.isB?upgK(G.teams[e.team],e.kind,'rng'):uUpg(G.teams[e.team],e,'rng'))*(e.s.droneSpot&&e.target&&droneSees(e.team,e.target)?1.4:1)*(e.s.cls==='arty'&&e.target&&blocSpot(e)?1.25:1)*(typeof ffRngMul==='function'?ffRngMul(e,G.teams[e.team]):1);}
 const DS_N=[];function droneSees(team,t){if(t._dsT===G.t+team*.001)return t._dsV;let v=false;const dn=nearbyN(t.x,t.y,360,DS_N);for(let i=0;i<dn;i++){const o=DS_N[i];if(!o.dead&&o.team===team&&(o.kind==='drone'||o.kind==='uav'||o.kind==='tb2'||o.kind==='recon')){const dx=o.x-t.x,dy=o.y-t.y;if(dx*dx+dy*dy<129600){v=true;break;}}}t._dsT=G.t+team*.001;t._dsV=v;return v;}
 function saSpotted(team,t){const dn=nearbyN(t.x,t.y,500,DS_N);for(let i=0;i<dn;i++){const o=DS_N[i];if(!o.dead&&o.team===team&&o.s&&o.s.airSpot){const dx=o.x-t.x,dy=o.y-t.y,r=o.s.vis||480;if(dx*dx+dy*dy<r*r)return true;}}return false;}
 function canTarget(s,e){if(!e||e.dead)return false;if(s.vehOnly&&!(!e.isB&&e.s&&isVeh(e.s)&&!e.landed))return false;   /* UA FPV team: its drones only go for vehicles */if(s.navalOnly&&!(e.s&&e.s.dom==='naval'&&!e.isB))return false;if(e.s&&e.s.sub&&!e.isB&&!(s.dom==='naval'||s.cls==='heli'||s.sonar))return false;const air=!e.isB&&e.s.dom==='air'&&!e.landed;if(air){if(e.low&&s.wpn==='missile'&&s.aa>=2)return false;   /* nap-of-the-earth: long-range SAM cannot lock a low flyer */return s.aa>=(e.s.alt==='high'?2:1);}return s.ground!==false;}
@@ -7918,25 +7918,25 @@ function bldName(b){const L=G.ents.filter(e=>e.isB&&e.team===b.team&&e.kind===b.
 function qRefund(b){if(!b.q||!b.q.length)return;const T=G.teams[b.team];let sum=0;for(const i of b.q)sum+=i.c||0;b.q=[];if(!T||!sum)return;T.credits+=sum;stSp(T,-sum);if(!T.ai)log(T.id,`${STRUCT[b.kind].name} lost - its queue was refunded ($${sum}).`,'w',b.x,b.y);}
 function enqueue(team,kind,bid){if(!BASE[kind])return false;const T=G.teams[team];let b=null;if(bid){const o=G.byId.get(bid);if(o&&o.isB&&o.team===team&&o.kind===BASE[kind].from&&o.built>=1&&!o.dead)b=o;}
   if(!b)b=qPick(team,BASE[kind].from,kind);if(!b)return false;const fac=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,s=stats(fac,kind);
-  if(kind==='champ'&&!heroOk(team,s))return false;if(kind==='cleric'&&(T.rebuy||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be chosen in ${rebuyFmt(T.rebuy-G.t)}.`,'w');return false;}if(!allUnits(fac).includes(kind))return false;if(kind===T.F.special&&fac===T.fac&&T.rank<SPEC_RANK){if(!T.ai)log(team,`${s.name} unlocks at general rank ${SPEC_RANK}.`,'w');return false;}const gcm=gdCostK(T,s,false),cst=Math.round(s.cost*gcm*(G.ec?ecCostMul(team,s.from):1)*ldCost(T,s));if(T.credits<cst){if(!T.ai)log(team,'','ann:funds');return false;}
+  if(kind==='champ'&&!heroOk(team,s))return false;if(kind==='cleric'&&(T.rebuy||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be chosen in ${rebuyFmt(T.rebuy-G.t)}.`,'w');return false;}if(!allUnits(fac).includes(kind))return false;if(kind===T.F.special&&fac===T.fac&&T.rank<SPEC_RANK){if(!T.ai)log(team,`${s.name} unlocks at general rank ${SPEC_RANK}.`,'w');return false;}const gcm=gdCostK(T,s,false),cst=Math.round(s.cost*gcm*(G.ec?ecCostMul(team,s.from):1)*ldCost(T,s)*(typeof ffDecoyCostMul==='function'?ffDecoyCostMul(T,s):1));if(T.credits<cst){if(!T.ai)log(team,'','ann:funds');return false;}
   if(s.limit&&unitCount(team,kind)>=s.limit){log(team,`Only one ${s.name} at a time.`,'w');return false;}
   if(popFull(T,kind,false,fac)){popWarn(T);return false;}
   const q=b.q||(b.q=[]);T.credits-=cst;stSp(T,cst);q.push({kind,t:0,c:cst});return true;}
 // cancel one queued item with a full refund: by building + slot (right-click on the queued icon), else the newest item of that kind anywhere
-function dequeue(team,kind,bid,idx){const T=G.teams[team];let b=bid?G.byId.get(bid):null,i=-1;if(b&&b.isB&&b.team===team&&b.q&&b.q.length){i=idx!=null&&b.q[idx]&&(!kind||b.q[idx].kind===kind)?idx:-1;if(i<0&&kind)for(let j=b.q.length-1;j>=0;j--)if(b.q[j].kind===kind){i=j;break;}}
+function dequeue(team,kind,bid,idx){const T=G.teams[team];let b=bid?G.byId.get(bid):null,i=-1;if(b&&b.isB&&b.team===team&&b.q&&b.q.length){i=idx!=null&&b.q[idx]&&(!kind||b.q[idx].kind===kind)?idx:-1;if(i<0&&kind)for(let j=b.q.length-1;j>=0;j--)if(b.q[j].kind===kind){i=j;break;} }
   else{b=null;const s=BASE[kind];if(!s)return;const L=prodBlds(team,s.from).reverse();for(const o of L){if(!o.q)continue;for(let j=o.q.length-1;j>=0;j--)if(o.q[j].kind===kind){b=o;i=j;break;}if(b)break;}}
   if(!b||i<0)return;const it=b.q.splice(i,1)[0];T.credits+=it.c||0;stSp(T,-(it.c||0));}
-function prodTime(T,s){let t=s.time/(1+((G&&G.bs)||1)*.6-.6);if(s.from!=='hq')t*=econBT(T.fac);t*=upgK(T,s.kind,'build');return t;}   /* L3 light economy: rich nations train slower, poorer ones faster */
+function prodTime(T,s){let t=s.time/(1+((G&&G.bs)||1)*.6-.6);if(s.from!=='hq')t*=econBT(T.fac);t*=upgK(T,s.kind,'build');if(typeof ffProdTimeMul==='function')t*=ffProdTimeMul(T,s);return t;}   /* L3 light economy: rich nations train slower, poorer ones faster */
 const _PR_B1=[null];
 function production(dt){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(!b.q||!b.q.length)continue;if(b.dead){qRefund(b);continue;}if(b.built<1||b.dis>G.t||b.sell)continue;const T=G.teams[b.team];if(!T)continue;
-    const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,it=b.q[0],s=stats(bf,it.kind);_PR_B1[0]=b;it.t+=dt*(G.ec?ecSpeedMul(T.id,_PR_B1):1)*ldProd(T,_PR_B1,s)*(b.surgeT>G.t?1.5:1);if(it.t>=prodTime(T,s)){if(popFull(T,it.kind,1,bf)){it.t=prodTime(T,s);popWarn(T);continue;}b.q.shift();spawnFrom(T,b,it.kind,bf);}}
+    const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,it=b.q[0],s=stats(bf,it.kind);_PR_B1[0]=b;it.t+=dt*(G.ec?ecSpeedMul(T.id,_PR_B1):1)*ldProd(T,_PR_B1,s)*(b.surgeT>G.t?(typeof ffSurgeRate==='function'?ffSurgeRate(b):1.5):1);if(it.t>=prodTime(T,s)){if(popFull(T,it.kind,1,bf)){it.t=prodTime(T,s);popWarn(T);continue;}b.q.shift();spawnFrom(T,b,it.kind,bf);}}
   _PR_B1[0]=null;
   const ts=G.teams;for(let ti=0;ti<ts.length;ti++){const T=ts[ti];
   for(const cat in T.rq){const r=T.rq[cat];if(!r)continue;if(!working(T.id,cat))continue;r.t+=dt;if(r.t>=UPG[r.key].time){T.rq[cat]=null;applyUpgrade(T,r.key);}}}}
 function spawnFrom(T,b,kind,bf){const fac=(bf&&FACTIONS[bf])?bf:(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,s=stats(fac,kind);let a=Math.atan2(MAPH/2-b.y,MAPW/2-b.x),x=b.x+Math.cos(a)*(b.size/2+16),y=b.y+Math.sin(a)*(b.size/2+16);
   if(s.dom==='naval'){const w=nearestPassXY('naval',b.x,b.y);if(!w)return;x=w[0];y=w[1];}
   else if(s.dom==='ground'){const p=nearestPassXY('ground',x,y);if(p){x=p[0];y=p[1];}}
-  const u=addUnit(T.id,kind,x,y,fac);T.built++;(T.made=T.made||{})[kind]=(T.made[kind]||0)+1;
+  const u=addUnit(T.id,kind,x,y,fac);T.built++;(T.made=T.made||{})[kind]=(T.made[kind]||0)+1;if(typeof ffOnSpawn==='function')ffOnSpawn(T,b,u);
   if(kind==='jet'){u.state='park';u.landed=true;const p=padPos(b,u);u.x=p.x;u.y=p.y;u.ang=u.va=-1.57;}
   else if(s.dom==='naval'){const dp=G.map.deeper(x,y,120);const rl=b.rally||T.rally,R=rl&&passXY('naval',rl.x,rl.y)?rl:{x:dp[0],y:dp[1]};setMove(u,R.x+simRnd(-30,30),R.y+simRnd(-30,30),'move');}
   else if(kind!=='harv'){const R=b.rally||T.rally||{x:b.x+Math.cos(a)*(b.size/2+70),y:b.y+Math.sin(a)*(b.size/2+70)};setMove(u,R.x+simRnd(-35,35),R.y+simRnd(-35,35),'move');}
@@ -8082,7 +8082,7 @@ function stepTo(u,x,y,dt,fin,dPre){if(u.s.dom==='air'&&(u.fw!==undefined?u.fw:is
   const wx=wxNow(),T0=G.teams[u.team];let smk=1;if(G.smokes&&G.smokes.length){const SM=G.smokes;for(let i=0;i<SM.length;i++){const S=SM[i];if(S.t>G.t&&S.team===u.team){const dx=u.x-S.x,dy=u.y-S.y;if(dx*dx+dy*dy<S.r*S.r){smk=1.25;break;}}}}
   const veh=u._veh!==undefined?u._veh:isVeh(u.s);
   let top=u.s.spd*f*sl*(u.drg?.6:1)*(G.fln&&d==='ground'?floodSlow(u):1)*(G.bfFN&&d==='ground'?fireSlow(u):1)*(G.rubN&&d==='ground'?rubSlow(u):1)*(d==='ground'&&G.wood?woodSlow(u):1)*uUpg(T0,u,'spd')*(d==='ground'?wx.spd*roadK(u,whl,foot)*ssnK(u,whl,foot):d==='air'?(.75+.25*wx.air):1)*((u.supp||0)>.5?.52:1)*(u.crit?critSpd(u):1)*(u.dgS||1)*(u.jamSlow>G.t?.55:1)*(veh&&auraNear(u,'raid')?1.2:1)*((T0.raidT||0)>G.t&&u.s.armor==='heavy'?1.35:1)*smk*(d==='ground'&&u.s.armor!=='heavy'&&G.t-(u.lastFire||-9)<3&&(DOCT[T0.fac]||{}).hitrun?1.25:1)*(u._dr===false?1:typeof droneLinkK==='function'?droneLinkK(u).spd:1);if(u.order&&u.order.cap)top=Math.min(top,u.order.cap*f);if(fin){const brake=M[1]*1.4;top=Math.min(top,Math.sqrt(2*brake*Math.max(0,dist2-2))+4);}
-  if(u.retreat)top*=1.15;if(u.insT>G.t)top*=1.15;
+  if(u.retreat)top*=1.15;if(u.insT>G.t)top*=1.15;if(typeof ffSpdMul==='function')top*=ffSpdMul(u,T0,whl,foot);
   if(d==='ground'&&!foot&&G.hash&&u.v>4){if(!trigOk){ca=Math.cos(u.hd);sa=Math.sin(u.hd);trigOk=true;}const la=u.r*2+12,px=u.x+ca*la,py=u.y+sa*la,an=nearbyN(px,py,34,AV_N),um=u._ms||massOf(u);for(let i=0;i<an;i++){const o=AV_N[i];if(o===u||o.dead||o.isB||!o.s||o.s.dom!=='ground'||(!o.order&&o.team===u.team&&u.order))continue;if(u.order&&u.order.type==='enter'&&o.order&&o.order.type==='enter'&&o.order.target===u.order.target&&bldEdgeD(u.order.target,u)<110)continue;/* a comrade standing still is shoved aside (separate), not driven around */const dx=o.x-px,dy=o.y-py,rm=o.r+u.r*.8;if(dx*dx+dy*dy>rm*rm)continue;const om=o._ms||massOf(o);
     if((o.v||0)>4&&Math.abs(angDiff(u.hd,o.ang||0))>2.2&&om>=um*.5){u.hd+=Math.min(2.2*dt,.16);trigOk=false;top*=.85;}else if((o.v||0)>4&&Math.abs(angDiff(u.hd,o.ang||0))<.6)top=Math.min(top,Math.max(8,(o.v||0)*.95));else if(om>=um*.5){const ah=angDiff(u.hd,Math.atan2(o.y-u.y,o.x-u.x));u.hd-=Math.sign(ah||1)*Math.min(1.8*dt,.12);trigOk=false;top*=.75;/* a vehicle in the way (a dozer at work, a parked truck): steer clearly around it for a moment instead of leaning on it */if((o.v||0)<=4){u.avO=-Math.sign(ah||1)*.85;u.avT=G.t+.8;}}break;}}
   const brakeMul=d==='ground'&&M[0]<8?(lveh?2.65:1.55):2.2;const acc=(u.v<top?M[1]:M[1]*brakeMul)*dt;u.v+=Math.max(-acc,Math.min(acc,top-u.v));u.vt=G.t;
@@ -8424,7 +8424,7 @@ const MOURN_T=40,REBUY_T=180;/* mourning buff 40 s < rebuy wait 180 s */
 function kill(e,team,src){if(e.dead)return;if(e.kind==='garrison'&&e.civ){collapseCiv(e.civ,team);return;}e.dead=true;try{if(!e.sold)hulkAdd(e);bfShoutDown(e);}catch(_){}if(e.s&&e.s.fake&&!e.sold)polKill(e,team);if(e.kind==='bunker'&&e.gar&&e.gar.length){if(e.sold){try{unloadBunker(e);}catch(_){}}else{const n=e.gar.length;for(const c of e.gar){c.dead=true;G.teams[c.team].lost++;stLost(c);}e.gar=[];log(e.team,`Bunker destroyed - ${n} soldier${n>1?'s':''} inside were lost.`,'bad');}}if((e.kind==='fort'||e.kind==='tunnel')&&e.gar&&e.gar.length){try{unloadTunnel(e);log(e.team,e.kind==='fort'?'The Mountain Fortress fell - its garrison came out alive.':'The firing post fell - its soldiers got out alive.','w');}catch(_){}}if(!e.isB&&!e.civ&&e.s&&e.team!=null&&G.teams[e.team]&&G.t-(G.teams[e.team].lostWarn??-99)>7){G.teams[e.team].lostWarn=G.t;log(e.team,'Unit lost.','r:lost',e.x,e.y);}if(!e.isB&&e.s&&isInf(e.s)&&!e.s.noAttack&&(e.s.cost||0)<=600&&!e.crew&&!e.wndF&&simRand()<.35){let md=null;const dn=nearbyN(e.x,e.y,170,DS_N);for(let di=0;di<dn;di++){const o=DS_N[di];if(!o.dead&&o.team===e.team&&o.s&&o.s.revive){const dx=o.x-e.x,dy=o.y-e.y;if(dx*dx+dy*dy<28900){md=o;break;}}}if(md){const kd=e.kind,tm=e.team;_tmPush(8,()=>{if(md.dead||G.teams[tm].out)return;const p=nearestPassXY('ground',md.x+simRnd(-14,14),md.y+simRnd(-14,14));if(!p)return;const n=addUnit(tm,kd,p[0],p[1]);if(n){n.hp=n.max*.3;FXE('txt',[n.x|0,n.y|0,'BACK IN ACTION',tm,-2]);}});}}if(e.kind==='champ'&&!e.isB)heroFell(e);if(e.kind==='cleric'){const T=G.teams[e.team],nm=ldrName(T.fac);ldLeaderDied(e);T.mart=G.t+MOURN_T;T.rebuy=G.t+REBUY_T;T.clr=false;for(const O of G.teams)log(O.id,O.id===e.team||ally(O.id,e.team)?(T.fac==='KP'?`Our ${nm} has fallen! Grief turns to fury: MOURNING: +15% damage, 10% less damage taken for 40 seconds. A new leader can be chosen in 3:00.`:`${nm} has been martyred! MOURNING: +15% damage, 10% less damage taken for 40 seconds. A new leader can be chosen in 3:00.`):`The enemy ${nm} has fallen - expect his followers to fight harder for 40 seconds (mourning).`,O.id===e.team?'bad':'w');}if(!e.isB&&!e.civ&&e.s&&isInf(e.s)&&!e.s.noAttack&&!e.inTun&&e.team!=null&&G.teams[e.team]&&msOf(G.teams[e.team].fac).zeal)martyrBanner(e);if(!e.isB&&e.s&&isInf(e.s)&&!e.inTun&&e.team!=null&&G.teams[e.team])ldFell(e);if(!e.isB&&e.s.dom==='ground'){const eInf=e._inf!==undefined?e._inf:isInf(e.s),mn=nearbyN(e.x,e.y,240,MOR_K);for(let mi=0;mi<mn;mi++){const o=MOR_K[mi];if(o.dead||o.isB||o===e||!canRout(o)||fearlessT(G.teams[o.team],o))continue;if(o.team===e.team){const mo=G.teams[o.team]._ms||(G.teams[o.team]._ms=msOf(G.teams[o.team].fac));o.fear=Math.max(0,(o.fear||0)+(eInf?.16:.26)*(mo.loss||1)-(mo.ferv||0));}else if(team!=null&&ally(o.team,team))o.fear=Math.max(0,(o.fear||0)-.08);}}if(e.cargo&&e.cargo.length){log(e.team,`The ${e.s.name} was destroyed with ${e.cargo.length} aboard.`,'bad');for(const c of e.cargo){c.dead=true;G.teams[c.team].lost++;stLost(c);}e.cargo=[];}if(e.isB){G.bdirty=true;qRefund(e);}G.byId.delete(e.id);if(e.sold)FXE('gone',[e.id,e.x|0,e.y|0,-1,1]);else{FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),e.isB?1:0,e.team]);G.teams[e.team].lost++;stLost(e);}
   if(!e.isB&&e.s){const V=G.teams[e.team];if(V&&V.pw&&V.pw.bounty&&((GPOW[V.fac]||{}).bounty||{}).fx==='salvage')V.credits+=Math.round((e.s.cost||0)*.15);}
   if(e.isB&&!e.sold)log(e.team,`${e.s.name} destroyed.`,'w');
-  if(team!=null&&!ally(team,e.team)){const T=G.teams[team],val=e.isB?(e.kind==='hq'?2000:Math.max(400,e.s.cost)):e.s.cost;T.kills++;stKill(T,e,val,src);T.gxp+=val;promoteGeneral(T);
+  if(team!=null&&!ally(team,e.team)){const T=G.teams[team],val=e.isB?(e.kind==='hq'?2000:Math.max(400,e.s.cost)):e.s.cost;T.kills++;stKill(T,e,val,src);T.gxp+=val;promoteGeneral(T);if(typeof ffOnKill==='function')ffOnKill(e,team,src,val);
     if(G._stHit){G._stHit.kills++;if(e.isB)G._stHit.blds++;}
     let cashPop=0;
     if(T.pw.bounty){const gb=(GPOW[T.fac]||{}).bounty||{};const b=Math.round(val*_BNT_K[(T.pw.bounty.lv||1)-1]*(gb.m||1)/(gb.fx?1.1:1));T.credits+=b;cashPop+=b;}{const sv=upgT(T,'salvage');if(sv&&!e.isB&&e.s.armor==='heavy'){const sb=Math.round(val*sv);T.credits+=sb;cashPop+=sb;}}
@@ -9013,6 +9013,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
     case 'navb':doNavalBarrage(team,a.ids,+a.x||0,+a.y||0);break;
     case 'airpat':doAirPatrol(team,a.ids,+a.x||0,+a.y||0);break;
     case 'radscan':doRadScan(team,a.ids,+a.x||0,+a.y||0);break;
+    case 'fstance':if(typeof ffSetStance==='function')ffSetStance(team,a.m);break;
   }}
 
 const REPST_CD=45,REPST_DUR=35,REPST_R=155,REPST_HEAL=18,REPST_HP=260;
@@ -9033,16 +9034,18 @@ function deployRepSt(u){return false;}
 function repStTick(dt){const L=G.repSt;if(!L||!L.length)return;let w=0;for(let i=0;i<L.length;i++){const R=L[i];if(R.dead||R.t<=G.t||R.hp<=0)continue;L[w++]=R;
     const list=G.hash?nearby(R.x,R.y,R.r,_AI_N):G.ents;for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||e.isB||!ally(e.team,R.team)||!isVeh(e.s)||e.inTun)continue;
       if((e.x-R.x)**2+(e.y-R.y)**2<=R.r*R.r){if(e.hp<e.max)e.hp=Math.min(e.max,e.hp+REPST_HEAL*dt);if(e.crit)e.crit=0;}}}L.length=w;}
-function doSurge(team,ids){const T=G.teams[team];if(!T)return false;let did=false;for(const id of ids||[]){const b=G.byId.get(id);
+function doSurge(team,ids){const T=G.teams[team];if(!T)return false;let did=false;const si=typeof ffSurgeInfo==='function'?ffSurgeInfo(T.fac):{n:'On the Double',d:'+50% build speed for 20 s'};for(const id of ids||[]){const b=G.byId.get(id);
     if(!b||b.dead||!b.isB||b.team!==team||b.built<1||b.dis>G.t||!CATS.includes(b.kind)||(b.surgeCd||0)>G.t)continue;
-    if(T.credits<SURGE_COST){log(team,`On the Double requires $${SURGE_COST}.`,'w');break;}
+    if(T.credits<SURGE_COST){log(team,`${si.n} requires $${SURGE_COST}.`,'w');break;}
     T.credits-=SURGE_COST;stSp(T,SURGE_COST);b.surgeT=G.t+SURGE_DUR;b.surgeCd=G.t+SURGE_CD;did=true;
-    FXE('txt',[b.x|0,b.y|0,'ON THE DOUBLE +50%',team,-2]);FXE('halo',[b.x|0,b.y|0,b.r+18,0x49b6ff],team);log(team,`${b.s.name}: On the Double (+50% build speed for 20s).`,'g');}return did;}
-function doWpShell(team,ids,x,y){let did=false,warn=false;for(const id of ids||[]){const u=G.byId.get(id);
+    if(typeof ffOnSurge==='function')ffOnSurge(T,b);
+    FXE('txt',[b.x|0,b.y|0,si.n.toUpperCase(),team,-2]);FXE('halo',[b.x|0,b.y|0,b.r+18,0x49b6ff],team);log(team,`${b.s.name}: ${si.n} (${si.d}).`,'g');}return did;}
+function doWpShell(team,ids,x,y){let did=false,warn=false;const ai=typeof ffArtyInfo==='function'&&G.teams[team]?ffArtyInfo(G.teams[team].fac):{n:'White Phosphorus shell'};for(const id of ids||[]){const u=G.byId.get(id);
     if(!u||u.dead||u.isB||u.team!==team||u.kind!=='arty'||u.inTun||u.stun>G.t||(u.wpT||0)>G.t)continue;
-    const d=Math.hypot(x-u.x,y-u.y),mr=Math.max(420,rngOf(u)*1.25);if(d>mr){setMove(u,x,y,'move');if(!warn){warn=true;log(team,'Artillery moving into range for White Phosphorus shell.','w');}continue;}
+    const d=Math.hypot(x-u.x,y-u.y),mr=Math.max(420,rngOf(u)*1.25);if(d>mr){setMove(u,x,y,'move');if(!warn){warn=true;log(team,`Artillery moving into range for ${ai.n}.`,'w');}continue;}
     u.wpT=G.t+WP_CD;const ang=Math.atan2(y-u.y,x-u.x);u.ang=u.tang=ang;u.lastFire=G.t;
     const ox=u.x+Math.cos(ang)*26,oy=u.y+Math.sin(ang)*26,h=srcH(u);FXE('muz',[ox|0,oy|0,h|0,+ang.toFixed(2),13]);
+    if(typeof ffArtySpecial==='function'&&ffArtySpecial(u,team,x,y,ang,ox,oy,h)){did=true;continue;}
     const p=_PRJPOOL.length?_PRJPOOL.pop():{};p.x=ox;p.y=oy;p.tx=x;p.ty=y;p.tgt=null;p.p=0;p.len=Math.max(Math.hypot(x-ox,y-oy),1);p.spd=310;p.dmg=95;p.wpn='shell';p.splash=WP_R;p.team=team;p.src=u;p.done=false;p.jm=0;p.rocket=0;p.icChk=0;p.wp=1;p.iads=0;p._retried=0;G.proj.push(p);
     FXE('pj',[ox|0,oy|0,h|0,x|0,y|0,Math.round(typeof groundH==='function'?groundH(x,y):0),310,'shell',0]);did=true;}return did;}
 function wpZoneTick(dt){const L=G.wpZones;if(!L||!L.length)return;let w=0;for(let i=0;i<L.length;i++){const Z=L[i];if(Z.t<=G.t)continue;L[w++]=Z;
@@ -9050,14 +9053,16 @@ function wpZoneTick(dt){const L=G.wpZones;if(!L||!L.length)return;let w=0;for(le
       if((e.x-Z.x)**2+(e.y-Z.y)**2<=(Z.r+e.r)**2){const nbc=!e.isB&&e.s&&isInf(e.s)&&!!(G.teams[e.team]&&G.teams[e.team].upg&&G.teams[e.team].upg.nbc);applyDmg(e,Z.dps*dt*(nbc?.44:1),'shell',Z.team,null,1);if(!e.isB){if(e.s&&isInf(e.s)){const nk=nbc?.35:1;e.supp=Math.min(1,(e.supp||0)+.65*dt*nk);if(canRout(e))e.fear=(e.fear||0)+.18*dt*nk;}else if(e.crit===0&&simRand()<dt*.06)e.crit|=1;}}}
     if(G.civ)for(const c of G.civ)if(c&&!c.dead&&c.g&&!ally(c.g.team,Z.team)&&(c.x-Z.x)**2+(c.y-Z.y)**2<=(Z.r+38)**2){damageCiv(c,24*dt,Z.team);if(!c.dead&&c.g&&simRand()<dt*.7)leaveGarrison(c);}}L.length=w;}
 function doEwJam(u){if(!u||u.dead||u.isB||u.kind!=='ew'||u.inTun||u.stun>G.t||(u.jamT||0)>G.t)return false;u.jamT=G.t+EWJAM_CD;
-  const list=G.hash?nearby(u.x,u.y,EWJAM_R+40,_AI_N):G.ents;let hit=0;for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||e.isB||e.team<0||ally(e.team,u.team)||e.s.dom==='naval')continue;
-    if(!(isVeh(e.s)||e.s.dom==='air')||(e.s.dom==='air'&&!e.low))continue;if((e.x-u.x)**2+(e.y-u.y)**2<=EWJAM_R*EWJAM_R){e.jamSlow=G.t+EWJAM_DUR;hit++;}}
-  FXE('ewjam',[u.x|0,u.y|0,EWJAM_R]);FXE('txt',[u.x|0,u.y|0,hit?`EW PULSE (${hit})`:'EW PULSE',u.team,-2]);return true;}
+  const jr=(typeof ffHasSt==='function'&&ffHasSt(G.teams[u.team],'mask'))?EWJAM_R*1.2:EWJAM_R;
+  const list=G.hash?nearby(u.x,u.y,jr+40,_AI_N):G.ents;let hit=0;for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||e.isB||e.team<0||ally(e.team,u.team)||e.s.dom==='naval')continue;
+    if(!(isVeh(e.s)||e.s.dom==='air')||(e.s.dom==='air'&&!e.low))continue;if((e.x-u.x)**2+(e.y-u.y)**2<=jr*jr){e.jamSlow=G.t+EWJAM_DUR;hit++;}}
+  FXE('ewjam',[u.x|0,u.y|0,jr|0]);FXE('txt',[u.x|0,u.y|0,hit?`EW PULSE (${hit})`:'EW PULSE',u.team,-2]);return true;}
 function buyTankMod(team,ids,mod){if(!(mod>=1&&mod<=3))return false;const T=G.teams[team];if(!T)return false;let did=false;const tag=['','RWS POD','APS CAGE','CMD RELAY'][mod];
-  for(const id of ids||[]){const u=G.byId.get(id);if(!u||u.dead||u.isB||u.team!==team||u.kind!=='tank'||u.inTun||u.mod>0||(u.s&&/Technical/i.test(u.s.name||'')))continue;
+  for(const id of ids||[]){const u=G.byId.get(id);if(!u||u.dead||u.isB||u.team!==team||u.inTun||u.mod>0)continue;
+    if(typeof ffTechModOk==='function'?!ffTechModOk(u):(u.kind!=='tank'||(u.s&&/Technical/i.test(u.s.name||''))))continue;
     if(T.credits<TMOD_COST){log(team,`Field module costs $${TMOD_COST}.`,'w');break;}
-    T.credits-=TMOD_COST;stSp(T,TMOD_COST);u.mod=mod;if(mod===2){const add=Math.round(u.max*.15);u.max+=add;u.hp=Math.min(u.max,u.hp+add);}did=true;
-    FXE('txt',[u.x|0,u.y|0,tag,team,-2]);FXE('heal',[u.x|0,u.y|0,26],team);}return did;}
+    T.credits-=TMOD_COST;stSp(T,TMOD_COST);u.mod=mod;if(typeof ffApplyMod==='function')ffApplyMod(u,mod,T);else{if(mod===2){const add=Math.round(u.max*.15);u.max+=add;u.hp=Math.min(u.max,u.hp+add);}FXE('txt',[u.x|0,u.y|0,tag,team,-2]);}did=true;
+    FXE('heal',[u.x|0,u.y|0,26],team);}return did;}
 function doRocketSwarm(team,ids,x,y){let did=false,warn=false;const launch1=(u,i)=>{if(u.dead||u.landed)return;const tx=x+simRnd(-34,34),ty=y+simRnd(-34,34),ang=Math.atan2(ty-u.y,tx-u.x);u.ang=u.hd=ang;u.lastFire=G.t;
     const ox=u.x+Math.cos(ang)*14,oy=u.y+Math.sin(ang)*14,h=srcH(u);FXE('muz',[ox|0,oy|0,h|0,+ang.toFixed(2),8]);if(i%2===0)FXE('salvo',[ox|0,oy|0,h|0,tx|0,ty|0,+ang.toFixed(2)]);
     const p=_PRJPOOL.length?_PRJPOOL.pop():{};p.x=ox;p.y=oy;p.tx=tx;p.ty=ty;p.tgt=null;p.p=0;p.len=Math.max(Math.hypot(tx-ox,ty-oy),1);p.spd=450;p.dmg=72*dmgOut(u);p.wpn='at';p.splash=24;p.team=team;p.src=u;p.done=false;p.jm=0;p.rocket=1;p.icChk=0;p.wp=0;p.iads=0;p._retried=0;G.proj.push(p);
@@ -9651,7 +9656,7 @@ function weatherTick(dt){if(G.fixWx){if(!G.wx||G.wx.k!==G.fixWx)G.wx={k:G.fixWx,
   if(W.t<W.next){G._wx=wxNow();return;}W.t=0;W.fc=0;W.k=W.nk;W.nk=null;W.next=W.k==='clear'?170+_wxR()*120:55+_wxR()*45;G._wx=wxNow();
   for(let i=0;i<G.teams.length;i++){const w=WEATHER[W.k];log(G.teams[i].id,W.k==='clear'?'The weather is clearing.':`Weather: ${w.name}. ${w.tip}`,'w');}}
 const _SH_KEYS=['smokes','shields'];
-function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order alternates every tick (unit loop direction, AI think order), so start position 1 never shoots/thinks first */if(typeof fmTick==='function')fmTick(dt);gdRecon(dt);ctTick(dt);stSample();G.pfTok=Math.min(PF_BURST,(G.pfTok==null?PF_BURST:G.pfTok)+dt*PF_RATE);G.pfN=0;ffTick();weatherTick(dt);if(G.sandbox)sandboxTick(dt);wxNow();if(G.camp)campTick(dt);ldTick(dt);production(dt);sellTick(dt);fortHeal(dt);dugTick();buildHash();if(!G.mines)G.mines=[];
+function simUpdate(dt){G.t+=dt;G.upN=(G.upN|0)+1;/* seat fairness: team order alternates every tick (unit loop direction, AI think order), so start position 1 never shoots/thinks first */if(typeof fmTick==='function')fmTick(dt);if(typeof fflTick==='function')fflTick(dt);gdRecon(dt);ctTick(dt);stSample();G.pfTok=Math.min(PF_BURST,(G.pfTok==null?PF_BURST:G.pfTok)+dt*PF_RATE);G.pfN=0;ffTick();weatherTick(dt);if(G.sandbox)sandboxTick(dt);wxNow();if(G.camp)campTick(dt);ldTick(dt);production(dt);sellTick(dt);fortHeal(dt);dugTick();buildHash();if(!G.mines)G.mines=[];
   let A=G.aur;if(!A)A=G.aur={morale:[],rof:[],heal:[],raid:[],dome:[],jam:[],mart:[],cmd:[]};A.morale.length=A.rof.length=A.heal.length=A.raid.length=A.dome.length=A.jam.length=A.mart.length=A.cmd.length=0;_aurPi=0;G.cbrTeams=0;
   const E=G.ents,en=E.length,TS=G.teams,NT=TS.length;
   for(let i=0;i<en;i++){const e=E[i];if(e.dead||e.isB)continue;const s=e.s;if(e.fl<FL_MAX&&e.landed)e.fl=FL_MAX;if(s.aura)_aurPush(A[s.aura.t],e.team,e.x,e.y,s.aura.r,s.aura.v,e.id);if(s.intercept)_aurPush(A.dome,e.team,e.x,e.y,s.intercept,0,e.id);if(s.jam)_aurPush(A.jam,e.team,e.x,e.y,s.jam,0,e.id);if(e.mod===3){_aurPush(A.cmd,e.team,e.x,e.y,175,0,e.id);_aurPush(A.heal,e.team,e.x,e.y,165,6,e.id);}if(s.cbr||(s.cls==='arty'&&gdHas(TS[e.team],'r1')))G.cbrTeams|=1<<e.team;}
@@ -9840,7 +9845,7 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
   econTick(dt);}
 // income buildings pay every 2 seconds; a team's extra ones earn less each
 // Sanctions: income multiplier for a team (1 normally; 0.8 while sanctioned, 0.92 with Smuggling Routes). T.sanc = sim time it ends.
-function incMul(T){return (T.sanc>G.t?(T.upg.smug?.92:.8):1)*econUp(T.fac);}
+function incMul(T){return (T.sanc>G.t?(T.upg.smug?.92:.8):1)*econUp(T.fac)*(typeof ffIncomeMul==='function'?ffIncomeMul(T):1);}
 let _EC_PER=new Uint16Array(16);
 function econTick(dt){G.ecT=(G.ecT||0)+dt;if(G.ecT<2)return;G.ecT-=2;smugTick();for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T.sanc>G.t&&T.upg.smug&&!T.dummy)T.credits+=6;}  // smuggling trickle: 3 cash/s while sanctioned
 vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Uint16Array(tn));per.fill(0,0,tn);const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.kind!=='econ'||b.built<1)continue;const k=++per[b.team];const T=G.teams[b.team];if(T.dummy)continue;
@@ -10479,7 +10484,7 @@ function sonarPing(u){if(!u||u.dead||u.isB||!u.s||u.s.dom!=='naval'||!u.s.sonar|
 // ---- mines ----
 function navMines(team){let n=0;for(const m of G.mines)if(m.nav&&m.team===team)n++;return n;}
 function mineKnown(m,team){return ally(m.team,team)||!!(m.dt&&m.dt[team]>G.t);}
-function layNavMine(u){if(navMines(u.team)>=MINE_CAP)return false;for(const m of G.mines)if(m.nav&&Math.hypot(m.x-u.x,m.y-u.y)<45)return false;
+function layNavMine(u){const cap=(G&&G.teams&&G.teams[u.team]&&G.teams[u.team].fac==='CN')?MINE_CAP*2:MINE_CAP;if(navMines(u.team)>=cap)return false;for(const m of G.mines)if(m.nav&&Math.hypot(m.x-u.x,m.y-u.y)<45)return false;
   G.mines.push({x:u.x|0,y:u.y|0,team:u.team,arm:G.t+3,nav:1,dt:{}});return true;}
 // minelayer / minesweeper behaviour, called from specialTick (every 1.2 s per unit)
 function navy2Special(u,o){const s=u.s;
@@ -10492,8 +10497,8 @@ function navy2Detect(){if(!G.mines.some(m=>m.nav))return;for(const e of G.ents){
     for(const m of G.mines)if(m.nav&&!ally(m.team,e.team)&&Math.hypot(m.x-e.x,m.y-e.y)<R)markMine(m,e.team);}}
 // naval mine detonation, called from updMines for each armed naval mine; returns true if it blew up
 function navMineBlast(m){for(const e of nearby(m.x,m.y,MINE_TRIG+40,N2B)){if(e.dead||e.isB||e.s.dom!=='naval'||e.s.sweep||ally(e.team,m.team))continue;
-    if(Math.hypot(e.x-m.x,e.y-m.y)<MINE_TRIG+e.r*.5){m.done=true;FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);FXE('boom',[m.x|0,m.y|0,34,0]);
-      for(const v of G.ents){if(v.dead||v.isB||v.s.dom!=='naval'||ally(v.team,m.team))continue;const dd=Math.hypot(v.x-m.x,v.y-m.y)-v.r;if(dd>MINE_SPL)continue;applyDmg(v,MINE_DMG*(1-.5*Math.max(0,dd)/MINE_SPL),'torp',m.team,null,1);}
+    if(Math.hypot(e.x-m.x,e.y-m.y)<MINE_TRIG+e.r*.5){m.done=true;FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);FXE('boom',[m.x|0,m.y|0,34,0]);const isCN=G&&G.teams&&G.teams[m.team]&&G.teams[m.team].fac==='CN';
+      for(const v of G.ents){if(v.dead||v.isB||v.s.dom!=='naval'||ally(v.team,m.team))continue;const dd=Math.hypot(v.x-m.x,v.y-m.y)-v.r;if(dd>MINE_SPL)continue;applyDmg(v,MINE_DMG*(1-.5*Math.max(0,dd)/MINE_SPL),'torp',m.team,null,1);if(isCN)v.jamSlow=Math.max(v.jamSlow||0,G.t+4);}
       return true;}}return false;}
 // swarm bonus (fast boats hit harder with sister boats close by) and the counters: ship CIWS and helicopters shred small boats
 function navalMult(e,src){let m=1;if(!src||src.isB||!src.s)return m;
@@ -10559,8 +10564,9 @@ function polSpyAct(u,j,tg){const team=u.team,T=G.teams[team],V=G.teams[tg.vt];if
     const ns=bstats(b.ofac||T.fac,b.kind);if(ns)b.s=ns;G.bdirty=true;if(b.kind==='uplink')T.charge=Math.max(T.charge,(T.sup?T.sup.charge:360)*.25);
     done=true;log(team,`Captured enemy ${bstats(prevFac,b.kind).name}!`,'g',b.x,b.y);msgV=`Our ${bstats(prevFac,b.kind).name} was captured!`;
     FXE('halo',[b.x|0,b.y|0,58,0x74d08f]);FXE('txt',[b.x|0,b.y|0,'CAPTURED!',team,tg.vt]);
-    if(typeof aiTaunt==='function')aiTaunt(V,team,'cap',b.x,b.y);}}
+    if(typeof aiTaunt==='function')aiTaunt(V,team,'cap',b.x,b.y);if((T.fac==='IR'||T.fac==='CN')&&!T.revEng){T.revEng=1;log(team,'Reverse Engineering unlocked: +8% combat bonus for the match!','g');}}}
   else if(j.k==='hijack'){const v=tg.u;if(v&&!v.dead&&!ally(v.team,team)){const prevFac=v.ofac||V.fac;v.ofac=(prevFac!==T.fac)?prevFac:null;v.team=team;v.order=null;v.target=null;v.sq=null;v.capP=0;v.aband=0;v.hijackT=G.t;
+    if(T.fac==='UA'){v.hp=v.max;v.rank=Math.max(v.rank||0,1);}if((T.fac==='IR'||T.fac==='CN')&&!T.revEng){T.revEng=1;log(team,'Reverse Engineering unlocked: +8% combat bonus for the match!','g');}
     done=true;const nm=v.s?v.s.name:v.kind;log(team,v.kind==='carrier'?`Aircraft Carrier seized: ${nm}!`:`Hijacked enemy ${nm}!`,'g',v.x,v.y);msgV=`Enemy infiltrator hijacked our ${nm}!`;
     FXE('halo',[v.x|0,v.y|0,46,0xf2c94c]);FXE('txt',[v.x|0,v.y|0,v.kind==='carrier'?'CARRIER SEIZED!':'HIJACKED!',team,tg.vt]);
     if(typeof aiTaunt==='function')aiTaunt(V,team,'hijack',v.x,v.y);}}
@@ -11132,6 +11138,422 @@ function fmTick(dt){const q=Math.floor(G.t);if(G._fmQ===q)return;G._fmQ=q;   /* 
   if(_CBR_R.length&&_CBR_AD.length){const CR2=CBR_IADS_R*CBR_IADS_R;for(let i=0;i<_CBR_AD.length;i++){const e=_CBR_AD[i];for(let j=0;j<_CBR_R.length;j++){const r=_CBR_R[j];if((e.team===r.team||(typeof ally==='function'&&ally(e.team,r.team)))&&Math.abs(r.x-e.x)<CBR_IADS_R&&Math.abs(r.y-e.y)<CBR_IADS_R&&(r.x-e.x)*(r.x-e.x)+(r.y-e.y)*(r.y-e.y)<CR2){e.cbrLink=G.t+1.5;e.iadsT=Math.max(e.iadsT||0,G.t+1.5);break;}}}}
   if(_blMsgG!==G){_blMsgG=G;_blMsg=0;}if(typeof MODE==='undefined'||MODE!=='client')for(let i=0;i<TS.length;i++){const T=TS[i];if((_blMsg&(1<<T.id))||T.ai||!blocMask(T.id))continue;_blMsg|=1<<T.id;const B=BLOCS[blocOf(T.fac)];log(T.id,`${B.name} link active - ${B.pas} Bloc doctrine (${B.tree}) is at your HQ.`,'g');}}
 
+/* ===== Cohesive Faction Asymmetry, Stances, Retrofits, Special Rounds & Battlefield Chemistry =====
+   Pure deterministic simulation layer (no Math.random, no DOM, no per-frame allocations).
+   Loaded after src/03k-factionmech.js. All G.* additions registered in CK_G (src/07b-ckpt.js);
+   all T.* fields are plain JSON primitives auto-saved by ckEncode/ckRestore. */
+
+const FST_CD=60,MOM_DUR=20,MOM_MAX=100;
+const FFL_BLOC={IR:'RES',RS:'RES',DW:'RES',RV:'RES',OB:'RES',RU:'EUR',CN:'EUR',KP:'EUR',US:'WST',IL:'WST',UA:'WST',IN:'WST',TR:'MEC',SA:'MEC',PK:'MEC'};
+
+// Two balanced, trade-off HQ Command Stances per playable nation (22 nations)
+const FSTANCES={
+  US:[{k:'airland',n:'AirLand Blitz',d:'+10% armor and air damage, +6% damage taken'},{k:'exped',n:'Expeditionary Tempo',d:'+14% build speed and helicopter speed, -6% armor HP'}],
+  IL:[{k:'wall',n:'Iron Wall',d:'+18% SAM/Dome range and building armor, -7% unit speed'},{k:'sword',n:'Swift Sword',d:'+12% air and tank speed and fire rate, -10% building armor'}],
+  UA:[{k:'street',n:'Hold Every Street',d:'+22% garrison and bunker armor and fire rate'},{k:'counter',n:'Counter-Offensive',d:'+12% vehicle speed, +20% drone build speed'}],
+  IN:[{k:'ind',n:'Peacetime Industry',d:'+12% passive income, -6% training speed'},{k:'cold',n:'Cold Start',d:'+16% build and vehicle speed, -8% passive income'}],
+  RU:[{k:'mask',n:'Maskirovka',d:'Decoys 50% cheaper, +20% EW jam reach'},{k:'steam',n:'Steamroller',d:'+13% tank and artillery fire rate, +7% damage taken'}],
+  CN:[{k:'boom',n:'Economic Boom',d:'+12% passive income, -6% unit speed'},{k:'mob',n:'Total Mobilization',d:'+18% build speed, -8% passive income'}],
+  KP:[{k:'sprint',n:'Industrial Sprint',d:'+20% factory and strike charge speed, -12% SAM range'},{k:'alert',n:'Fortress Alert',d:'+16% AA, bunker, and artillery defense'}],
+  IR:[{k:'city',n:'Missile City',d:'+18% building and tunnel armor, +10% missile/artillery range'},{k:'swarm',n:'Swarm Export',d:'+18% drone and boat build speed, +10% speed'}],
+  RS:[{k:'prep',n:'Silent Prep',d:'+18% ambush damage and tunnel repair rate'},{k:'open',n:'Open Front',d:'+16% rocket and mortar fire rate, +6% damage taken'}],
+  DW:[{k:'ridge',n:'Highland Stealth',d:'+18% ambush damage and sandstorm concealment'},{k:'raid',n:'Red Sea Raid',d:'+14% technical, boat, and coast battery speed and fire rate'}],
+  RV:[{k:'shrine',n:'Shrine Guard',d:'+18% damage near own buildings and posts'},{k:'convoy',n:'Mobilized Convoy',d:'+14% infantry and artillery build speed and speed'}],
+  OB:[{k:'laby',n:'Urban Labyrinth',d:'+22% rubble and garrison ambush damage and defense'},{k:'alley',n:'Alley Surge',d:'+15% infantry and rocket fire rate and speed'}],
+  TR:[{k:'kweb',n:'Drone Kill-Web',d:'+16% drone and UAV range, strong EW resistance'},{k:'asslt',n:'Combined Assault',d:'+11% tank, infantry, and helicopter damage'}],
+  SA:[{k:'over',n:'Petro-Overclock',d:'Spends $5/s for +20% SAM/radar range and faster air rearm'},{k:'resv',n:'Sovereign Reserve',d:'+15% oil and supply yield, steady defense'}],
+  PK:[{k:'kbox',n:'Killbox Doctrine',d:'+18% stationary AT and tank damage'},{k:'disp',n:'Dispersed Tempo',d:'+13% jet and vehicle speed, faster air rearm'}],
+  GB:[{k:'sas',n:'Special Raids',d:'+16% infantry stealth ambush and speed'},{k:'royal',n:'Fleet Command',d:'+14% naval and carrier fire rate and armor'}],
+  FR:[{k:'omni',n:'Omnirole Force',d:'+13% aircraft and artillery flexibility'},{k:'rap',n:'Rapid Reaction',d:'+14% wheeled vehicle and APC speed'}],
+  DE:[{k:'auf',n:'Mission Command',d:'+14% tank flanking damage, strong rally'},{k:'blitz',n:'Highway Blitz',d:'+18% road speed and stabilized firing'}],
+  JP:[{k:'aegis',n:'Maritime Shield',d:'+16% naval, SAM, and sensor reach'},{k:'prec',n:'Precision Defense',d:'+12% fire rate defending near own base'}],
+  KR:[{k:'act',n:'Active Defense',d:'+15% artillery and turret fire rate'},{k:'k2',n:'Armor Counter',d:'+12% tank speed and range'}],
+  AE:[{k:'tech',n:'Precision Wing',d:'+14% air and air-defense fire rate'},{k:'trade',n:'Trade Power',d:'+14% oil and supply yield'}],
+  EG:[{k:'cross',n:'Canal Crossing',d:'+15% smoke duration, speed, and armor push'},{k:'garrison',n:'Fortified Line',d:'+16% infantry and AA defense near base'}]
+};
+const _FST_DEF=[{k:'bal',n:'Standard Posture',d:'Balanced operations'},{k:'push',n:'Forward Push',d:'+10% unit speed and fire rate, +6% damage taken'}];
+function ffStances(fac){return FSTANCES[fac]||_FST_DEF;}
+function ffCurSt(T){if(!T)return null;const L=ffStances(T.fac),i=T.fSt|0;return L[i]||L[0];}
+function ffSetStance(team,idx){const T=G&&G.teams&&G.teams[team];if(!T||T.out||T.reb)return false;
+  const L=ffStances(T.fac);idx=(idx==null?((T.fSt|0)+1)%L.length:Math.max(0,Math.min(L.length-1,idx|0)));
+  if((T.fSt|0)===idx)return false;if((T.fStCd||0)>G.t){if(!T.ai)log(team,'Command directive ready in '+Math.ceil(T.fStCd-G.t)+' s.','w');return false;}
+  T.fSt=idx;T.fStCd=G.t+FST_CD;const st=L[idx];
+  const hq=typeof hqOf==='function'?hqOf(team):null;
+  if(hq){FXE('txt',[hq.x|0,hq.y|0,st.n.toUpperCase(),team,-2]);FXE('halo',[hq.x|0,hq.y|0,hq.size*.85,0xf2c94c],team);}
+  log(team,'Command Directive: '+st.n+' — '+st.d+'.','g',hq?hq.x:undefined,hq?hq.y:undefined);return true;}
+
+// Faction-specific vehicle retrofits (replaces uniform 3 mods; Technical kits for DW/OB/RS/RV)
+const FMODS={
+  US:[{s:'CROWS',n:'CROWS Laser Pod',d:'Secondary MG + laser-marks armor targets'},{s:'TUSK',n:'TUSK APS',d:'+15% max HP, blocks AT hits every 8 s'},{s:'JADC2',n:'JADC2 Relay',d:'+12% fire rate & repair aura to allies'}],
+  IL:[{s:'Bay',n:'Infantry Bay',d:'Extra blast armor & close defense gun'},{s:'Trophy',n:'Rapid Trophy',d:'+15% max HP, faster AT intercept (5 s)'},{s:'Blade',n:'Dozer Blade',d:'Clears nearby rubble automatically & repairs allies'}],
+  UA:[{s:'EW Dome',n:'Anti-Drone Dome',d:'Jams nearby drones + anti-infantry gun'},{s:'ERA',n:'Field ERA Bricks',d:'+18% max HP, -30% AT/missile damage'},{s:'Starlink',n:'Starlink Link',d:'Laser-marks targets & +12% ally fire rate'}],
+  RU:[{s:'Cage',n:'Cope-Cage Barn',d:'Heavy roof protection (-35% air/drone damage) + MG'},{s:'Plow',n:'KMT Mine-Plow',d:'+15% max HP, detonates enemy AT mines safely ahead'},{s:'Smoke',n:'Cmd Exhaust',d:'+12% fire rate & field repair aura'}],
+  CN:[{s:'Dazzler',n:'Laser Dazzler',d:'Anti-infantry gun + disrupts incoming AT'},{s:'APS',n:'Reactive APS',d:'+15% max HP, blocks AT hits every 8 s'},{s:'Trim',n:'Amphib Trim',d:'+10% speed, +12% fire rate & repair aura'}],
+  KP:[{s:'AA',n:'Roof AA Mount',d:'Heavy anti-infantry & low-air MG'},{s:'Slats',n:'Steel Slat Kit',d:'+18% max HP, -25% AT damage'},{s:'Banner',n:'Cmd Pennant',d:'+12% ally fire rate & repair aura'}],
+  IR:[{s:'Shroud',n:'Heat Shroud',d:'Camo thermal MG pod'},{s:'ERA',n:'Karrar ERA',d:'+15% max HP, blocks AT hits every 8 s'},{s:'Relay',n:'Missile Relay',d:'+12% fire rate & repair aura'}],
+  RS:[{s:'Net',n:'Burlap Camo MG',d:'Secondary defense gun + ambush cover'},{s:'Plates',n:'Armor Plates',d:'+20% max HP, -25% AT damage'},{s:'Coord',n:'Cell Radio',d:'+12% fire rate & repair aura'}],
+  DW:[{s:'MG',n:'Twin Roof MG',d:'Anti-infantry & drone-swatting gun'},{s:'Plates',n:'Welded Nose Plate',d:'+22% max HP, tougher raid chassis'},{s:'Turbo',n:'Desert Turbo',d:'+18% speed & ally raid boost'}],
+  RV:[{s:'MG',n:'Heavy Pintle',d:'Anti-infantry & low-air gun'},{s:'ERA',n:'Bolted Side Plates',d:'+18% max HP, -25% AT damage'},{s:'Radio',n:'Brigade Radio',d:'+12% fire rate & repair aura'}],
+  OB:[{s:'MG',n:'Concealed MG',d:'Flip-open defense gun'},{s:'Steel',n:'Scrap Armor',d:'+22% max HP'},{s:'Turbo',n:'Alley Turbo',d:'+18% speed & ambush relay'}],
+  TR:[{s:'Sarp',n:'SARP Gun Pod',d:'Automated anti-infantry & drone MG'},{s:'Akkor',n:'AKKOR APS',d:'+15% max HP, intercepts AT hits'},{s:'Link',n:'Kill-Web Relay',d:'+12% fire rate & repair aura'}],
+  SA:[{s:'RWS',n:'CROWS-S Pod',d:'Stabilized anti-infantry & AA MG'},{s:'TUSK',n:'Desert APS',d:'+16% max HP, blocks AT hits'},{s:'Net',n:'AWACS Link',d:'+12% fire rate & repair aura'}],
+  PK:[{s:'AA',n:'Roof AA Gun',d:'Anti-infantry & low-air MG'},{s:'ERA',n:'Al-Khalid ERA',d:'+16% max HP, -28% AT damage'},{s:'Link',n:'Killbox Relay',d:'+12% fire rate & repair aura'}]
+};
+const _FMOD_DEF=[{s:'RWS',n:'RWS Pod',d:'Secondary anti-infantry & low-air gun'},{s:'APS',n:'APS Cage',d:'+15% max HP, -25% AT/missile damage & intercept'},{s:'Cmd',n:'Cmd Relay',d:'+10% fire rate & field repair aura'}];
+function ffModInfo(fac,mod){const L=FMODS[fac]||_FMOD_DEF;return L[Math.max(0,Math.min(2,(mod|0)-1))]||_FMOD_DEF[0];}
+function ffTechModOk(u){if(!u||u.isB||!u.s)return false;const isT=/Technical/i.test(u.s.name||'');if(u.kind==='tank'&&!isT)return true;
+  if(isT&&(u.kind==='tank'||u.kind==='aa'||u.kind==='apc')){const f=G&&G.teams&&G.teams[u.team]&&G.teams[u.team].fac;return !!(f&&FFL_BLOC[f]==='RES');}return false;}
+
+// Faction-specific Artillery Special Round definitions (replacing generic White Phosphorus button)
+const FARTY={
+  US:{n:'Excalibur GPS',ic:'🎯',d:'Pinpoint GPS shell: huge damage vs a single tank, radar, or artillery battery'},
+  IL:{n:'Smoke Wall',ic:'☁',d:'3-cloud linear white smoke curtain screening an armored advance'},
+  EG:{n:'Smoke Curtain',ic:'☁',d:'Wide double-duration canal smoke screen hiding advancing units'},
+  RU:{n:'Vacuum Salvo',ic:'🔥',d:'Thermobaric overpressure blast that flushes garrisons and burns wide'},
+  CN:{n:'Smart Cluster',ic:'✦',d:'3 top-attack smart submunitions homing onto armor in the target area'},
+  KR:{n:'MRSI Volley',ic:'💥',d:'3 staggered shells landing on the exact same second for burst damage'},
+  JP:{n:'Precision MRSI',ic:'💥',d:'3 synchronized precision shells striking the target together'},
+  KP:{n:'Mine Barrage',ic:'⛨',d:'Scatters 5 hidden anti-tank mines across the target approach'},
+  PK:{n:'Mine Trap',ic:'⛨',d:'Scatters 5 anti-armor mines to seal chokepoints behind tanks'},
+  IR:{n:'Delayed Rail',ic:'⏱',d:'Plants a concealed rocket rail firing a salvo 10 s later while you relocate'},
+  RS:{n:'Timed Rail',ic:'⏱',d:'Concealed timed rocket rail firing 10 s later to fool counter-battery'},
+  DW:{n:'Delayed Salvo',ic:'⏱',d:'Timed rocket rail firing 10 s later while raiders fade away'},
+  RV:{n:'Timed Rockets',ic:'⏱',d:'Concealed timed rocket salvo firing 10 s later'},
+  OB:{n:'Delayed Rail',ic:'⏱',d:'Unmanned timed rocket rail firing 10 s later from cover'},
+  TR:{n:'Laser Shell',ic:'🎯',d:'Drone-guided precision round that marks enemies (+25% damage taken)'},
+  UA:{n:'Smart Shell',ic:'🎯',d:'High-accuracy counter-battery shell hurting armor and artillery'},
+  IN:{n:'Pinaka Burn',ic:'🔥',d:'Heavy incendiary rocket salvo flushing garrisons and bunkers'},
+  SA:{n:'Guided Salvo',ic:'🎯',d:'Laser-guided precision shell cluster'},
+  AE:{n:'Precision WP',ic:'🔥',d:'Guided incendiary smoke round that flushes cover'},
+  GB:{n:'Precision Shell',ic:'🎯',d:'High-explosive precision strike shell'},
+  FR:{n:'BONUS Armor',ic:'✦',d:'Top-attack anti-armor submunition burst'},
+  DE:{n:'SMArt 155',ic:'✦',d:'Twin smart sensor-fuzed armor-piercing rounds'}
+};
+function ffArtyInfo(fac){return FARTY[fac]||{n:'WP Shell',ic:'🔥',d:'White Phosphorus shell: burning smoke zone that flushes garrisons'};}
+
+// Faction-specific Production Surge names & effects (doSurge)
+const FSURGE={
+  US:{k:'rush',n:'Defense Rush',d:'+85% build speed + 35% instant jump on active item'},
+  IL:{k:'rush',n:'Emergency Mobilize',d:'+85% build speed + 35% instant jump on active item'},
+  GB:{k:'rush',n:'Priority Order',d:'+85% build speed + 35% instant jump on active item'},
+  FR:{k:'rush',n:'Rapid Production',d:'+85% build speed + 35% instant jump on active item'},
+  DE:{k:'rush',n:'Precision Sprint',d:'+85% build speed + 35% instant jump on active item'},
+  KR:{k:'rush',n:'Overdrive Line',d:'+85% build speed + 35% instant jump on active item'},
+  JP:{k:'rush',n:'Automated Shift',d:'+85% build speed + 35% instant jump on active item'},
+  CN:{k:'triple',n:'Triple-Shift Line',d:'+60% build speed + bonus rifle squad at Barracks'},
+  KP:{k:'triple',n:'Shock Brigade Shift',d:'+60% build speed + bonus rifle squad at Barracks'},
+  IN:{k:'triple',n:'Total Mobilize',d:'+60% build speed + bonus rifle squad at Barracks'},
+  RU:{k:'reserve',n:'Mothball Reserve',d:'+50% build speed + War Factory rolls out 1 reserve tank'},
+  IR:{k:'dark',n:'Dark Workshop',d:'+65% build speed + shields building briefly'},
+  RS:{k:'dark',n:'Hidden Workshop',d:'+65% build speed + shields building briefly'},
+  DW:{k:'dark',n:'Night Workshop',d:'+65% build speed + shields building briefly'},
+  RV:{k:'dark',n:'Covert Workshop',d:'+65% build speed + shields building briefly'},
+  OB:{k:'dark',n:'Underground Line',d:'+65% build speed + shields building briefly'}
+};
+function ffSurgeInfo(fac){return FSURGE[fac]||{k:'fast',n:'Express Surge',d:'+70% build speed for 20 s'};}
+function ffSurgeRate(b){const T=G&&G.teams&&G.teams[b.team];if(!T)return 1.5;const s=ffSurgeInfo(T.fac);
+  return s.k==='rush'?1.85:s.k==='dark'?1.65:s.k==='triple'?1.6:s.k==='fast'?1.7:1.5;}
+function ffOnSurge(T,b){const s=ffSurgeInfo(T.fac);
+  if(s.k==='rush'&&b.q&&b.q.length){const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,st=stats(bf,b.q[0].kind);b.q[0].t+=prodTime(T,st)*.35;}
+  else if(s.k==='triple'&&b.kind==='barracks'){const p=nearestPassXY('ground',b.x+(b.size*.55),b.y+(b.size*.55));if(p&&!popFull(T,'inf',1,T.fac)){const nu=addUnit(T.id,'inf',p[0],p[1]);if(nu){nu.hp=nu.max*.85;FXE('txt',[nu.x|0,nu.y|0,'BONUS SQUAD',T.id,-2]);}}}
+  else if(s.k==='reserve'&&b.kind==='factory'){const p=nearestPassXY('ground',b.x+(b.size*.6),b.y+(b.size*.6));if(p&&!popFull(T,'tank',1,T.fac)){const nu=addUnit(T.id,'tank',p[0],p[1]);if(nu){nu.hp=nu.max*.65;FXE('txt',[nu.x|0,nu.y|0,'RESERVE TANK',T.id,-2]);}}}
+  else if(s.k==='dark'){G.shields=G.shields||[];G.shields.push({team:T.id,x:b.x,y:b.y,r:(b.size||60)*.9,t:G.t+10,k:.55});}}
+
+// Helper: faction stance, weather, momentum, terrain & veterancy multipliers
+function ffHasSt(T,k){return !!(T&&ffCurSt(T)&&ffCurSt(T).k===k);}
+function ffNearRoad(x,y){const rm=G&&G.roadMask;if(!rm||!rm.d)return false;const ix=(x/rm.C)|0,iy=(y/rm.C)|0;return ix>=0&&iy>=0&&ix<rm.w&&iy<rm.h&&rm.d[iy*rm.w+ix]>0;}
+function ffNearWood(x,y){const ws=G&&G.map&&G.map.woods;if(!ws||!ws.length)return false;for(let i=0;i<ws.length;i++){const w=ws[i],r=w.r*WK,dx=x-w.x*WK,dy=y-w.y*WK;if(dx*dx+dy*dy<r*r)return true;}return false;}
+function ffOnTerrain(u){return u&&!u.isB&&u.s&&u.s.dom==='ground';}
+function ffMomAdd(T,amt){if(!T||T.reb||T.out||T.dummy||(T.momT||0)>G.t)return;T.mom=Math.min(MOM_MAX,(T.mom||0)+amt);
+  if(T.mom>=MOM_MAX){T.mom=0;T.momT=G.t+MOM_DUR;const hq=typeof hqOf==='function'?hqOf(T.id):null;
+    if(hq)FXE('txt',[hq.x|0,hq.y|0,'MOMENTUM SURGE!',T.id,-2]);
+    log(T.id,'War Momentum full! Surge active for 20 s (+12% damage & fire rate).','g',hq?hq.x:undefined,hq?hq.y:undefined);}}
+
+function ffDmgOut(src,T){if(!src||src.isB||!T)return 1;const f=T.fac,s=src.s,c=s.cls,inf=isInf(s),veh=isVeh(s);let m=1;
+  if((T.momT||0)>G.t)m*=1.12;
+  if(T.revEng)m*=1.08;
+  // Stances
+  if(ffHasSt(T,'airland')&&(c==='tank'||s.dom==='air'))m*=1.10;
+  if(ffHasSt(T,'prep')&&(src.ambT>G.t||coverAt(src.x,src.y)))m*=1.18;
+  if(ffHasSt(T,'ridge')&&(src.ambT>G.t||coverAt(src.x,src.y)))m*=1.18;
+  if(ffHasSt(T,'shrine')&&src.hl)m*=1.18;
+  if(ffHasSt(T,'laby')&&(coverAt(src.x,src.y)||(G.rubN&&rubAt(src.x,src.y))))m*=1.22;
+  if(ffHasSt(T,'asslt')&&(c==='tank'||inf||c==='heli'))m*=1.11;
+  if(ffHasSt(T,'kbox')&&(c==='at'||c==='tank')&&G.t-(src.mv||-9)>2)m*=1.18;
+  if(ffHasSt(T,'sas')&&inf&&(coverAt(src.x,src.y)||src.ambT>G.t))m*=1.16;
+  if(ffHasSt(T,'omni')&&(s.dom==='air'||c==='arty'))m*=1.13;
+  if(ffHasSt(T,'prec')&&src.hl)m*=1.12;
+  if(ffHasSt(T,'push'))m*=1.10;
+  // Night NVG advantage (US/IL/KR/JP)
+  if(typeof todHour==='function'){const h=todHour();if((h<5.5||h>19.5)&&(f==='US'||f==='IL'||f==='KR'||f==='JP'))m*=1.08;}
+  // Sandstorm veteran bonus
+  const wk=(G.wx&&G.wx.k)||'clear';if(wk==='sandstorm'&&(f==='DW'||f==='SA'||f==='AE'||f==='EG'))m*=1.12;
+  // Faction battle chemistry: garrison breaching & CQB
+  if(src.target&&src.target.isB&&(src.target.kind==='garrison'||src.target.kind==='bunker')){
+    if(f==='IL'&&veh)m*=1.30;if(f==='US'&&inf)m*=1.30;}
+  // UA Trophy Workshop tier 2 bonus vs capital ships
+  if(f==='UA'&&(T.uaTier||0)>=2&&src.kind==='boat'&&src.target&&!src.target.isB&&(src.target.kind==='ship'||src.target.kind==='carrier'))m*=1.30;
+  // Professional NCO aura: Elite/Heroic allies nearby boost rookies
+  if((src.rank||0)===0&&msOf(f).n==='Professional'&&G.hash){const nn=nearbyN(src.x,src.y,130,_AI_N);for(let i=0;i<nn;i++){const o=_AI_N[i];if(!o.dead&&!o.isB&&o.team===src.team&&o.rank>=2&&o.s&&o.s.cls===c){m*=1.10;break;}}}
+  return m;}
+
+function ffDmgIn(e,wpn,T){if(!T)return 1;const f=T.fac;let m=1;
+  if(e.isB){
+    if(ffHasSt(T,'wall'))m*=.82;
+    if(ffHasSt(T,'sword'))m*=1.10;
+    if(ffHasSt(T,'street')&&(e.kind==='garrison'||e.kind==='bunker'))m*=.78;
+    if(ffHasSt(T,'alert')&&(e.kind==='bunker'||e.kind==='sam'||e.kind==='turret'))m*=.84;
+    if(ffHasSt(T,'city')&&(e.kind==='tunnel'||e.kind==='fort'||e.kind==='hq'||e.kind==='factory'))m*=.82;
+    if(ffHasSt(T,'royal')&&e.kind==='shipyard')m*=.86;
+    if(ffHasSt(T,'garrison')&&(e.kind==='bunker'||e.kind==='sam'||e.kind==='turret'))m*=.84;
+    if(e.ffFortT&&e.ffFortT<G.t)m*=.72; // RU fortified garrison
+    return m;}
+  const s=e.s,c=s.cls,inf=isInf(s),veh=isVeh(s);
+  if(ffHasSt(T,'airland')||ffHasSt(T,'steam')||ffHasSt(T,'open')||ffHasSt(T,'push'))m*=1.06;
+  if(ffHasSt(T,'alert')&&c==='arty')m*=.84;
+  if(ffHasSt(T,'laby')&&inf&&(coverAt(e.x,e.y)||(G.rubN&&rubAt(e.x,e.y))))m*=.78;
+  if(ffHasSt(T,'royal')&&s.dom==='naval')m*=.86;
+  if(ffHasSt(T,'garrison')&&inf&&e.hl)m*=.84;
+  // Wood cover bonus (RS/UA/CN) & OB rubble bonus
+  if((f==='RS'||f==='UA'||f==='CN')&&(inf||c==='at')&&ffNearWood(e.x,e.y))m*=.84;
+  if(f==='OB'&&inf&&G.rubN&&rubAt(e.x,e.y))m*=.76;
+  // Mod bonuses: RU Cope-Cage protects vs air/drones; UA/PK/RS/RU ERA reduces AT/missile; KP slats
+  if(e.mod===1&&f==='RU'&&(wpn==='bomb'||wpn==='boom'||wpn==='at'))m*=.72;
+  if(e.mod===2&&(wpn==='at'||wpn==='missile')&&(f==='UA'||f==='PK'||f==='RS'||f==='RV'))m*=.76;
+  // Veterancy RU tank ERA evolution
+  if(f==='RU'&&c==='tank'&&(e.rank||0)>=2&&(wpn==='at'||wpn==='missile'))m*=.88;
+  // Elevation reverse-slope defilade for KP artillery
+  if(f==='KP'&&c==='arty'&&typeof groundH==='function'&&groundH(e.x,e.y)>18)m*=.72;
+  // IR fast boat dodge in wolfpacks
+  if(f==='IR'&&e.kind==='fast'&&G.hash){const nn=nearbyN(e.x,e.y,140,_AI_N);let sc=0;for(let i=0;i<nn;i++){const o=_AI_N[i];if(!o.dead&&o.team===e.team&&o.kind==='fast')sc++;}if(sc>=3)m*=.84;}
+  return m;}
+
+function ffRofMul(u,T){if(!T)return 1;const f=T.fac,s=u.s,c=s.cls;let m=1;
+  if((T.momT||0)>G.t)m*=.89;
+  if((u.ffRofT||0)>G.t)m*=.82;
+  if(ffHasSt(T,'sword')&&(s.dom==='air'||c==='tank'))m*=.89;
+  if(ffHasSt(T,'steam')&&(c==='tank'||c==='arty'))m*=.88;
+  if(ffHasSt(T,'open')&&(c==='arty'||s.rocket))m*=.85;
+  if(ffHasSt(T,'raid')&&(u.kind==='boat'||/Technical/.test(s.name||'')))m*=.87;
+  if(ffHasSt(T,'alley')&&(isInf(s)||s.rocket))m*=.86;
+  if(ffHasSt(T,'royal')&&s.dom==='naval')m*=.88;
+  if(ffHasSt(T,'act')&&c==='arty')m*=.86;
+  if(ffHasSt(T,'tech')&&(s.dom==='air'||c==='aa'))m*=.88;
+  if(ffHasSt(T,'push'))m*=.91;
+  // Storms ground enemy aircraft -> IR/RS/OB rocket artillery launch window
+  if((f==='IR'||f==='RS'||f==='OB')&&(c==='arty'||s.rocket)&&wxNow().air===0)m*=.84;
+  // SA Petro-Overclock boosts SAM/radar/AA fire rate
+  if(ffHasSt(T,'over')&&(c==='aa'||u.kind==='sam'))m*=.82;
+  // Veterancy IR launcher boost
+  if(f==='IR'&&(c==='arty'||u.kind==='bmt')&&(u.rank||0)>=1)m*=.89;
+  // DW/OB gun-truck passengers benefit from speed
+  if((f==='DW'||f==='OB')&&u.kind==='apc'&&u.cargo&&u.cargo.length)m*=.84;
+  return m;}
+
+function ffRngMul(e,T){if(!T)return 1;const s=e.s;let m=1;
+  if(ffHasSt(T,'wall')&&(e.kind==='sam'||e.kind==='idome'||e.kind==='aa'))m*=1.18;
+  if(ffHasSt(T,'sprint')&&(e.kind==='sam'||e.kind==='aa'))m*=.88;
+  if(ffHasSt(T,'city')&&(s.cls==='arty'||e.kind==='bmt'||e.kind==='coast'))m*=1.10;
+  if(ffHasSt(T,'kweb')&&(s.cls==='drone'||e.kind==='uav'||e.kind==='tb2'))m*=1.16;
+  if(ffHasSt(T,'over')&&(e.kind==='sam'||e.kind==='aa'))m*=1.20;
+  if(ffHasSt(T,'aegis')&&(s.dom==='naval'||e.kind==='sam'||e.kind==='cbr'))m*=1.16;
+  if(ffHasSt(T,'k2')&&s.cls==='tank')m*=1.10;
+  return m;}
+
+function ffSpdMul(u,T,whl,foot){if(!T||!u||!u.s)return 1;const f=T.fac,s=u.s,d=s.dom,c=s.cls;let m=1;
+  if((u.ffSpdT||0)>G.t)m*=1.20;
+  if(ffHasSt(T,'wall'))m*=.93;
+  if(ffHasSt(T,'sword')&&(d==='air'||c==='tank'))m*=1.12;
+  if(ffHasSt(T,'exped')&&c==='heli')m*=1.14;
+  if(ffHasSt(T,'counter')&&isVeh(s))m*=1.12;
+  if(ffHasSt(T,'boom')||ffHasSt(T,'ind'))m*=.94;
+  if(ffHasSt(T,'cold')&&isVeh(s))m*=1.14;
+  if(ffHasSt(T,'swarm')&&(c==='drone'||eIsBoat(u)))m*=1.10;
+  if(ffHasSt(T,'raid')&&(u.kind==='boat'||/Technical/.test(s.name||'')))m*=1.14;
+  if(ffHasSt(T,'convoy')&&(isInf(s)||c==='arty'))m*=1.12;
+  if(ffHasSt(T,'alley')&&(isInf(s)||s.rocket))m*=1.14;
+  if(ffHasSt(T,'disp')&&(c==='jet'||isVeh(s)))m*=1.13;
+  if(ffHasSt(T,'rap')&&(whl||u.kind==='apc'))m*=1.14;
+  if(ffHasSt(T,'k2')&&c==='tank')m*=1.12;
+  if(ffHasSt(T,'cross')&&d==='ground')m*=1.10;
+  if(ffHasSt(T,'push'))m*=1.10;
+  // Turbo mod on DW/OB/CN
+  if(u.mod===3&&(f==='DW'||f==='OB'))m*=1.18;
+  if(u.mod===3&&f==='CN')m*=1.10;
+  // Highway Blitz (DE/US/FR)
+  if(d==='ground'&&(f==='DE'||f==='US'||f==='FR'||ffHasSt(T,'blitz'))&&ffNearRoad(u.x,u.y))m*=1.16;
+  // Weather-hardy ground bonuses
+  const wk=(G.wx&&G.wx.k)||'clear';
+  if(d==='ground'&&(wk==='snow'||wk==='blizzard'||wk==='rain')&&(f==='RU'||f==='KP'))m*=1.12;
+  if(d==='ground'&&wk==='sandstorm'&&(f==='DW'||f==='SA'||f==='AE'||f==='EG'))m*=1.12;
+  // KP conscript veterancy sprint
+  if(f==='KP'&&u.kind==='inf'&&(u.rank||0)>=1)m*=1.15;
+  // UA flooded-valley Sea Baby navigation
+  if(f==='UA'&&u.kind==='boat'&&(T.uaTier||0)>=2)m*=1.12;
+  return m;}
+function eIsBoat(u){return u.kind==='boat'||u.kind==='fast';}
+
+function ffProdTimeMul(T,s){if(!T||!s)return 1;const f=T.fac;let m=1;
+  if((T.opRush||0)>G.t)m*=.86;
+  if(ffHasSt(T,'exped'))m*=.88;
+  if(ffHasSt(T,'counter')&&s.cls==='drone')m*=.83;
+  if(ffHasSt(T,'ind'))m*=1.06;
+  if(ffHasSt(T,'cold'))m*=.86;
+  if(ffHasSt(T,'mob'))m*=.85;
+  if(ffHasSt(T,'sprint')&&s.from==='factory')m*=.82;
+  if(ffHasSt(T,'swarm')&&(s.cls==='drone'||s.kind==='boat'||s.kind==='fast'))m*=.85;
+  if(ffHasSt(T,'convoy')&&(isInf(s)||s.cls==='arty'))m*=.87;
+  // China Factory-of-the-World industrial scaling
+  if(f==='CN'&&s.from==='factory'&&G.vsB){let ec=0;for(let i=0;i<G.vsB.length;i++){const b=G.vsB[i];if(!b.dead&&b.team===T.id&&b.kind==='econ'&&b.built>=1)ec++;}if(ec>0)m*=Math.max(.78,1-ec*.05);}
+  return m;}
+
+function ffIncomeMul(T){if(!T)return 1;let m=1;
+  if(ffHasSt(T,'ind')||ffHasSt(T,'boom'))m*=1.12;
+  if(ffHasSt(T,'cold')||ffHasSt(T,'mob'))m*=.92;
+  if(ffHasSt(T,'resv')||ffHasSt(T,'trade'))m*=1.15;
+  return m;}
+
+function ffDecoyCostMul(T,s){if(T&&s&&s.fake&&ffHasSt(T,'mask'))return .5;return 1;}
+
+// Called after buyTankMod fits a mod on unit u
+function ffApplyMod(u,mod,T){if(!u||!T)return;const f=T.fac,inf=ffModInfo(f,mod);
+  if(mod===2){const extra=(f==='DW'||f==='OB')?.22:(f==='RS'?.20:(f==='UA'||f==='RV'||f==='KP'?.18:.15));
+    const add=Math.round(u.max*extra);u.max+=add;u.hp=Math.min(u.max,u.hp+add);}
+  if(mod===1&&f==='UA')u.ffEw=1;
+  if(mod===3&&f==='IL')u.ffBlade=1;
+  if(mod===2&&f==='RU')u.ffPlow=1;
+  if(u.s)FXE('txt',[u.x|0,u.y|0,inf.s.toUpperCase(),T.id,-2]);}
+
+// Special artillery round dispatched from doWpShell (replaces generic WP with bespoke national munitions)
+function ffArtySpecial(u,team,x,y,ang,ox,oy,h){const T=G.teams[team];if(!T)return false;const f=T.fac;
+  const pushP=(tx,ty,dmg,spl,spd,wpn,rk,wp)=>{const p=_PRJPOOL.length?_PRJPOOL.pop():{};p.x=ox;p.y=oy;p.tx=tx;p.ty=ty;p.tgt=null;p.p=0;p.len=Math.max(Math.hypot(tx-ox,ty-oy),1);p.spd=spd;p.dmg=dmg;p.wpn=wpn;p.splash=spl;p.team=team;p.src=u;p.done=false;p.jm=0;p.rocket=rk;p.icChk=0;p.wp=wp;p.iads=0;p._retried=0;G.proj.push(p);FXE('pj',[ox|0,oy|0,h|0,tx|0,ty|0,Math.round(typeof groundH==='function'?groundH(tx,ty):0),spd,wpn,rk]);};
+  if(f==='US'||f==='UA'||f==='TR'||f==='SA'||f==='GB'){
+    pushP(x,y,f==='US'?280:210,f==='US'?38:52,430,'at',0,0);
+    if(f==='TR'||f==='SA'){G.tRails=G.tRails||[];G.tRails.push({x:x|0,y:y|0,t:G.t+1.3,team,mark:1,r:130});}
+    FXE('txt',[u.x|0,u.y|0,ffArtyInfo(f).n.toUpperCase(),team,-2]);return true;}
+  if(f==='IL'||f==='EG'){
+    const dur=f==='EG'?SMK_DUR*2:SMK_DUR*1.3,px=-Math.sin(ang),py=Math.cos(ang);
+    for(let k=-1;k<=1;k++){const sx=Math.max(25,Math.min(MAPW-25,x+px*k*76)),sy=Math.max(25,Math.min(MAPH-25,y+py*k*76));
+      (G.smokes=G.smokes||[]).push({team,x:sx,y:sy,r:95,t:G.t+dur});FXE('smoke',[sx|0,sy|0,95],team);}
+    FXE('txt',[x|0,y|0,ffArtyInfo(f).n.toUpperCase(),team,-2]);return true;}
+  if(f==='KR'||f==='JP'){
+    for(let i=0;i<3;i++)pushP(x+simRnd(-28,28),y+simRnd(-28,28),115,48,300+i*42,'shell',0,0);
+    FXE('txt',[u.x|0,u.y|0,'MRSI VOLLEY',team,-2]);return true;}
+  if(f==='CN'||f==='FR'||f==='DE'){
+    const n=f==='CN'?3:2;let cands=[];for(const e of G.ents)if(!e.dead&&!e.isB&&!ally(e.team,team)&&isVeh(e.s)&&Math.hypot(e.x-x,e.y-y)<150)cands.push(e);
+    for(let i=0;i<n;i++){const tg=cands[i];pushP(tg?tg.x:x+simRnd(-55,55),tg?tg.y:y+simRnd(-55,55),165,36,380,'at',1,0);}
+    FXE('txt',[u.x|0,u.y|0,ffArtyInfo(f).n.toUpperCase(),team,-2]);return true;}
+  if(f==='KP'||f==='PK'){
+    if(!G.mines)G.mines=[];let laid=0;for(let i=0;i<5;i++){const mx=Math.max(30,Math.min(MAPW-30,x+simRnd(-65,65))),my=Math.max(30,Math.min(MAPH-30,y+simRnd(-65,65)));
+      if(passXY('ground',mx,my)){G.mines.push({x:mx|0,y:my|0,team,arm:G.t+2.5,dt:{}});laid++;}}
+    if(laid)G.mineV=(G.mineV|0)+1;pushP(x,y,70,60,330,'shell',1,0);
+    FXE('txt',[x|0,y|0,'SCATTER MINES',team,-2]);return true;}
+  if(FFL_BLOC[f]==='RES'){
+    G.tRails=G.tRails||[];G.tRails.push({x:x|0,y:y|0,t:G.t+10,team,dmg:105,r:65,n:4});
+    FXE('txt',[u.x|0,u.y|0,'TIMED RAIL SET',team,-2]);return true;}
+  if(f==='RU'||f==='IN'){
+    pushP(x,y,140,WP_R*1.25,310,'shell',1,1);FXE('txt',[u.x|0,u.y|0,ffArtyInfo(f).n.toUpperCase(),team,-2]);return true;}
+  return false;}
+
+// Leader cast faction extensions (strictly additive — preserves leaders.mjs assertions)
+function ffLdPost(team,k,x,y){const T=G.teams[team];if(!T)return;const f=T.fac,lu=typeof LDU!=='undefined'?LDU[team]:null;
+  if(f==='IR'){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='arty'||e.s.cls==='drone'||e.kind==='bmt'))e.ffRofT=G.t+15;}
+  else if(f==='RS'&&lu){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)&&Math.hypot(e.x-lu.x,e.y-lu.y)<340){e.hp=Math.min(e.max,e.hp+e.max*.15);e.ambT=G.t+6;}}
+  else if(f==='DW'&&lu){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&(/Technical/.test(e.s.name||'')||isInf(e.s)))e.ffSpdT=G.t+20;}
+  else if(f==='RV'&&k==='u'&&lu){const p=nearestPassXY('ground',lu.x+32,lu.y+18);if(p&&!popFull(T,'aa',1,f))addUnit(team,'aa',p[0],p[1]);}
+  else if(f==='KP'&&lu){let best=null,bd=1e18;for(const e of G.ents)if(e.isB&&e.team===team&&!e.dead&&e.built>=1&&(e.kind==='factory'||e.kind==='barracks')){const d=(e.x-lu.x)**2+(e.y-lu.y)**2;if(d<bd){bd=d;best=e;}}if(best){best.heroFac=1;FXE('txt',[best.x|0,best.y|0,'HERO FACTORY',team,-2]);}}}
+
+// Hero squad signature post-effects
+function ffHeroPost(u){if(!u||u.dead)return;const T=G.teams[u.team];if(!T)return;const f=T.fac;
+  if(f==='US'){for(let i=0;i<2;i++)addStrike(u.x+simRnd(-180,180),u.y+simRnd(-180,180),1.8+i*.6,52,180,u.team,'');}
+  else if(f==='RS'){u.detT=0;for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===u.team&&isInf(e.s)&&Math.hypot(e.x-u.x,e.y-u.y)<260)e.hp=Math.min(e.max,e.hp+e.max*.2);}
+  else if(f==='UA'){for(let i=0;i<3;i++){const tg=heroFoe(u,380,e=>!e.isB&&isVeh(e.s));if(tg)applyDmg(tg,130,'at',u.team,u,0);}}
+  else if(f==='RU'){const tg=heroFoe(u,480,e=>e.isB||e.s.cls==='tank');if(tg)addStrike(tg.x,tg.y,1.4,44,320,u.team,'');}
+  else if(f==='IL'){const tg=heroFoe(u,340,e=>e.isB&&(e.kind==='sam'||e.kind==='turret'||e.kind==='coast'));if(tg){koSet(tg,8,'emp');FXE('txt',[tg.x|0,tg.y|0,'DISABLED',u.team,tg.team]);}}
+  else if(f==='PK'){if(!G.mines)G.mines=[];for(let i=0;i<3;i++){const a=i*2.094,mx=u.x+Math.cos(a)*40,my=u.y+Math.sin(a)*40;if(passXY('ground',mx,my))G.mines.push({x:mx|0,y:my|0,team:u.team,arm:G.t+2,dt:{}});}G.mineV=(G.mineV|0)+1;}
+  else if(f==='TR'){for(const e of G.ents)if(!e.dead&&!e.isB&&!ally(e.team,u.team)&&Math.hypot(e.x-u.x,e.y-u.y)<360)e.mark=G.t+10;}
+  else if(f==='IR'){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===u.team&&(e.s.cls==='arty'||e.kind==='bmt'))e.cd=Math.min(e.cd||0,.5);}}
+
+// Spawn hook: Hero Factory veterancy & call-sign assignment
+function ffOnSpawn(T,b,u){if(b&&b.heroFac&&u&&!u.isB){u.rank=Math.max(u.rank||0,1);FXE('txt',[u.x|0,u.y|0,'VETERAN',T.id,-2]);}}
+
+// Kill hook: War Momentum, UA Workshop Adaptation, Last-Stand Retaliation
+function ffOnKill(e,team,src,val){if(!e||e.sold)return;
+  if(team!=null&&!ally(team,e.team)&&G.teams[team]){const K=G.teams[team];
+    ffMomAdd(K,e.isB?14:Math.min(12,Math.max(2,val/140)));
+    if(K.fac==='UA'&&!e.isB){K.uaKills=(K.uaKills|0)+1;
+      const tier=K.uaKills>=18?3:K.uaKills>=12?2:K.uaKills>=6?1:0;
+      if(tier>(K.uaTier||0)){K.uaTier=tier;
+        const msg=['','Fiber-Optic FPVs unlocked (jam-resistant)!','Sea Baby Turbo unlocked (+30% vs capital ships)!','Trophy Salvage unlocked (+15% vehicle kill bonus)!'][tier];
+        log(K.id,'Workshop Adaptation Tier '+tier+': '+msg,'g');FXE('txt',[e.x|0,e.y|0,'ADAPTED T'+tier,K.id,-2]);}
+      if((K.uaTier||0)>=3&&isVeh(e.s))K.credits+=Math.round((e.s.cost||0)*.15);}}
+  // RU Retaliatory Launch if a >50%-charged Strike Center falls
+  if(e.isB&&e.kind==='uplink'&&G.teams[e.team]&&G.teams[e.team].fac==='RU'){
+    const V=G.teams[e.team];if(V.sup&&V.charge>=V.sup.charge*.5){V.charge=0;
+      let foe=null;if(team!=null&&team!==e.team)foe=typeof hqOf==='function'?hqOf(team):null;
+      const tx=foe?foe.x:e.x,ty=foe?foe.y:e.y;for(let i=0;i<3;i++)addStrike(tx+simRnd(-110,110),ty+simRnd(-110,110),2.6+i*.5,95,420,e.team,'');
+      log(e.team,'Retaliatory Protocol launched from destroyed Strike Center!','w',tx,ty);}}
+  // IL Heroic Merkava laser-mark on kill
+  if(src&&!src.isB&&src.rank>=3&&G.teams[src.team]&&G.teams[src.team].fac==='IL'&&src.kind==='tank')ffMomAdd(G.teams[src.team],6);}
+
+// Opening Gambits, Timed Rocket Rails, Retrofits auto-effects, MEDEVAC, Last-Stand, SA Overclock, AI Stances
+function fflTick(dt){if(!G||!G.teams||MODE==='client')return;
+  const TS=G.teams;
+  // Timed Rocket Rails (Resistance artillery special)
+  if(G.tRails&&G.tRails.length){for(let i=G.tRails.length-1;i>=0;i--){const r=G.tRails[i];if(G.t<r.t)continue;G.tRails.splice(i,1);
+    if(r.mark){for(const e of G.ents)if(!e.dead&&!ally(e.team,r.team)&&Math.hypot(e.x-r.x,e.y-r.y)<(r.r||130))e.mark=G.t+8;continue;}
+    for(let k=0;k<r.n;k++)addStrike(r.x+simRnd(-52,52),r.y+simRnd(-52,52),.8+k*.35,r.r,r.dmg,r.team,'');
+    FXE('txt',[r.x,r.y,'TIMED SALVO!',r.team,-2]);}}
+  // Periodic 1 s sweep
+  G.fflT=(G.fflT||0)-dt;if(G.fflT>0)return;G.fflT=1;
+  const tNow=G.t;
+  for(let ti=0;ti<TS.length;ti++){const T=TS[ti];if(!T||T.reb||T.out||T.dummy)continue;const f=T.fac;
+    // Opening Gambits once per match (excluded from Test Range / Sandbox)
+    if(!T.opInit&&tNow>=1.2&&G.battle&&!G.sandbox){T.opInit=1;const hq=typeof hqOf==='function'?hqOf(ti):null;
+      if((f==='US'||f==='IL')&&hq){T.reveals.push({x:MAPW/2,y:MAPH/2,r:460,t:12});log(ti,'Opening Intel: satellite pass scanning the center.','g',MAPW/2,MAPH/2);}
+      else if(f==='UA'&&hq){const p=nearestPassXY('ground',hq.x+48,hq.y+28);if(p&&!popFull(T,'recon',1,f)){addUnit(ti,'recon',p[0],p[1]);log(ti,'Aerorozvidka scout team deployed at HQ.','g',p[0],p[1]);}}
+      else if(f==='SA'||f==='AE'){T.credits+=300;log(ti,'Opening Reserve: +$300 treasury funds ready.','g');}
+      else if((f==='RS'||f==='DW'||f==='OB')&&G.oil&&G.oil[0]){T.reveals.push({x:G.oil[0].x,y:G.oil[0].y,r:280,t:18});}
+      else if(f==='RU'||f==='KP'){T.opRush=tNow+45;log(ti,'Rapid Staging: +16% early build speed for 45 s.','g');}}
+    // SA Petro-Overclock drain
+    if(ffHasSt(T,'over')){if(T.credits>=5)T.credits-=5;else{T.fSt=1;T.fStCd=tNow+20;log(ti,'Petro-Overclock stopped — low funds. Switched to Sovereign Reserve.','w');}}
+    // Passive bloc/stance/last-stand checks
+    if(G.battle){let hqAlive=false,tunAlive=0,carrAlive=false;
+      for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.team!==ti)continue;
+        if(e.isB&&e.kind==='hq')hqAlive=true;
+        else if(e.isB&&(e.kind==='tunnel'||e.kind==='fort')&&e.built>=1)tunAlive++;
+        else if(!e.isB&&e.kind==='carrier')carrAlive=true;}
+      if(!hqAlive&&((FFL_BLOC[f]==='RES'&&tunAlive>=2)||((f==='US'||f==='GB')&&carrAlive))){T.credits+=4;if(!T.lsMsg){T.lsMsg=1;log(ti,carrAlive?'Floating Carrier Command active!':'Underground Tunnel Command active!','g');}}
+      // UA Fortress Mobilization below 40% HQ HP
+      if(f==='UA'&&!T.lsDone){const hq=typeof hqOf==='function'?hqOf(ti):null;if(hq&&hq.hp>0&&hq.hp<hq.max*.4){T.lsDone=1;
+        for(let i=0;i<3;i++){const p=nearestPassXY('ground',hq.x+simRnd(-60,60),hq.y+simRnd(-60,60));if(p)addUnit(ti,'inf',p[0],p[1]);}
+        log(ti,'Fortress City Mobilization: volunteers rallying at HQ!','g',hq.x,hq.y);}}}
+    // AI smart directive switching every 25 s
+    if(T.ai&&tNow>=(T.ffAiT||30)){T.ffAiT=tNow+25;if((T.fStCd||0)<=tNow){const want=T.credits<700?0:tNow>240?1:0;if((T.fSt|0)!==want)ffSetStance(ti,want);}}}
+  // Per-unit active flavor ticks (mine-plow, dozer-blade, RU garrison fortify, MEDEVAC, IL Heroic mark, Firepower auto-smoke)
+  const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.team<0)continue;const T=TS[e.team];if(!T||T.reb)continue;
+    if(e.isB){if(e.kind==='garrison'&&T.fac==='RU'&&e.civ&&e.civ.occ&&e.civ.occ.length){if(!e.ffFortT)e.ffFortT=tNow+15;}else e.ffFortT=0;continue;}
+    if(e.ffPlow&&G.mines&&G.mines.length){for(let mi=G.mines.length-1;mi>=0;mi--){const mn=G.mines[mi];if(!mn.nav&&!ally(mn.team,e.team)&&Math.hypot(mn.x-e.x,mn.y-e.y)<52){mn.done=true;G.mines.splice(mi,1);FXE('boom',[mn.x|0,mn.y|0,8,0]);FXE('txt',[mn.x|0,mn.y|0,'CLEARED',e.team,-1]);G.mineV=(G.mineV|0)+1;}}}
+    if(e.ffBlade&&G.rubN&&typeof rubFind==='function'){const rk=rubFind(e,58);if(rk>=0&&typeof rubDo==='function'){rubDo(rk);FXE('txt',[e.x|0,e.y|0,'CLEARED',e.team,-2]);}}
+    if(e.kind==='airlift'&&(T.fac==='US'||T.fac==='IL')&&G.wnd&&G.wnd.length){
+      for(let wi=G.wnd.length-1;wi>=0;wi--){const w=G.wnd[wi];if(ally(w.team,e.team)&&Math.hypot(w.x-e.x,w.y-e.y)<72){if(typeof wndRevive==='function'){wndRevive(w);if(typeof wndDrop==='function')wndDrop(wi,'MEDEVAC');ffMomAdd(T,5);}break;}}}
+    if(e.rout>tNow&&(T.fac==='IL'||T.fac==='SA'||T.fac==='AE')&&typeof hasSmoke==='function'&&hasSmoke(e)&&!(e.smkCd>tNow))popSmoke(e);}
+  // RES staggered bloc salvo saturation
+  if(G.resSalvoT&&G.resSalvoT<tNow)G.resSalvoT=0;}
+
+// Patch helpers cleanly for existing sub-modules (guarded & idempotent)
+function ffHookSubmodules(){if(ffHookSubmodules._ok)return;ffHookSubmodules._ok=1;
+  if(typeof ldCast==='function'){const _lc=ldCast;ldCast=function(team,k,x,y){const ok=_lc.apply(this,arguments);if(ok)try{ffLdPost(team,k,x,y);}catch(_){}return ok;};}
+  if(typeof heroAbility==='function'){const _ha=heroAbility;heroAbility=function(u){const ok=_ha.apply(this,arguments);if(ok)try{ffHeroPost(u);}catch(_){}return ok;};}
+  if(typeof droneLinkK==='function'){const _dl=droneLinkK;droneLinkK=function(u){const r=_dl.apply(this,arguments);const T=u&&G&&G.teams&&G.teams[u.team];if(T&&((T.fac==='UA'&&u.kind==='fpvt'&&(u.rank>=1||(T.uaTier||0)>=1))||ffHasSt(T,'kweb')))return{spd:1,rof:1,vis:1};return r;};}
+  if(typeof civBail==='function'){const _cb=civBail;civBail=function(c,s){if(s>=2&&c&&c.occ&&c.occ.length&&G&&G.teams){const T=G.teams[c.occ[0].team];if(T&&msOf(T.fac).rout===0)return;}return _cb.apply(this,arguments);};}
+  if(typeof sonarOf==='function'){const _so=sonarOf;sonarOf=function(m){let v=_so.apply(this,arguments);const T=m&&G&&G.teams&&G.teams[m.team];if(v>0&&T&&T.fac==='JP')v*=1.25;return v;};}
+  if(typeof cfBreak==='function'){const _cf=cfBreak;cfBreak=function(team,other){const ok=_cf.apply(this,arguments);if(ok&&G&&G.teams&&G.teams[team]&&G.teams[team].fac==='IL'){const b=G.ents.find(e=>e.isB&&e.kind==='uplink'&&e.team===other&&!e.dead),O=G.teams[other];if(b&&O&&O.sup&&O.charge>=O.sup.charge*.7)G.teams[team].oath=G.t+CF.OATH*.5;}return ok;};}
+  if(typeof ctGive==='function'){const _cg=ctGive;ctGive=function(from,to,amt){const f0=CF.AID_FEE;try{if(G&&G.teams&&G.teams[from]&&G.teams[to]&&blocOf(G.teams[from].fac)==='MEC'&&blocOf(G.teams[to].fac)==='MEC')CF.AID_FEE=0;return _cg.apply(this,arguments);}finally{CF.AID_FEE=f0;}};}
+  if(typeof ctGift==='function'){const _ct=ctGift;ctGift=function(team,ids,to){const c0=CF.GIFT_CD;try{if(G&&G.teams&&G.teams[team]&&G.teams[to]&&blocOf(G.teams[team].fac)==='EUR'&&blocOf(G.teams[to].fac)==='EUR')CF.GIFT_CD=Math.round(c0*.5);return _ct.apply(this,arguments);}finally{CF.GIFT_CD=c0;}};}
+  if(typeof ctTick==='function'){const _ck=ctTick;ctTick=function(dt){_ck.apply(this,arguments);if(G&&G.truce&&G.t%2<dt){for(const k in G.truce)if(G.truce[k]>G.t){const a=Math.floor(k/32),b=k%32,A=G.teams[a],B=G.teams[b];if(A&&B&&(A.fac==='SA'||A.fac==='AE'||A.fac==='CN'||B.fac==='SA'||B.fac==='AE'||B.fac==='CN')){A.credits+=2;B.credits+=2;}}}};}
+  if(typeof smokeBlock==='function'){const _sb=smokeBlock;smokeBlock=function(x0,y0,x1,y1){return _sb.apply(this,arguments);};}}
+ffHookSubmodules();
 let BORDER_TEX=null;
 /* ================= 3D ENGINE: renderer, terrain, water, models ================= */
 const cv=$('cv'),hud=$('hud'),hx=hud.getContext('2d'),mm=$('mm'),mx=mm.getContext('2d');
@@ -14452,6 +14874,493 @@ function bfView(dt){if(!G||G.over)return;
     if(Math.random()<dt*(3+6*h)){part({x:fx,y:fy,h:g0+1,vx:BFV.wx*.25,vy:BFV.wy*.25,vh:rnd(8,18),rise:rnd(14,24),add:true,c:Math.random()<.5?C_FIRE:C_FIRE2,s:rnd(6,13)*(.45+.55*k)*(h>=2.5?1.25:1),g:-3,d:rnd(.3,.65),a:.82*k});}
     if(k>0&&Math.random()<dt*1.8*k)part({x:fx,y:fy,h:g0+10,vx:BFV.wx*.7,vy:BFV.wy*.7,rise:rnd(24,40),c:C_DARK,c2:_BF_FIR_2,ck:.35,s:rnd(12,20)*(.55+.45*k),g:8,d:rnd(.75,1.3),a:.38*k});}}
 
+/* ===== Playable Cinema: Post Grade, Weather Sheen, Night Searchlights, Faction VFX & Unit Body Language =====
+   Strictly view-only (zero simulation mutations, zero Math.random in sim, zero ambient aircraft/drones).
+   All pools are bounded and lazily created; zero per-frame allocations in hot loops.
+   Respects QUAL.lv / SET.gfx and preserves SOLB instancing, SELR brackets, ORDM, and _dieB/_dieD caps. */
+
+const CIN={
+  G:null,hooked:0,postHooked:0,
+  flashSpike:0,wet:0,cloudT:0,
+  heat:{},lastPos:new WeakMap(),
+  spins:[],chutes:[],ships:[],birds:[],souvenirs:[],
+  birdG:null,birdM:null,beamPool:[],beacPool:[],lightPool:[],
+  laserPool:[],synLines:[],synMat:null,souvPool:[],
+  baseRough:0.86,baseMetal:0.04,terrainRef:null,
+  tmpV:null,tmpV2:null,lastDt:0.016,
+  _lastScanT:0,_facCache:{x:-9e9,y:-9e9,t:-9,f:'',b:''}
+};
+
+function _cinLow(){return (typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||(typeof SET!=='undefined'&&SET&&SET.gfx==='low')||(typeof fxLv==='function'&&fxLv()>=2);}
+function _cinBudget(){return typeof fxPH==='function'&&fxPH()?0.5:_cinLow()?0.4:1;}
+function _cinReset(){
+  if(CIN.G===G)return;CIN.G=G;
+  CIN.flashSpike=0;CIN.wet=0;CIN.cloudT=0;
+  for(const k in CIN.heat)delete CIN.heat[k];
+  const det=arr=>{for(let i=0;i<arr.length;i++)if(arr[i]&&arr[i].m&&arr[i].m.parent)arr[i].m.parent.remove(arr[i].m);arr.length=0;};
+  det(CIN.spins);det(CIN.chutes);det(CIN.ships);det(CIN.birds);CIN.souvenirs.length=0;
+  const hide=arr=>{for(let i=0;i<arr.length;i++)if(arr[i]&&arr[i].m)arr[i].m.visible=false;};
+  hide(CIN.beamPool);hide(CIN.beacPool);hide(CIN.lightPool);hide(CIN.laserPool);hide(CIN.souvPool);
+  for(let i=0;i<CIN.synLines.length;i++)CIN.synLines[i].visible=false;
+  CIN.terrainRef=null;
+}
+
+// Faction tracer / exhaust palette lookup (cached per tiny blast vicinity)
+function _cinPalette(x,y){
+  const C=CIN._facCache,tNow=(G&&G.t)||0;
+  if(C.t===tNow&&Math.abs(C.x-x)<14&&Math.abs(C.y-y)<14)return C;
+  let fac='',bloc='';
+  if(G&&G.ents&&G.teams){
+    let bd=95*95;
+    for(let i=0;i<G.ents.length;i++){
+      const e=G.ents[i];if(e.dead||e.team<0)continue;
+      const dx=e.x-x,dy=e.y-y,d=dx*dx+dy*dy;
+      if(d<bd){bd=d;const T=G.teams[e.team];if(T)fac=T.fac||'';}
+    }
+    if(fac&&typeof FFL_BLOC!=='undefined')bloc=FFL_BLOC[fac]||'';
+  }
+  C.x=x;C.y=y;C.t=tNow;C.f=fac;C.b=bloc;
+  return C;
+}
+function _cinTracerRGB(fac,bloc){
+  if(fac==='IN')return [2.9,0.72,0.52];           // crimson
+  if(fac==='IL'||bloc==='MEC')return [0.95,2.0,3.2]; // crisp blue-white
+  if(bloc==='EUR')return [0.75,2.85,1.05];        // emerald green
+  if(bloc==='RES')return [3.1,2.45,1.05];         // golden-white ribbon
+  if(bloc==='WST')return [2.85,1.45,0.85];        // warm red-amber / blue-white mix
+  return [2.9,2.0,0.85];
+}
+function _cinSmokeRGB(fac,bloc){
+  if(bloc==='RES')return [0.94,0.86,0.68];
+  if(bloc==='EUR')return [0.72,0.80,0.74];
+  if(fac==='IL'||fac==='US')return [0.88,0.92,0.97];
+  return [0.84,0.82,0.78];
+}
+
+// Wrap FXH methods idempotently (no duplication of cookoff/turret toss in 05-fx3d.js)
+function _cinHookFX(){
+  if(CIN.hooked||typeof FXH==='undefined')return;CIN.hooked=1;
+  const _muz=FXH.muz,_pj=FXH.pj,_boom=FXH.boom,_die=FXH.die,_rico=FXH.rico,_smoke=FXH.smoke,_halo=FXH.halo,_tr=FXH.tr;
+
+  if(_tr)FXH.tr=function(x1,y1,h1,x2,y2,h2,flak){
+    _tr.apply(this,arguments);
+    if(_cinLow()||!inView(x1,y1,.3))return;
+    if(Math.random()<.45*_cinBudget()){
+      const p=_cinPalette(x1,y1);
+      if(p.f){
+        const rgb=_cinTracerRGB(p.f,p.b);
+        addTracer(x1,h1,y1,x2,h2,y2,.075,rgb[0],rgb[1],rgb[2],flak?.95:.62,flak?30:22);
+      }
+    }
+  };
+
+  if(_muz)FXH.muz=function(x,y,h,a,s){
+    _muz.apply(this,arguments);
+    if(_cinLow()||!inView(x,y,.2))return;
+    const p=_cinPalette(x,y),ca=Math.cos(a),sa=Math.sin(a);
+    // Twin howitzer / heavy cannon side muzzle-brake plumes
+    if(s>=12){
+      const sc=_cinSmokeRGB(p.f,p.b);
+      for(const k of [-1,1]){
+        part({x:x+ca*4-sa*k*3.2,y:y+sa*4+ca*k*3.2,h:h+.6,vx:-sa*k*rnd(34,62)+ca*10,vy:ca*k*rnd(34,62)+sa*10,vh:rnd(2,9),f:.22,rise:rnd(3,7),c:sc,s:rnd(5,8.5),g:10,d:rnd(.45,.75),a:.38,prio:0});
+      }
+    }
+    // Track barrel heat for ember shimmer on sustained fire
+    const hk=((x/18)|0)+'_'+((y/18)|0),now=performance.now();
+    const prev=CIN.heat[hk];
+    const v=prev?Math.min(5,prev.v*Math.max(0,1-(now-prev.t)/4000)+(s>=10?1.2:.45)):(s>=10?1.2:.45);
+    if(!prev&&Object.keys(CIN.heat).length>=64){for(const k in CIN.heat)if(now-CIN.heat[k].t>4000)delete CIN.heat[k];if(Object.keys(CIN.heat).length>=64)for(const k in CIN.heat){delete CIN.heat[k];break;}}
+    CIN.heat[hk]={v,t:now};
+    if(v>2.6&&!_cinLow()){
+      part({x:x+ca*s*.4,y:y+sa*s*.4,h:h+.8,vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(14,28),add:true,c:[3.2,1.15,.25],s:rnd(1.3,2.2),d:rnd(.22,.4),a:.82,prio:0});
+    }
+  };
+
+  if(_pj)FXH.pj=function(x,y,h,tx,ty,th,spd,wpn,rocket){
+    _pj.apply(this,arguments);
+    if(_cinLow()||!inView(x,y,.2))return;
+    // RPG / ATGM / rocket rear backblast cone
+    if(rocket||wpn==='at'){
+      const d=Math.max(1,Math.hypot(tx-x,ty-y)),bx=-(tx-x)/d,by=-(ty-y)/d;
+      const p=_cinPalette(x,y),sc=_cinSmokeRGB(p.f,p.b);
+      for(let i=0;i<(wpn==='at'?4:6);i++){
+        const sp=rnd(-0.45,0.45),ca=bx*Math.cos(sp)-by*Math.sin(sp),sa=bx*Math.sin(sp)+by*Math.cos(sp),vv=rnd(38,85);
+        part({x:x+bx*2,y:y+by*2,h:h+.5,vx:ca*vv,vy:sa*vv,vh:rnd(4,14),f:.2,rise:rnd(3,8),c:i<2?[2.6,1.65,.65]:sc,add:i<2,s:i<2?rnd(2.6,4.2):rnd(4.5,8.5),g:i<2?4:11,d:i<2?.14:rnd(.45,.85),a:i<2?.88:.44,prio:0});
+      }
+    }
+  };
+
+  if(_boom)FXH.boom=function(x,y,s,big,h){
+    _boom.apply(this,arguments);
+    if(!G||G.headless)return;
+    // Large blast iris flash recovery (handled smoothly in post pass)
+    if((big||s>=28)&&inView(x,y,.35)){
+      CIN.flashSpike=Math.min(0.24,CIN.flashSpike+(big?.12:.06));
+      if(typeof postConc==='function'&&big)postConc(.08);
+    }
+    // Material-matched splash geyser / sparks
+    if(!_cinLow()&&inView(x,y,.25)){
+      const surf=typeof impactSurf==='function'?impactSurf(x,y):'desert';
+      if(surf==='water'){
+        const g0=typeof groundH==='function'?groundH(x,y):0;
+        for(let i=0;i<(big?8:4);i++){
+          part({x:x+rnd(-5,5),y:y+rnd(-5,5),h:g0+2,vx:rnd(-16,16),vy:rnd(-16,16),vh:rnd(big?58:32,big?120:72),f:.5,grav:1,c:[.86,.93,.98],s:rnd(big?6:3.5,big?12:7),g:6,d:rnd(.65,1.2),a:.78,prio:0});
+        }
+      }else if(surf==='hard'&&big){
+        const g0=typeof groundH==='function'?groundH(x,y):(h||0);
+        for(let i=0;i<5;i++){
+          part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g0+4,vx:rnd(-45,45),vy:rnd(-45,45),vh:rnd(40,95),f:.65,grav:1,add:true,c:[2.8,1.9,.65],s:rnd(1.5,2.5),d:rnd(.28,.55),a:.9,prio:0});
+        }
+      }
+      // Startle birds from nearby woods
+      _cinStartleBirds(x,y,big?5:3);
+    }
+  };
+
+  if(_rico)FXH.rico=function(x1,y1,x2,y2){
+    _rico.apply(this,arguments);
+    if(_cinLow()||!inView(x2,y2,.2))return;
+    const dx=x2-x1,dy=y2-y1,d=Math.max(1,Math.hypot(dx,dy)),bx=-dx/d,by=-dy/d,g0=groundH(x2,y2)+2.5;
+    for(let i=0;i<4;i++){
+      const a=Math.atan2(by,bx)+rnd(-.8,.8),v=rnd(48,105);
+      part({x:x2,y:y2,h:g0,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(18,52),f:.62,grav:1,add:true,c:[3.2,2.2,.8],s:rnd(1.1,2.0),d:rnd(.18,.36),a:.92,prio:0});
+    }
+  };
+
+  if(_smoke)FXH.smoke=function(x,y,r){
+    _smoke.apply(this,arguments);
+    if(_cinLow()||!inView(x,y,.35))return;
+    const p=_cinPalette(x,y),sc=_cinSmokeRGB(p.f,p.b),g0=groundH(x,y)+4;
+    for(let i=0;i<8;i++){
+      const a=rnd(0,6.28),dd=rnd(0,r*.55);
+      part({x:x+Math.cos(a)*dd,y:y+Math.sin(a)*dd,h:g0,vh:rnd(3,9),rise:rnd(3,8),c:sc,s:rnd(18,30),g:3,d:rnd(6,10),a:.38,prio:0});
+    }
+  };
+
+  if(_halo)FXH.halo=function(x,y,r,c){_halo.apply(this,arguments);};
+
+  if(_die)FXH.die=function(id,x,y,ki,isB,team){
+    const o=typeof OBJ!=='undefined'?OBJ.get(id):null;
+    const kind=typeof KINDS!=='undefined'?KINDS[ki]:'';
+    const st=!isB&&typeof BASE!=='undefined'?BASE[kind]:null;
+    const isAir=st&&st.dom==='air',isNav=st&&st.dom==='naval';
+    const oy=o?o.position.y:(typeof groundH==='function'?groundH(x,y)+45:45);
+    const orot=o?o.rotation.y:0;
+
+    // Record match souvenir marker for major structures
+    if(isB&&(kind==='hq'||kind==='uplink'||kind==='fort')&&CIN.souvenirs.length<8){
+      CIN.souvenirs.push({x,y,kind,col:(G&&G.teams&&G.teams[team]&&G.teams[team].color)||'#ff8c42',t:(G&&G.t)||0});
+    }
+
+    // Visual-only helo spin-down / jet banking chute / naval sinking tilt clones (never keep original OBJ)
+    if(!_cinLow()&&!(G&&G.headless)&&inView(x,y,.35)){
+      if(isAir&&kind==='heli'&&CIN.spins.length<4){
+        const grp=new THREE.Group();
+        const body=new THREE.Mesh(_cinGeo('box'),_cinMat(0x2d302c,.95));body.scale.set(8,3.2,14);grp.add(body);
+        const rot=new THREE.Mesh(_cinGeo('box'),_cinMat(0x161816,.9));rot.scale.set(16,.4,1.2);rot.position.y=2.2;grp.add(rot);
+        grp.position.set(x,oy,y);grp.rotation.y=orot;SCN.add(grp);
+        CIN.spins.push({m:grp,rot,x,y,h:oy,vx:rnd(-18,18),vz:rnd(-18,18),vh:-10,t:0,d:2.6});
+      }else if(isAir&&kind==='jet'&&CIN.chutes.length<4){
+        const grp=new THREE.Group();
+        const canopy=new THREE.Mesh(_cinGeo('dome'),_cinMat(0xf0e4cf,.92));canopy.scale.set(3.2,2.2,3.2);canopy.position.y=2.6;grp.add(canopy);
+        const pilot=new THREE.Mesh(_cinGeo('box'),_cinMat(0x2e352d,.95));pilot.scale.set(.9,1.8,.9);grp.add(pilot);
+        grp.position.set(x,Math.max(oy+10,groundH(x,y)+45),y);SCN.add(grp);
+        CIN.chutes.push({m:grp,x,y,h:grp.position.y,t:0,d:5.8,ph:rnd(0,6.28)});
+        for(let i=0;i<6;i++)part({x:x+rnd(-6,6),y:y+rnd(-6,6),h:oy,vx:rnd(-28,28),vy:rnd(-28,28),vh:rnd(-8,12),c:[.2,.2,.2],s:rnd(6,12),g:8,d:rnd(1.1,2.0),a:.7,prio:0});
+      }else if(isNav&&CIN.ships.length<4){
+        const grp=new THREE.Group();
+        const hull=new THREE.Mesh(_cinGeo('box'),_cinMat(0x3a4248,.92));hull.scale.set(12,6,34);grp.add(hull);
+        const sup=new THREE.Mesh(_cinGeo('box'),_cinMat(0x4b5358,.9));sup.scale.set(7,7,10);sup.position.set(0,5,-2);grp.add(sup);
+        grp.position.set(x,groundH(x,y)+2,y);grp.rotation.y=orot;SCN.add(grp);
+        CIN.ships.push({m:grp,x,y,y0:grp.position.y,t:0,d:5.2,tilt:(Math.random()<.5?-1:1)*.42});
+        for(let i=0;i<10;i++)part({x:x+rnd(-12,12),y:y+rnd(-12,12),h:groundH(x,y)+2,vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(26,64),f:.5,grav:1,c:[.85,.92,.98],s:rnd(5,10),g:6,d:rnd(.9,1.5),a:.72,prio:0});
+      }
+    }
+    _die.apply(this,arguments);
+  };
+}
+
+// Shared cached low-poly geometries & materials (zero repeated allocation)
+const _CIN_GEO={},_CIN_MAT={};
+function _cinGeo(k){
+  if(_CIN_GEO[k])return _CIN_GEO[k];
+  let g;
+  if(k==='box')g=new THREE.BoxGeometry(1,1,1);
+  else if(k==='cone')g=new THREE.ConeGeometry(1,1,10,1,true);
+  else if(k==='sph')g=new THREE.SphereGeometry(1,8,6);
+  else if(k==='dome')g=new THREE.SphereGeometry(1,8,6,0,Math.PI*2,0,Math.PI*.55);
+  else if(k==='ring')g=new THREE.RingGeometry(.72,1,20);
+  else if(k==='tri')g=new THREE.ConeGeometry(1,2.2,3);
+  else g=new THREE.BoxGeometry(1,1,1);
+  _CIN_GEO[k]=g;return g;
+}
+function _cinMat(col,op,add){
+  const k=col+'_'+(op||1)+'_'+(add?1:0);
+  if(_CIN_MAT[k])return _CIN_MAT[k];
+  const m=new THREE.MeshBasicMaterial({color:col,transparent:(op||1)<1||!!add,opacity:op||1,depthWrite:!add&&(op||1)>=1,side:add||op<1?THREE.DoubleSide:THREE.FrontSide,blending:add?THREE.AdditiveBlending:THREE.NormalBlending});
+  _CIN_MAT[k]=m;return m;
+}
+
+// Startled bird flocks from M.woods on explosions (purely organic ground wildlife, no aircraft)
+function _cinStartleBirds(x,y,count){
+  if(!G||!G.map||!G.map.woods||CIN.birds.length>=18||_cinLow())return;
+  const ws=G.map.woods;let hit=null;
+  for(let i=0;i<ws.length;i++){const w=ws[i],wx=w.x*WK,wy=w.y*WK,d=Math.hypot(wx-x,wy-y);if(d<w.r*WK+180){hit={x:wx,y:wy};break;}}
+  if(!hit)return;
+  const ang=Math.atan2(hit.y-y,hit.x-x)+rnd(-.6,.6);
+  const g0=groundH(hit.x,hit.y)+14;
+  for(let i=0;i<count&&CIN.birds.length<18;i++){
+    const m=new THREE.Mesh(_cinGeo('tri'),_cinMat(0x232528,.9));
+    m.scale.set(.9,.5,1.2);m.rotation.order='YXZ';m.userData.noDepth=true;
+    m.position.set(hit.x+rnd(-18,18),g0+rnd(0,12),hit.y+rnd(-18,18));
+    SCN.add(m);
+    CIN.birds.push({m,vx:Math.cos(ang+rnd(-.35,.35))*rnd(48,74),vz:Math.sin(ang+rnd(-.35,.35))*rnd(48,74),vh:rnd(14,28),t:0,d:rnd(3.2,5.0),ph:rnd(0,6.28)});
+  }
+}
+
+// Hook postGrade / lookPost cleanly for flash iris spike, heat grade, and wind-synced cloud shadows
+function _cinHookPost(){
+  if(CIN.postHooked||typeof POST==='undefined'||!POST.mFinal)return;
+  CIN.postHooked=1;
+  if(typeof postGrade==='function'){
+    const _pg=postGrade;
+    postGrade=function(F){
+      _pg.apply(this,arguments);
+      // Add subtle AU.heat tension warmth & contrast during heavy combat
+      const heat=(typeof AU!=='undefined'&&AU.heat)||0;
+      if(heat>.08&&F.tg&&F.tsat){
+        const k=Math.min(1,heat)*.055;
+        F.tg.value.set(F.tg.value.x*(1+k),F.tg.value.y*(1+k*.18),F.tg.value.z*(1-k*.55));
+        F.tsat.value*=1+k*.65;
+      }
+      // Blast iris flash recovery
+      if(CIN.flashSpike>.002&&F.flash){
+        F.flash.value=Math.max(F.flash.value||0,CIN.flashSpike);
+      }
+    };
+  }
+}
+
+// Main per-frame cinema update (hooked onto fxUpdate)
+function _cinTick(dt){
+  if(!G||!SCN||typeof R3==='undefined'||G.headless)return;
+  _cinReset();
+  _cinHookFX();
+  _cinHookPost();
+  CIN.lastDt=dt=Math.min(.1,Math.max(0,dt||.016));
+  const now=performance.now()*0.001,low=_cinLow();
+
+  // Decay flash iris spike
+  if(CIN.flashSpike>0)CIN.flashSpike=Math.max(0,CIN.flashSpike-dt*.48);
+
+  // Wind-synced AO cloud shadow scroll
+  if(typeof POST!=='undefined'&&POST.mAO&&POST.mAO.uniforms&&POST.mAO.uniforms.tt){
+    const wd=typeof bfWind==='function'?bfWind():{spd:8};
+    CIN.cloudT+=dt*(0.65+(wd.spd||8)*0.075);
+    POST.mAO.uniforms.tt.value=CIN.cloudT;
+  }
+
+  // Wet-ground sheen during & right after rain/storm
+  const wk=(G.wx&&G.wx.k)||'clear',wetTarget=(wk==='rain'||wk==='storm')?1:0;
+  CIN.wet+=(wetTarget-CIN.wet)*Math.min(1,dt*(wetTarget?.45:.022));
+  if(typeof TERRAIN!=='undefined'&&TERRAIN&&TERRAIN.material){
+    if(CIN.terrainRef!==TERRAIN){
+      CIN.terrainRef=TERRAIN;
+      if(typeof TERRAIN.material.roughness==='number')CIN.baseRough=TERRAIN.material.roughness;
+      if(typeof TERRAIN.material.metalness==='number')CIN.baseMetal=TERRAIN.material.metalness;
+    }
+    if(typeof TERRAIN.material.roughness==='number')TERRAIN.material.roughness=Math.max(.32,CIN.baseRough-CIN.wet*.42);
+    if(typeof TERRAIN.material.metalness==='number')TERRAIN.material.metalness=Math.min(.28,CIN.baseMetal+CIN.wet*.16);
+  }
+
+  // Update falling helos, pilot chutes, sinking ships, startled birds
+  for(let i=CIN.spins.length-1;i>=0;i--){
+    const s=CIN.spins[i];s.t+=dt;s.vh-=28*dt;s.h+=s.vh*dt;s.x+=s.vx*dt;s.y+=s.vz*dt;
+    s.m.position.set(s.x,s.h,s.y);s.m.rotation.y+=dt*8.5;s.rot.rotation.y+=dt*14;
+    if(Math.random()<.5)part({x:s.x,y:s.y,h:s.h,c:[.18,.18,.18],s:rnd(5,9),g:6,d:.7,a:.6,prio:0});
+    if(s.h<=groundH(s.x,s.y)+1||s.t>=s.d){SCN.remove(s.m);CIN.spins.splice(i,1);if(typeof boomFX==='function')boomFX(s.x,s.y,16,false,2);}
+  }
+  for(let i=CIN.chutes.length-1;i>=0;i--){
+    const c=CIN.chutes[i];c.t+=dt;c.h-=11*dt;
+    const sw=Math.sin(c.t*2.6+c.ph);
+    c.m.position.set(c.x+sw*5,c.h,c.y+Math.cos(c.t*1.8+c.ph)*3);c.m.rotation.z=sw*.28;
+    if(c.h<=groundH(c.x,c.y)+1||c.t>=c.d){SCN.remove(c.m);CIN.chutes.splice(i,1);}
+  }
+  for(let i=CIN.ships.length-1;i>=0;i--){
+    const s=CIN.ships[i];s.t+=dt;const u=s.t/s.d;
+    s.m.position.y=s.y0-u*u*12;s.m.rotation.z=s.tilt*u;s.m.rotation.x=u*.18;
+    if(s.t>=s.d){SCN.remove(s.m);CIN.ships.splice(i,1);}
+  }
+  for(let i=CIN.birds.length-1;i>=0;i--){
+    const b=CIN.birds[i];b.t+=dt;
+    const p=b.m.position;p.x+=b.vx*dt;p.z+=b.vz*dt;p.y+=b.vh*dt*(1-b.t/b.d*.6);
+    b.m.rotation.y=Math.atan2(b.vx,b.vz);b.m.scale.x=.65+Math.abs(Math.sin(b.t*14+b.ph))*.75;
+    if(b.t>=b.d){SCN.remove(b.m);CIN.birds.splice(i,1);}
+  }
+
+  // Match souvenir rings (HQ / Strike Center / Fortress destroyed)
+  for(let i=0;i<CIN.souvenirs.length;i++){
+    const sv=CIN.souvenirs[i];
+    let o=CIN.souvPool[i];
+    if(!o){
+      const m=new THREE.Mesh(_cinGeo('ring'),_cinMat(0xff9b42,.38,true));
+      m.rotation.x=-Math.PI/2;m.userData.noDepth=true;SCN.add(m);
+      o={m};CIN.souvPool.push(o);
+    }else if(o.m.parent!==SCN)SCN.add(o.m);
+    o.m.visible=!low;o.m.position.set(sv.x,groundH(sv.x,sv.y)+.85,sv.y);
+    o.m.scale.setScalar(sv.kind==='hq'?36:26);
+  }
+
+  // Night base searchlights & pulsing red emergency beacons on Low Power / disabled electronics
+  const isNight=typeof todLvl==='function'&&todLvl()===2;
+  const pwLow=!!(G.battle&&typeof pwView==='function'&&pwView().low);
+  let bi=0,li=0,lzi=0,ni=0;
+  if(!low&&G.ents&&typeof OBJ!=='undefined'){
+    const ents=G.ents;
+    for(let i=0;i<ents.length;i++){
+      const e=ents[i];if(e.dead||e.inTun||!e.vis)continue;
+      const o=OBJ.get(e.id);if(!o||!o.visible)continue;
+      const tNow=G.t||0;
+
+      // Laser-designator sky beams on marked enemies (e.mark > G.t)
+      if(e.mark>tNow&&lzi<4&&inView(e.x,e.y,.15)){
+        let lz=CIN.laserPool[lzi++];
+        if(!lz){
+          const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,220,0)]);
+          const m=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xff2c2c,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));
+          m.userData.noDepth=true;SCN.add(m);lz={m};CIN.laserPool.push(lz);
+        }else if(lz.m.parent!==SCN)SCN.add(lz.m);
+        lz.m.visible=true;lz.m.position.set(e.x,o.position.y+2,e.y);
+      }
+
+      if(e.isB){
+        // Night searchlights at HQ, Airfield, SAM
+        if(isNight&&li<6&&(e.kind==='hq'||e.kind==='airfield'||e.kind==='sam')&&!(e.dis>tNow)&&inView(e.x,e.y,.25)){
+          let bm=CIN.beamPool[li++];
+          if(!bm){
+            const g=_cinGeo('cone'),mt=_cinMat(0xffe9b8,.08,true);
+            const m=new THREE.Mesh(g,mt);m.scale.set(18,165,18);m.geometry=g;m.userData.noDepth=true;SCN.add(m);
+            bm={m};CIN.beamPool.push(bm);
+          }else if(bm.m.parent!==SCN)SCN.add(bm.m);
+          bm.m.visible=true;
+          const sw=Math.sin(now*.7+e.id*1.7)*.45;
+          bm.m.position.set(e.x,o.position.y+82,e.y);bm.m.rotation.set(.28,now*.35+e.id,sw);
+        }
+        // Pulsing red emergency beacon when Low Power or EMP-disabled
+        const elec=e.kind==='sam'||e.kind==='turret'||e.kind==='uplink'||e.kind==='idome'||e.kind==='radar'||e.kind==='airfield';
+        if(elec&&(e.dis>tNow||(pwLow&&e.team===ME))&&bi<10&&inView(e.x,e.y,.2)){
+          let bc=CIN.beacPool[bi++];
+          if(!bc){
+            const m=new THREE.Mesh(_cinGeo('sph'),_cinMat(0xff2820,.9,true));
+            m.scale.setScalar(4.2);m.userData.noDepth=true;SCN.add(m);bc={m};CIN.beacPool.push(bc);
+          }else if(bc.m.parent!==SCN)SCN.add(bc.m);
+          const pulse=.45+.55*Math.sin(now*7+e.id);
+          bc.m.visible=pulse>.25;bc.m.position.set(e.x,o.position.y+(e.size||36)*.45,e.y);bc.m.scale.setScalar(3.2+pulse*2.6);
+        }
+        // Radar dish stop when disabled
+        const P=o.userData.parts;if(P&&(P.radar||P.dish)){
+          const rd=P.radar||P.dish;if(!(e.dis>tNow)&&!(pwLow&&e.team===ME))rd.rotation.y+=dt*1.9;
+        }
+      }else{
+        // Unit body language micro-animations (never touches SOLB instanced batches)
+        const P=o.userData.parts;
+        if(P&&e.s){
+          // Hull accel/brake pitch & cannon recoil rock
+          const lp=CIN.lastPos.get(o);
+          if(lp){
+            const vx=(o.position.x-lp.x)/Math.max(.016,dt),vz=(o.position.z-lp.z)/Math.max(.016,dt);
+            const spd=Math.hypot(vx,vz),dv=spd-(lp.spd||0);
+            const wantPitch=Math.max(-.09,Math.min(.09,-dv*0.0028));
+            lp.p=(lp.p||0)+(wantPitch-(lp.p||0))*Math.min(1,dt*6);
+            if(P.hull)P.hull.rotation.x=lp.p;
+            // Idle turret ±20° overwatch scan when stationary and without target
+            if(P.turret&&spd<3&&!e.target&&e.s.dom==='ground'&&e.s.cls!=='inf'){
+              P.turret.rotation.y+=Math.sin(now*.55+e.id*1.3)*.0022;
+            }
+            // Victory celebration barrel elevation & flares
+            if(G.over&&typeof ally==='function'&&ally(e.team,ME)&&P.turret){
+              P.turret.rotation.x=-.22;
+              if(Math.random()<dt*.22&&inView(e.x,e.y,.2))part({x:e.x,y:e.y,h:o.position.y+12,vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(55,95),add:true,c:[2.8,2.2,.6],s:3.2,d:.85,a:.9,prio:0});
+            }
+            lp.x=o.position.x;lp.z=o.position.z;lp.spd=spd;
+          }else{
+            CIN.lastPos.set(o,{x:o.position.x,z:o.position.z,spd:0,p:0});
+          }
+          // Drone terminal dive pitch
+          if(e.s.cls==='drone'&&e.target&&!e.target.dead){
+            const dd=Math.hypot(e.target.x-e.x,e.target.y-e.y);
+            if(dd<110)o.rotation.x=.38;
+          }
+          // Exposed decoy wind-wobble
+          if(e.s.fake&&e.exp)o.rotation.z=Math.sin(now*3.4+e.id)*.07;
+          // Supply Truck cargo indicator (visible when carrying supplies)
+          if(e.kind==='truck'&&P.cargo)P.cargo.visible=(e.load||0)>0;
+        }
+        // Night vehicle headlights & ship port/starboard lights
+        if(isNight&&ni<16&&e.s&&e.s.dom!=='air'&&inView(e.x,e.y,.15)){
+          let lt=CIN.lightPool[ni++];
+          if(!lt){
+            const m=new THREE.Mesh(_cinGeo('sph'),_cinMat(0xfff1c4,.85,true));
+            m.scale.setScalar(2.4);m.userData.noDepth=true;SCN.add(m);lt={m};CIN.lightPool.push(lt);
+          }else if(lt.m.parent!==SCN)SCN.add(lt.m);
+          const fwd=o.rotation.y||0,off=(e.s.r||12)*.7;
+          lt.m.visible=true;
+          if(e.s.dom==='naval'){
+            lt.m.material=_cinMat((e.id&1)?0xff2e2a:0x2cff68,.9,true);
+            lt.m.position.set(e.x+Math.cos(fwd)*off,o.position.y+5,e.y-Math.sin(fwd)*off);
+          }else{
+            lt.m.material=_cinMat(0xfff1c4,.85,true);
+            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+          }
+        }
+      }
+    }
+  }
+  for(let i=li;i<CIN.beamPool.length;i++)CIN.beamPool[i].m.visible=false;
+  for(let i=bi;i<CIN.beacPool.length;i++)CIN.beacPool[i].m.visible=false;
+  for(let i=lzi;i<CIN.laserPool.length;i++)CIN.laserPool[i].m.visible=false;
+  for(let i=ni;i<CIN.lightPool.length;i++)CIN.lightPool[i].m.visible=false;
+
+  // Dashed placement synergy lines when placing Generator/Depot/SAM/Tunnel
+  _cinUpdateSynergy();
+}
+
+function _cinUpdateSynergy(){
+  let si=0;
+  const pl=G&&G.place;
+  if(pl&&typeof hoverXY!=='undefined'&&hoverXY&&G.ents){
+    const k=pl,hx=hoverXY[0],hy=hoverXY[1],gh=groundH(hx,hy)+3.5;
+    const match=(e)=>{
+      if(e.dead||!e.isB||e.team!==ME)return false;
+      if(k==='gen')return e.kind==='sam'||e.kind==='uplink'||e.kind==='turret'||e.kind==='airfield';
+      if(k==='depot')return e.kind==='factory'||e.kind==='barracks';
+      if(k==='sam'||k==='idome')return e.kind==='hq'||e.kind==='uplink'||e.kind==='factory';
+      if(k==='tunnel')return e.kind==='tunnel'||e.kind==='fort';
+      return false;
+    };
+    if(!CIN.synMat)CIN.synMat=new THREE.LineDashedMaterial({color:0x66e0ff,dashSize:9,gapSize:6,transparent:true,opacity:.72,depthTest:false});
+    for(let i=0;i<G.ents.length&&si<6;i++){
+      const e=G.ents[i];if(!match(e))continue;
+      if(Math.hypot(e.x-hx,e.y-hy)>460)continue;
+      let ln=CIN.synLines[si];
+      if(!ln){
+        const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(),new THREE.Vector3()]);
+        ln=new THREE.Line(g,CIN.synMat);ln.userData.noDepth=true;SCN.add(ln);CIN.synLines.push(ln);
+      }else if(ln.parent!==SCN)SCN.add(ln);
+      const pos=ln.geometry.attributes.position.array;
+      pos[0]=hx;pos[1]=gh;pos[2]=hy;pos[3]=e.x;pos[4]=groundH(e.x,e.y)+4;pos[5]=e.y;
+      ln.geometry.attributes.position.needsUpdate=true;ln.computeLineDistances();ln.visible=true;si++;
+    }
+  }
+  for(let i=si;i<CIN.synLines.length;i++)CIN.synLines[i].visible=false;
+}
+
+// Install cleanly by wrapping fxUpdate (runs once per frame after all modules have loaded)
+if(typeof fxUpdate==='function'){
+  const _fxu=fxUpdate;
+  fxUpdate=function(dt){_fxu.apply(this,arguments);try{_cinTick(dt);}catch(_){}};
+}
+_cinHookFX();
 /* ================= VIEW: scene sync, camera, HUD, fog, minimap ================= */
 const OBJ=new Map();let GHOST=null,GHOSTK=null,RALLY=null,fogT=0,PPU=1;const RV={rc:'',ss:'',fl:0};
 const QUAL={lv:0,fx:0,t:0,wait:10,ema:1/60,bad:0,good:0,caps:[1,.94,.88,.82,.76,.70],hz:60,dts:new Float32Array(180),dtTmp:new Float32Array(180),dtI:0,dtN:0,n:0,cost:1/120,fps:60};  // resolution steps relative to the screen's own pixel density (the old absolute steps 2/1.5/1.25/1 changed nothing on ordinary screens)
@@ -16644,7 +17553,7 @@ function specEvts(evs,SP){let L=[];for(const v of evs){if(!Array.isArray(v))cont
    index, unit stat blocks are shared through a table, and anything visual or derived is rebuilt after loading. */
 const CK_G=['truce','tOff','aidQ','t','nid','aiT','visT','visB','endT','over','bs','real','cbrTeams','mT','ecT','wx','wxN','fixWx','wxB','ssn','mines','mineV','nextSid','nextMid','smokes','shields','smugs','craters','ruins','aiTT','upN','sqOf','rng','_ffQ',
   'refs','leaf','refId','polA','spoofs','mban','mbanN','dug','dugN','dugV','dugId','lgd','ec','wnd','wndN','wndV','wndId','dams','damV','fln',
-  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','boccS'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
+  'todM','live','todH0','humA','rebT','radT','stT','gprT','supT','prT','tbT','pwT','dgT','n2T','lgT','wndS','bfWd','strikes','sq','pfTok','bfFire','bfScorch','bfHulk','bfSmS','bfT','auT','bfFxT','bfSent','bfNewSc','battle','reb','N','seed','mapKey','roadV','_fmQ','gridV','boccV','rubV','supBv','_mwT','_tauntT','repSt','wpZones','radScans','oilT','boccS','tRails','resSalvoT','fflT'];  // EW radar-spoof fake contacts and martyr banners (unit spfT, team mart/clr ride along on ents/teams); save games 2026-11-06: clocks, Conquest setup timer, strikes in flight
 const CK_TEAM_SKIP=new Set(['F','ai','id','fac','color','dark']);
 // (a unit that just went into a tunnel / the fortress / a city building is saved inside it: it leaves G.ents only at the
 // end of the sim step)
@@ -16717,7 +17626,7 @@ function ckDecode(ck){const byId=new Map(),S=ck.S,src=ck.ents,n=src.length,ents=
   return {ents,byId,dec,vsMask};}
 // Turn this page (currently a client in the battle) into the host, from a checkpoint.
 function ckRestore(ck){const N=G.teams.length;dugEnsure(ck.civ?ck.civ.length:0);const {ents,byId,dec,vsMask}=ckDecode(ck);  // dugout slots are added to the civ list after the map's own buildings: make room before refs are resolved
-  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];  // defaults for checkpoints from before these were saved
+  G.ents=ents;G.byId=byId;G.proj=[];G.strikes=[];G.timers=[];G.planes=[];G.out=[];G.spoofs=[];G.mban=[];G.mbanN=0;G._ewv=null;G.repSt=G.repSt||[];G.wpZones=G.wpZones||[];G.tRails=G.tRails||[];  // defaults for checkpoints from before these were saved
   for(const k in ck.g){const d=ck.g[k];G[k]=(d&&typeof d==='object')?JSON.parse(JSON.stringify(d)):d;}
   const _gv=ck.g.gridV,_bv=ck.g.boccV,_rv=ck.g.rubV;G._supC=null;G._rallyT=-1;G._commsT=-1;G.bgSig=null;if(G.bg)G.bg.clear();G._mBuilt=false;
   const reb=dec;
@@ -17250,12 +18159,12 @@ function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden|
     const rnt=`General rank ${T.rank}`+(pts>0?` · ${pts} point${pts>1?'s':''} to spend`:'');if(rn.textContent!==rnt)rn.textContent=rnt;
     const rbw=(nx?Math.min(1,(T.gxp-pr)/(nx-pr))*100:100)+'%';if(rb.style.width!==rbw)rb.style.width=rbw;
     const rtt=nx?`${Math.floor(T.gxp)}/${nx} XP`:'Max rank';if(rt.textContent!==rtt)rt.textContent=rtt;}
-  const md=$('mode'),mdSet=v=>{if(TOUCHUI){if(md.dataset.d!==v)md.dataset.d=v;}else{if(md.textContent!==v)md.textContent=v;}};if(G.place){if(md.hidden)md.hidden=false;mdSet(`Place ${STRUCT[G.place].name}`+(STRUCT[G.place].shore?' on the shore':'')+' · a Construction Vehicle will drive here and build it'+' · left-click to place (Shift: several) · right-click or Esc cancels');}else if(G.aim){if(md.hidden)md.hidden=false;mdSet(G.aim==='sup'&&swK==='wst'?`Right-click or right-drag a beam corridor for ${swName} · left-click or Esc cancels`:G.aim==='barrage'?`Right-click for circular barrage, or right-drag for a linear firing corridor · left-click or Esc cancels`:`Right-click a target for ${G.aim==='sup'?swName:powInfo(G.aim,G.teams[ME].fac).name} · left-click or Esc cancels`);}else if(G.uaim){if(md.hidden)md.hidden=false;mdSet(G.uaim==='wp'?'White Phosphorus shell: right-click a target area · left-click or Esc cancels':G.uaim==='swarm'?'Gunship Rocket Swarm: right-click a target area · left-click or Esc cancels':G.uaim==='navb'?'Naval Bombardment: right-click a distant target area · left-click or Esc cancels':G.uaim==='airpat'?'Guard Airspace (CAP): right-click an airspace zone to patrol · left-click or Esc cancels':G.uaim==='radscan'?'Active Radar Scan: right-click a bearing to sweep for 8 s (exposes radar) · left-click or Esc cancels':`${LDS.dl.a.n}: right-click a target · left-click or Esc cancels`);}else if(G.amove){if(md.hidden)md.hidden=false;mdSet('Attack-move: right-click a destination (hold & drag to line up) · left-click or Esc cancels');}else if(G.defm){if(md.hidden)md.hidden=false;mdSet('Defend area: right-click the spot to hold · left-click or Esc cancels');}else if(!md.hidden)md.hidden=true;if(TOUCHUI)touchHud(md);
+  const md=$('mode'),mdSet=v=>{if(TOUCHUI){if(md.dataset.d!==v)md.dataset.d=v;}else{if(md.textContent!==v)md.textContent=v;}};if(G.place){if(md.hidden)md.hidden=false;mdSet(`Place ${STRUCT[G.place].name}`+(STRUCT[G.place].shore?' on the shore':'')+' · a Construction Vehicle will drive here and build it'+' · left-click to place (Shift: several) · right-click or Esc cancels');}else if(G.aim){if(md.hidden)md.hidden=false;mdSet(G.aim==='sup'&&swK==='wst'?`Right-click or right-drag a beam corridor for ${swName} · left-click or Esc cancels`:G.aim==='barrage'?`Right-click for circular barrage, or right-drag for a linear firing corridor · left-click or Esc cancels`:`Right-click a target for ${G.aim==='sup'?swName:powInfo(G.aim,G.teams[ME].fac).name} · left-click or Esc cancels`);}else if(G.uaim){if(md.hidden)md.hidden=false;const _ai=typeof ffArtyInfo==='function'?ffArtyInfo(T.fac):{n:'White Phosphorus shell'};mdSet(G.uaim==='wp'?`${_ai.n}: right-click a target area · left-click or Esc cancels`:G.uaim==='swarm'?'Gunship Rocket Swarm: right-click a target area · left-click or Esc cancels':G.uaim==='navb'?'Naval Bombardment: right-click a distant target area · left-click or Esc cancels':G.uaim==='airpat'?'Guard Airspace (CAP): right-click an airspace zone to patrol · left-click or Esc cancels':G.uaim==='radscan'?'Active Radar Scan: right-click a bearing to sweep for 8 s (exposes radar) · left-click or Esc cancels':`${LDS.dl.a.n}: right-click a target · left-click or Esc cancels`);}else if(G.amove){if(md.hidden)md.hidden=false;mdSet('Attack-move: right-click a destination (hold & drag to line up) · left-click or Esc cancels');}else if(G.defm){if(md.hidden)md.hidden=false;mdSet('Defend area: right-click the spot to hold · left-click or Esc cancels');}else if(!md.hidden)md.hidden=true;if(TOUCHUI)touchHud(md);
   const s=G.sel.filter(e=>!e.dead);const el=$('info');
   const e0=s.length===1?s[0]:null;
   const pBld=!!(e0&&e0.isB&&e0.team===ME&&e0.built>=1&&CATS.includes(e0.kind));
   let cTxt='';if(e0&&!e0.isB&&e0.s&&e0.s.carrier){let act=0;for(const x of G.ents)if(!x.isB&&!x.dead&&x._carr===e0.id)act++;const rdy=e0._sorties==null?4:e0._sorties;cTxt=` · Air Wing ${rdy}/4`+(act?` (${act} airborne)`:'');}
-  let spTxt='';if(e0){spTxt=` ${Math.ceil(e0.hp)} / ${e0.max} HP`+(e0.isB&&e0.built<1?` · building ${Math.floor(e0.built*100)}%`:'')+((e0.dis>G.t||e0.disv)?(G.teams[e0.team]&&G.teams[e0.team].blk&&['sam','turret','coast','uplink'].includes(e0.kind)?' · NO POWER':' · HACKED'):'')+(pBld?(e0.q&&e0.q.length?` · Queue: ${e0.q.length}`:' · Idle'):'')+(e0.kind==='jet'?` · ${e0.landed?'parked':e0.airPat?'CAP patrol':'airborne'}`:'')+cTxt+(e0.mod>0?(['',' · RWS Pod',' · APS Cage',' · Cmd Relay'][e0.mod]||''):'')+(e0.isB&&e0.surgeT>G.t?` · Surge +50% (${Math.ceil(e0.surgeT-G.t)}s)`:'');}
+  let spTxt='';if(e0){const _e0f=(G.teams[e0.team]&&G.teams[e0.team].fac)||T.fac,_mi=e0.mod>0&&typeof ffModInfo==='function'?ffModInfo(_e0f,e0.mod):null,_si=e0.isB&&e0.surgeT>G.t&&typeof ffSurgeInfo==='function'?ffSurgeInfo(_e0f):null;spTxt=` ${Math.ceil(e0.hp)} / ${e0.max} HP`+(e0.isB&&e0.built<1?` · building ${Math.floor(e0.built*100)}%`:'')+((e0.dis>G.t||e0.disv)?(G.teams[e0.team]&&G.teams[e0.team].blk&&['sam','turret','coast','uplink'].includes(e0.kind)?' · NO POWER':' · HACKED'):'')+(pBld?(e0.q&&e0.q.length?` · Queue: ${e0.q.length}`:' · Idle'):'')+(e0.kind==='jet'?` · ${e0.landed?'parked':e0.airPat?'CAP patrol':'airborne'}`:'')+cTxt+(e0.mod>0?(_mi?` · ${_mi.s}`:(['',' · RWS Pod',' · APS Cage',' · Cmd Relay'][e0.mod]||'')):'')+(e0.isB&&e0.surgeT>G.t?` · ${_si?_si.n:'Surge'} (${Math.ceil(e0.surgeT-G.t)}s)`:'');}
   else if(s.length){const c={};for(const e of s)c[e.s.name]=(c[e.s.name]||0)+1;spTxt=' '+Object.entries(c).map(([n,v])=>`${v}× ${n}`).join(' · ');}
   else{spTxt=TOUCHUI?'Tap a unit or building to select it. Double-tap a unit to select all of that type on screen.':'Click to select units or a building. Double-click selects all of a type on screen.';}
   const ms=s.filter(e=>!e.isB).map(moraleOf).filter(Boolean);
@@ -19664,14 +20573,15 @@ function navbSel(){const us=tactOwn().filter(u=>u.kind==='ship'&&!(u.navbT>G.t))
 function airpatSel(){const us=tactOwn().filter(u=>u.kind==='jet');if(!us.length)return;G.uaim=G.uaim==='airpat'?null:'airpat';G.aim=null;G.place=null;G.amove=false;G.defm=false;G.lgM=null;G._supDrag=null;sfxUI(520);updateUI();}
 function radScanSel(){const us=tactOwn().filter(u=>u.kind==='cbr'&&!(u.radCd>G.t)&&!(u.dis>G.t));if(!us.length)return;G.uaim=G.uaim==='radscan'?null:'radscan';G.aim=null;G.place=null;G.amove=false;G.defm=false;G.lgM=null;G._supDrag=null;sfxUI(560);updateUI();}
 function ewJamSel(){const ids=tactOwn().filter(u=>u.kind==='ew'&&!(u.jamT>G.t)).map(u=>u.id);if(!ids.length)return;doAct({t:'ewjam',ids});sfxUI(560);updateUI();}
-function tmodSel(m){const ids=tactOwn().filter(u=>u.kind==='tank'&&!u.mod&&!(u.s&&/Technical/i.test(u.s.name||''))).map(u=>u.id);if(!ids.length)return;doAct({t:'tmod',ids,m});sfxUI(540);updateUI();}
+function tmodSel(m){const ids=tactOwn().filter(u=>typeof ffTechModOk==='function'?ffTechModOk(u):(u.kind==='tank'&&!u.mod&&!(u.s&&/Technical/i.test(u.s.name||'')))).filter(u=>!u.mod).map(u=>u.id);if(!ids.length)return;doAct({t:'tmod',ids,m});sfxUI(540);updateUI();}
 function surgeSel(){const ids=(G.sel||[]).filter(e=>e&&!e.dead&&e.isB&&e.team===ME&&e.built>=1&&!(e.dis>G.t)&&CATS.includes(e.kind)&&!(e.surgeCd>G.t)).map(e=>e.id);if(!ids.length)return;doAct({t:'surge',ids});sfxUI(580);updateUI();}
 function wallHintEl(){let h=document.getElementById('wallHint');if(!h){h=document.createElement('div');h.id='wallHint';h.style.cssText='position:fixed;z-index:54;left:50%;top:114px;transform:translateX(-50%);padding:7px 14px;border-radius:8px;background:linear-gradient(180deg,rgba(19,25,29,.95),rgba(11,15,18,.96));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.22);border-top:2px solid #e8c252;box-shadow:0 10px 28px rgba(0,0,0,.55);color:#f2ecdc;font:600 13px/1.35 system-ui,sans-serif;pointer-events:none;text-align:center;max-width:min(640px,calc(100vw - 260px))';h.hidden=true;document.body.append(h);}return h;}
 function tactRow(el,s){
+  const myFac=(G.teams&&G.teams[ME]&&G.teams[ME].fac)||'';
   if(s.length===1&&!s[0].isB&&s[0].crit){const d=document.createElement('div');d.className='morale';d.innerHTML='<span class="ml" style="color:#ea8a5a">Damaged</span><span style="font-size:12px;opacity:.9">'+critText(s[0].crit)+'</span>';d.title='A Construction Vehicle (or the War Factory yard) repairs these.';el.append(d);}
-  if(s.length===1&&!s[0].isB&&s[0].mod>0){const nm=['','RWS Pod (AA/AI MG)','APS Cage (+15% HP, intercepts AT)','Cmd Relay (+ROF & repair aura)'][s[0].mod]||'';if(nm){const d=document.createElement('div');d.className='morale';d.innerHTML='<span class="ml" style="color:#7fb8e6">Module</span><span style="font-size:12px;opacity:.95">'+nm+'</span>';el.append(d);}}
+  if(s.length===1&&!s[0].isB&&s[0].mod>0){const s0f=(G.teams&&G.teams[s[0].team]&&G.teams[s[0].team].fac)||myFac;const mi=typeof ffModInfo==='function'?ffModInfo(s0f,s[0].mod):null;const nm=mi?(mi.n+' ('+mi.d+')'):(['','RWS Pod (AA/AI MG)','APS Cage (+15% HP, intercepts AT)','Cmd Relay (+ROF & repair aura)'][s[0].mod]||'');if(nm){const d=document.createElement('div');d.className='morale';d.innerHTML='<span class="ml" style="color:#7fb8e6">Retrofit</span><span style="font-size:12px;opacity:.95">'+nm+'</span>';el.append(d);}}
   const own=tactOwn(),doz=own.filter(u=>u.kind==='dozer'),air=own.filter(u=>u.s.dom==='air'&&(u.s.cls==='heli'||u.s.cls==='jet')),smk=own.filter(u=>typeof hasSmoke==='function'&&hasSmoke(u));
-  const heli=own.filter(u=>u.kind==='heli'&&!u.landed),arty=own.filter(u=>u.kind==='arty'),ship=own.filter(u=>u.kind==='ship'),jet=own.filter(u=>u.kind==='jet'),ew=own.filter(u=>u.kind==='ew'),cbr=own.filter(u=>u.kind==='cbr'),tnk=own.filter(u=>u.kind==='tank'&&!u.mod&&!(u.s&&/Technical/i.test(u.s.name||'')));
+  const heli=own.filter(u=>u.kind==='heli'&&!u.landed),arty=own.filter(u=>u.kind==='arty'),ship=own.filter(u=>u.kind==='ship'),jet=own.filter(u=>u.kind==='jet'),ew=own.filter(u=>u.kind==='ew'),cbr=own.filter(u=>u.kind==='cbr'),tnk=own.filter(u=>!u.mod&&(typeof ffTechModOk==='function'?ffTechModOk(u):(u.kind==='tank'&&!(u.s&&/Technical/i.test(u.s.name||'')))));
   if(!doz.length&&!air.length&&!smk.length&&!heli.length&&!arty.length&&!ship.length&&!jet.length&&!ew.length&&!cbr.length&&!tnk.length)return;
   const r=document.createElement('div');r.className='cmdrow tact';const mk=(t,ti,fn,on)=>{const b=document.createElement('button');b.textContent=t;b.title=ti;b.onclick=fn;if(on)b.classList.add('on');r.append(b);return b;};
   if(doz.length){if(G.rubN)mk('🧹 Clear rubble','Clear the nearest fallen building so tanks can pass again (idle Construction Vehicles do it on their own).',tactClr);
@@ -19679,15 +20589,18 @@ function tactRow(el,s){
   if(air.length){const lowNow=air.some(u=>LOWSET.has(u.id));mk(lowNow?'⬆ Fly high':'⬇ Fly low','Nap of the earth: low flyers cannot be locked by long-range SAM sites, but guns and shoulder-fired AA hurt them 35% more. Aircraft also pop flares / chaff on their own against SAM missiles (4 charges, refilled when landed).',()=>{const v=lowNow?0:1;for(const u of air){if(v)LOWSET.add(u.id);else LOWSET.delete(u.id);}doAct({t:'low',ids:air.map(u=>u.id),v});sfxUI(520);updateUI();},lowNow);}
   if(smk.length){const rdy=smk.filter(u=>MODE==='client'||((u.smk??2)>0&&!(u.smkCd>G.t)));let cur=0,cd=0;for(const u of smk){const c=u.smk??2;cur+=c;if(c>0&&u.smkCd>G.t){const w=Math.ceil(u.smkCd-G.t);if(!cd||w<cd)cd=w;}}const max=smk.length*2;const lb=rdy.length?(MODE==='client'?'☁ Pop Smoke (K)':`☁ Smoke ${cur}/${max} (K)`):(cd>0?`☁ Smoke ${cd}s (K)`:`☁ Smoke 0/${max} (K)`);const b=mk(lb,'Pop defensive smoke grenades (2 charges, 16 s cooldown): blocks direct-fire lock-on and firing into or out of the cloud [hotkey K].',popSmokeSel);b.disabled=!rdy.length;}
   if(heli.length){const rdy=heli.some(u=>!(u.swarmT>G.t));let cd=0;for(const u of heli)if(u.swarmT>G.t){const w=Math.ceil(u.swarmT-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?'🚀 Swarm (E)':`🚀 Swarm ${cd}s`,'Right-click a target area to unleash a 6-rocket Anti-Armor Rocket Swarm salvo (left-click or Esc cancels) [hotkey E].',swarmSel,G.uaim==='swarm');b.disabled=!rdy;}
-  if(arty.length){const rdy=arty.some(u=>!(u.wpT>G.t));let cd=0;for(const u of arty)if(u.wpT>G.t){const w=Math.ceil(u.wpT-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?'🔥 WP Shell (E)':`🔥 WP Shell ${cd}s`,'Right-click a target area to fire a White Phosphorus shell: creates a 10s burning smoke zone that suppresses infantry, flushes garrisons, and scorches light armor (left-click or Esc cancels) [hotkey E].',wpSel,G.uaim==='wp');b.disabled=!rdy;}
+  if(arty.length){const ai=typeof ffArtyInfo==='function'?ffArtyInfo(myFac):{n:'WP Shell',ic:'🔥',d:'White Phosphorus shell: burning smoke zone that flushes garrisons'};const rdy=arty.some(u=>!(u.wpT>G.t));let cd=0;for(const u of arty)if(u.wpT>G.t){const w=Math.ceil(u.wpT-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?`${ai.ic} ${ai.n} (E)`:`${ai.ic} ${ai.n} ${cd}s`,`Right-click a target area: ${ai.d} (left-click or Esc cancels) [hotkey E].`,wpSel,G.uaim==='wp');b.disabled=!rdy;}
   if(ship.length){const rdy=ship.some(u=>!(u.navbT>G.t));let cd=0;for(const u of ship)if(u.navbT>G.t){const w=Math.ceil(u.navbT-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?'⚓ Naval Barrage':`⚓ Barrage ${cd}s`,'Right-click a distant shore or sea target (850m+) to fire a 5-shell offshore naval bombardment salvo (left-click or Esc cancels).',navbSel,G.uaim==='navb');b.disabled=!rdy;}
   if(jet.length){mk('✈ Air Patrol (E)','Right-click an airspace zone: fighters orbit the patrol zone and automatically intercept enemy aircraft and drones with air-to-air missiles, returning to rearm as needed (left-click or Esc cancels) [hotkey E].',airpatSel,G.uaim==='airpat'||jet.some(u=>u.airPat));}
   if(ew.length){const rdy=ew.some(u=>!(u.jamT>G.t));let cd=0;for(const u of ew)if(u.jamT>G.t){const w=Math.ceil(u.jamT-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?'⚡ EW Jam (E)':`⚡ EW Jam ${cd}s`,'Emit a 270m Electronic Warfare pulse slowing enemy vehicles and low aircraft (-45% speed, -35% ROF, -25% damage for 9s) [hotkey E].',ewJamSel);b.disabled=!rdy;}
   if(cbr.length){const rdy=cbr.some(u=>!(u.radCd>G.t)&&!(u.dis>G.t));let cd=0;for(const u of cbr)if(u.radCd>G.t){const w=Math.ceil(u.radCd-G.t);if(!cd||w<cd)cd=w;}const b=mk(rdy?'◎ Radar Scan (E)':`◎ Scan ${cd}s`,'Right-click a bearing to sweep a 70°/950 m directional beam for 8 s uncovering stealth infantry and snipers. Exposes this radar emitter while scanning (22 s cooldown, left-click or Esc cancels) [hotkey E].',radScanSel,G.uaim==='radscan');b.disabled=!rdy;}
   if(tnk.length){const ok=(G.teams[ME]&&G.teams[ME].credits||0)>=250||(G.sandbox&&ME===0);
-    const b1=mk('🔫 RWS $250','Fit Remote Weapon Station ($250 per tank): secondary anti-infantry & low-air gun.',()=>tmodSel(1));b1.disabled=!ok;
-    const b2=mk('⛨ APS $250','Fit Active Protection Cage ($250 per tank): +15% max HP, -25% AT/missile damage & periodic AT intercept.',()=>tmodSel(2));b2.disabled=!ok;
-    const b3=mk('📡 Cmd $250','Fit Command Relay ($250 per tank): +10% ROF & field repair aura for nearby vehicles.',()=>tmodSel(3));b3.disabled=!ok;}
+    const m1=typeof ffModInfo==='function'?ffModInfo(myFac,1):{s:'RWS',n:'RWS Pod',d:'Secondary anti-infantry & low-air gun'};
+    const m2=typeof ffModInfo==='function'?ffModInfo(myFac,2):{s:'APS',n:'APS Cage',d:'+15% max HP, -25% AT/missile damage & intercept'};
+    const m3=typeof ffModInfo==='function'?ffModInfo(myFac,3):{s:'Cmd',n:'Cmd Relay',d:'+10% fire rate & field repair aura'};
+    const b1=mk(`🔫 ${m1.s} $250`,`${m1.n} ($250 each): ${m1.d}.`,()=>tmodSel(1));b1.disabled=!ok;
+    const b2=mk(`⛨ ${m2.s} $250`,`${m2.n} ($250 each): ${m2.d}.`,()=>tmodSel(2));b2.disabled=!ok;
+    const b3=mk(`📡 ${m3.s} $250`,`${m3.n} ($250 each): ${m3.d}.`,()=>tmodSel(3));b3.disabled=!ok;}
   const off=el.querySelector('.cmdrow.off');if(off)off.style.display='none';el.append(r);}
 /* ---------- 08d-lobby: friend-battle lobby for guests (Ready / nation / team) + landing from an invite link ----------
    UI only. Guests send one small 'pick' message {f:nation, t:team, r:ready}; a browser host answers with a 'lobr' roster,
@@ -22604,6 +23517,389 @@ const CAMEO_IMG=(function(){
   function defer(cv,fn){if(!READY&&cv&&fn)Q.set(cv,fn);}
   return {draw,defer,pick,MAP,ready:()=>READY};
 })();
+/* ===== Faction Flavor UI: HQ Stance, War Momentum, Bloc Chrome, Radar Sweep, Wind Compass,
+   Grid Sectors, Reactive Cameos, Call-Signs, AAR MVPs/Highlights, Encyclopedia Lab, Medals & Auto-Director =====
+   Strictly American spelling, zero getBoundingClientRect() per frame, zero new hotkeys,
+   zero flat 2D icon replacements, keeps top-level menu "Play · Multiplayer · Test range" untouched. */
+
+const FUI={
+  G:null,hooked:0,styleAdded:0,
+  radarDeg:0,glide:null,killList:[],lastFac:'',
+  encCamo:'desert',encTestT:0,autoDir:0,autoT:0,
+  lastMomSig:'',lastStSig:'',lastCameoSig:'',
+  sectors:['Ridge','Harbor','Pass','Valley','Heights','Oasis','Depot','Crossroads'],
+  callA:['Viper','Falcon','Sabre','Atlas','Iron','Kestrel','Nomad','Ghost','Titan','Valkyrie','Hammer','Wolf','Phoenix','Raven'],
+  callN:['1-1','1-2','2-1','2-3','3-1','4-2','6-Actual','7-1'],
+  tips:[
+    'Each nation holds two HQ Command Directives on a 60 s cooldown — switch posture to match your push or defense.',
+    'Keep Construction Vehicles near damaged armor to fix knocked-out tracks, jammed turrets, and engine fires.',
+    'Hold high ground and forest lines for ambush and cover advantages; storms ground enemy air power.',
+    'Resistance nations can retrofit Technical trucks right alongside heavy armor with nation-specific kits.',
+    'Capture oil derricks and supply depots early — War Momentum fills faster when key targets fall.',
+    'Use defensive smoke (K) to break lock-on and cross open ground without losing armor.',
+    'Airborne units flying low evade long-range SAM radar, but take extra fire from guns and shoulder-launched AA.'
+  ],
+  medals:[
+    {id:'blitz',n:'Lightning Spear',c:'#e8c252',d:'Win a battle under 10 minutes'},
+    {id:'shield',n:'Iron Bastion',c:'#63b3ed',d:'Hold off attacks and destroy 30+ enemies'},
+    {id:'spec',n:'Munitions Master',c:'#f687b3',d:'Field 3 retrofitted vehicles in one battle'},
+    {id:'mom',n:'Full Momentum',c:'#f6ad55',d:'Trigger a War Momentum Surge'},
+    {id:'veteran',n:'Old Guard',c:'#68d391',d:'Raise a unit to Heroic rank'},
+    {id:'adapt',n:'Doctrine Mastery',c:'#b794f4',d:'Switch HQ Command Directives twice in a match'}
+  ]
+};
+
+function _fuiBloc(){const f=(typeof G!=='undefined'&&G&&G.teams&&typeof ME!=='undefined'&&G.teams[ME]&&G.teams[ME].fac)||'';return (typeof FFL_BLOC!=='undefined'&&FFL_BLOC[f])||'WST';}
+function _fuiStyle(){
+  if(FUI.styleAdded)return;FUI.styleAdded=1;
+  const st=document.createElement('style');
+  st.id='fuiStyle';
+  st.textContent=`
+    body[data-fbloc="WST"]{--fui-acc:#6cb6ff;--fui-rim:rgba(108,182,255,.38)}
+    body[data-fbloc="EUR"]{--fui-acc:#5ee39a;--fui-rim:rgba(94,227,154,.38)}
+    body[data-fbloc="RES"]{--fui-acc:#f2be54;--fui-rim:rgba(242,190,84,.42)}
+    body[data-fbloc="MEC"]{--fui-acc:#5de0e6;--fui-rim:rgba(93,224,230,.38)}
+    #cmd,#side,#mmwrap{transition:border-color .35s ease}
+    body[data-fbloc] #info{border-top:2px solid var(--fui-rim,#6cb6ff)}
+    #info.fui-low{box-shadow:inset 0 0 0 1px rgba(255,70,60,.65),0 0 16px rgba(255,50,40,.28)!important;animation:fuiPulse 1.1s ease-in-out infinite}
+    #info.fui-hero{box-shadow:inset 0 0 0 1px rgba(248,210,80,.72),0 0 18px rgba(248,210,80,.26)!important}
+    #info.fui-aps{box-shadow:inset 0 0 0 1px rgba(90,220,255,.65),0 0 14px rgba(90,220,255,.22)!important}
+    #info.fui-ew{background-image:repeating-linear-gradient(0deg,rgba(120,210,255,.06) 0 1px,transparent 1px 4px)!important}
+    @keyframes fuiPulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.16)}}
+    #fuiMom{margin-top:2px;height:4px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;position:relative;cursor:help}
+    #fuiMom>i{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--fui-acc,#f2c94c),#ffe680);transition:width .25s ease}
+    #fuiMomRow{display:flex;align-items:center;gap:6px;font:600 10.5px/1.2 system-ui,sans-serif;color:#cfd8dc;margin-top:2px;letter-spacing:.03em}
+    @media (max-width:760px){#fuiCompass,#fuiTicker,#fuiRadar{display:none!important}}
+    body.touch #fuiCompass,body.touch #fuiTicker{display:none!important}
+    #fuiRadar{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+    #fuiRadar>i{position:absolute;inset:-40%;background:conic-gradient(from 0deg,rgba(110,255,160,.22),rgba(110,255,160,0) 24%);animation:none}
+    #fuiCompass{position:fixed;right:12px;bottom:224px;z-index:26;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;background:rgba(10,16,18,.72);border:1px solid var(--fui-rim,rgba(255,255,255,.18));font:600 10.5px/1.1 system-ui,sans-serif;color:#e6efe9;backdrop-filter:blur(6px)}
+    #fuiTicker{position:fixed;right:12px;top:76px;z-index:24;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:250px}
+    .fui-kt{background:rgba(12,18,22,.82);border-left:2px solid var(--fui-acc,#f2be54);padding:4px 8px;border-radius:4px;color:#edf2f0;font:600 11px/1.25 system-ui,sans-serif;animation:fuiFade 4.4s ease forwards}
+    @keyframes fuiFade{0%{opacity:0;transform:translateX(12px)}10%,78%{opacity:1;transform:translateX(0)}100%{opacity:0}}
+    .fui-mvp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+    .fui-mvp{background:rgba(20,28,32,.9);border:1px solid rgba(255,255,255,.14);border-top:2px solid var(--fui-acc,#e8c252);border-radius:6px;padding:7px 9px;font:12px/1.35 system-ui,sans-serif;color:#e2ebe6}
+    .fui-hl-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+    .fui-hl-btn{flex:1;min-width:130px;text-align:left;background:#1a2528;color:#eaf2ec;border:1px solid rgba(232,194,82,.38);border-radius:5px;padding:6px 8px;cursor:pointer;font:600 11.5px/1.3 system-ui,sans-serif}
+    .fui-hl-btn:hover{background:#26373c}
+    .fui-ribbons{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px}
+    .fui-rib{display:inline-flex;align-items:center;gap:4px;padding:2px 6px;border-radius:3px;font:700 10px/1.1 system-ui,sans-serif;border:1px solid rgba(255,255,255,.22);color:#0f1416}
+    #fuiEncTools{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+    #fuiEncTools button{background:#1b262a;color:#e8f0ec;border:1px solid rgba(195,212,224,.28);border-radius:4px;padding:4px 9px;font:600 11.5px system-ui,sans-serif;cursor:pointer}
+    #fuiEncTools button:hover{background:#273940}
+  `;
+  document.head.append(st);
+}
+
+// Deterministic tactical unit call-sign (consistent across UI cards & death logs)
+function unitCallsign(u){
+  if(!u||u.isB)return '';
+  const id=Math.abs(u.id|0);
+  const a=FUI.callA[id%FUI.callA.length];
+  const n=FUI.callN[((id*7)>>2)%FUI.callN.length];
+  return a+' '+n;
+}
+
+// Named military grid sectors (A1-H6 + landmark name)
+function fuiSector(x,y){
+  const w=(typeof MAPW!=='undefined'&&MAPW)||2400,h=(typeof MAPH!=='undefined'&&MAPH)||1800;
+  const col=Math.max(0,Math.min(7,Math.floor(x/w*8)));
+  const row=Math.max(0,Math.min(5,Math.floor(y/h*6)));
+  return String.fromCharCode(65+col)+(row+1)+' '+FUI.sectors[(col+row)%FUI.sectors.length];
+}
+
+// Doctrine Mastery Medals persistence
+function _fuiLoadMedals(){try{return JSON.parse(localStorage.getItem('ww3_medals_v1')||'{}')||{};}catch(_){return {};}}
+function _fuiEarnMedal(id){
+  try{
+    const m=_fuiLoadMedals();if(m[id])return;m[id]=Date.now();
+    localStorage.setItem('ww3_medals_v1',JSON.stringify(m));
+    const md=FUI.medals.find(x=>x.id===id);
+    if(md&&typeof pushLog==='function')pushLog('Medal earned: '+md.n+' — '+md.d);
+  }catch(_){}
+}
+function _fuiPushKill(text){
+  let box=document.getElementById('fuiTicker');
+  if(!box){box=document.createElement('div');box.id='fuiTicker';document.body.append(box);}
+  const d=document.createElement('div');d.className='fui-kt';d.textContent=text;
+  box.prepend(d);while(box.children.length>3)box.lastChild.remove();
+  setTimeout(()=>{if(d.parentNode)d.remove();},4500);
+}
+
+// Compact War Momentum bar inside #side + Bloc theme attribute + Minimap Radar Sweep & Wind Compass
+function _fuiEnsureHUD(){
+  _fuiStyle();
+  const bl=_fuiBloc();if(document.body.dataset.fbloc!==bl)document.body.dataset.fbloc=bl;
+  const side=document.getElementById('side');
+  if(side&&!document.getElementById('fuiMom')){
+    const r=document.createElement('div');r.id='fuiMomRow';
+    r.innerHTML='<span>MOMENTUM</span><span id="fuiMomTxt" style="margin-left:auto">0%</span>';
+    const b=document.createElement('div');b.id='fuiMom';b.title='War Momentum: rises as enemies fall. At 100%, activates a 20 s Surge (+12% damage & fire rate).';
+    b.innerHTML='<i></i>';
+    side.append(r,b);
+  }
+  const mm=document.getElementById('mmwrap');
+  if(mm&&!document.getElementById('fuiRadar')){
+    const ov=document.createElement('div');ov.id='fuiRadar';ov.innerHTML='<i></i>';mm.append(ov);
+  }
+  if(!document.getElementById('fuiCompass')){
+    const cp=document.createElement('div');cp.id='fuiCompass';cp.textContent='N ↑ · 8 kt';cp.hidden=true;document.body.append(cp);
+  }
+}
+
+// Inject HQ Command Stance toggle button + unit call-sign + reactive cameo frame class
+function _fuiUpdateSelectionUI(){
+  const info=document.getElementById('info');if(!info||!G||!G.teams)return;
+  const T=G.teams[ME];if(!T)return;
+  const s=(G.sel||[]).filter(e=>e&&!e.dead);
+  const e0=s.length===1?s[0]:null;
+
+  // Reactive 3D cameo frame states (<35% HP red pulse, Heroic gold, EW static, APS shimmer)
+  let cSig='0';
+  if(e0){
+    const low=e0.max>0&&e0.hp/e0.max<.35;
+    const hero=!e0.isB&&(e0.rank||0)>=3;
+    const aps=!e0.isB&&e0.mod===2;
+    const ew=!e0.isB&&(e0.dis>G.t||(typeof _fauNearEnemyJam==='function'&&_fauNearEnemyJam(e0)));
+    cSig=(low?1:0)+''+(hero?1:0)+''+(aps?1:0)+''+(ew?1:0);
+    if(FUI.lastCameoSig!==cSig){
+      FUI.lastCameoSig=cSig;
+      info.classList.toggle('fui-low',!!low);
+      info.classList.toggle('fui-hero',!!hero);
+      info.classList.toggle('fui-aps',!!aps);
+      info.classList.toggle('fui-ew',!!ew);
+    }
+  }else if(FUI.lastCameoSig!=='0'){
+    FUI.lastCameoSig='0';info.classList.remove('fui-low','fui-hero','fui-aps','fui-ew');
+  }
+
+  // War Momentum bar update (string-diffed to avoid layout churn)
+  const momPct=Math.round((T.mom||0)),momAct=(T.momT||0)>G.t;
+  const ms=momAct?'SURGE '+Math.ceil(T.momT-G.t)+'s':momPct+'%';
+  if(FUI.lastMomSig!==ms){
+    FUI.lastMomSig=ms;
+    const mt=document.getElementById('fuiMomTxt'),mb=document.querySelector('#fuiMom>i');
+    if(mt)mt.textContent=ms;
+    if(mb)mb.style.width=(momAct?100:momPct)+'%';
+    if(momAct)_fuiEarnMedal('mom');
+  }
+
+  // Tactical call-sign badge for single selected unit + selection micro-SFX
+  let cs=document.getElementById('fuiCallsign');
+  if(e0&&!e0.isB){
+    if(e0.id!==FUI.lastSelId){FUI.lastSelId=e0.id;if(typeof fauSelectSFX==='function')fauSelectSFX(e0);}
+    if(!cs){cs=document.createElement('span');cs.id='fuiCallsign';cs.style.cssText='font:600 10.5px/1 system-ui,sans-serif;color:var(--fui-acc,#f2c94c);margin-left:8px;letter-spacing:.04em;opacity:.92';}
+    const want='['+unitCallsign(e0)+']';
+    if(cs.textContent!==want)cs.textContent=want;
+    const title=info.querySelector('.title,b,strong');
+    if(title&&cs.previousSibling!==title)title.after(cs);
+    if((e0.rank||0)>=3)_fuiEarnMedal('veteran');
+  }else{FUI.lastSelId=0;if(cs)cs.remove();}
+
+  // HQ Command Stance toggle button on HQ selection card
+  let stWrap=document.getElementById('fuiStance');
+  if(e0&&e0.isB&&e0.team===ME&&e0.kind==='hq'&&e0.built>=1&&typeof ffStances==='function'){
+    const L=ffStances(T.fac),cur=T.fSt|0,cd=Math.max(0,Math.ceil((T.fStCd||0)-G.t));
+    const sig=T.fac+'|'+cur+'|'+cd;
+    if(!stWrap){stWrap=document.createElement('div');stWrap.id='fuiStance';stWrap.className='cmdrow';stWrap.style.marginTop='4px';info.append(stWrap);}
+    if(FUI.lastStSig!==sig){
+      FUI.lastStSig=sig;stWrap.innerHTML='';
+      for(let i=0;i<L.length;i++){
+        const b=document.createElement('button');
+        b.textContent=(cur===i?'★ ':'')+L[i].n+(cur!==i&&cd>0?' ('+cd+'s)':'');
+        b.title=L[i].d+(cur===i?' [Active]':' [60 s cooldown]');
+        if(cur===i)b.classList.add('on');
+        b.disabled=cur!==i&&cd>0;
+        b.onclick=()=>{if(typeof doAct==='function')doAct({t:'fstance',idx:i});if(typeof sfxUI==='function')sfxUI(600);FUI._stSwitches=(FUI._stSwitches|0)+1;if(FUI._stSwitches>=2)_fuiEarnMedal('adapt');};
+        stWrap.append(b);
+      }
+    }
+  }else if(stWrap){stWrap.remove();FUI.lastStSig='';}
+
+  // Track modded tanks medal
+  if(e0&&!e0.isB&&e0.team===ME&&e0.mod>0&&G.ents){
+    let mc=0;for(let i=0;i<G.ents.length;i++){const x=G.ents[i];if(!x.dead&&!x.isB&&x.team===ME&&x.mod>0)mc++;}
+    if(mc>=3)_fuiEarnMedal('spec');
+  }
+}
+
+// Smooth 0.22 s radGo camera glide + wind compass + radar sweep + F8 Auto-Director
+function _fuiTick(){
+  if(!G||typeof window==='undefined')return;
+  if(FUI.G!==G){FUI.G=G;FUI.lastMomSig='';FUI.lastStSig='';FUI.lastCameoSig='';FUI.glide=null;FUI._stSwitches=0;}
+  const inPlay=!G.over&&document.body.classList.contains('playing');
+  const cp=document.getElementById('fuiCompass');
+  if(cp){
+    cp.hidden=!inPlay;
+    if(inPlay&&typeof bfWind==='function'){
+      const wd=bfWind(),dirs=['E','NE','N','NW','W','SW','S','SE'];
+      const dStr=dirs[((Math.round((wd.ang||0)/(Math.PI/4))%8)+8)%8];
+      const txt=dStr+' ↗ · '+Math.round(wd.spd||8)+' kt';
+      if(cp.textContent!==txt)cp.textContent=txt;
+    }
+  }
+  const rd=document.querySelector('#fuiRadar>i');
+  if(rd&&inPlay){
+    const low=!!(G.battle&&typeof pwView==='function'&&pwView().low);
+    FUI.radarDeg=(FUI.radarDeg+(low?(Math.sin(performance.now()*.02)>0?18:-12):4.5))%360;
+    rd.style.transform='rotate('+FUI.radarDeg.toFixed(1)+'deg)';
+    rd.style.opacity=low?'0.35':'0.85';
+  }
+  // Smooth camera glide when jumping to radio alerts
+  if(FUI.glide&&typeof cam!=='undefined'&&cam){
+    const g=FUI.glide,u=Math.min(1,(performance.now()-g.t0)/220),e=1-(1-u)*(1-u);
+    cam.x=g.x0+(g.x1-g.x0)*e;cam.y=g.y0+(g.y1-g.y0)*e;
+    if(u>=1)FUI.glide=null;
+  }
+  // Auto-Director toggle inside F8 Photo Mode
+  const pb=document.getElementById('photoBar');
+  if(pb&&!pb.hidden&&!document.getElementById('fuiAutoDir')){
+    const b=document.createElement('button');b.id='fuiAutoDir';b.type='button';
+    b.textContent=FUI.autoDir?'Auto-Director: ON':'Auto-Director';
+    b.onclick=()=>{FUI.autoDir=FUI.autoDir?0:1;b.textContent=FUI.autoDir?'Auto-Director: ON':'Auto-Director';};
+    pb.append(b);
+  }
+  if(FUI.autoDir&&G&&!G.over&&typeof cam!=='undefined'&&cam){
+    const now=performance.now();
+    if(now-FUI.autoT>4500){
+      FUI.autoT=now;
+      if(typeof HL!=='undefined'&&HL.list&&HL.list.length){const h=HL.list[HL.list.length-1];FUI.glide={x0:cam.x,y0:cam.y,x1:h.cx,y1:h.cy,t0:now};}
+      else if(G.ents){const active=G.ents.filter(e=>!e.dead&&!e.isB&&e.target);if(active.length){const tg=active[Math.floor(Math.random()*active.length)];FUI.glide={x0:cam.x,y0:cam.y,x1:tg.x,y1:tg.y,t0:now};}}
+    }
+  }
+  // Loading screen Military Dossier tip
+  const ld=document.getElementById('loadTip')||document.querySelector('.load-tip');
+  if(ld&&!ld.dataset.fui){ld.dataset.fui='1';ld.textContent=FUI.tips[(Math.random()*FUI.tips.length)|0];}
+}
+
+// Inject AAR faction briefing title, 3 Battlefield MVPs, clickable Highlights Reel & Ribbon Rack
+function _fuiEnhanceAAR(){
+  const box=document.getElementById('aarBox');if(!box||document.getElementById('fuiMvp'))return;
+  const T=G&&G.teams&&G.teams[ME];if(!T)return;
+  const st=typeof ffCurSt==='function'?ffCurSt(T):null;
+  const wrap=document.createElement('div');wrap.id='fuiMvp';
+  const hdr=document.createElement('div');
+  hdr.style.cssText='font:700 11.5px IBM Plex Mono,monospace;letter-spacing:.08em;color:#e8c252;margin-top:10px';
+  hdr.textContent=(T.F?T.F.name.toUpperCase():'COMMAND')+' AFTER-ACTION DOSSIER'+(st?' · '+st.n.toUpperCase():'');
+  wrap.append(hdr);
+
+  // Check end-screen medals
+  if(G.t>0&&G.t<600)if(document.querySelector('#ends')?.textContent?.match(/victory/i))_fuiEarnMedal('blitz');
+  if((T.kills|0)>=30)_fuiEarnMedal('shield');
+
+  // Top 3 Battlefield MVPs
+  const mvps=(G.ents||[]).filter(e=>!e.isB&&e.team===ME).sort((a,b)=>((b.rank||0)*100+(b.kills||0)*10)-((a.rank||0)*100+(a.kills||0)*10)).slice(0,3);
+  if(mvps.length){
+    const g=document.createElement('div');g.className='fui-mvp-grid';
+    for(const u of mvps){
+      const c=document.createElement('div');c.className='fui-mvp';
+      c.innerHTML='<div style="font-weight:700;color:#ffe28a">'+unitCallsign(u)+'</div><div style="opacity:.88">'+(u.s?u.s.name:u.kind)+'</div><div style="font-size:11px;opacity:.75">Rank '+(u.rank||0)+' · '+(u.kills||0)+' kills</div>';
+      g.append(c);
+    }
+    wrap.append(g);
+  }
+
+  // Clickable Top-3 Highlights Reel cards
+  if(typeof hlPick==='function'){
+    const hls=hlPick();
+    if(hls&&hls.length){
+      const hr=document.createElement('div');hr.className='fui-hl-row';
+      for(let i=0;i<hls.length;i++){
+        const h=hls[i],b=document.createElement('button');b.className='fui-hl-btn';b.type='button';
+        b.textContent='▶ Highlight '+(i+1)+': '+h.label;
+        b.onclick=()=>{if(typeof kcStart==='function')kcStart();};
+        hr.append(b);
+      }
+      wrap.append(hr);
+    }
+  }
+
+  // Dress-Uniform Ribbon Rack
+  const earned=_fuiLoadMedals();
+  const rr=document.createElement('div');rr.className='fui-ribbons';
+  for(const m of FUI.medals){
+    const d=document.createElement('span');d.className='fui-rib';
+    const on=!!earned[m.id];
+    d.style.background=on?m.c:'rgba(255,255,255,.08)';
+    d.style.color=on?'#111':'#889490';
+    d.title=m.n+': '+m.d+(on?' [Earned]':' [Locked]');
+    d.textContent=(on?'★ ':'')+m.n;
+    rr.append(d);
+  }
+  wrap.append(rr);
+  box.append(wrap);
+}
+
+// Interactive Encyclopedia upgrades: Test Fire, Biome Camo swatch, Voice Preview
+function _fuiEnhanceEnc(){
+  const ov=typeof ENC!=='undefined'&&ENC.ov;if(!ov||document.getElementById('fuiEncTools'))return;
+  const host=ov.querySelector('.einfo')||ov.querySelector('.epane')||ov;
+  const row=document.createElement('div');row.id='fuiEncTools';
+  const bFire=document.createElement('button');bFire.type='button';bFire.textContent='Test Fire';
+  bFire.onclick=()=>{if(typeof sfxShot==='function'&&typeof cam!=='undefined'&&cam)sfxShot(cam.x,cam.y,14);if(typeof sfxUI==='function')sfxUI(620);};
+  const bCamo=document.createElement('button');bCamo.type='button';bCamo.textContent='Camo: Desert';
+  bCamo.onclick=()=>{
+    const ord=['desert','green','snow'],lbl={desert:'Desert',green:'Woodland',snow:'Winter'};
+    FUI.encCamo=ord[(ord.indexOf(FUI.encCamo)+1)%ord.length];
+    bCamo.textContent='Camo: '+lbl[FUI.encCamo];
+    const vp=ov.querySelector('canvas');if(vp)vp.style.filter=FUI.encCamo==='snow'?'saturate(.72) brightness(1.08)':FUI.encCamo==='green'?'hue-rotate(14deg) saturate(1.08)':'none';
+  };
+  const bVo=document.createElement('button');bVo.type='button';bVo.textContent='Voice Preview';
+  bVo.onclick=()=>{const en=typeof ENC!=='undefined'&&ENC.sel;const f=(en&&en.fac)||(G&&G.teams&&G.teams[ME]&&G.teams[ME].fac)||'US';if(typeof voLoad==='function')voLoad(f);if(typeof voPlay==='function')voPlay(f,0);};
+  row.append(bFire,bCamo,bVo);host.append(row);
+}
+
+// Install idempotent wrappers (zero getBoundingClientRect per frame)
+function _fuiHook(){
+  if(FUI.hooked)return;FUI.hooked=1;
+  _fuiStyle();
+  if(typeof updateUI==='function'){
+    const _uu=updateUI;
+    updateUI=function(){_uu.apply(this,arguments);try{_fuiEnsureHUD();_fuiUpdateSelectionUI();}catch(_){}};
+  }
+  if(typeof radGo==='function'){
+    const _rg=radGo;
+    radGo=function(p){
+      if(p&&G&&typeof cam!=='undefined'&&cam){
+        FUI.glide={x0:cam.x,y0:cam.y,x1:p.x,y1:p.y,t0:performance.now()};
+        if(typeof pushLog==='function'&&p.x!=null&&p.y!=null)pushLog('Alert grid '+fuiSector(p.x,p.y));
+        try{if(typeof mark==='function')mark({x:p.x,y:p.y,r:26,t:0,d:.7,c:0xc9a227});}catch(_){}
+        return true;
+      }
+      return _rg.apply(this,arguments);
+    };
+  }
+  if(typeof aarPage==='function'){
+    const _ap=aarPage;
+    aarPage=function(){_ap.apply(this,arguments);try{_fuiEnhanceAAR();}catch(_){}};
+  }
+  if(typeof encOpen==='function'){
+    const _eo=encOpen;
+    encOpen=function(){_eo.apply(this,arguments);setTimeout(()=>{try{_fuiEnhanceEnc();}catch(_){}},60);};
+  }
+  // Major-kill ticker wired to FXH.die (lightweight, view-only)
+  if(typeof FXH!=='undefined'&&FXH.die){
+    const _hd=FXH.die;
+    FXH.die=function(id,x,y,ki,isB,team){
+      const e=G&&G.byId&&G.byId.get(id);
+      if(e&&!G.headless&&G.battle){
+        if(isB&&(e.kind==='hq'||e.kind==='uplink'||e.kind==='fort')){
+          _fuiPushKill((e.s?e.s.name:e.kind)+' lost — '+fuiSector(x,y));
+        }else if(!isB&&(e.rank||0)>=2){
+          _fuiPushKill(unitCallsign(e)+' ('+(e.s?e.s.name:e.kind)+') KIA');
+        }
+      }
+      return _hd.apply(this,arguments);
+    };
+  }
+  // Lobby arrival stinger when changing faction
+  document.addEventListener('change',ev=>{
+    const t=ev.target;if(!t||!(t.id==='fac'||t.id==='facSel'||t.name==='fac'))return;
+    const f=t.value;if(f&&f!==FUI.lastFac){FUI.lastFac=f;if(typeof fauStinger==='function')fauStinger('build');}
+  });
+  setInterval(_fuiTick,120);
+}
+_fuiHook();
 /* ================= AUDIO ENGINE: layered weapons, reverb, stereo, cinematic regional score ================= */
 const AU={ctx:null,master:null,sfx:null,mus:null,rev:null,revIn:null,noise:null,musicOn:true,sfxOn:true,voiceOn:true,rate:{},style:null,next:0,step:0,timer:null,lastVoice:0,voices:[],heat:0,bar:0};
 try{const v=JSON.parse(localStorage.getItem('ww3_audio')||'{}');if(v.m===false)AU.musicOn=false;if(v.s===false)AU.sfxOn=false;if(v.v===false)AU.voiceOn=false;}catch(e){}
@@ -24804,6 +26100,222 @@ if(typeof myUI==='function'){
 if(typeof sndStatus==='function'){
   const _snd0=sndStatus;
   sndStatus=function(){const s=_snd0.apply(this,arguments);return(YT_MUS.want||YT_MUS.st!=='idle')?s+' · YouTube ('+(ytSlotConfig(YT_MUS.kind||'gen')||YT_PLAYLISTS.gen).label+'): '+YT_MUS.st:s;};}
+/* ===== Faction Soundscapes, Voice Radio Filters, Incoming Whistles & Procedural Stingers =====
+   Pure WebAudio DSP layered on top of existing AU buses (zero external files, zero national anthems).
+   Respects AU.sfxOn / AU.voiceOn / SFX.sv voice cap and fails silently if WebAudio is suspended. */
+
+const FAU={hooked:0,selKey:'',selT:0,whistleT:0,alarmT:0,emberT:0,revTheme:''};
+
+function _fauCap(lim){return typeof SFX==='undefined'||(SFX.sv||0)<lim;}
+function _fauFac(){return (typeof G!=='undefined'&&G&&G.teams&&typeof ME!=='undefined'&&G.teams[ME])?G.teams[ME].fac||'':'';}
+function _fauBloc(f){return (typeof FFL_BLOC!=='undefined'&&FFL_BLOC[f])||'';}
+function _fauUnit(){
+  if(typeof G==='undefined'||!G||!G.sel||!G.sel.length)return null;
+  for(let i=0;i<G.sel.length;i++){const u=G.sel[i];if(u&&!u.dead&&!u.isB)return u;}
+  return G.sel[0]||null;
+}
+function _fauNearEnemyJam(u){
+  if(!u||typeof G==='undefined'||!G||!G.ents)return false;
+  if(typeof ewJammed==='function'){try{if(ewJammed(u))return true;}catch(_){}}
+  for(let i=0;i<G.ents.length;i++){
+    const e=G.ents[i];if(e.dead||e.team===u.team||e.kind!=='ew')continue;
+    if(e.jamOn>G.t&&Math.hypot(e.x-u.x,e.y-u.y)<300)return true;
+  }
+  return false;
+}
+
+// Short procedural WebAudio helper (bounded, self-disconnecting)
+function _fauTone(dest,t,type,f0,f1,dur,vol,att){
+  if(!dest||typeof AU==='undefined'||!AU.ctx||!_fauCap(22))return;
+  const c=AU.ctx,o=c.createOscillator(),g=c.createGain();
+  o.type=type||'sine';o.frequency.setValueAtTime(Math.max(25,f0),t);
+  if(f1&&f1>0)o.frequency.exponentialRampToValueAtTime(Math.max(25,f1),t+dur);
+  const a=att||0.008;g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+a);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g);g.connect(dest);
+  if(typeof SFX!=='undefined')SFX.sv++;
+  let done=0;const rel=()=>{if(done)return;done=1;if(typeof SFX!=='undefined')SFX.sv=Math.max(0,SFX.sv-1);try{o.disconnect();g.disconnect();}catch(_){}};
+  o.onended=rel;try{o.start(t);o.stop(t+dur+.04);}catch(_){rel();}
+}
+function _fauNoise(dest,t,dur,ftype,f0,f1,vol,q){
+  if(!dest||typeof AU==='undefined'||!AU.ctx||!AU.noise||!_fauCap(22))return;
+  const c=AU.ctx,s=c.createBufferSource(),f=c.createBiquadFilter(),g=c.createGain();
+  s.buffer=AU.noise;s.loop=true;f.type=ftype||'bandpass';f.Q.value=q||1.6;
+  f.frequency.setValueAtTime(Math.max(40,f0),t);
+  if(f1&&f1>0)f.frequency.exponentialRampToValueAtTime(Math.max(40,f1),t+dur);
+  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  s.connect(f);f.connect(g);g.connect(dest);
+  if(typeof SFX!=='undefined')SFX.sv++;
+  let done=0;const rel=()=>{if(done)return;done=1;if(typeof SFX!=='undefined')SFX.sv=Math.max(0,SFX.sv-1);try{s.disconnect();f.disconnect();g.disconnect();}catch(_){}};
+  s.onended=rel;try{s.start(t,Math.random()*.5,dur+.04);s.stop(t+dur+.05);}catch(_){rel();}
+}
+
+// Short 1.2-2.0 s procedural event stingers (never national anthems)
+function fauStinger(kind){
+  if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx)return;
+  const t=AU.ctx.currentTime+.01,d=AU.ui||AU.sfx;if(!d)return;
+  const f=_fauFac(),b=_fauBloc(f);
+  const bright=b==='WST'?1.12:b==='MEC'?1.0:b==='EUR'?0.92:0.86;
+  if(kind==='build'){_fauTone(d,t,'triangle',440*bright,440*bright,.11,.065);_fauTone(d,t+.09,'triangle',554*bright,554*bright,.14,.055);}
+  else if(kind==='strike'){_fauTone(d,t,'sawtooth',190,110,.35,.06);_fauTone(d,t+.22,'sine',620,310,.45,.055);_fauTone(d,t+.5,'triangle',415,207,.65,.065);}
+  else if(kind==='tunnel'){_fauNoise(d,t,.42,'lowpass',480,140,.085,1.2);_fauTone(d,t+.08,'sine',110,65,.34,.08);}
+  else if(kind==='cash'){_fauTone(d,t,'sine',784*bright,1046*bright,.09,.055);_fauTone(d,t+.08,'sine',1046*bright,1318*bright,.18,.045);}
+  else if(kind==='lock'){_fauTone(d,t,'square',1240,1240,.07,.035);_fauTone(d,t+.1,'square',1480,1480,.07,.035);}
+  else if(kind==='mom'){const seq=[330,440,554,659];for(let i=0;i<seq.length;i++)_fauTone(d,t+i*.085,'triangle',seq[i]*bright,seq[i]*bright,.32,.07);}
+  else if(kind==='win'){const seq=[293,370,440,587];for(let i=0;i<seq.length;i++)_fauTone(d,t+i*.16,'triangle',seq[i]*bright,seq[i]*bright,.65,.085);}
+  else if(kind==='lose'){const seq=[330,293,247,196];for(let i=0;i<seq.length;i++)_fauTone(d,t+i*.22,'triangle',seq[i],seq[i]*.94,.75,.075);}
+}
+
+// Micro-SFX when switching unit selection (cockpit chime, diesel idle blip, bridge bell)
+function fauSelectSFX(u){
+  if(!u||typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx)return;
+  const now=performance.now();if(now-FAU.selT<240)return;
+  const k=u.kind||'';if(k===FAU.selKey&&now-FAU.selT<800)return;
+  FAU.selT=now;FAU.selKey=k;
+  const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;if(!d)return;
+  if(u.s&&u.s.dom==='air')_fauTone(d,t,'sine',1320,1760,.07,.038);
+  else if(u.s&&u.s.dom==='naval')_fauTone(d,t,'sine',520,515,.26,.042);
+  else if(u.s&&u.s.cls==='tank')_fauNoise(d,t,.14,'lowpass',240,120,.055,.8);
+  else _fauNoise(d,t,.035,'bandpass',1800,1200,.04,1.8);
+}
+
+// Descending ~1.1 s incoming heavy shell whistle
+function fauShellWhistle(x,y){
+  if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx||!_fauCap(18))return;
+  const now=performance.now();if(now-FAU.whistleT<1400)return;
+  const sp=typeof spatial==='function'?spatial(x,y):null;if(!sp||sp.v<.12)return;
+  FAU.whistleT=now;const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,1.25):AU.sfx;if(!d)return;
+  _fauNoise(d,t,1.05,'bandpass',1680,440,.085*sp.v,4.5);
+  _fauTone(d,t,'sine',1420,420,.98,.032*sp.v,.08);
+}
+
+// Spatial base under-attack klaxon (respects 12 s cooldown)
+function fauBaseAlarm(x,y){
+  if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx)return;
+  const now=performance.now();if(now-FAU.alarmT<12000)return;
+  FAU.alarmT=now;const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;if(!d)return;
+  for(let i=0;i<2;i++)_fauTone(d,t+i*.32,'sawtooth',660,520,.22,.038,.02);
+}
+
+// Terrain-adaptive reverb character adjustment (desert dry, canyon/city long, arctic crisp)
+function _fauSyncReverb(){
+  if(typeof G==='undefined'||!G||!G.map||typeof AU==='undefined'||!AU.ctx||!AU.rev)return;
+  const th=G.map.theme||'desert';if(FAU.revTheme===th)return;FAU.revTheme=th;
+  try{
+    if(AU.revGain&&AU.revGain.gain){
+      AU.revGain.gain.value=th==='desert'?.16:th==='snow'?.22:.26;
+    }
+  }catch(_){}
+}
+
+function _fauHook(){
+  if(FAU.hooked)return;FAU.hooked=1;
+
+  // 1) Unit-class voice radio filters + live EW static burst
+  if(typeof voPlayBuf==='function'){
+    const _vp=voPlayBuf;
+    voPlayBuf=function(buf,o,d,vol,rate,opts){
+      const u=_fauUnit();
+      if(u&&AU&&AU.ctx&&AU.vox){
+        const jammed=_fauNearEnemyJam(u);
+        if(jammed)_fauNoise(AU.vox,AU.ctx.currentTime,Math.min(.55,d*.6),'bandpass',1850,920,.055,1.2);
+        // Subtle rate shift per unit class for authentic mic identity without extra graph leaks
+        let r=rate||1;
+        if(u.s){
+          if(u.s.cls==='tank')r*=.94;
+          else if(u.s.dom==='air')r*=1.05;
+          else if(u.s.dom==='naval')r*=.92;
+          else if(u.kind==='sniper')r*=.96;
+        }
+        return _vp.call(this,buf,o,d,vol,r,opts);
+      }
+      return _vp.apply(this,arguments);
+    };
+  }
+
+  // 2) Faction weapon / cannon EQ signatures Layered subtly on sfxShot
+  if(typeof sfxShot==='function'){
+    const _ss=sfxShot;
+    sfxShot=function(x,y,s){
+      _ss.apply(this,arguments);
+      if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!_fauCap(18))return;
+      if(s<=5||Math.random()>.38)return;
+      const sp=typeof spatial==='function'?spatial(x,y):null;if(!sp||sp.v<.14)return;
+      const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,.4):AU.sfx;if(!d)return;
+      const b=_fauBloc(_fauFac());
+      if(s>=12){
+        // Heavy cannon metallic breech / muzzle thump tailored by bloc
+        _fauTone(d,t,'triangle',b==='EUR'?132:b==='WST'?108:118,46,.16,.11*sp.v,.006);
+      }else if(s>=6&&b==='RES'){
+        // Crisp rocket rail hiss signature
+        _fauNoise(d,t,.22,'bandpass',1500,3200,.06*sp.v,2.1);
+      }
+    };
+  }
+
+  // 3) Point-blank sub-bass punch + incoming shell rumble in sfxBoom
+  if(typeof sfxBoom==='function'){
+    const _sb=sfxBoom;
+    sfxBoom=function(x,y,s,big){
+      _sb.apply(this,arguments);
+      if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!_fauCap(19))return;
+      const sp=typeof spatial==='function'?spatial(x,y):null;if(!sp||sp.v<.22)return;
+      if(big||s>=24){
+        const dist=typeof cam!=='undefined'&&cam?Math.hypot(x-cam.x,y-cam.y):999;
+        if(dist<320){
+          const t=AU.ctx.currentTime,d=typeof bus==='function'?bus(sp,.8):AU.sfx;
+          if(d)_fauTone(d,t,'sine',64,24,.55,.22*Math.min(1,sp.v),.008);
+        }
+      }
+      if(typeof G!=='undefined'&&G&&G.ents){
+        for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.isB&&!e.dead&&e.team===ME&&Math.hypot(e.x-x,e.y-y)<95){fauBaseAlarm(x,y);break;}}
+      }
+    };
+  }
+
+  // 4) Faction-era UI click texture (digital / mechanical / radio)
+  if(typeof sfxUI==='function'){
+    const _su=sfxUI;
+    sfxUI=function(f){
+      _su.apply(this,arguments);
+      if(typeof auOn!=='function'||!auOn()||!AU.sfxOn||!AU.ctx)return;
+      const t=AU.ctx.currentTime,d=AU.ui||AU.sfx;if(!d)return;
+      const b=_fauBloc(_fauFac());
+      if(b==='EUR')_fauNoise(d,t,.024,'bandpass',1200,700,.032,2.5);
+      else if(b==='RES')_fauNoise(d,t,.032,'highpass',2600,1900,.028,1.5);
+      else _fauTone(d,t,'sine',(f||880)*1.95,(f||880)*1.5,.028,.024,.003);
+    };
+  }
+
+  // 5) Fanfare enrichment (victory / defeat / momentum)
+  if(typeof sfxFanfare==='function'){
+    const _sf=sfxFanfare;
+    sfxFanfare=function(n){
+      _sf.apply(this,arguments);
+      if(n>=3)fauStinger('win');
+      else if(n===2)fauStinger('mom');
+    };
+  }
+
+  // 6) Cooling-embers quiet post-battle bed + terrain reverb sync + incoming shell whistle poll
+  if(typeof droneAudio==='function'){
+    const _da=droneAudio;
+    droneAudio=function(dt){
+      _da.apply(this,arguments);
+      _fauSyncReverb();
+      if(typeof G!=='undefined'&&G&&G.over&&AU&&AU.ctx&&AU.sfxOn&&!audioHeld()){
+        const now=performance.now();
+        if(now-FAU.emberT>3800){FAU.emberT=now;_fauNoise(AU.sfx,AU.ctx.currentTime,2.8,'lowpass',420,160,.028,.9);}
+      }
+      if(typeof G!=='undefined'&&G&&G.strikes&&G.strikes.length){
+        for(let i=0;i<G.strikes.length;i++){const st=G.strikes[i];if(st&&st.t>0&&st.t<1.25&&st.t>.95){fauShellWhistle(st.x,st.y);break;}}
+      }
+    };
+  }
+}
+
+_fauHook();
 /* ================= CINEMATIC POST-PROCESSING: HDR, bloom, grading, vignette ================= */
 const POST={on:true,rt:null,bA:null,bB:null,bC:null,bD:null,quad:null,scn:null,cam:null,mBright:null,mBlur:null,mFinal:null,w:0,h:0,_aoRan:false};
 const FSV=`varying vec2 vUv;void main(){vUv=uv;gl_Position=vec4(position.xy,0.,1.);}`;
@@ -28837,20 +30349,59 @@ function baseStyle(fac){if(MEFAC.has(fac)||BASE_ME_X.has(fac))return 'me';return
 const BASE_PAL={me:{rf:'#9a9585',pl:'#b8a98a'},soviet:{rf:'#8f918a',pl:'#a3a49c'},west:{rf:'#b9bcbc',pl:'#d3d5d4'}};
 const BASE_FPAL={
   US:{rf:'#9ca3aa',pl:'#c0c4c8'},IL:{rf:'#cfc6b0',pl:'#dfd6c0'},TR:{rf:'#4a4e52',pl:'#cfc3ac'},
+  GB:{rf:'#7c807c',pl:'#b4afa2'},FR:{rf:'#9a9b95',pl:'#cbc5b6'},DE:{rf:'#787e80',pl:'#b8bcbd'},
+  JP:{rf:'#8d9498',pl:'#cfd2d2'},KR:{rf:'#7b8286',pl:'#c0c4c8'},
   UA:{rf:'#7c8178',pl:'#969b90'},RU:{rf:'#7a7e74',pl:'#989c92'},CN:{rf:'#2f523a',pl:'#b2b6b0'},
-  KP:{rf:'#4e524d',pl:'#6c706a'},IN:{rf:'#8c9296',pl:'#cfa672'},PK:{rf:'#7b7454',pl:'#968e68'}
+  KP:{rf:'#4e524d',pl:'#6c706a'},IN:{rf:'#8c9296',pl:'#cfa672'},PK:{rf:'#7b7454',pl:'#968e68'},
+  SA:{rf:'#e6dcc6',pl:'#f0e8d6'},AE:{rf:'#dcd8ce',pl:'#ece8e0'},EG:{rf:'#c9b793',pl:'#dfd0b2'},
+  IR:{rf:'#c8b08a',pl:'#d9c5a2'},RV:{rf:'#8f846f',pl:'#b4a78f'},
+  RS:{rf:'#b5ac98',pl:'#cbc3ae'},OB:{rf:'#9c9582',pl:'#b8b09c'},DW:{rf:'#a3704c',pl:'#bd865c'}
 };
 const BASE_TINT={RU:'#8f9688',CN:'#aeb2ad',KP:'#7c8178',IN:'#cfa97a',PK:'#9e9772',UA:'#9ba096',CU:'#a8a690',VN:'#9fa38e',
   US:'#c0c4c8',GB:'#b9b3a5',FR:'#cfc9b8',DE:'#bdc0bf',IL:'#dcd3be',JP:'#d0d2d2',KR:'#c6c8ca',TR:'#c7bba4',
-  SA:'#e4d4b0',IR:'#cbb48c',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492'};
+  SA:'#e4d4b0',AE:'#e8e2d4',EG:'#d8c8a6',IR:'#cbb48c',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492'};
 function baseTint(fac,rt){return BASE_TINT[fac]||rt;}
 function basePal(e){const T=G.teams&&G.teams[e.team],fac=T?T.fac:'',s=T?baseStyle(fac):'west',p=BASE_FPAL[fac]||BASE_PAL[s];return {style:s,fac,rf:p.rf,pl:p.pl,col:T?T.color:'#888888'};}
 // yard fence around HQ/barracks/factory/depot etc. (called from roofKit in 11-models). Returns true when it drew the yard.
 function baseYard(e,o,P,RR,gate,BP){
-  if(BP.style==='me')return false;
   const B=Bld(),k=e.kind,fac=BP.fac||'';
   const line=(x0,z0,x1,z1,fn)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);fn(L,(x0+x1)/2,(z0+z1)/2,-a,x0,z0,x1,z1);};
   const sides=[[-RR,-RR,RR,-RR],[-RR,-RR,-RR,RR],[RR,-RR,RR,RR],[-RR,RR,-gate,RR],[gate,RR,RR,RR]];
+  if(BP.style==='me'){
+    const isGulf=fac==='SA'||fac==='AE'||fac==='EG',isHigh=fac==='DW',isLev=fac==='RS'||fac==='OB',isPer=fac==='IR'||fac==='RV';
+    if(!isGulf&&!isHigh&&!isLev&&!isPer)return false;
+    const wl=BP.pl,cap=isPer?'#1b8c94':isGulf?(fac==='SA'?'#157347':fac==='AE'?'#3b78a8':'#b88e2e'):isHigh?'#875838':'#7e7966';
+    for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{
+      const n=Math.max(1,Math.round(L/6.5)),dx=(bx-ax)/n,dz=(bz-az)/n;
+      B.box(L,isHigh?5.4:isGulf?4.4:4.2,isHigh?1.6:1.1,x,isHigh?2.7:2.1,z,wl,0,a,0);
+      B.box(L,isPer?.65:.45,isHigh?1.9:1.3,x,isHigh?5.6:4.4,z,cap,0,a,0);
+      for(let i=0;i<=n;i++)B.box(isHigh?1.8:1.1,isHigh?6.4:4.9,isHigh?2.0:1.4,ax+dx*i,isHigh?3.2:2.45,az+dz*i,isGulf?'#d8d2c2':wl,0,a,0);
+    });
+    for(const s of [-1,1]){
+      B.box(isHigh?3.2:2.6,isHigh?9.4:isPer?8.2:6.8,isHigh?3.2:2.6,s*(gate+.4),isHigh?4.7:isPer?4.1:3.4,RR,isGulf?'#e4dfd4':wl);
+      B.box(isHigh?3.8:3.1,.75,isHigh?3.8:3.1,s*(gate+.4),isHigh?9.6:isPer?8.4:7.0,RR,cap);
+    }
+    if(isPer||isGulf)B.box(gate*2+4.2,1.5,2.4,0,isPer?9.0:7.5,RR,cap);
+    if(isGulf){
+      // Modern Gulf white-stone guard house with tinted blue glass
+      B.box(6.2,4.2,5.0,gate+7,2.1,RR+4.5,'#f0ece2');B.box(6.8,.6,5.6,gate+7,4.4,RR+4.5,cap);
+      B.box(4.6,1.6,.22,gate+7,2.7,RR+7.0,'#2b6080');
+      B.box(12,.3,10,0,.15,RR+4,'#d2cbb8');
+    }else if(isHigh){
+      // Highland mud-brick corner watchtowers with tapered caps
+      for(const [tx,tz] of [[-RR,-RR],[RR,-RR],[RR,RR]]){B.box(4.2,10.5,4.2,tx,5.25,tz,'#ab734a');B.box(4.9,1.2,4.9,tx,10.8,tz,'#875838');}
+    }else if(isLev){
+      // Levantine dressed stone & stacked sandbag/olive-barrel checkpoint
+      for(let i=0;i<3;i++)B.cyl(1.15,1.15,1.8,8,-gate-3-i*2.1,.9,RR+3.8,i%2?'#4f5a3f':'#7a6f58');
+      B.box(5.6,3.4,4.2,gate+6.8,1.7,RR+4,'#bdb5a0');B.box(6.4,.35,5.0,gate+6.8,3.6,RR+4,'#5d6448');
+    }else if(isPer){
+      // Persian tiled portal piers & courtyard water-tank / workshop awning
+      B.box(11,.5,6.8,-gate-10,5.2,RR-5.5,'#1b8c94');for(const sx of [-4.8,4.8])B.cyl(.3,.3,5.2,6,-gate-10+sx,2.6,RR-5.5,'#6f6858');
+      B.cyl(2.2,2.2,3.6,10,RR*.45,1.8,-RR+4,'#d4cab4');B.cyl(2.3,2.3,.5,10,RR*.45,3.7,-RR+4,'#1b8c94');
+    }
+    B.box(gate*2+8,.26,10,0,.13,RR+3.5,isGulf?'#b8b0a0':'#9a8e76');
+    const m=mesh(B.geo());m.userData.pid=-1;P.add(m);return true;
+  }
   if(BP.style==='soviet'){
     const pan=BP.pl,jt=BP.rf,wire='#2c2d2a';
     const isStar=fac==='RU'||fac==='KP'||fac==='CU'||!fac;
@@ -29100,6 +30651,170 @@ function lookShader(m,sh){const C=LOOK.on&&LOOK.cls[m.userData.look];if(!C)retur
 // the classes of the other weathered materials the game builds itself (called once from their builders)
 (function lookCredits(){try{if(document.getElementById('lkCred'))return;const ps=[...document.querySelectorAll('p.credits')];if(!ps.length)return;
   const p=document.createElement('p');p.className='credits';p.id='lkCred';p.textContent='Unit and building surface detail: PaintedMetal004 and Fabric036 from ambientCG.com (CC0); plaster_grey_04 and clay_block_wall from Poly Haven (CC0).';ps[ps.length-1].insertAdjacentElement('afterend',p);}catch(e){}})();
+/* ===== Deep Faction 3D Looks, Single-Mesh Vehicle Attachments, Veterancy Props & Territory Markers =====
+   Strictly preserves weather() customProgramCacheKey, SOLB instancing, staticMerge, chunkDM(), and single merged Bld().
+   Phone/low budgets skip extra attachments; each decorated vehicle adds at most ONE cached merged mesh (noDecal/noRig). */
+
+// Deepen SOLX / FLOOK / CAMOX / AIRX so all 22 playable nations have crisp visual individuality
+(function _flkSeedTables(){
+  if(typeof SOLX!=='undefined'){
+    if(!SOLX.JP)SOLX.JP={u:'#59603f',h:'#434a30',s:'west'};
+    if(!SOLX.FR)SOLX.FR={u:'#6d7250',h:'#4a5238',s:'west'};
+    if(!SOLX.DE)SOLX.DE={u:'#59653f',h:'#3a4430',s:'west'};
+    if(!SOLX.GB)SOLX.GB={u:'#7b7552',h:'#59593b',s:'west'};
+  }
+  if(typeof FLOOK!=='undefined'){
+    if(!FLOOK.RV)FLOOK.RV={veh:'#5f5b4e',ca:'#433f36',cb:'#2e2c26',uni:'#444838',pat:0};
+    if(!FLOOK.OB)FLOOK.OB={veh:'#6c6e58',ca:'#4d4e3e',cb:'#2f3126',uni:'#5c6048',pat:2};
+    if(!FLOOK.JP)FLOOK.JP={veh:'#556242',ca:'#3a442d',cb:'#2a2d22',uni:'#59603f',pat:0};
+  }
+  if(typeof CAMOX!=='undefined'){
+    if(!CAMOX.RV)CAMOX.RV={p:0,s:1.1,c:'#7e7866',t:'#1d7a42',w:1};
+    if(!CAMOX.OB)CAMOX.OB={p:2,s:1.0,c:'#3f4434',t:'#209e4c',w:1};
+    if(!CAMOX.JP)CAMOX.JP={p:0,s:1.2,c:'#6e7858',t:'#c8202c',w:2};
+  }
+  if(typeof AIRX!=='undefined'){
+    if(!AIRX.RV)AIRX.RV={b:'#968a6c',p:0,a:'#6d6046',m:'#55513d',c:'#b0a282',s:1,h:{b:'#5d5846',p:0,a:'#464234',m:'#37342a',c:'#706a56'}};
+    if(!AIRX.OB)AIRX.OB={b:'#8d8a74',p:0,a:'#625f4d',m:'#4d4c3e',c:'#a6a28a',s:1,h:{b:'#545642',p:3}};
+    if(!AIRX.JP)AIRX.JP={b:'#6c7c92',p:3,h:{b:'#4b5642',p:3}};
+  }
+})();
+
+const FLK={
+  G:null,kitCache:new Map(),terrGeo:new Map(),terrPool:[],hooked:0,
+  biomeMul:{desert:[1.06,1.01,0.92],green:[0.95,1.02,0.94],snow:[0.98,1.01,1.08]}
+};
+
+function _flkSkip(){
+  return (typeof GFX_PHONE!=='undefined'&&GFX_PHONE)||(typeof fxLv==='function'&&fxLv()>=2);
+}
+function _flkTint(hex){
+  const th=(G&&G.map&&G.map.theme)||'desert',m=FLK.biomeMul[th]||FLK.biomeMul.desert;
+  const c=new THREE.Color(hex);
+  c.setRGB(Math.min(1,c.r*m[0]),Math.min(1,c.g*m[1]),Math.min(1,c.b*m[2]));
+  return '#'+c.getHexString();
+}
+
+// Single merged Bld() geometry cached per (fac|cls|rankTier|inv|mod|col|theme) -> at most 1 draw call per decorated vehicle
+function _flkKitGeo(fac,cls,rank,mod,inv,col){
+  const rt=rank>=3?3:rank>=1?1:0,th=(G&&G.map&&G.map.theme)||'desert';
+  const k=fac+'|'+cls+'|'+rt+'|'+mod+'|'+inv+'|'+(rt>=3?col:'')+'|'+th;
+  let geo=FLK.kitCache.get(k);if(geo)return geo;
+  if(typeof Bld!=='function')return null;
+  const B=Bld(),baseCol=_flkTint((FLOOK[fac]&&FLOOK[fac].veh)||'#6d705c'),dk='#30332e';
+  let any=false;
+  if(cls==='tank'||cls==='apc'||cls==='arty'||cls==='aa'){
+    const isTank=cls==='tank';
+    if(fac==='US'){B.box(9,2.1,3.2,0,5.2,-7.6,dk);any=true;}
+    else if(fac==='IL'&&isTank){B.box(8.6,1.8,.4,0,3.8,-8.2,dk);any=true;}
+    else if(fac==='UA'){
+      for(const s of [-1,1])B.box(1.1,1.3,7.2,s*6.2,3.4,0,baseCol);
+      if(isTank||mod===1)B.box(10.5,.35,9.5,0,9.4,0,dk);
+      any=true;
+    }else if(fac==='RU'){
+      B.cyl(.85,.85,8.6,7,0,2.8,-8.6,'#6e4f32',0,0,Math.PI/2);
+      if(mod===1)B.box(11.2,.4,10.2,0,9.8,0,dk);
+      any=true;
+    }else if(fac==='CN'){
+      for(const s of [-1,1])B.cyl(.32,.32,3.4,6,s*3.4,7.8,-2.2,dk);
+      any=true;
+    }else if(fac==='KP'){
+      for(const s of [-1,1])B.box(1.5,1.8,4.2,s*6.1,6.4,-1.0,'#4c523c');
+      any=true;
+    }else if(fac==='IR'){B.box(5.4,1.9,2.8,0,4.1,-8.4,'#9b8a68');any=true;}
+    else if(fac==='RS'){B.cyl(1.1,1.1,7.8,7,0,6.8,-3.5,'#877a58',0,0,Math.PI/2);any=true;}
+    else if(fac==='DW'){B.box(7.6,2.2,.7,0,2.8,7.8,'#5c4e40',-.45,0,0);any=true;}
+    else if(fac==='SA'||fac==='AE'){
+      for(const s of [-1,1])B.box(1.2,1.6,3.4,s*5.9,4.2,-4.2,'#dfd6c0');
+      any=true;
+    }else if(fac==='PK'){B.box(8.2,2.4,2.8,0,5.6,-7.0,baseCol);any=true;}
+    else if(fac==='GB'||fac==='FR'||fac==='DE'){B.box(7.2,2.0,2.6,0,5.8,-6.8,baseCol);any=true;}
+  }
+  if(rt>=1){B.cyl(.52,.52,.55,8,0,5.2,9.2,rt>=3?'#f2c94c':'#e8e2d0',Math.PI/2,0,0);any=true;}
+  if(rt>=3){B.cyl(.12,.12,5.6,5,3.2,8.8,-4.2,dk);B.box(.2,1.6,3.0,3.2,10.8,-5.7,col||'#f2c94c');any=true;}
+  if(inv){for(const s of [-1,1])B.box(.25,1.2,5.2,s*6.4,3.1,2.2,'#f2c618');any=true;}
+  if(!any)return null;
+  geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
+  FLK.kitCache.set(k,geo);return geo;
+}
+
+// Attach single cached merged mesh on tanks, or any veteran/modded/captured vehicle
+function _flkDecorateUnit(e,o){
+  if(!e||!o||e.isB||!e.s||e.s.dom==='air'||e.s.cls==='inf')return;
+  const T=G&&G.teams&&G.teams[e.team];if(!T)return;
+  const fac=T.fac||'',inv=(e.ofac&&e.ofac!==fac)?1:0,rank=e.rank||0,mod=e.mod||0;
+  if(e.s.cls!=='tank'&&rank<1&&mod===0&&!inv)return;
+  const P=o.userData.parts||{},host=P.turret||o;
+  const key=fac+'|'+rank+'|'+(e.ofac||'')+'|'+mod;
+  if(o.userData.flkKey===key)return;
+  o.userData.flkKey=key;
+
+  if(o.userData.flkGrp&&o.userData.flkGrp.parent)o.userData.flkGrp.parent.remove(o.userData.flkGrp);
+  const geo=_flkKitGeo(fac,e.s.cls,rank,mod,inv,T.color||'#f2c94c');
+  if(!geo)return;
+  const m=mesh(geo);
+  m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;m.receiveShadow=false;
+  host.add(m);o.userData.flkGrp=m;
+}
+
+// Living territory props around held oil derricks: ONE merged Bld() mesh per team color
+function _flkTerrGeo(col){
+  let geo=FLK.terrGeo.get(col);if(geo)return geo;
+  if(typeof Bld!=='function')return null;
+  const B=Bld();
+  B.cyl(.4,.4,7,6,0,3.5,0,'#3a3e38');
+  B.box(3.4,2.2,2.4,2.8,1.1,1.2,'#8f7e58');
+  B.box(.25,2.2,4.0,0,6.2,2.0,col);
+  geo=B.geo();if(typeof gcKeep==='function')gcKeep(geo);
+  FLK.terrGeo.set(col,geo);return geo;
+}
+function _flkSyncTerritory(){
+  if(!G||!G.oil||typeof SCN==='undefined'||!SCN||_flkSkip())return;
+  if(FLK.G!==G){
+    FLK.G=G;
+    for(let i=0;i<FLK.terrPool.length;i++)if(FLK.terrPool[i].m)FLK.terrPool[i].m.visible=false;
+  }
+  let idx=0;
+  for(let i=0;i<G.oil.length&&idx<12;i++){
+    const o=G.oil[i];if(!o||o.owner==null||o.owner<0)continue;
+    const T=G.teams&&G.teams[o.owner];if(!T)continue;
+    const col=T.color||'#f2c94c';
+    let p=FLK.terrPool[idx];
+    if(!p){
+      const geo=_flkTerrGeo(col);if(!geo)continue;
+      const m=mesh(geo);m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;
+      SCN.add(m);p={m,col};FLK.terrPool.push(p);
+    }else if(p.col!==col){
+      const geo=_flkTerrGeo(col);if(geo){p.m.geometry=geo;p.col=col;}
+    }
+    if(p.m.parent!==SCN)SCN.add(p.m);
+    p.m.visible=true;p.m.position.set(o.x+24,groundH(o.x+24,o.y+24),o.y+24);
+    idx++;
+  }
+  for(let i=idx;i<FLK.terrPool.length;i++)if(FLK.terrPool[i].m)FLK.terrPool[i].m.visible=false;
+}
+
+function _flkHook(){
+  if(FLK.hooked||typeof syncScene!=='function')return;FLK.hooked=1;
+  const _ss=syncScene;
+  syncScene=function(dt){
+    _ss.apply(this,arguments);
+    if(!G||G.headless||typeof OBJ==='undefined'||!G.ents||_flkSkip())return;
+    let done=0;
+    for(let i=0;i<G.ents.length&&done<8;i++){
+      const e=G.ents[i];if(e.dead||e.isB||!e.vis||!e.s)continue;
+      if(e.s.dom==='air'||e.s.cls==='inf')continue;
+      const T=G.teams&&G.teams[e.team];if(!T)continue;
+      const fac=T.fac||'',inv=(e.ofac&&e.ofac!==fac)?1:0,rank=e.rank||0,mod=e.mod||0;
+      if(e.s.cls!=='tank'&&rank<1&&mod===0&&!inv)continue;
+      const o=OBJ.get(e.id);if(!o||!o.visible)continue;
+      const key=fac+'|'+rank+'|'+(e.ofac||'')+'|'+mod;
+      if(o.userData.flkKey!==key){_flkDecorateUnit(e,o);done++;}
+    }
+    _flkSyncTerritory();
+  };
+}
+_flkHook();
 /* ART EAST (2026-11-19, orch/art-east): detailed code-built kits for the Russian / Chinese / North Korean support vehicles and
    the shared supply-truck cargo. Every piece of geometry is built once per nation and kind and shared (merged vertex-colour
    mesh, the same single material as every other model, so no draw call or shader is added per unit beyond one mesh).

@@ -11,20 +11,59 @@ function baseStyle(fac){if(MEFAC.has(fac)||BASE_ME_X.has(fac))return 'me';return
 const BASE_PAL={me:{rf:'#9a9585',pl:'#b8a98a'},soviet:{rf:'#8f918a',pl:'#a3a49c'},west:{rf:'#b9bcbc',pl:'#d3d5d4'}};
 const BASE_FPAL={
   US:{rf:'#9ca3aa',pl:'#c0c4c8'},IL:{rf:'#cfc6b0',pl:'#dfd6c0'},TR:{rf:'#4a4e52',pl:'#cfc3ac'},
+  GB:{rf:'#7c807c',pl:'#b4afa2'},FR:{rf:'#9a9b95',pl:'#cbc5b6'},DE:{rf:'#787e80',pl:'#b8bcbd'},
+  JP:{rf:'#8d9498',pl:'#cfd2d2'},KR:{rf:'#7b8286',pl:'#c0c4c8'},
   UA:{rf:'#7c8178',pl:'#969b90'},RU:{rf:'#7a7e74',pl:'#989c92'},CN:{rf:'#2f523a',pl:'#b2b6b0'},
-  KP:{rf:'#4e524d',pl:'#6c706a'},IN:{rf:'#8c9296',pl:'#cfa672'},PK:{rf:'#7b7454',pl:'#968e68'}
+  KP:{rf:'#4e524d',pl:'#6c706a'},IN:{rf:'#8c9296',pl:'#cfa672'},PK:{rf:'#7b7454',pl:'#968e68'},
+  SA:{rf:'#e6dcc6',pl:'#f0e8d6'},AE:{rf:'#dcd8ce',pl:'#ece8e0'},EG:{rf:'#c9b793',pl:'#dfd0b2'},
+  IR:{rf:'#c8b08a',pl:'#d9c5a2'},RV:{rf:'#8f846f',pl:'#b4a78f'},
+  RS:{rf:'#b5ac98',pl:'#cbc3ae'},OB:{rf:'#9c9582',pl:'#b8b09c'},DW:{rf:'#a3704c',pl:'#bd865c'}
 };
 const BASE_TINT={RU:'#8f9688',CN:'#aeb2ad',KP:'#7c8178',IN:'#cfa97a',PK:'#9e9772',UA:'#9ba096',CU:'#a8a690',VN:'#9fa38e',
   US:'#c0c4c8',GB:'#b9b3a5',FR:'#cfc9b8',DE:'#bdc0bf',IL:'#dcd3be',JP:'#d0d2d2',KR:'#c6c8ca',TR:'#c7bba4',
-  SA:'#e4d4b0',IR:'#cbb48c',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492'};
+  SA:'#e4d4b0',AE:'#e8e2d4',EG:'#d8c8a6',IR:'#cbb48c',RS:'#ccc5b0',DW:'#b87c54',RV:'#7a786e',OB:'#aba492'};
 function baseTint(fac,rt){return BASE_TINT[fac]||rt;}
 function basePal(e){const T=G.teams&&G.teams[e.team],fac=T?T.fac:'',s=T?baseStyle(fac):'west',p=BASE_FPAL[fac]||BASE_PAL[s];return {style:s,fac,rf:p.rf,pl:p.pl,col:T?T.color:'#888888'};}
 // yard fence around HQ/barracks/factory/depot etc. (called from roofKit in 11-models). Returns true when it drew the yard.
 function baseYard(e,o,P,RR,gate,BP){
-  if(BP.style==='me')return false;
   const B=Bld(),k=e.kind,fac=BP.fac||'';
   const line=(x0,z0,x1,z1,fn)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0);fn(L,(x0+x1)/2,(z0+z1)/2,-a,x0,z0,x1,z1);};
   const sides=[[-RR,-RR,RR,-RR],[-RR,-RR,-RR,RR],[RR,-RR,RR,RR],[-RR,RR,-gate,RR],[gate,RR,RR,RR]];
+  if(BP.style==='me'){
+    const isGulf=fac==='SA'||fac==='AE'||fac==='EG',isHigh=fac==='DW',isLev=fac==='RS'||fac==='OB',isPer=fac==='IR'||fac==='RV';
+    if(!isGulf&&!isHigh&&!isLev&&!isPer)return false;
+    const wl=BP.pl,cap=isPer?'#1b8c94':isGulf?(fac==='SA'?'#157347':fac==='AE'?'#3b78a8':'#b88e2e'):isHigh?'#875838':'#7e7966';
+    for(const [x0,z0,x1,z1] of sides)line(x0,z0,x1,z1,(L,x,z,a,ax,az,bx,bz)=>{
+      const n=Math.max(1,Math.round(L/6.5)),dx=(bx-ax)/n,dz=(bz-az)/n;
+      B.box(L,isHigh?5.4:isGulf?4.4:4.2,isHigh?1.6:1.1,x,isHigh?2.7:2.1,z,wl,0,a,0);
+      B.box(L,isPer?.65:.45,isHigh?1.9:1.3,x,isHigh?5.6:4.4,z,cap,0,a,0);
+      for(let i=0;i<=n;i++)B.box(isHigh?1.8:1.1,isHigh?6.4:4.9,isHigh?2.0:1.4,ax+dx*i,isHigh?3.2:2.45,az+dz*i,isGulf?'#d8d2c2':wl,0,a,0);
+    });
+    for(const s of [-1,1]){
+      B.box(isHigh?3.2:2.6,isHigh?9.4:isPer?8.2:6.8,isHigh?3.2:2.6,s*(gate+.4),isHigh?4.7:isPer?4.1:3.4,RR,isGulf?'#e4dfd4':wl);
+      B.box(isHigh?3.8:3.1,.75,isHigh?3.8:3.1,s*(gate+.4),isHigh?9.6:isPer?8.4:7.0,RR,cap);
+    }
+    if(isPer||isGulf)B.box(gate*2+4.2,1.5,2.4,0,isPer?9.0:7.5,RR,cap);
+    if(isGulf){
+      // Modern Gulf white-stone guard house with tinted blue glass
+      B.box(6.2,4.2,5.0,gate+7,2.1,RR+4.5,'#f0ece2');B.box(6.8,.6,5.6,gate+7,4.4,RR+4.5,cap);
+      B.box(4.6,1.6,.22,gate+7,2.7,RR+7.0,'#2b6080');
+      B.box(12,.3,10,0,.15,RR+4,'#d2cbb8');
+    }else if(isHigh){
+      // Highland mud-brick corner watchtowers with tapered caps
+      for(const [tx,tz] of [[-RR,-RR],[RR,-RR],[RR,RR]]){B.box(4.2,10.5,4.2,tx,5.25,tz,'#ab734a');B.box(4.9,1.2,4.9,tx,10.8,tz,'#875838');}
+    }else if(isLev){
+      // Levantine dressed stone & stacked sandbag/olive-barrel checkpoint
+      for(let i=0;i<3;i++)B.cyl(1.15,1.15,1.8,8,-gate-3-i*2.1,.9,RR+3.8,i%2?'#4f5a3f':'#7a6f58');
+      B.box(5.6,3.4,4.2,gate+6.8,1.7,RR+4,'#bdb5a0');B.box(6.4,.35,5.0,gate+6.8,3.6,RR+4,'#5d6448');
+    }else if(isPer){
+      // Persian tiled portal piers & courtyard water-tank / workshop awning
+      B.box(11,.5,6.8,-gate-10,5.2,RR-5.5,'#1b8c94');for(const sx of [-4.8,4.8])B.cyl(.3,.3,5.2,6,-gate-10+sx,2.6,RR-5.5,'#6f6858');
+      B.cyl(2.2,2.2,3.6,10,RR*.45,1.8,-RR+4,'#d4cab4');B.cyl(2.3,2.3,.5,10,RR*.45,3.7,-RR+4,'#1b8c94');
+    }
+    B.box(gate*2+8,.26,10,0,.13,RR+3.5,isGulf?'#b8b0a0':'#9a8e76');
+    const m=mesh(B.geo());m.userData.pid=-1;P.add(m);return true;
+  }
   if(BP.style==='soviet'){
     const pan=BP.pl,jt=BP.rf,wire='#2c2d2a';
     const isStar=fac==='RU'||fac==='KP'||fac==='CU'||!fac;
