@@ -217,7 +217,7 @@ function teamMsg(T,pre,withTo,tgKey){let q,hc,ucd,fn,fk;if(pre){q=pre.qs[T.id]||
   const rv=[];for(let i=0;i<T.reveals.length;i++){const r=T.reveals[i];rv.push([r.x|0,r.y|0,r.r,+r.t.toFixed(1)]);}
   const m={au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:T.ldDead?-1:((T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0),hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,ucd,c:Math.floor(T.credits),q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv,rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn,fk,ac,wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn,dcg,gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
   const tg=teamGlobals(tgKey!=null?tgKey:T.id);if(tg)Object.assign(m,tg);
-  const dg=dgPack(T);if(dg)Object.assign(m,dg);const wd=wdPack(T);if(wd)Object.assign(m,wd);const dm=damPack(T);if(dm)Object.assign(m,dm);
+  const dg=dgPack(T);if(dg)Object.assign(m,dg);const wd=wdPack(T);if(wd)Object.assign(m,wd);const dm=damPack(T);if(dm)Object.assign(m,dm);if(typeof t10Pack==='function'){const t10=t10Pack(T.id);if(t10)m.t10=t10;}
   if(withTo!==false)m.to=NET.peers[T.id];return m;}
 // P2P: everything a player gets in one tick (snapshot chunks, effects, panel) travels as ONE bundle ('b') - about 10
 // messages a second per connection instead of ~17-24, less per-message overhead, and effects arrive with their snapshot.
