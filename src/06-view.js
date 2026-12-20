@@ -333,7 +333,7 @@ function syncScene(dt){_liveSet.clear();_selSet.clear();for(let i=0;i<G.sel.leng
     // a unit that had to start as a simple box figure (its 3D model was still loading - slow PC or connection) gets the real model as soon as it lands
     else if(o.userData.bg!==undefined&&o.userData.bg!==(MODELS.gen|0)){if(unlim){o.userData.bg=MODELS.gen|0;const m2=makeObj(e);if(m2&&m2.userData.model){SCN.remove(o);o=m2;o.userData.tm=e.team;o.userData.ofac=e.ofac||'';OBJ.set(e.id,o);}else if(m2)SCN.remove(m2);}
       else{const dx=e.x-camX,dy=e.y-camY;_mkE.push(e);_mkD.push(dx*dx+dy*dy);_mkU.push(o);_mkD2.push(d2C);}}
-    syncEnt(e,o,dt,d2C,on,ugh);}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
+    syncEnt(e,o,dt,d2C,on,ugh);if(typeof t10SyncModel==='function')t10SyncModel(e,o);}catch(err){if(!e._drawErr){e._drawErr=1;console.warn('draw skipped',e.kind,err);}}}
   const qn=_mkE.length;
   if(qn){const lim=qn<=MK_BUDGET?qn:MK_BUDGET,mkT0=performance.now();let mkBld=0;
     for(let step=0;step<lim;step++){if(step>0&&performance.now()-mkT0>4)break;

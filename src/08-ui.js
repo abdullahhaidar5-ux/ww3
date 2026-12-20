@@ -770,6 +770,7 @@ function fireUnitAim(w){if(!w||!G.uaim)return false;const k=G.uaim;G.uaim=null;
   else if(k==='airpat'){const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='jet').map(u=>u.id);if(ids.length)doAct({t:'airpat',ids,x:w.x,y:w.y});}
   else if(k==='radscan'){const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='cbr'&&!(u.dis>G.t)).map(u=>u.id);if(ids.length)doAct({t:'radscan',ids,x:w.x,y:w.y});}
   else if(k==='ldrA'){doAct({t:'ldr',k:'a',x:w.x,y:w.y});}
+  else if(k.startsWith('t10_')&&typeof t10FireAim==='function'){t10FireAim(k,w);updateUI();return true;}
   speak(2);mark({x:w.x,y:w.y,r:k==='wp'?105:k==='swarm'?55:k==='navb'?115:k==='airpat'?260:k==='radscan'?140:60,t:0,d:k==='airpat'?.8:.5,c:k==='airpat'?0x59c8ff:k==='radscan'?0xff9e42:k==='navb'?0xff9b3d:0xe3b341});updateUI();return true;}
 function defendAt(w){const sh0=MODK.shift;const ids=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead).map(u=>u.id);G.defm=false;if(!ids.length){updateUI();return;}doAct({t:'def',ids,x:w.x,y:w.y});speak(1);mark({x:w.x,y:w.y,r:300,t:0,d:1.1,c:0x6fb2ff});pushLog('Units moving to defend the area.');ordDone(sh0);updateUI();}
 function rightPress(e){const w=screenToWorld(mouse.x,mouse.y);if(!w)return false;rDown=performance.now();if(G.defm){defendAt(w);return false;}
