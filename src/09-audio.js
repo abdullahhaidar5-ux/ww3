@@ -602,7 +602,7 @@ function menuMusic(){if(!AU.ctx||AU.ctx.state==='suspended'&&G&&G.paused)return;
     if(MYM.list.length){if(typeof ytStop==='function')ytStop();if(ST.mode)stHalt();if(!MYM.on)myNext();return;}}// My music chosen but nothing imported: the soundtrack plays
   if(ST.mode==='end'&&G&&G.over)return;
   if(typeof YT_MUS!=='undefined'&&YT_MUS.want&&YT_MUS.kind==='gen'&&YT_MUS.calm)return;
-  if(typeof YT_MUS!=='undefined'&&YT_MUS.want&&YT_MUS.kind==='shia'&&typeof ytStop==='function')ytStop();
+  if(typeof YT_MUS!=='undefined'&&YT_MUS.want&&(YT_MUS.kind!=='gen'||!YT_MUS.calm)&&typeof ytStop==='function')ytStop();
   const fac=(typeof setup!=='undefined'&&setup.p)||'US';
   if(typeof ytWantFor==='function'&&ytWantFor(fac,true)){startMusic(fac,true);return;}
   if(ST.fail&&!stUse())return;
