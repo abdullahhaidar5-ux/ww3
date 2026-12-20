@@ -129,24 +129,37 @@ function _ulfHookFX(){
     }
   };
 
-  // #126 Distinct arcs, #130 MRSI heights, #128 smart cluster split, #146 ATGM weave, #77 warship VLS launch
+  // #126 Distinct arcs, #130 MRSI heights, #128 cluster split, #146 ATGM weave, #77 warship VLS, faction AD/ballistic/rocket plumes
   if(_pj)FXH.pj=function(x,y,h,tx,ty,th,spd,wpn,rocket){
     _pj.apply(this,arguments);
-    if(_ulfSkip()||!G||G.headless||!inView(x,y,.35)||ULF.vfx.length>=24)return;
+    if(_ulfSkip()||!G||G.headless||!inView(x,y,.35)||ULF.vfx.length>=28)return;
     const w=_ulfWho(x,y),f=w.f,b=w.b,dist=Math.max(1,Math.hypot(tx-x,ty-y)),dur=Math.max(.25,Math.min(3.5,dist/Math.max(80,spd||280)));
+    const gh=groundH(x,y)+4;
     // #77 Warship VLS vertical launch pillar
     if(w.k==='ship'&&(rocket||wpn==='at'||wpn==='missile')){
-      const gh=groundH(x,y)+4;
       for(let i=0;i<7;i++)part({x:x+rnd(-3,3),y:y+rnd(-3,3),h:gh+i*7,vx:rnd(-6,6),vy:rnd(-6,6),vh:rnd(68,125),f:.35,c:i<3?[3.2,2.4,1.1]:[.92,.95,.98],add:i<3,s:i<3?rnd(3,5):rnd(5,9),g:6,d:i<3?.22:rnd(.9,1.5),a:.82,prio:0});
     }
+    // Cold-launch vertical pop-out puff for RU/KP SAM & heavy launchers
+    if((f==='RU'||f==='KP')&&(w.k==='sam'||w.k==='aa'||rocket)){
+      part({x,y,h:gh+6,vh:rnd(52,88),f:.35,c:[.82,.80,.74],s:rnd(6,10),g:9,d:.75,a:.52,prio:0});
+      part({x,y,h:gh+16,vh:rnd(22,42),add:true,c:[3.2,1.6,.45],s:rnd(4.5,7),d:.16,a:.86,prio:0});
+    }
+    // Billowing cream-white boost smoke on IR/KP launches
+    if((f==='IR'||f==='KP')&&(w.k==='arty'||w.k==='bmt'||rocket)){
+      for(let i=0;i<4;i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:gh+i*4,vx:rnd(-10,10),vy:rnd(-10,10),vh:rnd(8,22),c:[.96,.92,.82],s:rnd(7,12),g:9,d:rnd(1.1,1.8),a:.5,prio:0});
+    }
     let mode='';
-    if(wpn==='at'&&!rocket&&w.k!=='arty')mode='weave';
+    if(f==='IL'&&(w.k==='idome'||w.k==='sam'||w.k==='aa'))mode='idome';
+    else if(f==='US'&&(w.k==='sam'||w.k==='aa'))mode='patriot';
+    else if(f==='RU'&&(w.k==='sam'||w.k==='aa'))mode='rusam';
+    else if(wpn==='at'&&!rocket&&w.k!=='arty')mode='weave';
     else if((f==='KR'||f==='JP')&&w.k==='arty')mode='mrsi';
     else if((f==='CN'||f==='FR'||f==='DE')&&w.k==='arty'&&wpn==='at')mode='cluster';
-    else if(b==='RES'&&(rocket||w.k==='arty'))mode='res';
+    else if((f==='IR'||f==='KP')&&(rocket||w.k==='arty'||w.k==='bmt'))mode='cream';
+    else if(b==='RES'&&(rocket||w.k==='arty'||w.k==='aa'))mode='res';
     else if(f==='US'&&w.k==='arty')mode='gps';
     if(mode){
-      const loft=mode==='mrsi'?[0.08,0.26,0.44][ULF.mrsiI++%3]:mode==='cluster'?0.34:mode==='res'?0.28:0.12;
+      const loft=mode==='mrsi'?[0.08,0.26,0.44][ULF.mrsiI++%3]:mode==='idome'?0.38:mode==='cluster'?0.34:mode==='res'?0.28:mode==='cream'?0.24:mode==='patriot'?0.04:0.12;
       ULF.vfx.push({mode,x,y,h,tx,ty,th,t:0,d:dur,loft,split:0,ph:rnd(0,6.28),acc:0});
     }
   };
@@ -168,10 +181,21 @@ function _ulfHookFX(){
     }
   };
 
-  // #137 Ammo-matched explosion palettes (oily fuel, electric blue, crackling ammo)
+  // #137 Ammo-matched explosion palettes + autoloader cook-offs (RU/KP/IR) vs blowout panels (US/DE/IL/GB/TR) vs technical blasts
   if(_die)FXH.die=function(id,x,y,ki,isB,team){
     if(!_ulfSkip()&&G&&!G.headless&&inView(x,y,.35)&&typeof KINDS!=='undefined'){
-      const kind=KINDS[ki],g0=groundH(x,y)+5;
+      const kind=KINDS[ki],g0=groundH(x,y)+5,fac=(G.teams&&G.teams[team]&&G.teams[team].fac)||'';
+      if(kind==='tank'||kind==='apc'){
+        if(fac==='RU'||fac==='KP'||fac==='IR'){
+          // Dramatic vertical autoloader firework cook-off sparks
+          for(let i=0;i<14;i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g0+6,vx:rnd(-24,24),vy:rnd(-24,24),vh:rnd(85,175),f:.5,grav:1,add:true,c:[3.5,2.2,.55],s:rnd(2.2,4.0),d:rnd(.65,1.25),a:.96,prio:0});
+        }else if(fac==='US'||fac==='DE'||fac==='IL'||fac==='GB'||fac==='TR'||fac==='KR'||fac==='JP'){
+          // Focused vertical blowout-panel vent jet
+          for(let i=0;i<7;i++)part({x:x+rnd(-2,2),y:y+rnd(-2,2),h:g0+8+i*3,vx:rnd(-6,6),vy:rnd(-6,6),vh:rnd(75,130),add:i<4,c:i<4?[3.4,2.8,1.9]:[.85,.84,.82],s:rnd(4.5,8.0),g:6,d:rnd(.35,.8),a:.88,prio:0});
+        }
+      }else if(kind==='jeep'||kind==='raidlead'){
+        for(let i=0;i<9;i++)part({x:x+rnd(-5,5),y:y+rnd(-5,5),h:g0+3,vx:rnd(-32,32),vy:rnd(-32,32),vh:rnd(28,74),add:i<5,c:i<5?[3.3,1.25,.28]:[.14,.12,.10],s:rnd(7,12),g:10,d:rnd(.75,1.4),a:.88,prio:0});
+      }
       if(kind==='harv'||kind==='depot'){
         for(let i=0;i<10;i++)part({x:x+rnd(-8,8),y:y+rnd(-8,8),h:g0+rnd(2,10),vx:rnd(-28,28),vy:rnd(-28,28),vh:rnd(22,68),add:i<5,c:i<5?[3.1,1.15,.22]:[.12,.1,.09],s:rnd(9,16),g:12,d:rnd(.9,1.7),a:.88,prio:0});
       }else if(kind==='gen'||kind==='uplink'||kind==='ew'||kind==='cbr'||kind==='sam'){
@@ -211,8 +235,15 @@ function _ulfTick(dt){
     v.acc+=dt;
     if(v.acc>=.055&&inView(wx,wy,.3)){
       v.acc=0;
-      const col=v.mode==='weave'?[3.2,2.1,.7]:v.mode==='res'?[3.1,2.2,.85]:v.mode==='gps'?[1.0,2.1,3.3]:[.9,.92,.95];
-      part({x:wx,y:wy,h:lh,add:v.mode==='weave'||v.mode==='gps',c:col,s:v.mode==='weave'?2.4:v.mode==='res'?3.6:2.6,d:.24,a:.78,prio:0});
+      const col=v.mode==='idome'?[.95,.97,1.0]:v.mode==='patriot'?[1.2,2.4,3.4]:v.mode==='rusam'?[.55,.52,.44]:v.mode==='cream'?[.96,.92,.82]:v.mode==='weave'?[3.2,2.1,.7]:v.mode==='res'?[3.1,2.2,.85]:v.mode==='gps'?[1.0,2.1,3.3]:[.9,.92,.95];
+      const add=v.mode==='weave'||v.mode==='gps'||v.mode==='patriot';
+      part({x:wx,y:wy,h:lh,add,c:col,s:v.mode==='cream'?5.2:v.mode==='idome'?3.8:v.mode==='res'?3.8:v.mode==='rusam'?4.2:2.6,d:v.mode==='cream'?.85:v.mode==='idome'?.95:v.mode==='rusam'?.65:.28,a:v.mode==='cream'?.55:v.mode==='idome'?.62:.78,prio:0});
+      if(v.mode==='res'&&Math.random()<.4)part({x:wx,y:wy,h:lh,add:true,c:[3.4,1.6,.4],s:2.2,d:.14,a:.9,prio:0});
+    }
+    // Iron Dome turquoise airburst flash near intercept apex
+    if(v.mode==='idome'&&!v.split&&u>=.92){
+      v.split=1;
+      part({x:wx,y:wy,h:lh,add:true,c:[1.2,3.1,3.4],s:10,d:.22,a:.94,prio:0});
     }
     // #128 Smart cluster split flash at 75% flight
     if(v.mode==='cluster'&&!v.split&&u>=.75){
@@ -264,12 +295,15 @@ function _ulfTick(dt){
     }
 
     if(e.isB){
-      // #102 Active factory/barracks/shipyard bay lights & welding sparks
+      // #102 Active factory/barracks/shipyard bay lights & faction-colored welding sparks
       if((e.kind==='factory'||e.kind==='barracks'||e.kind==='shipyard')&&e.q&&e.q.length&&bi<8&&inView(e.x,e.y,.2)){
+        const isResB=fac==='OB'||fac==='RS'||fac==='DW'||fac==='RV';
+        const isArc=bloc==='WST'||fac==='CN'||fac==='JP'||fac==='KR'||fac==='SA'||fac==='AE';
         const bp=_ulfAddOrShow(ULF.bayPool,bi++,()=>({m:new THREE.Mesh(_ulfGeo('sph'),_ulfMat(0xffa438,.48,true))}));
+        bp.m.material=_ulfMat(isArc?0xa8d8ff:isResB?0xff8c30:0xffbe54,.46,true);
         bp.m.position.set(e.x,o.position.y+9,e.y+(e.size||36)*.34);
         bp.m.scale.setScalar(5.5+Math.sin(now*8+e.id)*.8);
-        if(Math.random()<dt*2.4)part({x:e.x+rnd(-5,5),y:e.y+(e.size||36)*.34,h:o.position.y+7,vx:rnd(-18,18),vy:rnd(4,24),vh:rnd(12,32),add:true,c:[1.8,2.6,3.4],s:1.4,d:.22,a:.9,prio:0});
+        if(Math.random()<dt*2.6)part({x:e.x+rnd(-5,5),y:e.y+(e.size||36)*.34,h:o.position.y+7,vx:rnd(-18,18),vy:rnd(4,24),vh:rnd(12,32),add:true,c:isArc?[1.6,2.6,3.6]:isResB?[3.4,1.35,.32]:[3.2,1.95,.55],s:1.4,d:.24,a:.9,prio:0});
       }
       // #108 Opening Strike Center silo doors (80% -> 100% charge)
       if(e.kind==='uplink'&&T.sup&&T.charge>=T.sup.charge*.8&&si<4&&inView(e.x,e.y,.25)){
@@ -295,15 +329,17 @@ function _ulfTick(dt){
         hp.m.material=_ulfMat(col,.55+.18*Math.sin(now*3.2+e.id),true);
         hp.m.rotation.x=-Math.PI/2;hp.m.position.set(e.x,o.position.y+28,e.y);hp.m.scale.setScalar(11);
       }
-      // #113 Regional base night lights + #116 brownout flicker
+      // #113 4 regional base night light palettes + #116 brownout flicker
       if(isNight&&li<10&&(e.kind==='hq'||e.kind==='factory'||e.kind==='barracks'||e.kind==='depot')&&inView(e.x,e.y,.2)){
-        const led=bloc==='WST'||fac==='JP'||fac==='KR'||fac==='CN';
+        const isIL=fac==='IL',isResL=fac==='OB'||fac==='RS'||fac==='DW'||fac==='RV';
+        const isLed=fac==='US'||fac==='CN'||fac==='SA'||fac==='AE'||fac==='JP'||fac==='KR'||fac==='GB'||fac==='FR'||fac==='DE';
+        const lHex=isIL?0xffffff:isLed?0xdceeff:isResL?0xff8c42:0xffbe68;
         const brown=pwLow&&e.team===ME;
-        const flick=brown?(Math.sin(now*19+e.id*3.1)>0.15?.25:.9):.85;
-        const lp=_ulfAddOrShow(ULF.lampPool,li++,()=>({m:new THREE.Mesh(_ulfGeo('sph'),_ulfMat(led?0xdceeff:0xffbe68,.42,true))}));
-        lp.m.material=_ulfMat(led?0xdceeff:0xffbe68,.38*flick,true);
+        const flick=brown?(Math.sin(now*19+e.id*3.1)>0.15?.25:.9):(isResL?.58:.86);
+        const lp=_ulfAddOrShow(ULF.lampPool,li++,()=>({m:new THREE.Mesh(_ulfGeo('sph'),_ulfMat(lHex,.42,true))}));
+        lp.m.material=_ulfMat(lHex,(isIL?.50:.38)*flick,true);
         lp.m.position.set(e.x+(e.size||36)*.42,o.position.y+12,e.y+(e.size||36)*.42);
-        lp.m.scale.setScalar(4.8);
+        lp.m.scale.setScalar(isIL?5.8:isResL?3.8:4.8);
       }
       // #158 Occupied garrison flag & #159 RU fortified window barricades
       if(e.kind==='garrison'&&e.team>=0&&fi<8&&inView(e.x,e.y,.25)){
@@ -362,7 +398,9 @@ function _ulfTick(dt){
           if((fac==='RU'||fac==='CN'||fac==='IN'||fac==='IR'||fac==='KP'||fac==='PK')&&ULF.chutes.length<4){
             let ci=-1;for(let k=0;k<4;k++)if(!ULF.chutes.some(x=>x.pi===k)){ci=k;break;}
             if(ci>=0){
-              const cp=_ulfAddOrShow(ULF.chutePool,ci,()=>({m:new THREE.Mesh(_ulfGeo('cone'),_ulfMat(0xf4efe4,.88,false))}));
+              const chCol=fac==='RU'||fac==='KP'?0xd46a2c:fac==='CN'?0x6c7c58:fac==='IR'||fac==='PK'?0xd8c89e:0xf4efe4;
+              const cp=_ulfAddOrShow(ULF.chutePool,ci,()=>({m:new THREE.Mesh(_ulfGeo('cone'),_ulfMat(chCol,.88,false))}));
+              cp.m.material=_ulfMat(chCol,.88,false);
               ULF.chutes.push({pi:ci,x:e.x,y:e.y,h:o.position.y,rot:fwd,t:0,d:1.8});
               if(cp.m.parent!==SCN)SCN.add(cp.m);
             }
