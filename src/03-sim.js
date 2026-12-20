@@ -1839,7 +1839,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   const catOrd=wantAir?_AI_CAT_R:wantVeh?_AI_CAT_A:_AI_CAT_B;
   const persMix=aiPers(T).mix;
   for(let coi=0;coi<4;coi++){const cat=catOrd[coi],qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac),rCat=RQ[cat];
-    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot')continue;const sk=stats(qbFac,k);if(sk.limit&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
+    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot'||k==='c17')continue;const sk=stats(qbFac,k);if(sk.limit&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
     _AI_OPTS.length=on;let opts=hasBmt?_AI_OPTS.filter(k=>k!=='bmt'||T.credits>2600):_AI_OPTS;
     if(cat==='factory'){if(enemyAir>=2){opts.unshift('aa','aa');}else{let w=0;for(let i=0;i<opts.length;i++){const k=opts[i];if(k!=='aa'||simRand()<.2)opts[w++]=k;}opts.length=w;}
       if(DC.barrage&&opts.includes('arty')&&(uc.arty||0)<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts.unshift('arty','arty','arty');

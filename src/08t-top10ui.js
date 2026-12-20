@@ -1,5 +1,5 @@
 /* ===== Top 10 Tactical Command Strip & Test Range Battle Simulator (08t-top10ui.js) =====
-   - Zero getBoundingClientRect() per frame
+   - Zero per-frame layout reads
    - Zero unbound letter keys (uses buttons + Standard right-click targeting)
    - Fits cleanly inside viewport at 130% text size
    - Context buttons appear only when relevant units/buildings are selected
