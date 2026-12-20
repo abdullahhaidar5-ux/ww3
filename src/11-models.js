@@ -2988,8 +2988,8 @@ function roofKit(e,o,P){const h=e.size/2,k=e.kind,BP=basePal(e),rf=bkMat('concre
   const RR=h+(k==='hq'?30:22),gate=7,seg=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(-(z1-z0),x1-x0);bx(L,.5,1.7,(x0+x1)/2,5.2,(z0+z1)/2,rf,a);return bx(L,5,1.1,(x0+x1)/2,2.5,(z0+z1)/2,pl,a);};
   const post=(x,z)=>bx(2.2,6.4,2.2,x,3.2,z,rf);
   o.userData.rings=(o.userData.rings||0)+1;// ONE yard wall, on the ground
-  const yk=BP.style!=='me'?(BP.style+'|'+(BP.fac||'')+'|'+k+'|'+RR):null;
-  let yg=yk?YARD_C.get(yk):null;
+  const yk=BP.style+'|'+(BP.fac||'')+'|'+k+'|'+RR;
+  let yg=YARD_C.get(yk);
   if(yg){const m=mesh(yg);m.userData.pid=-1;m.userData.noMerge=1;P.add(m);}
   else{const n0=P.children.length;if(baseYard(e,o,P,RR,gate,BP)){const ym=P.children[P.children.length-1];if(yk&&P.children.length>n0&&ym&&ym.geometry){YARD_C.set(yk,typeof gcKeep==='function'?gcKeep(ym.geometry):ym.geometry);ym.userData.noMerge=1;}}else{// 'me' family keeps the plaster yard wall; soviet / west draw their own merged yard (11c-bases)
   seg(-RR,-RR,RR,-RR);seg(-RR,-RR,-RR,RR);seg(RR,-RR,RR,RR);seg(-RR,RR,-gate,RR);seg(gate,RR,RR,RR);
@@ -3112,29 +3112,33 @@ function meRoofKit(o,m,e,T){const mk=e.kind+'|'+T.fac+'|'+(e.size|0)+'|'+T.color
     else if(k==='tank'){for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])B.box(.4,1.6,.4,x+a*1.3,y+.8,z+b*1.3,'#4a4a46');B.cyl(2.1,2.1,3.4,10,x,y+3.3,z,fac==='SA'?'#eef0ee':'#2f4a5e');B.cyl(2.2,2.2,.35,10,x,y+5.1,z,'#222a30');}
     else if(k==='dish'){B.cyl(.35,.35,3,5,x,y+1.5,z,'#55564f');B.cyl(2.6,.4,.9,12,x,y+3.4,z,'#d4d2c6',.7,.6,0);B.cyl(.12,.12,2,4,x,y+4.2,z,'#3a3a35',.7,.6,0);}
     else{B.cyl(.22,.22,15,5,x,y+7.5,z,'#3a3a35');B.box(5,.2,.2,x,y+12,z,'#3a3a35');B.box(3.5,.2,.2,x,y+9.5,z,'#3a3a35');B.box(.5,.5,.5,x,y+15.2,z,'#c0392b');}}
-  // 15-faction ME compound walls & roof finishes (SA cream/emerald royal arches, IR buff+turquoise Persian tile frieze, RS stone+camo nets, DW terracotta+white gypsum tower-house frieze, RV dark cinderblock+tin+tires, OB concrete+tin/tarp+emerald)
-  const pal={SA:['#e4d4b0','#f2ede2','#117a3b'],IR:['#cbb288','#b49c72','#1b8c94'],RS:['#cbc3ae','#b5ae9a','#4e583a'],DW:['#a86a46','#925838','#f2ede2'],RV:['#64635c','#4c4b45','#7e8386'],OB:['#a49d8c','#8a8474','#146b34']}[fac]||['#b49d74','#a08a64',tc];
+  // Distinct ME compound walls & roof finishes (SA/AE/EG cream/royal, IR turquoise frieze, RS stone+camo nets, DW terracotta+gypsum towers, RV concrete T-wall+tin+tires, OB rubble+tunnel hatch+emerald)
+  const pal={SA:['#e4d4b0','#f2ede2','#117a3b'],AE:['#ece8e0','#dcd8ce','#3b78a8'],EG:['#dfd0b2','#c9b793','#b88e2e'],IR:['#cbb288','#b49c72','#1b8c94'],RS:['#cbc3ae','#b5ae9a','#4e583a'],DW:['#a86a46','#925838','#f2ede2'],RV:['#7a776d','#5c5a52','#86898c'],OB:['#a49d8c','#8a8474','#146b34']}[fac]||['#b49d74','#a08a64',tc];
+  const isGulf=fac==='SA'||fac==='AE'||fac==='EG';
   const wc=pal[0],cap=pal[1],acc=pal[2],zf=h+9,xe=h+5,W=(x0,z0,x1,z1)=>{const L=Math.hypot(x1-x0,z1-z0),a=Math.atan2(z1-z0,x1-x0),x=(x0+x1)/2,z=(z0+z1)/2;B.box(L,6,1.5,x,3,z,wc,0,-a,0);B.box(L+.5,.7,2.1,x,6.3,z,cap,0,-a,0);
-    if(fac==='IR'||fac==='DW'||fac==='OB'||fac==='SA')B.box(L+.3,.9,1.75,x,5.4,z,acc,0,-a,0);
+    if(fac==='IR'||fac==='DW'||fac==='OB'||isGulf)B.box(L+.3,.9,1.75,x,5.4,z,acc,0,-a,0);
+    if(fac==='RV')B.box(L,.9,2.8,x,.45,z,'#68665e',0,-a,0);
     for(let i=1;i<L/9;i++){const t=i*9/L;B.box(1.2,6.8,1.9,x0+(x1-x0)*t,3.4,z0+(z1-z0)*t,cap,0,-a,0);}};
   W(-xe,zf,-7,zf);W(7,zf,xe,zf);W(-xe,zf,-xe,zf-26);W(xe,zf,xe,zf-26);
-  for(const gx of [-7,7]){B.box(2.6,9,2.6,gx,4.5,zf,fac==='OB'||fac==='SA'?acc:cap);B.box(3.2,.8,3.2,gx,9.2,zf,cap);B.box(1.1,1.1,1.1,gx,10.1,zf,'#e8dfb0');}
-  if(fac==='SA'||fac==='IR'){B.box(16.8,1.6,2.8,0,9.4,zf,acc);B.box(12,1.2,3.0,0,10.6,zf,'#f4f2ea');}
-  if(fac==='OB'){B.box(16.6,1.4,2.8,0,9.2,zf,'#146b34');B.box(3.6,.7,3.0,0,9.2,zf,'#f4f2ea');}
+  for(const gx of [-7,7]){B.box(2.6,9,2.6,gx,4.5,zf,fac==='OB'||isGulf?acc:cap);B.box(3.2,.8,3.2,gx,9.2,zf,cap);B.box(1.1,1.1,1.1,gx,10.1,zf,'#e8dfb0');}
+  if(isGulf||fac==='IR'){B.box(16.8,1.6,2.8,0,9.4,zf,acc);B.box(12,1.2,3.0,0,10.6,zf,'#f4f2ea');}
+  if(fac==='OB'){B.box(16.6,1.4,2.8,0,9.2,zf,'#146b34');B.box(3.6,.7,3.0,0,9.2,zf,'#f4f2ea');B.box(6.8,.5,5.8,xe-12,.25,zf-8,'#5d5a52');B.box(4.8,.55,4.0,xe-12,.6,zf-8,'#3f433d',0,.08,0);B.box(1.4,.3,1.4,xe-13.2,.95,zf-8,'#146b34');}
   B.box(14,.4,3,0,.25,zf,'#6d665a');
   // corner guard towers (DW high crenellated tower-house corners with white gypsum trim, RV corrugated tin overhang, RS camo net roofs)
-  const tht=fac==='DW'?15:12;
+  const tht=fac==='DW'?15.5:12;
   for(const [tx,tz] of [[-xe,zf-26],[xe,zf-26]]){
     for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])B.box(.7,tht,.7,tx+a*1.8,tht/2,tz+b*1.8,'#5b5a50');
     B.box(.4,.4,5,tx,5,tz,'#5b5a50');B.box(5.6,.6,5.6,tx,tht+.2,tz,'#6b6a5e');B.box(5,2.6,5,tx,tht+1.8,tz,wc);B.box(5.1,.9,3.8,tx,tht+2.2,tz,'#15130f');
-    B.box(6.4,.6,6.4,tx,tht+3.4,tz,fac==='RV'?'#7e8386':fac==='IR'||fac==='DW'?acc:tc);
+    B.box(6.4,.6,6.4,tx,tht+3.4,tz,fac==='RV'?'#86898c':fac==='IR'||fac==='DW'?acc:tc);
     if(fac==='DW'){B.box(5.4,.8,5.4,tx,tht+2.8,tz,'#f2ede2');for(const mx of [-2,0,2])for(const mz of [-2.8,2.8])B.box(1,1,1,tx+mx,tht+4.1,tz+mz,'#f2ede2');}
     B.box(5.6,1,.5,tx,tht+.9,tz+2.8,'#9a8f6e');B.box(.5,.5,.5,tx+(tx<0?3.4:-3.4),tht+3.2,tz+2,'#e8dfb0');}
-  // courtyard cover beside the gate: SA pale shade awning, RV/OB corrugated tin shed, RS/DW/IR camo net lean-to
-  B.box(12,.35,9,-xe+10,5.2,zf-6,fac==='SA'?'#efe9d8':fac==='RV'?'#7e8386':fac==='OB'?'#6c7260':'#59604a',0,0,.2);
+  // courtyard cover beside the gate: Gulf villa awning, RV/OB corrugated tin shed, RS/DW/IR camo net lean-to
+  B.box(12,.35,9,-xe+10,5.2,zf-6,isGulf?'#efe9d8':fac==='RV'?'#86898c':fac==='OB'?'#6c7260':'#59604a',0,0,.2);
   for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]])B.box(.4,5,.4,-xe+10+a*5.6,2.5,zf-6+b*4.2,'#4a4a44');
   if(fac==='RS')for(const [nx,nz] of [[0,0],[-h*.35,-h*.3],[h*.35,h*.25]])B.box(14,.4,11,nx,bb.max.y*.82,nz,'#525c3e',0,.3,.06);
   if(fac==='RV')for(let i=0;i<6;i++)B.cyl(1.3,1.3,.9,10,-xe+4+(i%3)*2.5,.45+((i/3)|0)*.9,zf+3,'#1b1b19');
+  if(isGulf&&e.kind==='hq')B.box(9,.3,5.2,0,bb.max.y+1.2,0,'#24507a',.22,0,0);
+  if(fac==='IR'&&e.kind==='hq'){B.box(8.5,1.2,3.4,0,bb.max.y+.8,0,'#1b8c94');B.cyl(.35,.55,10,6,h*.45,bb.max.y+5,-h*.3,'#6b6658');}
   // DE-BLOCK 3: ground debris around the compound
   for(let i=0;i<14;i++){const a=R()*6.283,d=h+4+R()*16,x=Math.cos(a)*d,z=Math.sin(a)*d;if(z>h+4&&Math.abs(x)<10)continue;const t=R();
     if(t<.5){const w=1.4+R()*3.2;B.rock(w,w*.6,w*(.8+R()*.4),x,w*.22,z,['#a89878','#988a6c','#b3a483'][i%3],0,R()*6,0,i);}

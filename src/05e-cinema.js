@@ -46,19 +46,36 @@ function _cinPalette(x,y){
   C.x=x;C.y=y;C.t=tNow;C.f=fac;C.b=bloc;
   return C;
 }
-function _cinTracerRGB(fac,bloc){
-  if(fac==='IN')return [2.9,0.72,0.52];           // crimson
-  if(fac==='IL'||bloc==='MEC')return [0.95,2.0,3.2]; // crisp blue-white
-  if(bloc==='EUR')return [0.75,2.85,1.05];        // emerald green
-  if(bloc==='RES')return [3.1,2.45,1.05];         // golden-white ribbon
-  if(bloc==='WST')return [2.85,1.45,0.85];        // warm red-amber / blue-white mix
-  return [2.9,2.0,0.85];
+function _cinTracerRGB(fac,bloc,seed){
+  if(fac==='IN')return [2.9,0.68,0.50];           // crimson
+  if(fac==='IL')return [3.1,2.9,2.1];             // crisp white-gold
+  if(fac==='TR'||fac==='SA'||fac==='PK'||fac==='AE'||fac==='EG')return [0.95,2.25,3.2]; // cyan-white
+  if(fac==='RU'||fac==='CN'||fac==='KP')return [0.70,2.95,1.02]; // vivid emerald green
+  if(fac==='IR'||fac==='RS'||fac==='DW'||fac==='RV'||fac==='OB'){
+    const h=((seed|0)&3);
+    if(h===0)return [3.2,2.05,0.65];              // scavenged amber
+    if(h===1)return [3.0,0.85,0.55];              // red
+    if(h===2)return [0.85,2.75,1.05];             // green
+    return [3.1,2.55,1.25];                       // warm gold-white
+  }
+  if(fac==='US'||fac==='GB'||fac==='FR'||fac==='DE'||fac==='JP'||fac==='KR')return [3.15,1.28,0.58]; // M856 orange-red
+  if(bloc==='EUR')return [0.75,2.85,1.05];
+  if(bloc==='RES')return [3.1,2.35,0.95];
+  return [2.95,1.55,0.75];
 }
 function _cinSmokeRGB(fac,bloc){
-  if(bloc==='RES')return [0.94,0.86,0.68];
-  if(bloc==='EUR')return [0.72,0.80,0.74];
-  if(fac==='IL'||fac==='US')return [0.88,0.92,0.97];
+  if(fac==='OB'||fac==='DW'||fac==='RS'||fac==='RV')return [0.22,0.20,0.18]; // oily dark tire smoke
+  if(fac==='RU'||fac==='CN'||fac==='KP')return [0.38,0.42,0.34];             // heavy dark-olive exhaust curtain
+  if(fac==='IL'||fac==='US'||fac==='GB'||fac==='FR'||fac==='DE')return [0.90,0.93,0.97]; // crisp white-grey screen
+  if(bloc==='RES')return [0.86,0.78,0.62];
   return [0.84,0.82,0.78];
+}
+function _cinFlameRGB(fac,bloc){
+  if(fac==='IL')return [2.8,2.9,3.5];
+  if(fac==='CN')return [1.1,2.9,2.2];
+  if(fac==='RU'||fac==='KP')return [3.4,1.65,0.45];
+  if(bloc==='MEC')return [0.9,2.4,3.4];
+  return [3.1,2.05,0.72];
 }
 
 // Wrap FXH methods idempotently (no duplication of cookoff/turret toss in 05-fx3d.js)
@@ -69,11 +86,11 @@ function _cinHookFX(){
   if(_tr)FXH.tr=function(x1,y1,h1,x2,y2,h2,flak){
     _tr.apply(this,arguments);
     if(_cinLow()||!inView(x1,y1,.3))return;
-    if(Math.random()<.45*_cinBudget()){
+    if(Math.random()<.5*_cinBudget()){
       const p=_cinPalette(x1,y1);
       if(p.f){
-        const rgb=_cinTracerRGB(p.f,p.b);
-        addTracer(x1,h1,y1,x2,h2,y2,.075,rgb[0],rgb[1],rgb[2],flak?.95:.62,flak?30:22);
+        const rgb=_cinTracerRGB(p.f,p.b,((x1+y1)*3+((G&&G.t)||0)*11)|0);
+        addTracer(x1,h1,y1,x2,h2,y2,.078,rgb[0],rgb[1],rgb[2],flak?.95:.64,flak?31:23);
       }
     }
   };
@@ -81,13 +98,16 @@ function _cinHookFX(){
   if(_muz)FXH.muz=function(x,y,h,a,s){
     _muz.apply(this,arguments);
     if(_cinLow()||!inView(x,y,.2))return;
-    const p=_cinPalette(x,y),ca=Math.cos(a),sa=Math.sin(a);
-    // Twin howitzer / heavy cannon side muzzle-brake plumes
+    const p=_cinPalette(x,y),ca=Math.cos(a),sa=Math.sin(a),east=p.f==='RU'||p.f==='KP',west=p.f==='US'||p.f==='IL'||p.f==='GB'||p.f==='DE'||p.f==='FR';
+    // Twin howitzer / heavy cannon side muzzle-brake plumes (wider fireball wings for RU/KP)
     if(s>=12){
-      const sc=_cinSmokeRGB(p.f,p.b);
+      const sc=_cinSmokeRGB(p.f,p.b),fc=_cinFlameRGB(p.f,p.b);
       for(const k of [-1,1]){
-        part({x:x+ca*4-sa*k*3.2,y:y+sa*4+ca*k*3.2,h:h+.6,vx:-sa*k*rnd(34,62)+ca*10,vy:ca*k*rnd(34,62)+sa*10,vh:rnd(2,9),f:.22,rise:rnd(3,7),c:sc,s:rnd(5,8.5),g:10,d:rnd(.45,.75),a:.38,prio:0});
+        part({x:x+ca*4-sa*k*3.2,y:y+sa*4+ca*k*3.2,h:h+.6,vx:-sa*k*rnd(east?44:30,east?76:58)+ca*10,vy:ca*k*rnd(east?44:30,east?76:58)+sa*10,vh:rnd(2,9),f:.22,rise:rnd(3,7),c:sc,s:rnd(east?6.2:4.6,east?10.0:7.8),g:10,d:rnd(.45,.75),a:east?.46:.34,prio:0});
+        if(east)part({x:x+ca*5-sa*k*2.8,y:y+sa*5+ca*k*2.8,h:h+.8,vx:-sa*k*rnd(38,62),vy:ca*k*rnd(38,62),vh:rnd(2,7),add:true,c:fc,s:rnd(3.2,5.0),d:.12,a:.86,prio:0});
       }
+    }else if(west&&s>=6){
+      part({x:x+ca*3,y:y+sa*3,h:h+.6,add:true,c:[3.3,2.7,1.6],s:rnd(1.8,2.8),d:.07,a:.78,prio:0});
     }
     // Track barrel heat for ember shimmer on sustained fire
     const hk=((x/18)|0)+'_'+((y/18)|0),now=performance.now();
@@ -161,7 +181,13 @@ function _cinHookFX(){
     }
   };
 
-  if(_halo)FXH.halo=function(x,y,r,c){_halo.apply(this,arguments);};
+  if(_halo)FXH.halo=function(x,y,r,c){
+    _halo.apply(this,arguments);
+    if(_cinLow()||!inView(x,y,.35)||r<120)return;
+    const p=_cinPalette(x,y),g0=groundH(x,y)+4;
+    const fc=p.f==='CN'?[.55,3.0,2.2]:p.f==='RU'||p.f==='KP'?[3.3,1.2,.45]:(p.f==='IR'||p.f==='RS'||p.f==='DW'||p.f==='RV'||p.f==='OB')?[3.1,2.0,.6]:[.65,2.3,3.5];
+    for(let i=0;i<6;i++){const a=i/6*6.283+(G&&G.t||0);part({x:x+Math.cos(a)*r*.65,y:y+Math.sin(a)*r*.65,h:g0,vh:8,add:true,c:fc,s:rnd(3.2,5.0),d:.42,a:.72,prio:0});}
+  };
 
   if(_die)FXH.die=function(id,x,y,ki,isB,team){
     const o=typeof OBJ!=='undefined'?OBJ.get(id):null;
@@ -346,19 +372,23 @@ function _cinTick(dt){
       const o=OBJ.get(e.id);if(!o||!o.visible)continue;
       const tNow=G.t||0;
 
-      // Laser-designator sky beams on marked enemies (e.mark > G.t)
+      // Laser-designator sky beams tinted by nearest marking faction
       if(e.mark>tNow&&lzi<4&&inView(e.x,e.y,.15)){
         let lz=CIN.laserPool[lzi++];
         if(!lz){
           const g=new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0),new THREE.Vector3(0,220,0)]);
-          const m=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xff2c2c,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));
+          const m=new THREE.Line(g,new THREE.LineBasicMaterial({color:0x42ffa4,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));
           m.userData.noDepth=true;SCN.add(m);lz={m};CIN.laserPool.push(lz);
         }else if(lz.m.parent!==SCN)SCN.add(lz.m);
+        const mkT=G.teams&&G.teams[ME],mkF=(mkT&&mkT.fac)||'';
+        lz.m.material.color.setHex(mkF==='CN'?0x36f0ff:(mkF==='RU'||mkF==='IR'||mkF==='RS'||mkF==='DW'||mkF==='RV'||mkF==='OB')?0xffb438:0x42ffa4);
         lz.m.visible=true;lz.m.position.set(e.x,o.position.y+2,e.y);
       }
 
       if(e.isB){
-        // Night searchlights at HQ, Airfield, SAM
+        const bFac=(G.teams&&G.teams[e.team]&&G.teams[e.team].fac)||'';
+        const isResB=bFac==='OB'||bFac==='RS'||bFac==='DW'||bFac==='RV';
+        // Night searchlights at HQ, Airfield, SAM tinted per region
         if(isNight&&li<6&&(e.kind==='hq'||e.kind==='airfield'||e.kind==='sam')&&!(e.dis>tNow)&&inView(e.x,e.y,.25)){
           let bm=CIN.beamPool[li++];
           if(!bm){
@@ -366,9 +396,16 @@ function _cinTick(dt){
             const m=new THREE.Mesh(g,mt);m.scale.set(18,165,18);m.geometry=g;m.userData.noDepth=true;SCN.add(m);
             bm={m};CIN.beamPool.push(bm);
           }else if(bm.m.parent!==SCN)SCN.add(bm.m);
+          const bCol=bFac==='IL'?0xf2f8ff:(bFac==='US'||bFac==='CN'||bFac==='JP'||bFac==='KR'||bFac==='SA'||bFac==='AE')?0xcde8ff:(bFac==='RU'||bFac==='KP'||bFac==='UA')?0xffbe64:0xff9642;
+          bm.m.material=_cinMat(bCol,isResB?.055:.085,true);
           bm.m.visible=true;
           const sw=Math.sin(now*.7+e.id*1.7)*.45;
           bm.m.position.set(e.x,o.position.y+82,e.y);bm.m.rotation.set(.28,now*.35+e.id,sw);
+        }
+        // Victory HQ banner + flare volley (no anthems)
+        if(G.over&&e.kind==='hq'&&typeof ally==='function'&&ally(e.team,ME)&&Math.random()<dt*1.8&&inView(e.x,e.y,.3)){
+          const tCol=new THREE.Color((G.teams[e.team]&&G.teams[e.team].color)||'#f2c94c');
+          part({x:e.x+rnd(-18,18),y:e.y+rnd(-18,18),h:o.position.y+28,vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(88,140),f:.35,grav:1,add:true,c:[tCol.r*2.8+.4,tCol.g*2.8+.4,tCol.b*2.8+.4],s:rnd(4,6.5),d:1.35,a:.92,prio:0});
         }
         // Pulsing red emergency beacon when Low Power or EMP-disabled
         const elec=e.kind==='sam'||e.kind==='turret'||e.kind==='uplink'||e.kind==='idome'||e.kind==='radar'||e.kind==='airfield';
@@ -381,13 +418,14 @@ function _cinTick(dt){
           const pulse=.45+.55*Math.sin(now*7+e.id);
           bc.m.visible=pulse>.25;bc.m.position.set(e.x,o.position.y+(e.size||36)*.45,e.y);bc.m.scale.setScalar(3.2+pulse*2.6);
         }
-        // Radar dish stop when disabled
+        // Radar rotation speed by bloc (phased-array slow sweep vs spinning legacy lattice dish)
         const P=o.userData.parts;if(P&&(P.radar||P.dish)){
-          const rd=P.radar||P.dish;if(!(e.dis>tNow)&&!(pwLow&&e.team===ME))rd.rotation.y+=dt*1.9;
+          const rd=P.radar||P.dish,fastD=bFac==='RU'||bFac==='KP'||bFac==='IR'||isResB;
+          if(!(e.dis>tNow)&&!(pwLow&&e.team===ME))rd.rotation.y+=dt*(fastD?2.6:1.25);
         }
       }else{
         // Unit body language micro-animations (never touches SOLB instanced batches)
-        const P=o.userData.parts;
+        const P=o.userData.parts,uFac=(G.teams&&G.teams[e.team]&&G.teams[e.team].fac)||'';
         if(P&&e.s){
           // Hull accel/brake pitch & cannon recoil rock
           const lp=CIN.lastPos.get(o);
@@ -420,7 +458,7 @@ function _cinTick(dt){
           // Supply Truck cargo indicator (visible when carrying supplies)
           if(e.kind==='truck'&&P.cargo)P.cargo.visible=(e.load||0)>0;
         }
-        // Night vehicle headlights & ship port/starboard lights
+        // Night vehicle headlights (IR blackout vs twin LED vs warm halogen vs asymmetric amber) & ship nav lights
         if(isNight&&ni<16&&e.s&&e.s.dom!=='air'&&inView(e.x,e.y,.15)){
           let lt=CIN.lightPool[ni++];
           if(!lt){
@@ -432,8 +470,19 @@ function _cinTick(dt){
           if(e.s.dom==='naval'){
             lt.m.material=_cinMat((e.id&1)?0xff2e2a:0x2cff68,.9,true);
             lt.m.position.set(e.x+Math.cos(fwd)*off,o.position.y+5,e.y-Math.sin(fwd)*off);
+          }else if(uFac==='US'||uFac==='IL'||uFac==='GB'){
+            lt.m.material=_cinMat(0x7a9cff,.48,true); // dim IR blackout slit-lights
+            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+          }else if(uFac==='CN'||uFac==='SA'||uFac==='AE'||uFac==='JP'||uFac==='KR'){
+            lt.m.material=_cinMat(0xebf7ff,.92,true); // crisp white LED
+            lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
+          }else if(uFac==='DW'||uFac==='OB'||uFac==='RS'||uFac==='RV'){
+            const flick=Math.sin(now*14+e.id*5)>-.35;
+            lt.m.visible=flick;
+            lt.m.material=_cinMat(0xffa644,.52,true); // asymmetric dim amber
+            lt.m.position.set(e.x+Math.sin(fwd)*off+Math.cos(fwd)*2.2,o.position.y+3.8,e.y+Math.cos(fwd)*off-Math.sin(fwd)*2.2);
           }else{
-            lt.m.material=_cinMat(0xfff1c4,.85,true);
+            lt.m.material=_cinMat(0xffe08a,.82,true); // warm halogen (RU/KP/IN/PK/etc.)
             lt.m.position.set(e.x+Math.sin(fwd)*off,o.position.y+4,e.y+Math.cos(fwd)*off);
           }
         }
