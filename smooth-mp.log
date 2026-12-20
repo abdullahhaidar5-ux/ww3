@@ -1,0 +1,20 @@
+[0s] mp: opening 3 pages
+[7s] mp: pages open
+[8s] mp: lobby vt92n9
+[11s] mp: clients joined
+[134s] mp: battle loaded on all pages
+[134s] mp: playing 40s
+[174s] mp: checking sync
+[178s] mp attempt 1: ok
+
+                       mp        
+snap interval p95      144       
+snap jitter sd         54.79     
+order latency p95      118       
+client frame p95       25.1      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 3.0 min
+
+SMOOTH PASS
