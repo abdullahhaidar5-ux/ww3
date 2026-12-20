@@ -26,6 +26,11 @@ function _asymUiCss() {
     #asymToggleBtn{position:fixed;right:14px;top:52px;z-index:35;background:linear-gradient(180deg,rgba(28,36,42,.95),rgba(14,20,24,.96));color:#f2ead2;border:1px solid rgba(232,194,82,.6);border-radius:5px;padding:5px 10px;font:700 11.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
     #asymToggleBtn:hover{background:#2a3a42;border-color:#ffd86b}
     #asymDrawer{position:fixed;right:14px;top:86px;z-index:36;width:min(310px,92vw);max-height:min(70vh,540px);overflow-y:auto;background:rgba(12,17,20,.96);border:1px solid rgba(232,194,82,.45);border-radius:6px;padding:8px;color:#e8efe8;font:11px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+    body.inSandbox #asymToggleBtn{right:calc(min(300px,100vw - 16px) + 16px);top:46px}
+    body.inSandbox #asymDrawer{right:calc(min(300px,100vw - 16px) + 16px);top:80px}
+    body.inSandbox.sbFolded #asymToggleBtn{right:210px;top:46px}
+    body.inSandbox.sbFolded #asymDrawer{right:210px;top:80px}
+    @media(max-width:680px){body.inSandbox #asymToggleBtn,body.inSandbox.sbFolded #asymToggleBtn{right:auto;left:8px;top:46px}body.inSandbox #asymDrawer,body.inSandbox.sbFolded #asymDrawer{right:auto;left:8px;top:80px}}
     #asymDrawer[hidden],#asymBar[hidden]{display:none!important}
     #asymDrawer .asSec{margin:6px 0;padding-top:5px;border-top:1px solid rgba(255,255,255,.12)}
     #asymDrawer .asSec h5{margin:0 0 4px;font:700 10.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f2c94c}
@@ -105,6 +110,10 @@ function asymUiTick() {
     if (ASYM_UI.bar) ASYM_UI.bar.hidden = true;
     return;
   }
+  const inSb = !!(G && G.sandbox && !G.over);
+  document.body.classList.toggle('inSandbox', inSb);
+  const sbxEl = inSb ? document.getElementById('sbx') : null;
+  document.body.classList.toggle('sbFolded', !!(sbxEl && sbxEl.classList.contains('fold')));
   _asymEnsureUi();
   ASYM_UI.btn.hidden = false;
   const T = G.teams[ME], A = T.asym;

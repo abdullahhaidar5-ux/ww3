@@ -12400,17 +12400,17 @@ vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Ui
 
 /* ---------- Test Range: unlimited money, everything unlocked and fast to build, and a passive target enemy ---------- */
 function sbSpot(team,kind,anchor,r0,r1){for(let k=0;k<160;k++){const a=simRnd(0,6.28),r=simRnd(r0,r1),x=anchor.x+Math.cos(a)*r,y=anchor.y+Math.sin(a)*r;if(validSpot(team,kind,x,y))return[x,y];}return null;}
-function sandboxSetup(){const P=G.teams[0],D=G.teams[1];P.credits=999999;P.gxp=RANKS[RANKS.length-1];promoteGeneral(P);D.dummy=true;D.fight=false;D.ai=null;
+function sandboxSetup(){const P=G.teams[0],D=G.teams[1];P.credits=999999;P.gxp=RANKS[RANKS.length-1];promoteGeneral(P);D.dummy=true;D.fight=false;D.ai=null;D.sbDiff=1;D.sbMode='passive';
   const dh=G.ents.find(e=>e.team===1&&e.kind==='hq');for(const k of ['barracks','factory','turret','sam']){const p=sbSpot(1,k,dh,170,380);if(p)addBld(1,k,p[0],p[1],true);}
   /* Test range: all buildings and units available at once (Abdullah 2026-11-14 18:03 "in test range all buildings and units are available"): no tech requirements for you, and your production buildings + power stand ready */
   {const hq=G.ents.find(e=>e.team===0&&e.kind==='hq');if(hq)for(const k of ['gen','gen','barracks','factory','airfield','shipyard']){if(!STRUCT[k]||!bldAllowed(P.fac,k))continue;if(k==='shipyard'&&!G.map.hasWater)continue;const p=STRUCT[k].shore?sbSpot(0,k,hq,150,900):sbSpot(0,k,hq,170,440);if(p)addBld(0,k,p[0],p[1],true);}}
-  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:Math.ceil(Math.hypot(MAPW,MAPH))+200,t:1e12});log(0,'TEST RANGE (Battle rules): unlimited money, every building and unit open. Build with the dozer and supply as in Battle. The enemy does not fight back unless you switch it on.','g');}
-function sandboxTargets(){const dh=G.ents.find(e=>e.team===1&&e.isB&&!e.dead)||{x:BASES[1][0],y:BASES[1][1]};const a=Math.atan2(MAPH/2-dh.y,MAPW/2-dh.x);
+  sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:Math.ceil(Math.hypot(MAPW,MAPH))+200,t:1e12});log(0,'TEST RANGE (God Mode): unlimited money, instant build, every unit & building open. Toggle God Mode cheats and Enemy AI (Passive / Defend / Easy-Brutal) in the top-right panel.','g');}
+function sandboxTargets(){G._sbNoAuto=0;const dh=G.ents.find(e=>e.team===1&&e.isB&&!e.dead)||{x:BASES[1][0],y:BASES[1][1]};const a=Math.atan2(MAPH/2-dh.y,MAPW/2-dh.x);
   const cx=dh.x+Math.cos(a)*330,cy=dh.y+Math.sin(a)*330;const put=(k,n)=>{for(let i=0;i<n;i++){const p=nearestPassXY(stats(G.teams[1].fac,k).dom,cx+simRnd(-150,150),cy+simRnd(-150,150));if(p){const u=addUnit(1,k,p[0],p[1]);u.ang=u.va=u.hd=a+Math.PI;}}};
   put('inf',6);put('at',2);put('tank',3);put('aa',1);put('arty',1);put('heli',1);if(G.map.hasWater){const w=nearestPassXY('naval',cx,cy);if(w){const u=addUnit(1,'boat',w[0],w[1]);}}
   if(!G.ents.some(e=>e.team===1&&e.kind==='hq'&&!e.dead)){const p=sbSpot(1,'hq',{x:BASES[1][0],y:BASES[1][1]},0,200);if(p)addBld(1,'hq',p[0],p[1],true);}}
 function sandboxTick(dt){const P=G.teams[0];if(P.credits<900000)P.credits=999999;for(const k in P.pw)if(P.pw[k].cd>0)P.pw[k].cd=0;if(working(0,'uplink'))P.charge=P.sup.charge;
-  const left=G.ents.filter(e=>e.team===1&&!e.dead&&!e.isB).length;if(left===0){G.sbT=(G.sbT||0)+dt;if(G.sbT>4){G.sbT=0;sandboxTargets();log(0,'New targets have arrived.','g');}}else G.sbT=0;}
+  const left=G.ents.filter(e=>e.team===1&&!e.dead&&!e.isB).length;if(left===0&&!G.teams[1].ai&&!G._sbNoAuto){G.sbT=(G.sbT||0)+dt;if(G.sbT>4){G.sbT=0;sandboxTargets();log(0,'New targets have arrived.','g');}}else G.sbT=0;}
 
 const PW_R=60,PW_FIX=8;
 /* BATTLE POWER (Abdullah 2026-11-13 20:11, table POWER in 01-data): Battle has no map power plants. Built Generators make power, buildings use it.
@@ -15417,6 +15417,32 @@ function t10ReleaseDrop(tr, tx, ty) {
 // Per-tick Top 10 simulation update (called inside simUpdate)
 function t10Tick(dt) {
   if (!G || MODE === 'client') return;
+  // Test Range God Mode cheats (strictly sandbox only; keeps 03-sim.js Battle rules clean)
+  if (G.sandbox && G.sbGod) {
+    const gm = G.sbGod, T0 = G.teams && G.teams[0], E0 = G.ents;
+    if (T0 && (gm.inv || gm.ammo || gm.fast)) {
+      if (gm.fast && T0.rq) {
+        for (const cat in T0.rq) { const r = T0.rq[cat]; if (r) r.t = 9999; }
+      }
+      for (let i = 0; i < E0.length; i++) {
+        const e = E0[i];
+        if (!e || e.dead || e.team !== 0) continue;
+        if (gm.inv) {
+          e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; e.aband = 0;
+        }
+        if (e.isB) {
+          if (gm.fast) {
+            if (e.built < 1) { e.built = 1; e.hp = e.max; G.bdirty = true; }
+            if (e.q && e.q.length) e.q[0].t = 9999;
+          }
+        } else if (gm.ammo) {
+          if (e.amx) e.am = e.amx;
+          e.sup = true;
+          if (typeof FL_MAX === 'number') e.fl = FL_MAX;
+        }
+      }
+    }
+  }
   // Active parachute drops fall every tick
   const PD = G.pdrops;
   if (PD && PD.length) {
@@ -15789,28 +15815,167 @@ function t10Act(team, a) {
       }
       break;
     }
-    // #10 Test Range Battle Simulator (strictly sandbox only)
+    // #10 Test Range God Mode Simulator (strictly sandbox only)
+    case 'sbAi': {
+      if (!G.sandbox) break;
+      const D = G.teams[1];
+      if (!D) break;
+      if (a.d != null) D.sbDiff = Math.max(0, Math.min(DIFF.length - 1, a.d | 0));
+      const mode = a.mode || D.sbMode || 'passive';
+      D.sbMode = mode;
+      if (mode === 'passive') {
+        D.dummy = true; D.fight = false; D.ai = null;
+        for (const e of G.ents) {
+          if (e.team !== 1 || e.dead) continue;
+          if (!e.isB) { e.target = null; e.order = null; e.guard = null; }
+          else if (e.q && e.q.length) e.q.length = 0;
+        }
+        log(0, 'Enemy set to Passive (will not fight back).', 'g');
+      } else if (mode === 'defend') {
+        D.dummy = true; D.fight = true; D.ai = null;
+        D._lastActiveMode = 'defend';
+        log(0, 'Enemy set to Defend (returns fire without AI base-building).', 'g');
+      } else {
+        const diff = D.sbDiff ?? 1;
+        D.dummy = false; D.fight = true; D._lastActiveMode = 'ai';
+        D.credits = Math.max(D.credits || 0, 3000);
+        if (!D.gdoc) D.gdoc = (typeof GDOC_AI !== 'undefined' && GDOC_AI[D.fac]) || 'arm';
+        let dh = G.ents.find(e => e.team === 1 && e.kind === 'hq' && !e.dead);
+        if (!dh && typeof sbSpot === 'function') {
+          const hp = sbSpot(1, 'hq', { x: BASES[1][0], y: BASES[1][1] }, 0, 220);
+          if (hp) dh = addBld(1, 'hq', hp[0], hp[1], true);
+        }
+        if (G.battle && dh && !G.ents.some(e => e.team === 1 && e.kind === 'gen' && !e.dead) && typeof sbSpot === 'function') {
+          const gp = sbSpot(1, 'gen', dh, 140, 380);
+          if (gp) addBld(1, 'gen', gp[0], gp[1], true);
+        }
+        if (D.ai) {
+          D.ai.d = diff; D.ai.inc = DIFF[diff].inc;
+          D.ai.wave = Math.max(4, Math.round(DIFF[diff].wave * ((G && G.bs) || 1)));
+        } else {
+          D.ai = mkAI(diff);
+        }
+        if (G.aiTT && G.aiTT.length > 1) G.aiTT[1] = 0.05;
+        const nm = ['Easy', 'Normal', 'Hard', 'Brutal'][diff] || 'Normal';
+        log(0, `Enemy AI active: ${nm} intelligence.`, 'g');
+      }
+      break;
+    }
+    case 'sbGod': {
+      if (!G.sandbox) break;
+      if (!G.sbGod) G.sbGod = { inv: 0, ammo: 0, fast: 1 };
+      const k = a.k;
+      if (k !== 'inv' && k !== 'ammo' && k !== 'fast') break;
+      G.sbGod[k] = a.v ? 1 : 0;
+      const lbl = k === 'inv' ? 'God Units (Invincible)' : k === 'ammo' ? 'Infinite Ammo & Fuel' : 'Instant Build & Train';
+      log(0, `${lbl}: ${G.sbGod[k] ? 'ON' : 'OFF'}.`, 'g');
+      break;
+    }
     case 'sbPaint': {
-      if (!G.sandbox || !BASE[a.k]) break;
+      if (!G.sandbox || typeof a.k !== 'string') break;
       const tTm = a.tt | 0;
       if (tTm < 0 || tTm > 1) break;
       const cnt = Math.max(1, Math.min(10, a.n | 0));
       const tx = Math.max(40, Math.min(MAPW - 40, +a.x || MAPW / 2));
       const ty = Math.max(40, Math.min(MAPH - 40, +a.y || MAPH / 2));
+      if (a.k.startsWith('b:')) {
+        const bk = a.k.slice(2);
+        if (!STRUCT[bk]) break;
+        const bCnt = Math.min(5, cnt), bCols = Math.ceil(Math.sqrt(bCnt));
+        const sp = Math.max(70, (STRUCT[bk].size || 56) + 22);
+        let placed = 0;
+        for (let i = 0; i < bCnt; i++) {
+          const rx = tx + ((i % bCols) - (bCols - 1) / 2) * sp;
+          const ry = ty + (Math.floor(i / bCols) - Math.floor((bCnt - 1) / bCols) / 2) * sp;
+          let p = null;
+          if (STRUCT[bk].shore) {
+            if (!G.map || !G.map.hasWater) { log(0, 'This map has no coastline for shore buildings.', 'w'); break; }
+            p = typeof sbSpot === 'function' ? sbSpot(tTm, bk, { x: rx, y: ry }, 0, 500) : null;
+          } else {
+            p = nearestPassXY('ground', rx, ry) || [rx, ry];
+          }
+          if (p) { addBld(tTm, bk, p[0], p[1], true); placed++; }
+        }
+        if (placed && tTm === 1) G._sbNoAuto = 1;
+        break;
+      }
+      if (!BASE[a.k]) break;
+      const dom = BASE[a.k].dom || 'ground';
+      if (dom === 'naval' && !nearestPassXY('naval', tx, ty)) {
+        log(0, 'This map has no water for naval units.', 'w');
+        break;
+      }
       const cols = Math.ceil(Math.sqrt(cnt));
       for (let i = 0; i < cnt; i++) {
         const rx = tx + ((i % cols) - (cols - 1) / 2) * 34;
         const ry = ty + (Math.floor(i / cols) - Math.floor((cnt - 1) / cols) / 2) * 34;
-        const dom = BASE[a.k].dom || 'ground';
-        const p = dom === 'air' ? [rx, ry] : (nearestPassXY(dom, rx, ry) || [rx, ry]);
-        addUnit(tTm, a.k, p[0], p[1]);
+        const p = dom === 'air' ? [rx, ry] : nearestPassXY(dom, rx, ry);
+        if (p) addUnit(tTm, a.k, p[0], p[1]);
       }
+      if (tTm === 1) G._sbNoAuto = 1;
+      break;
+    }
+    case 'sbClearSide': {
+      if (!G.sandbox) break;
+      const tt = a.tt | 0;
+      for (const e of G.ents) {
+        if (e.dead || e.isB) continue;
+        if (tt === 2 ? (e.team === 0 || e.team === 1) : e.team === tt) {
+          e.dead = true; G.byId.delete(e.id);
+          FXE('die', [e.id, e.x | 0, e.y | 0, KINDS.indexOf(e.kind), 0, e.team]);
+        }
+      }
+      if (tt === 1 || tt === 2) G._sbNoAuto = 1;
+      break;
+    }
+    case 'sbReady': {
+      if (!G.sandbox) break;
+      const P = G.teams[0];
+      if (!P) break;
+      if (typeof upgList === 'function' && typeof applyUpgrade === 'function') {
+        for (const k of upgList(P.fac)) if (!P.upg[k]) applyUpgrade(P, k);
+      }
+      P.gxp = RANKS[RANKS.length - 1]; promoteGeneral(P);
+      P.ldDead = 0; P.rebuy = 0;
+      for (const k in P.pw) P.pw[k].cd = 0;
+      P.charge = P.sup.charge;
+      if (P.asym) { P.asym.tier = 3; P.asym.fHeavy = 1; P.asym.fAir = 1; P.asym.bp = Math.max(P.asym.bp || 0, 2000); }
+      for (const e of G.ents) if (e.team === 0 && !e.dead) { e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; }
+      log(0, 'Max Tech, Upgrades, Superweapon & Powers ready!', 'g');
+      break;
+    }
+    case 'sbVet': {
+      if (!G.sandbox) break;
+      const ids = Array.isArray(a.ids) && a.ids.length ? new Set(a.ids) : null;
+      let n = 0;
+      for (const e of G.ents) {
+        if (e.dead || e.isB) continue;
+        if (ids ? !ids.has(e.id) : e.team !== 0) continue;
+        e.hp = e.max; e.stun = 0; e.crit = 0; e.fear = 0; e.rout = 0; e.supp = 0; e.aband = 0;
+        e.rank = 3; e.xp = Math.max(e.xp || 0, Math.max(300, (e.s && e.s.cost) || 300) * 6);
+        FXE('rank', [e.id, 3, e.x | 0, e.y | 0]); n++;
+      }
+      log(0, n ? `Healed & promoted ${n} unit${n === 1 ? '' : 's'} to Elite ★3.` : 'No units to promote.', n ? 'g' : 'w');
+      break;
+    }
+    case 'sbKillSel': {
+      if (!G.sandbox || !Array.isArray(a.ids) || !a.ids.length) break;
+      let n = 0;
+      for (const id of a.ids) {
+        const e = G.byId.get(id);
+        if (!e || e.dead) continue;
+        if (e.isB && e.kind === 'hq' && G.ents.filter(q => !q.dead && q.isB && q.kind === 'hq' && q.team === e.team).length <= 1) continue;
+        e.dead = true; G.byId.delete(e.id);
+        if (e.isB) G.bdirty = true;
+        FXE('gone', [e.id, e.x | 0, e.y | 0, -1, 1]); n++;
+      }
+      if (n) log(0, `Removed ${n} selected unit${n === 1 ? '' : 's'}/building${n === 1 ? '' : 's'}.`, 'g');
       break;
     }
     case 'sbSave': {
       if (!G.sandbox || typeof ckEncode !== 'function') break;
       _T10_SB_CK = ckEncode(0);
-      log(0, 'Battle setup saved — click Reset / Rematch anytime!', 'g');
+      log(0, 'Battle setup saved — click Rematch anytime!', 'g');
       break;
     }
     case 'sbReset': {
@@ -19498,23 +19663,146 @@ const FXH={
     for(let i=0;i<8;i++){const a=i/8*6.283;part({x:x+Math.cos(a)*10,y:y+Math.sin(a)*10,h:g+2,vx:Math.cos(a)*34,vy:Math.sin(a)*34,rise:8,c:C_DUST,s:rnd(6,10),g:8,d:rnd(.6,.95),a:.48});}},
 };
 const _AMC_MAP=new Map(),_AMC_POOL=[];let _AMC_GEO=null;
+function _amCrate(B,w,h,d,x,y,z,ry,body,lid,stripe){
+  const cs=Math.cos(ry),sn=Math.sin(ry),P=(lx,lz)=>[x+lx*cs+lz*sn,z-lx*sn+lz*cs];
+  B.box(w,h,d,x,y+h*.5,z,body,0,ry,0);
+  B.box(w+.35,Math.max(.35,h*.14),d+.35,x,y+h*.94,z,lid,0,ry,0);
+  if(stripe){B.box(w+.14,Math.max(.26,h*.12),d+.14,x,y+h*.52,z,stripe,0,ry,0);}
+  for(const sx of [-1,1]){const [bx,bz]=P(sx*(w*.42),0);B.box(.42,h+.12,d+.28,bx,y+h*.5,bz,'#2c2b24',0,ry,0);}
+  for(const sz of [-1,1]){const [lx,lz]=P(0,sz*(d*.52));B.box(.75,.95,.28,lx,y+h*.72,lz,'#22241f',0,ry,0);}
+  for(const sx of [-1,1]){const [hx,hz]=P(sx*(w*.52),0);B.box(.26,.45,d*.38,hx,y+h*.56,hz,'#23261f',0,ry,0);}
+}
+function _amCan(B,x,y,z,ry,body='#434b35',lid='#343b29'){
+  const cs=Math.cos(ry),sn=Math.sin(ry),P=(lx,lz)=>[x+lx*cs+lz*sn,z-lx*sn+lz*cs];
+  B.box(3.4,2.45,1.8,x,y+1.22,z,body,0,ry,0);
+  B.box(3.55,.42,1.95,x,y+2.52,z,lid,0,ry,0);
+  const [hx,hz]=P(0,0);B.box(1.6,.22,.26,hx,y+2.85,hz,'#20221d',0,ry,0);
+  for(const sx of [-1,1]){const [cx,cz]=P(sx*1.76,0);B.box(.22,.8,.55,cx,y+2.05,cz,'#252721',0,ry,0);}
+}
+function _amShell(B,x,y,z,len,rad,rx,ry,rz,casing='#b99842',war='#565e44',fuze='#a88a3a'){
+  const cs=Math.cos(ry),sn=Math.sin(ry);
+  B.cyl(rad*.96,rad,len*.58,8,x,y,z,casing,rx,ry,rz);
+  if(Math.abs(rx)<.1&&Math.abs(rz)<.1){
+    B.cyl(rad*.72,rad*.94,len*.28,8,x,y+len*.43,z,war,rx,ry,rz);
+    B.cone(rad*.72,len*.22,8,x,y+len*.68,z,fuze,rx,ry,rz);
+  }else{
+    B.cyl(rad*.72,rad*.94,len*.28,8,x+len*.42*cs,y,z-len*.42*sn,war,rx,ry,rz);
+    B.cone(rad*.72,len*.22,8,x+len*.66*cs,y,z-len*.66*sn,fuze,rx,ry,rz);
+  }
+}
+function _amPallet(B,W,D,H=1.45){
+  for(let i=-1;i<=1;i++)B.box(W,H*.56,1.5,0,H*.28,i*(D*.36),'#493825');
+  const n=5,slW=(W-(n-1)*.5)/n;
+  for(let i=0;i<n;i++){const x=-W/2+slW/2+i*(slW+.5);B.box(slW,H*.44,D,x,H*.78,0,i%2?'#695339':'#5b4730');}
+}
+function _amBag(B,x,y,z,len,w,h,ry,col){
+  B.sph(1,x,y+h*.48,z,col,len*.52,h*.52,w*.52);
+  if(ry){const p=B._p[B._p.length-1];const m=new THREE.Matrix4().makeTranslation(x,y+h*.48,z).multiply(new THREE.Matrix4().makeRotationY(ry));p.m=m;}
+}
 function amCacheGeo(){if(_AMC_GEO)return _AMC_GEO;
-  const bGeo=new THREE.BoxGeometry(26,3.2,22),cGeo=new THREE.BoxGeometry(9,6.5,6.5),pGeo=new THREE.BoxGeometry(2.5,2.5,2.5);
-  gcKeep(bGeo);gcKeep(cGeo);gcKeep(pGeo);
-  const mBase=new THREE.MeshStandardMaterial({color:lin('#8a7b5e'),roughness:.95,metalness:.05});
-  const mCrate=new THREE.MeshStandardMaterial({color:lin('#59603f'),roughness:.85,metalness:.1});
-  const mBand=new THREE.MeshStandardMaterial({color:lin('#c9b04a'),roughness:.7,metalness:.2});
-  const mStealth=new THREE.MeshStandardMaterial({color:lin('#4b543c'),roughness:.9,transparent:true,opacity:.6});
-  const mAir=new THREE.MeshStandardMaterial({color:lin('#d8d2be'),roughness:.85});
-  _AMC_GEO={bGeo,cGeo,pGeo,mBase,mCrate,mBand,mStealth,mAir};return _AMC_GEO;}
-function amCacheMake(){const A=amCacheGeo(),g=new THREE.Group(),base=new THREE.Mesh(A.bGeo,A.mBase);base.position.y=1.6;base.castShadow=false;base.receiveShadow=true;
-  const stack=new THREE.Group();stack.position.y=3.2;
-  const c1=new THREE.Mesh(A.cGeo,A.mCrate);c1.position.set(-5.5,3.25,-4);c1.castShadow=true;
-  const c2=new THREE.Mesh(A.cGeo,A.mCrate);c2.position.set(5.5,3.25,-4);c2.castShadow=true;
-  const c3=new THREE.Mesh(A.cGeo,A.mCrate);c3.position.set(-4.5,3.25,4.2);c3.rotation.y=.18;c3.castShadow=true;
-  const c4=new THREE.Mesh(A.cGeo,A.mCrate);c4.position.set(0,9.5,-1.5);c4.rotation.y=-.14;c4.castShadow=true;
-  const b1=new THREE.Mesh(A.pGeo,A.mBand);b1.position.set(5.5,3.25,3.5);
-  stack.add(c1,c2,c3,c4,b1);g.add(base,stack);g.userData.stack=stack;g.userData.crates=[c1,c2,c3,c4];g.userData.base=base;return g;}
+  if(typeof mats==='function'&&typeof MAT!=='undefined'&&!MAT.std)mats();
+  const useStd=typeof Bld==='function'&&typeof MAT!=='undefined'&&!!MAT.std;
+  if(!useStd){
+    const bGeo=new THREE.BoxGeometry(20,2,16),cGeo=new THREE.BoxGeometry(10,5,7);
+    gcKeep(bGeo);gcKeep(cGeo);
+    const mStd=new THREE.MeshStandardMaterial({color:lin('#59603f'),roughness:.85,metalness:.1});
+    const mStealth=new THREE.MeshStandardMaterial({color:lin('#4b543c'),roughness:.9,transparent:true,opacity:.56});
+    _AMC_GEO={kits:{salvage:{b:bGeo,s:cGeo,y:2,sc:1},cache:{b:bGeo,s:cGeo,y:2,sc:1},air:{b:bGeo,s:cGeo,y:2,sc:.92}},mStd,mStealth};
+    return _AMC_GEO;
+  }
+  const mStd=MAT.std;
+  const mStealth=mStd.clone();
+  mStealth.transparent=true;mStealth.opacity=.56;mStealth.depthWrite=false;
+  if(mStd.onBeforeCompile)mStealth.onBeforeCompile=mStd.onBeforeCompile;
+  if(mStd.customProgramCacheKey)mStealth.customProgramCacheKey=mStd.customProgramCacheKey;
+
+  // 1) SALVAGE: compact weathered pallet + olive crate + open box of brass shells + 2 steel 50-cal ammo cans
+  const sB=Bld();
+  _amPallet(sB,14.5,11.8,1.2);
+  sB.box(5.6,.22,4.4,-3.8,1.28,3.2,'#464f36',0,.24,0);
+  const sS=Bld();
+  _amCrate(sS,6.8,3.2,4.8,-2.8,0,-2.4,.08,'#535b3d','#3f462e','#bba04b');
+  // Open wooden shell box showing dark interior and 5 upright/angled brass-cased shells
+  sS.box(6.2,.42,4.6,3.4,.21,1.6,'#5c472e',0,-.12,0);
+  sS.box(6.2,1.9,.38,3.4,.95,-.52,'#6a5438',0,-.12,0);
+  sS.box(6.2,1.9,.38,3.4,.95,3.72,'#675238',0,-.12,0);
+  sS.box(.38,1.9,4.2,6.32,.95,1.6,'#644f35',0,-.12,0);
+  sS.box(.38,1.9,4.2,.48,.95,1.6,'#644f35',0,-.12,0);
+  sS.box(5.4,.22,3.8,3.4,.52,1.6,'#282119',0,-.12,0);
+  for(let i=0;i<5;i++){
+    const sx=1.55+i*.95,sz=1.1+(i%2)*.85;
+    _amShell(sS,sx,1.55,sz,2.6,.36,.08*(i-2),0,-.06);
+  }
+  // Open lid propped casually against the side of the box
+  sS.box(6.1,.34,4.2,3.6,2.1,-1.65,'#57442d',-.82,-.14,0);
+  // Two dark-olive steel NATO 50-cal ammo cans with hinged lids & carry handles
+  _amCan(sS,-4.2,0,2.7,.34,'#434c35','#333a28');
+  _amCan(sS,-1.3,0,3.2,-.28,'#4b533b','#39402d');
+  // One loose shell beside the open crate
+  _amShell(sS,3.8,.48,-2.8,2.9,.38,0,.4,-Math.PI/2,'#c09f45','#5a6246','#a88a3a');
+
+  // 2) CACHE (Ammo Pile): heavy timber pallet + sandbag berm + staggered olive crates + 155mm shell rack + tarp + marker post
+  const cB=Bld();
+  _amPallet(cB,24.5,19.8,1.6);
+  const bc1='#9b8b67',bc2='#857655';
+  for(let i=0;i<4;i++){_amBag(cB,-8.5+i*5.6,0,-10.2,6.2,3.4,2.5,(i%2?.06:-.05),i%2?bc1:bc2);if(i<3)_amBag(cB,-5.6+i*5.6,1.9,-10.1,5.8,3.2,2.2,(i%2?-.05:.05),i%2?bc2:bc1);}
+  for(let i=0;i<3;i++){_amBag(cB,-12.3,0,-6.2+i*5.8,3.4,6.1,2.5,0,i%2?bc2:bc1);if(i<2)_amBag(cB,-12.2,1.9,-3.3+i*5.8,3.2,5.8,2.2,0,i%2?bc1:bc2);}
+  const cS=Bld();
+  _amCrate(cS,7.8,3.8,6.2,-6.5,0,-4.2,.04,'#555e3f','#414830','#bea24a');
+  _amCrate(cS,7.8,3.8,6.2,2.0,0,-4.2,-.05,'#4f573b','#3d432c','#bea24a');
+  _amCrate(cS,7.4,3.5,5.8,-6.0,0,3.2,.14,'#576042','#424931','#bda048');
+  _amCrate(cS,7.6,3.6,6.0,-2.4,3.8,-3.6,-.12,'#545d3f','#3f472e','#c1a64d');
+  _amCrate(cS,6.8,3.3,5.2,2.8,3.8,-3.5,.09,'#4b5338','#383e2a','#bfa34a');
+  // Side wooden rack holding 6 horizontal 155mm brass-tipped artillery shells
+  cS.box(8.8,.55,7.4,6.6,.28,3.2,'#5c4830');
+  cS.box(.65,1.2,7.2,2.9,.95,3.2,'#4d3b27');
+  cS.box(.65,1.2,7.2,10.2,.95,3.2,'#4d3b27');
+  for(let r=0;r<2;r++)for(let i=0;i<3;i++){
+    const sz=.9+i*2.3,sy=1.45+r*1.55;
+    _amShell(cS,5.2,sy,sz,5.2,.62,0,0,-Math.PI/2,'#5e644b','#b79640','#a08338');
+  }
+  // Rolled olive canvas tarp & steel ammo cans
+  cS.cyl(1.15,1.15,7.6,10,-6.6,4.55,3.0,'#4b533b',0,.14,Math.PI/2);
+  _amCan(cS,.2,0,5.2,.18,'#424a33','#323927');
+  _amCan(cS,-1.2,0,7.2,-.36,'#4b533a','#39402d');
+  // Low dark-steel marker rod with muted amber ordnance flag
+  cS.cyl(.18,.22,10.5,6,-10.2,5.25,6.8,'#262924');
+  cS.box(3.4,1.6,.22,-8.5,9.6,6.8,'#b6963c');
+
+  // 3) AIR (Air Drop): steel airdrop cargo skid + crush-pad + strapped Pelican cases + folded white parachute canopy
+  const aB=Bld();
+  aB.box(21.5,.9,18.2,0,.45,0,'#373c37');
+  aB.box(19.6,.75,16.4,0,1.25,0,'#8f7b58');
+  for(const sz of [-7.6,7.6])aB.box(21.6,.55,1.1,0,1.15,sz,'#2b2f2b');
+  const aS=Bld();
+  _amCrate(aS,8.4,4.2,6.4,-4.4,0,-3.2,.03,'#7d7559','#686148','#c2a64c');
+  _amCrate(aS,8.2,4.2,6.4,4.5,0,-3.0,-.04,'#555d40','#424831','#c2a64c');
+  _amCrate(aS,7.8,3.6,5.8,-3.6,0,3.8,.07,'#555d40','#424831');
+  _amCrate(aS,7.8,3.6,5.8,4.6,0,3.6,-.06,'#7d7559','#686148');
+  _amCrate(aS,8.6,3.4,5.8,-.2,4.2,-.2,.05,'#6b694e','#56553e','#c4aa50');
+  // Black nylon ratchet straps securing the airdrop pallet
+  for(const sx of [-4.4,4.2]){
+    aS.box(.55,4.45,14.8,sx,2.25,.2,'#1f2220');
+  }
+  aS.box(17.8,.42,.55,0,4.3,-3.1,'#1f2220');
+  aS.box(17.8,.42,.55,0,4.3,3.7,'#1f2220');
+  // Collapsed off-white pleated parachute canopy draped off the side onto the ground
+  aS.sph(1,11.8,1.15,1.8,'#d7d1c2',4.6,1.3,6.2);
+  aS.sph(1,13.6,.72,4.4,'#c6bfb0',3.6,.9,4.2);
+  aS.sph(1,12.4,.85,-2.2,'#cfc9b8',3.2,1.0,3.8);
+  for(const dz of [-3.2,-1.0,1.2,3.4])aS.cyl(.09,.09,5.6,4,8.6,2.1,dz,'#c8c1b0',0,.15,1.12);
+
+  const kits={
+    salvage:{b:sB.geo(),s:sS.geo(),y:1.2,sc:1.0},
+    cache:{b:cB.geo(),s:cS.geo(),y:1.6,sc:1.0},
+    air:{b:aB.geo(),s:aS.geo(),y:1.62,sc:.92}
+  };
+  for(const k in kits){gcKeep(kits[k].b);gcKeep(kits[k].s);}
+  _AMC_GEO={kits,mStd,mStealth};return _AMC_GEO;}
+function amCacheMake(){const A=amCacheGeo(),K=A.kits.cache,g=new THREE.Group();
+  const base=new THREE.Mesh(K.b,A.mStd);base.castShadow=false;base.receiveShadow=true;
+  const stack=new THREE.Mesh(K.s,A.mStd);stack.position.y=K.y;stack.castShadow=true;stack.receiveShadow=true;
+  g.add(base,stack);g.userData.base=base;g.userData.stack=stack;g.userData.kind='cache';return g;}
 function amCacheTick3D(){if(!G||G.headless||typeof SCN==='undefined'||!SCN)return;const L=G.amCaches;
   if(!L||!L.length){if(_AMC_MAP.size){for(const [,m] of _AMC_MAP){m.visible=false;if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}_AMC_MAP.clear();}return;}
   const A=amCacheGeo(),st=(G.upN|0)+1;
@@ -19524,13 +19812,14 @@ function amCacheTick3D(){if(!G||G.headless||typeof SCN==='undefined'||!SCN)retur
     if(hide){if(m)m.visible=false;continue;}
     if(!m){m=_AMC_POOL.pop()||amCacheMake();if(m.parent!==SCN)SCN.add(m);_AMC_MAP.set(c.id,m);}
     m.userData._st=st;m.visible=true;
-    const sc=c.kind==='salvage'?.55:c.kind==='air'?.85:1;
-    m.scale.set(sc,sc,sc);m.position.set(c.x,groundH(c.x,c.y),c.y);
-    const f=Math.max(.18,Math.min(1,(c.am||0)/Math.max(1,c.amx||1)));
+    const kk=c.kind==='salvage'?'salvage':c.kind==='air'?'air':'cache',K=A.kits[kk];
+    if(m.userData.kind!==kk){m.userData.kind=kk;m.userData.base.geometry=K.b;m.userData.stack.geometry=K.s;m.userData.stack.position.y=K.y;}
+    m.scale.setScalar(K.sc);m.rotation.y=((c.id*2.39996)%6.28318);
+    m.position.set(c.x,groundH(c.x,c.y),c.y);
+    const f=Math.max(.22,Math.min(1,(c.am||0)/Math.max(1,c.amx||1)));
     m.userData.stack.scale.y=f;
-    m.userData.base.visible=c.kind==='cache';
-    const mat=c.kind==='air'?A.mAir:c.kind==='salvage'?A.mBand:(c.stealth&&ally(c.team,ME)?A.mStealth:A.mCrate);
-    const cr=m.userData.crates;if(cr[0].material!==mat)for(let j=0;j<cr.length;j++)cr[j].material=mat;}
+    const mat=(c.stealth&&ally(c.team,ME))?A.mStealth:A.mStd;
+    if(m.userData.base.material!==mat){m.userData.base.material=mat;m.userData.stack.material=mat;}}
   for(const [id,m] of _AMC_MAP)if(m.userData._st!==st){m.visible=false;_AMC_MAP.delete(id);if(_AMC_POOL.length<24)_AMC_POOL.push(m);else SCN.remove(m);}}
 // Kill-cam (08-ui.js): the visual-only effects are also noted for the end-of-match replay, on the host (via fxPlay) and
 // on clients (via applyEvents) alike. FXH_RAW keeps the plain handlers so the replay can play them without re-noting
@@ -23015,19 +23304,24 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
       else if(aimBaf&&!ally(e.team,ME)&&(vis(e)||e.mem))wRing(e.x,e.y,bR,'rgba(244,104,78,.72)','JAMMED BY ENEMY HQ',[8,6]);}
     if(G.radScans&&G.radScans.length){for(const S of G.radScans){if(S.t<=G.t||!ally(S.team,ME))continue;const a0=S.a-S.arc*.5,a1=S.a+S.arc*.5;c.save();c.strokeStyle='rgba(255,168,76,.78)';c.fillStyle='rgba(255,158,66,.12)';c.lineWidth=1.8;c.beginPath();const pc=toScreen0(S.x,groundH(S.x,S.y)+6,S.y,_hudP);if(pc.z<=1){c.moveTo(pc.x,pc.y);for(let k=0;k<=14;k++){const aa=a0+(a1-a0)*k/14,qx=S.x+Math.cos(aa)*S.r,qy=S.y+Math.sin(aa)*S.r,p=toScreen0(qx,groundH(qx,qy)+4,qy,_hudP2);if(p.z<=1)c.lineTo(p.x,p.y);}c.closePath();c.fill();c.stroke();const am=(S.a),qx=S.x+Math.cos(am)*S.r*.5,qy=S.y+Math.sin(am)*S.r*.5,pm=toScreen0(qx,groundH(qx,qy)+16,qy,_hudP2);if(pm.z<=1){c.font='700 10px Saira Condensed, sans-serif';c.fillStyle='#ffc478';c.textAlign='center';c.fillText(`SCAN ${Math.max(1,Math.ceil(S.t-G.t))}s`,pm.x,pm.y);}}c.restore();}}
     const selLow=G.sel.some(u=>!u.isB&&u.team===ME&&u.am!==undefined&&u.amx&&u.am<u.amx*.45);
+    const selAmmot=G.sel.some(u=>u.kind==='ammot'&&u.team===ME);
     if(G.amCaches&&G.amCaches.length&&cam.dist<=1800){
+      const slvSeen=(typeof _AM_LBL==='undefined')?(window._AM_LBL=[]):_AM_LBL;slvSeen.length=0;
       for(let i=0;i<G.amCaches.length;i++){const q=G.amCaches[i];if(!q||q.dead||q.am<=0)continue;
         if(!ally(q.team,ME)&&q.stealth&&!(q.det&(1<<ME)))continue;
         if(!inView(q.x,q.y,.2))continue;
-        const mine=q.team<0||ally(q.team,ME),showR=mine&&q.kind!=='salvage'&&(selLow||G.uaim==='airdrop'||G.sel.some(u=>u.kind==='ammot'&&u.team===ME));
+        const isSlv=q.kind==='salvage';
+        const mine=q.team<0||ally(q.team,ME),showR=mine&&!isSlv&&(selLow||G.uaim==='airdrop'||selAmmot);
         if(showR)wRing(q.x,q.y,q.r,'rgba(98,232,132,.46)','',[6,5]);
-        const p=toScreen0(q.x,groundH(q.x,q.y)+18,q.y,_hudP);if(p.z>1||p.x<-90||p.y<-40||p.x>VW+90||p.y>VH+40)continue;
-        const pct=Math.max(0,Math.min(1,q.am/Math.max(1,q.amx))),lbl=q.kind==='salvage'?'SALVAGE AMMO':(q.cap>0?`CAPTURING ${Math.round(q.cap*100)}%`:(q.kind==='air'?'AIR DROP ':'AMMO PILE ')+Math.round(pct*100)+'%'+(q.stealth&&mine?' · HIDDEN':''));
-        const col=q.cap>0?'#ffd166':q.kind==='salvage'?'#ffe27a':mine?'#74e898':'#ff7a60';
-        c.save();c.font='700 10px Saira Condensed, sans-serif';const tw=c.measureText(lbl).width,bw=tw+12,bx=p.x-bw/2,by=p.y-20;
-        c.fillStyle='rgba(8,12,10,.82)';c.fillRect(bx,by,bw,14);c.fillStyle=col;c.fillRect(bx,by,3,14);
-        c.textAlign='center';c.textBaseline='middle';c.fillText(lbl,p.x+1.5,by+7.5);
-        if(q.kind!=='salvage'){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(bx,by+15,bw,3);c.fillStyle=q.cap>0?'#ffd166':pct<.25?'#ff5a40':col;c.fillRect(bx,by+15,bw*pct,3);}
+        if(isSlv&&cam.dist>820&&!selLow&&!selAmmot)continue;
+        const p=toScreen0(q.x,groundH(q.x,q.y)+(isSlv?12:18),q.y,_hudP);if(p.z>1||p.x<-90||p.y<-40||p.x>VW+90||p.y>VH+40)continue;
+        if(isSlv){let skip=0;for(let k=0;k<slvSeen.length;k+=2){if(Math.abs(p.x-slvSeen[k])<48&&Math.abs(p.y-slvSeen[k+1])<16){skip=1;break;}}if(skip)continue;slvSeen.push(p.x,p.y);}
+        const pct=Math.max(0,Math.min(1,q.am/Math.max(1,q.amx))),lbl=isSlv?'SALVAGE':(q.cap>0?`CAPTURING ${Math.round(q.cap*100)}%`:(q.kind==='air'?'AIR DROP ':'AMMO PILE ')+Math.round(pct*100)+'%'+(q.stealth&&mine?' · HIDDEN':''));
+        const col=q.cap>0?'#ffd166':isSlv?'#e3c96e':mine?'#74e898':'#ff7a60';
+        c.save();c.font=isSlv?'700 9px Saira Condensed, sans-serif':'700 10px Saira Condensed, sans-serif';const tw=c.measureText(lbl).width,bw=tw+(isSlv?10:12),bh=isSlv?12:14,bx=p.x-bw/2,by=p.y-(isSlv?16:20);
+        c.fillStyle=isSlv?'rgba(8,12,10,.70)':'rgba(8,12,10,.82)';c.fillRect(bx,by,bw,bh);c.fillStyle=col;c.fillRect(bx,by,isSlv?2:3,bh);
+        c.textAlign='center';c.textBaseline='middle';c.fillText(lbl,p.x+1.5,by+bh*.5+.5);
+        if(!isSlv){c.fillStyle='rgba(0,0,0,.7)';c.fillRect(bx,by+15,bw,3);c.fillStyle=q.cap>0?'#ffd166':pct<.25?'#ff5a40':col;c.fillRect(bx,by+15,bw*pct,3);}
         c.restore();}}
     for(let i=0;i<G.sel.length;i++){const u=G.sel[i];if(!u||u.dead||u.team!==ME)continue;
       if(!u.isB&&u.kind==='ammot'&&!u.smug){wRing(u.x,u.y,typeof AMMOT_R==='number'?AMMOT_R:175,u.amMode==='shuttle'?'rgba(242,209,74,.55)':'rgba(98,232,132,.55)',u.amMode==='shuttle'?'AUTO-SHUTTLE':'AMMO +15% ROF',[6,5]);
@@ -27444,7 +27738,7 @@ if($('barGrip'))$('barGrip').onclick=()=>barMin(!barMin());
 if($('mmBtn'))$('mmBtn').onclick=()=>mapPeek();
 {let m=false;try{m=localStorage.getItem('ww3_barMin')==='1';}catch(e){}if(m)barMin(true);}
 // Test Range controls fold to their title so they don't cover the battlefield
-if($('sbFold')){const sb=$('sbx'),f=v=>{sb.classList.toggle('fold',v);$('sbFold').setAttribute('aria-expanded',v?'false':'true');};let v=false;try{v=localStorage.getItem('ww3_sbFold')==='1';}catch(e){}f(v);
+if($('sbFold')){const sb=$('sbx'),f=v=>{sb.classList.toggle('fold',v);document.body.classList.toggle('sbFolded',v);$('sbFold').setAttribute('aria-expanded',v?'false':'true');};let v=false;try{v=localStorage.getItem('ww3_sbFold')==='1';}catch(e){}f(v);
   $('sbFold').onclick=()=>{const n=!sb.classList.contains('fold');f(n);try{localStorage.setItem('ww3_sbFold',n?'1':'0');}catch(e){}};}
 $('quitNo').onclick=()=>{$('quitOv').hidden=true;if(G&&G.qPause){G.qPause=false;togglePause(false);}};
 $('again').onclick=()=>{initAudio();try{if(NET.ownW!=null){wxSet(NET.ownW);NET.ownW=null;}}catch(e){}startSingle();};$('change').onclick=()=>{$('end').hidden=true;$('menu').hidden=false;if(MODE!=='single')leaveNet();MODE='single';ME=0;G=null;try{kcReset();}catch(e){}renderGames();};
@@ -27604,16 +27898,16 @@ requestAnimationFrame(loop);netInit();
 
 // Test range: the same Conditions picker, applied live (the range is never synced, so changing the sky mid-battle is safe).
 function condLive(b){if(!G||!G.sandbox)return;b=condFit(b,condTheme(G.mapKey||setup.map,setup.w),G.seed);G.wxB=b;todSetup(b);const fx=[0,3,4].includes(b)?'clear':{6:'sandstorm',7:'rain',8:'snow'}[b];G.fixWx=fx;G.wx={k:fx,t:0,next:1e9};setup.w=wxJoin(b,wxSsn(setup.w));try{WXG=null;applyWeather(b);}catch(e){}sbCond();}
-function sbCond(){const sb=$('sbx');if(!sb||!G)return;let r=$('sbCond');if(!r){r=document.createElement('div');r.id='sbCond';r.className='seg';r.style.cssText='flex-wrap:wrap;margin-top:6px';for(const c of CONDS){if(c.w<0)continue;const b=document.createElement('button');b.type='button';b.dataset.w=c.w;b.textContent=c.n;try{icoPut(b,{0:'sun',1:'sun',2:'cloud',3:'dusk',4:'moon',5:'dusk',6:'storm',7:'rain',8:'snow'}[c.w]||'sun');}catch(e){}b.onclick=()=>condLive(c.w);r.append(b);}sb.insertBefore(r,$('sbFight'));}
+function sbCond(){const sb=$('sbx');if(!sb||!G)return;let r=$('sbCond');if(!r){r=document.createElement('div');r.id='sbCond';r.className='seg';r.style.cssText='flex-wrap:wrap;margin-top:6px';for(const c of CONDS){if(c.w<0)continue;const b=document.createElement('button');b.type='button';b.dataset.w=c.w;b.textContent=c.n;try{icoPut(b,{0:'sun',1:'sun',2:'cloud',3:'dusk',4:'moon',5:'dusk',6:'storm',7:'rain',8:'snow'}[c.w]||'sun');}catch(e){}b.onclick=()=>condLive(c.w);r.append(b);}const wx=$('t10WxSlot'),fb=$('sbFight');if(wx)wx.append(r);else if(fb&&fb.parentElement===sb)sb.insertBefore(r,fb);else sb.append(r);}
   const th=condTheme(setup.map,setup.w);r.querySelectorAll('button').forEach(b=>{const w=+b.dataset.w,fit=condFits(w,th);b.disabled=!fit;b.classList.toggle('on',w===G.wxB);b.title=fit?(CONDS.find(c=>c.w===w)||{}).t:'Does not fit this map';});}
-function sbPanel(){const el=$('sbx');if(!el)return;el.hidden=!(G&&G.sandbox);if(el.hidden)return;if(!$('sbCond'))sbCond();const D=G.teams[1];const b=$('sbFight');if(b){{const tx=D.fight?'Enemy fights back: ON':'Enemy fights back: OFF';if(b.dataset.tx!==tx){b.dataset.tx=tx;b.textContent=tx;try{icoHud();}catch(e){}}}b.classList.toggle('on',!!D.fight);}
-  let n=0;for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.team===1&&!e.dead&&!e.isB)n++;}
-  const c=$('sbCount');if(c){const nt=`${n} enemy target${n===1?'':'s'} left`;if(c.textContent!==nt)c.textContent=nt;}}
+function sbPanel(){const el=$('sbx');if(!el)return;el.hidden=!(G&&G.sandbox);document.body.classList.toggle('inSandbox',!el.hidden&&!(G&&G.over));if(el.hidden)return;document.body.classList.toggle('sbFolded',el.classList.contains('fold'));if(!$('sbCond'))sbCond();const D=G.teams[1];const b=$('sbFight');if(b){const dNames=['Easy','Normal','Hard','Brutal'];const mode=D.ai?'ai':D.fight?'defend':'passive';const tx=mode==='passive'?'Enemy: OFF (Passive)':mode==='defend'?'Enemy: ON · Defend':`Enemy: ON · ${dNames[D.ai.d??1]||'Normal'} AI`;if(b.dataset.tx!==tx){b.dataset.tx=tx;b.textContent=tx;try{icoHud();}catch(e){}}b.classList.toggle('on',mode!=='passive');b.dataset.mode=mode;}
+  let n0=0,n1=0;for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||e.isB)continue;if(e.team===0)n0++;else if(e.team===1)n1++;}
+  const c=$('sbCount');if(c){const nt=`${n0} Blue · ${n1} Red`;if(c.textContent!==nt)c.textContent=nt;}}
 if($('sbx')&&!$('sbNations')){const b=document.createElement('button');b.id='sbNations';b.type='button';b.textContent='Change nations…';b.title='Pick both nations (and the map) again and restart the range';$('sbx').insertBefore(b,$('sbCount'));}
 if($('sbNations'))$('sbNations').onclick=()=>{if(G&&G.sandbox&&typeof mxTrOpen==='function')mxTrOpen(true);};
-if($('sbTargets'))$('sbTargets').onclick=()=>{if(G&&G.sandbox){sandboxTargets();pushLog('New targets have arrived.','g');updateUI();}};
-if($('sbFight'))$('sbFight').onclick=()=>{if(G&&G.sandbox){const D=G.teams[1];D.fight=!D.fight;updateUI();}};
-if($('sbClear'))$('sbClear').onclick=()=>{if(G&&G.sandbox){for(const e of G.ents)if(e.team===1&&!e.isB&&!e.dead){e.dead=true;G.byId.delete(e.id);FXE('die',[e.id,e.x|0,e.y|0,KINDS.indexOf(e.kind),0,1]);}updateUI();}};
+if($('sbTargets'))$('sbTargets').onclick=()=>{if(G&&G.sandbox){G._sbNoAuto=0;sandboxTargets();pushLog('New targets have arrived.','g');updateUI();}};
+if($('sbFight'))$('sbFight').onclick=()=>{if(G&&G.sandbox){const D=G.teams[1];const on=!!(D.fight||D.ai);doAct({t:'t10',op:'sbAi',mode:on?'passive':(D._lastActiveMode||'ai'),d:D.sbDiff??1});updateUI();}};
+if($('sbClear'))$('sbClear').onclick=()=>{if(G&&G.sandbox){doAct({t:'t10',op:'sbClearSide',tt:1});updateUI();}};
 
 
 /* ---------- live news ticker ----------
@@ -32409,7 +32703,10 @@ const T10UI = {
   paintSide: 1,
   paintQty: 1,
   paintKind: 'tank',
-  sbInit: 0
+  sbInit: 0,
+  sbTab: 'spawn',
+  unitSig: '',
+  filter: ''
 };
 
 function _t10UiStyle() {
@@ -32423,12 +32720,57 @@ function _t10UiStyle() {
     #t10Bar button:hover{background:#2d3c42;border-color:#ffd86b}
     #t10Bar button.on{background:#5a4416;border-color:#ffd86b;color:#fff4cc}
     #t10LmBtn{position:fixed;right:14px;top:92px;z-index:36;background:linear-gradient(180deg,#6e4e12,#3d2a09);color:#ffe9a6;border:1px solid #ffd86b;border-radius:6px;padding:6px 12px;font:700 11.5px system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 12px rgba(0,0,0,.55)}
+    body.inSandbox #t10LmBtn{right:calc(min(300px,100vw - 16px) + 16px);top:82px}
+    body.inSandbox.sbFolded #t10LmBtn{right:210px;top:82px}
     #t10LmBtn[hidden]{display:none!important}
-    #t10Sb{margin-top:8px;padding-top:7px;border-top:1px solid rgba(255,255,255,.15);display:flex;flex-direction:column;gap:5px}
-    #t10Sb .t10r{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
-    #t10Sb button,#t10Sb select{font:600 11px system-ui,sans-serif;padding:3px 7px;border-radius:4px;background:#1c2428;color:#ecf2ee;border:1px solid rgba(255,255,255,.24);cursor:pointer}
-    #t10Sb button.on{background:#2d5a34;border-color:#74e08a;color:#fff}
-    #t10Sb button.red.on{background:#662621;border-color:#ff8473}
+    #sbx{width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - 230px);overflow-y:auto;background:rgba(12,17,15,.94)!important;border:1px solid rgba(232,194,82,.55)!important;border-radius:7px;padding:8px 9px!important;gap:7px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;scrollbar-width:thin}
+    #sbx.fold{width:auto!important;min-width:170px;max-height:none;overflow:visible}
+    #sbx #sbFold{display:flex;align-items:center;gap:5px;font:700 11.5px var(--mono,monospace);letter-spacing:.1em;color:#f2c94c}
+    #sbx #sbFold>i.ic{width:15px!important;height:15px!important;margin:0!important;flex:none}
+    #sbx .t10Tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;background:rgba(255,255,255,.05);padding:2px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}
+    #sbx .t10Tab{background:transparent!important;border:1px solid transparent!important;color:#aebdb4!important;font:700 10.5px/1.2 Saira Condensed,system-ui,sans-serif!important;letter-spacing:.06em;text-transform:uppercase;padding:4px 4px!important;min-height:24px!important;border-radius:4px!important}
+    #sbx .t10Tab:hover{color:#f2ead2!important;background:rgba(255,255,255,.06)!important}
+    #sbx .t10Tab.on{background:rgba(232,194,82,.18)!important;border-color:rgba(232,194,82,.65)!important;color:#ffe7a3!important}
+    #sbx .t10Pane{display:flex;flex-direction:column;gap:6px}
+    #sbx .t10Pane[hidden]{display:none!important}
+    #sbx .sbLbl{font:700 9.5px/1 Saira Condensed,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#d6b868;display:flex;justify-content:space-between;align-items:center;margin-top:1px}
+    #sbx .sbc{font:600 9.5px var(--mono,monospace);color:#c7d4cc;background:rgba(255,255,255,.07);padding:1.5px 6px;border-radius:9px;white-space:nowrap}
+    #sbx .t10r{display:flex;flex-wrap:nowrap;gap:5px;align-items:center}
+    #sbx .t10g2{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+    #sbx .t10g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px}
+    #sbx .t10g4{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+    #sbx button:not(.sbt),#sbx select,#sbx input[type=text]{display:inline-flex;align-items:center;justify-content:center;gap:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 11px/1.2 system-ui,sans-serif;padding:5px 7px;border-radius:5px;background:#1a2326;color:#edf3ee;border:1px solid rgba(255,255,255,.18);cursor:pointer;min-height:27px;box-sizing:border-box}
+    #sbx button:not(.sbt)>i.ic{width:14px!important;height:14px!important;margin:0!important;flex:none}
+    #sbx input[type=text]{display:block;width:100%;cursor:text;background:#101618;color:#f0f5f2;padding:5px 8px;font-size:11px;min-height:27px}
+    #sbx input[type=text]::placeholder{color:#8fa096}
+    #sbx select{display:block;width:100%;background:#131b1d;padding:4px 7px;font-size:11px;min-height:28px}
+    #sbx button:not(.sbt):hover{background:#253337;border-color:#e8c252}
+    #sbx button#sbFight{width:100%;font-weight:700;padding:5px 8px;background:#1e2624;color:#c2d0c7;border-color:rgba(255,255,255,.2)}
+    #sbx button#sbFight.on{background:rgba(150,42,32,.36)!important;border-color:#ff7b6b!important;color:#ffd4cd!important}
+    #sbx #t10AiRow button.on[data-m="defend"]{background:#2a4250;border-color:#74c0e8;color:#e6f6ff}
+    #sbx #t10AiRow button.on[data-d="0"]{background:#254e30;border-color:#6ed888;color:#e8ffed}
+    #sbx #t10AiRow button.on[data-d="1"]{background:#594816;border-color:#f0c44d;color:#fff5d4}
+    #sbx #t10AiRow button.on[data-d="2"]{background:#6b3614;border-color:#ff9447;color:#ffead8}
+    #sbx #t10AiRow button.on[data-d="3"]{background:#6e1d1b;border-color:#ff5e52;color:#ffe2de}
+    #sbx #t10AiHint{font:500 10.5px/1.35 system-ui,sans-serif;color:#9fb0a6;background:rgba(255,255,255,.04);border-radius:4px;padding:5px 7px;min-height:16px}
+    #sbx #t10Side0.on{background:#1b4363;border-color:#68b8ff;color:#e4f3ff}
+    #sbx #t10Side1.on{background:#662621;border-color:#ff8473;color:#ffe5e0}
+    #sbx .t10Qty button{flex:0 0 auto;padding:4px 9px;font-size:11px}
+    #sbx .t10Qty button.on,#sbx #t10SpdRow button.on{background:#2d5a34;border-color:#74e08a;color:#fff}
+    #sbx #t10DropBtn{flex:1;background:#2d5c36;border-color:#74e08a;color:#fff;font-weight:700}
+    #sbx #t10DropBtn:hover{background:#387243}
+    #sbx #t10PaintBtn.on{background:#6b4f12;border-color:#ffd86b;color:#fff3cc}
+    #sbx .t10GodBtn.on{background:#2d5932;border-color:#78e88c;color:#eaffed}
+    #sbx .t10Danger{background:#301d1c;border-color:rgba(255,120,104,.35);color:#ffc8c0}
+    #sbx .t10Danger:hover{background:#4d2321;border-color:#ff8473}
+    #sbx #t10SpdRow button{flex:1;padding:4px 3px;font-size:10.5px}
+    #sbx #sbNations{width:100%}
+    #sbx #t10WxDet summary{cursor:pointer;font:700 9.5px/1.6 Saira Condensed,system-ui,sans-serif;letter-spacing:.09em;text-transform:uppercase;color:#d6b868;user-select:none;list-style:none}
+    #sbx #t10WxDet summary::before{content:"▸ ";color:#f2c94c}
+    #sbx #t10WxDet[open] summary::before{content:"▾ "}
+    #sbx #sbCond{margin-top:4px;gap:3px}
+    #sbx #sbCond button{flex:1 1 30%;padding:3px 2px;font-size:10px;min-height:24px}
+    #sbx #sbCond button>i.ic{width:13px!important;height:13px!important;margin:0 auto 1px!important}
     @media(max-width:720px){#t10Bar{bottom:12px}}
   `;
   document.head.append(st);
@@ -32481,62 +32823,231 @@ function t10FireAim(k, w) {
   return true;
 }
 
+function _t10UnitLabel(fac, k) {
+  let s = null;
+  try { s = stats(fac, k); } catch (_) { s = BASE[k]; }
+  const nm = (k === 'cleric' && typeof ldrName === 'function') ? ldrName(fac) : ((s && s.name) || k);
+  const cost = (s && s.cost > 0) ? ` ($${s.cost})` : '';
+  return { nm, cost, s: s || BASE[k] || {} };
+}
+
+function _t10RebuildUnitList(force) {
+  const sel = document.getElementById('t10UnitSel');
+  if (!sel || !G || !G.teams || !G.teams[0] || !G.teams[1]) return;
+  const side = T10UI.paintSide === 0 ? 0 : 1;
+  const fac = G.teams[side].fac;
+  const flt = (T10UI.filter || '').trim().toLowerCase();
+  const sig = `${G.teams[0].fac}|${G.teams[1].fac}|${side}|${flt}`;
+  if (!force && sig === T10UI.unitSig) return;
+  T10UI.unitSig = sig;
+  const prev = T10UI.paintKind;
+
+  const groups = {
+    boss: { label: 'Super-Heavy & Bosses', items: [] },
+    inf: { label: 'Infantry & Leaders', items: [] },
+    veh: { label: 'Armor & Vehicles', items: [] },
+    air: { label: 'Air & Drones', items: [] },
+    nav: { label: 'Naval', items: [] },
+    other: { label: 'All-Faction Specials', items: [] },
+    bld: { label: 'Buildings (Instant)', items: [] }
+  };
+
+  const native = new Set();
+  const rKeys = (typeof allUnits === 'function' ? allUnits(fac) : []);
+  for (const k of rKeys) {
+    if (!BASE[k] || native.has(k)) continue;
+    native.add(k);
+    const { nm, cost, s } = _t10UnitLabel(fac, k);
+    if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
+    const g = (s.boss || k === 'carrier' || k === 'btrain') ? 'boss'
+      : (s.dom === 'naval') ? 'nav'
+      : (s.dom === 'air') ? 'air'
+      : (isInf(s) || k === 'cleric' || k === 'champ' || k === 'spy') ? 'inf'
+      : 'veh';
+    groups[g].items.push([k, nm + cost]);
+  }
+  for (const k of Object.keys(BASE)) {
+    if (native.has(k) || !BASE[k]) continue;
+    const { nm, cost, s } = _t10UnitLabel(fac, k);
+    if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
+    const g = (s.boss || k === 'btrain') ? 'boss' : 'other';
+    groups[g].items.push([k, nm + cost]);
+  }
+  if (typeof STRUCT === 'object' && STRUCT) {
+    for (const bk of Object.keys(STRUCT)) {
+      const S = STRUCT[bk];
+      if (!S || bk === 'garrison' || bk === 'civ') continue;
+      const nm = S.name || bk;
+      const cost = S.cost > 0 ? ` ($${S.cost})` : '';
+      if (flt && !(`${nm} ${bk} building`).toLowerCase().includes(flt)) continue;
+      groups.bld.items.push(['b:' + bk, nm + cost]);
+    }
+  }
+
+  sel.innerHTML = '';
+  let found = false, firstVal = '';
+  for (const gk of ['boss', 'inf', 'veh', 'air', 'nav', 'other', 'bld']) {
+    const gr = groups[gk];
+    if (!gr.items.length) continue;
+    const og = document.createElement('optgroup');
+    og.label = `${gr.label} (${gr.items.length})`;
+    for (const [val, txt] of gr.items) {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = txt;
+      if (!firstVal) firstVal = val;
+      if (val === prev) { opt.selected = true; found = true; }
+      og.append(opt);
+    }
+    sel.append(og);
+  }
+  if (!found && firstVal) {
+    sel.value = firstVal;
+    T10UI.paintKind = firstVal;
+  }
+}
+
 function _t10SbBuild() {
   const sb = document.getElementById('sbx');
   if (!sb || T10UI.sbInit || document.getElementById('t10Sb')) return;
   T10UI.sbInit = 1;
   _t10UiStyle();
+
+  const sbFold = document.getElementById('sbFold');
+  const sbCount = document.getElementById('sbCount');
+  const sbFight = document.getElementById('sbFight');
+  const sbTargets = document.getElementById('sbTargets');
+  const sbClear = document.getElementById('sbClear');
+  const sbNations = document.getElementById('sbNations');
+  const sbCond = document.getElementById('sbCond');
+
+  if (sbFold) sbFold.textContent = 'TEST RANGE';
+  if (sbCount) sbCount.classList.add('sbc');
+
   const wrap = document.createElement('div');
   wrap.id = 't10Sb';
+  wrap.style.cssText = 'display:flex;flex-direction:column;gap:6px';
   wrap.innerHTML = `
-    <div class="t10r">
-      <button type="button" id="t10PaintBtn">Paint: OFF</button>
-      <button type="button" id="t10Side0">Blue</button>
-      <button type="button" id="t10Side1" class="red on">Red</button>
-      <select id="t10UnitSel">
-        <option value="inf">Infantry</option>
-        <option value="at">AT Team</option>
-        <option value="tank" selected>Tank</option>
-        <option value="arty">Artillery</option>
-        <option value="aa">AA / Flak</option>
-        <option value="idome">Air Defense</option>
-        <option value="drone">FPV Drone</option>
-        <option value="heli">Attack Heli</option>
-        <option value="jet">Fighter Jet</option>
-        <option value="overlord">Overlord Boss Tank</option>
-        <option value="ac130">AC-130 Gunship</option>
-        <option value="dcarrier">Drone Carrier</option>
-        <option value="c17">C-17 Cargo Plane</option>
-      </select>
-      <button type="button" id="t10Qty1" class="on">1x</button>
-      <button type="button" id="t10Qty5">5x</button>
-      <button type="button" id="t10Qty10">10x</button>
+    <div id="t10FightSlot"></div>
+    <div class="t10Tabs" id="t10Tabs" role="tablist">
+      <button type="button" class="t10Tab on" data-tab="spawn" role="tab" aria-selected="true">Spawn</button>
+      <button type="button" class="t10Tab" data-tab="ai" role="tab" aria-selected="false">Enemy AI</button>
+      <button type="button" class="t10Tab" data-tab="god" role="tab" aria-selected="false">God Mode</button>
     </div>
-    <div class="t10r">
-      <button type="button" id="t10SaveBtn">Save Setup</button>
-      <button type="button" id="t10ResetBtn">Instant Rematch</button>
-      <button type="button" id="t10FreezeBtn">Pause / Fight</button>
-      <button type="button" id="t10RideBtn">Ride Missile</button>
+    <div class="t10Pane" data-pane="spawn">
+      <div class="sbLbl"><span>Side &amp; Roster</span><span id="t10CountSlot"></span></div>
+      <div class="t10g2">
+        <button type="button" id="t10Side0">Blue</button>
+        <button type="button" id="t10Side1" class="on">Red</button>
+      </div>
+      <input type="text" id="t10UnitFilter" placeholder="Search units or buildings…" autocomplete="off" spellcheck="false">
+      <select id="t10UnitSel" aria-label="Select unit or building to spawn"></select>
+      <div class="t10r t10Qty">
+        <button type="button" id="t10Qty1" class="on">1x</button>
+        <button type="button" id="t10Qty5">5x</button>
+        <button type="button" id="t10Qty10">10x</button>
+        <button type="button" id="t10DropBtn" title="Spawn instantly at the center of the camera">Spawn</button>
+      </div>
+      <div class="t10g2">
+        <button type="button" id="t10PaintBtn" title="Toggle click-on-map spawning">Click Map: OFF</button>
+        <span id="t10WaveSlot" style="display:contents"></span>
+      </div>
+      <div class="t10g2">
+        <span id="t10Clr1Slot" style="display:contents"></span>
+        <button type="button" id="t10Clear0" class="t10Danger" title="Remove all Blue units">Clear Blue</button>
+      </div>
     </div>
-    <div class="t10r" id="t10SpdRow">
-      <button type="button" data-sp="0.15">0.15x</button>
-      <button type="button" data-sp="0.5">0.5x</button>
-      <button type="button" data-sp="1" class="on">1x</button>
-      <button type="button" data-sp="2">2x</button>
-      <button type="button" data-sp="4">4x</button>
+    <div class="t10Pane" data-pane="ai" hidden>
+      <div class="sbLbl"><span>AI Intelligence</span><span id="t10AiBadge">Passive</span></div>
+      <div id="t10AiRow" style="display:flex;flex-direction:column;gap:5px">
+        <div class="t10g4">
+          <button type="button" data-m="ai" data-d="0" title="Easy AI: slow waves, simple tactics">Easy</button>
+          <button type="button" data-m="ai" data-d="1" title="Normal AI: balanced economy and attacks">Normal</button>
+          <button type="button" data-m="ai" data-d="2" title="Hard AI: flanking, focus fire, cover & air/naval">Hard</button>
+          <button type="button" data-m="ai" data-d="3" title="Brutal AI: fastest reactions, sharp flanking & raids (no cash cheats)">Brutal</button>
+        </div>
+        <button type="button" data-m="defend" title="Enemy units and turrets fire back locally without AI base-building">Defend Only (No Base Building)</button>
+      </div>
+      <div id="t10AiHint">Enemy stands still and will not shoot back.</div>
+    </div>
+    <div class="t10Pane" data-pane="god" hidden>
+      <div class="sbLbl"><span>Cheats (Team Blue)</span></div>
+      <div class="t10g3">
+        <button type="button" id="t10GodInv" class="t10GodBtn" title="Blue units & buildings stay at full HP and never rout">Invincible</button>
+        <button type="button" id="t10GodAmmo" class="t10GodBtn" title="Blue units keep full ammo, supply, and fuel">Inf Ammo</button>
+        <button type="button" id="t10GodFast" class="t10GodBtn on" title="Buildings, units, and research finish instantly">Inst Build</button>
+      </div>
+      <div class="t10g2">
+        <button type="button" id="t10ReadyBtn" title="Unlock all upgrades, max rank, fill superweapon & zero power cooldowns">Max Tech &amp; Pow</button>
+        <button type="button" id="t10VetBtn" title="Heal & promote selected (or all Blue) units to Elite ★3">Heal &amp; Elite ★3</button>
+      </div>
+      <div class="t10g2">
+        <button type="button" id="t10KillBtn" class="t10Danger" title="Delete currently selected units or buildings">Delete Selected</button>
+        <button type="button" id="t10RideBtn">Ride Missile</button>
+      </div>
+      <div class="sbLbl"><span>Speed &amp; Arena</span></div>
+      <div class="t10r" id="t10SpdRow">
+        <button type="button" id="t10FreezeBtn" style="flex:1.3">Pause</button>
+        <button type="button" data-sp="0.25">0.25x</button>
+        <button type="button" data-sp="1" class="on">1x</button>
+        <button type="button" data-sp="2">2x</button>
+        <button type="button" data-sp="4">4x</button>
+      </div>
+      <div class="t10g2">
+        <button type="button" id="t10SaveBtn" title="Save current battlefield layout">Save Setup</button>
+        <button type="button" id="t10ResetBtn" title="Restore saved battlefield layout">Rematch</button>
+      </div>
+      <div id="t10NatSlot"></div>
+      <details id="t10WxDet"><summary>Weather &amp; Time</summary><div id="t10WxSlot"></div></details>
     </div>
   `;
-  sb.append(wrap);
 
+  // Move existing required DOM nodes cleanly into the new sections (keeps all IDs intact!)
+  sb.querySelectorAll('.sbr').forEach(el => el.remove());
+  sb.append(wrap);
+  if (sbFight) wrap.querySelector('#t10FightSlot').append(sbFight);
+  if (sbCount) wrap.querySelector('#t10CountSlot').append(sbCount);
+  if (sbTargets) { sbTargets.textContent = 'Send Wave'; sbTargets.title = 'Spawn a default enemy target wave'; wrap.querySelector('#t10WaveSlot').append(sbTargets); }
+  if (sbClear) { sbClear.textContent = 'Clear Red'; sbClear.classList.add('t10Danger'); sbClear.title = 'Remove all Red units'; wrap.querySelector('#t10Clr1Slot').append(sbClear); }
+  if (sbNations) wrap.querySelector('#t10NatSlot').append(sbNations);
+  if (sbCond) wrap.querySelector('#t10WxSlot').append(sbCond);
+
+  // Tab switching
+  wrap.querySelectorAll('#t10Tabs .t10Tab').forEach(tb => {
+    tb.onclick = () => {
+      const k = tb.dataset.tab;
+      T10UI.sbTab = k;
+      wrap.querySelectorAll('#t10Tabs .t10Tab').forEach(b => {
+        const on = b.dataset.tab === k;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      wrap.querySelectorAll('.t10Pane').forEach(p => { p.hidden = p.dataset.pane !== k; });
+    };
+  });
+
+  // Enemy AI intelligence buttons
+  wrap.querySelectorAll('#t10AiRow button').forEach(btn => {
+    btn.onclick = () => {
+      if (!G || !G.sandbox) return;
+      const m = btn.dataset.m;
+      if (m === 'defend') doAct({ t: 't10', op: 'sbAi', mode: 'defend' });
+      else doAct({ t: 't10', op: 'sbAi', mode: 'ai', d: +btn.dataset.d });
+      if (typeof updateUI === 'function') updateUI();
+    };
+  });
+
+  // Spawner controls
   const pb = wrap.querySelector('#t10PaintBtn');
   pb.onclick = () => {
     T10UI.paintOn = T10UI.paintOn ? 0 : 1;
-    pb.textContent = T10UI.paintOn ? 'Paint: ON (click map)' : 'Paint: OFF';
+    pb.textContent = T10UI.paintOn ? 'Click Map: ON' : 'Click Map: OFF';
     pb.classList.toggle('on', !!T10UI.paintOn);
   };
   const s0 = wrap.querySelector('#t10Side0'), s1 = wrap.querySelector('#t10Side1');
-  s0.onclick = () => { T10UI.paintSide = 0; s0.classList.add('on'); s1.classList.remove('on'); };
-  s1.onclick = () => { T10UI.paintSide = 1; s1.classList.add('on'); s0.classList.remove('on'); };
+  s0.onclick = () => { T10UI.paintSide = 0; s0.classList.add('on'); s1.classList.remove('on'); _t10RebuildUnitList(true); };
+  s1.onclick = () => { T10UI.paintSide = 1; s1.classList.add('on'); s0.classList.remove('on'); _t10RebuildUnitList(true); };
+  wrap.querySelector('#t10UnitFilter').oninput = e => { T10UI.filter = e.target.value || ''; _t10RebuildUnitList(true); };
   wrap.querySelector('#t10UnitSel').onchange = e => { T10UI.paintKind = e.target.value; };
   for (const q of [1, 5, 10]) {
     const qb = wrap.querySelector('#t10Qty' + q);
@@ -32545,24 +33056,58 @@ function _t10SbBuild() {
       for (const k of [1, 5, 10]) wrap.querySelector('#t10Qty' + k).classList.toggle('on', k === q);
     };
   }
+  wrap.querySelector('#t10DropBtn').onclick = () => {
+    if (!G || !G.sandbox) return;
+    const cx = (typeof cam !== 'undefined' && cam) ? cam.x : MAPW / 2;
+    const cy = (typeof cam !== 'undefined' && cam) ? cam.y : MAPH / 2;
+    doAct({ t: 't10', op: 'sbPaint', k: T10UI.paintKind, tt: T10UI.paintSide, n: T10UI.paintQty, x: cx, y: cy });
+    if (typeof updateUI === 'function') updateUI();
+  };
+  wrap.querySelector('#t10Clear0').onclick = () => { if (G && G.sandbox) { doAct({ t: 't10', op: 'sbClearSide', tt: 0 }); if (typeof updateUI === 'function') updateUI(); } };
+  wrap.querySelector('#t10KillBtn').onclick = () => {
+    if (!G || !G.sandbox) return;
+    const ids = (G.sel || []).filter(e => e && !e.dead).map(e => e.id);
+    if (!ids.length) { pushLog('Select unit(s) or building(s) first to delete.', 'w'); return; }
+    doAct({ t: 't10', op: 'sbKillSel', ids });
+    if (typeof updateUI === 'function') updateUI();
+  };
+
+  // God Mode cheat buttons
+  for (const [id, key] of [['#t10GodInv', 'inv'], ['#t10GodAmmo', 'ammo'], ['#t10GodFast', 'fast']]) {
+    wrap.querySelector(id).onclick = () => {
+      if (!G || !G.sandbox) return;
+      const cur = G.sbGod ? !!G.sbGod[key] : (key === 'fast');
+      doAct({ t: 't10', op: 'sbGod', k: key, v: cur ? 0 : 1 });
+    };
+  }
+  wrap.querySelector('#t10ReadyBtn').onclick = () => { if (G && G.sandbox) { doAct({ t: 't10', op: 'sbReady' }); if (typeof updateUI === 'function') updateUI(); } };
+  wrap.querySelector('#t10VetBtn').onclick = () => {
+    if (!G || !G.sandbox) return;
+    const ids = (G.sel || []).filter(e => e && !e.dead && !e.isB).map(e => e.id);
+    doAct({ t: 't10', op: 'sbVet', ids });
+  };
+
+  // Arena & Speed buttons
   wrap.querySelector('#t10SaveBtn').onclick = () => { if (G && G.sandbox) doAct({ t: 't10', op: 'sbSave' }); };
   wrap.querySelector('#t10ResetBtn').onclick = () => { if (G && G.sandbox) doAct({ t: 't10', op: 'sbReset' }); };
   wrap.querySelector('#t10FreezeBtn').onclick = () => { if (G && G.sandbox) { G.paused = !G.paused; updateUI(); } };
   wrap.querySelector('#t10RideBtn').onclick = () => { if (typeof t10ToggleRide === 'function') t10ToggleRide(); };
-  wrap.querySelectorAll('#t10SpdRow button').forEach(btn => {
+  wrap.querySelectorAll('#t10SpdRow button[data-sp]').forEach(btn => {
     btn.onclick = () => {
       if (!G || !G.sandbox) return;
       GSPD = +btn.dataset.sp || 1;
-      wrap.querySelectorAll('#t10SpdRow button').forEach(b => b.classList.toggle('on', b === btn));
+      wrap.querySelectorAll('#t10SpdRow button[data-sp]').forEach(b => b.classList.toggle('on', b === btn));
     };
   });
+
+  _t10RebuildUnitList(true);
 }
 
 // Left-click army paint hook in Test Range (runs cleanly only while Paint: ON)
 window.addEventListener('pointerdown', e => {
   if (!T10UI.paintOn || !G || !G.sandbox || e.button !== 0) return;
   const t = e.target;
-  if (t && t.closest && t.closest('#sbx,#t10Bar,#panel,#side,#t10CamHud,#menu')) return;
+  if (t && t.closest && t.closest('#sbx,#t10Bar,#panel,#side,#t10CamHud,#menu,#asymToggleBtn,#asymDrawer,#asymBar')) return;
   if (typeof screenToWorld !== 'function' || typeof mouse === 'undefined') return;
   const w = screenToWorld(mouse.x, mouse.y);
   if (!w) return;
@@ -32575,11 +33120,59 @@ function _t10UiTick() {
   if (!G || G.over || !G.teams || !G.teams[ME] || (document.getElementById('menu') && !document.getElementById('menu').hidden)) {
     if (T10UI.bar && !T10UI.bar.hidden) T10UI.bar.hidden = true;
     if (T10UI.lmBtn && !T10UI.lmBtn.hidden) T10UI.lmBtn.hidden = true;
+    if (T10UI.paintOn) T10UI.paintOn = 0;
     if (G && !G.sandbox && typeof GSPD === 'number' && GSPD !== 1) GSPD = 1;
     return;
   }
   _t10EnsureBar();
-  if (G.sandbox) _t10SbBuild();
+  if (G.sandbox) {
+    _t10SbBuild();
+    const wrap = document.getElementById('t10Sb');
+    if (wrap) {
+      // Re-attach #sbCond if sbCond() ran after _t10SbBuild()
+      const sbCond = document.getElementById('sbCond'), wxSlot = wrap.querySelector('#t10WxSlot');
+      if (sbCond && wxSlot && sbCond.parentElement !== wxSlot) wxSlot.append(sbCond);
+
+      // Keep unit roster synced with current Blue/Red nations + filter
+      _t10RebuildUnitList(false);
+      const s0 = wrap.querySelector('#t10Side0'), s1 = wrap.querySelector('#t10Side1');
+      if (s0 && G.teams[0]) { const t0 = `Blue · ${(G.teams[0].F && G.teams[0].F.name) || G.teams[0].fac}`; if (s0.textContent !== t0) s0.textContent = t0; }
+      if (s1 && G.teams[1]) { const t1 = `Red · ${(G.teams[1].F && G.teams[1].F.name) || G.teams[1].fac}`; if (s1.textContent !== t1) s1.textContent = t1; }
+
+      // Sync Enemy AI mode pills
+      const D = G.teams[1], mode = D.ai ? 'ai' : D.fight ? 'defend' : 'passive', diff = D.ai ? (D.ai.d ?? 1) : -1;
+      const badge = wrap.querySelector('#t10AiBadge');
+      if (badge) {
+        const bt = mode === 'passive' ? 'Passive' : mode === 'defend' ? 'Defend' : (['Easy AI', 'Normal AI', 'Hard AI', 'Brutal AI'][diff] || 'AI');
+        if (badge.textContent !== bt) badge.textContent = bt;
+      }
+      const hint = wrap.querySelector('#t10AiHint');
+      if (hint) {
+        const ht = mode === 'passive' ? 'Enemy stands still and will not shoot back.'
+          : mode === 'defend' ? 'Enemy units and turrets shoot back without building.'
+          : ['Easy AI: slow expansion, light waves, basic tactics.',
+             'Normal AI: balanced economy, mixed armies, steady attacks.',
+             'Hard AI: smart flanking, focus fire, cover, air & naval support.',
+             'Brutal AI: fastest reactions, sharp flanks & raids (no cash cheats).'][diff] || '';
+        if (hint.textContent !== ht) hint.textContent = ht;
+      }
+      wrap.querySelectorAll('#t10AiRow button').forEach(btn => {
+        const bm = btn.dataset.m;
+        const on = bm === 'defend' ? mode === 'defend' : (mode === 'ai' && (+btn.dataset.d) === diff);
+        btn.classList.toggle('on', on);
+      });
+
+      // Sync God Mode toggles & Pause button
+      const gm = G.sbGod || { inv: 0, ammo: 0, fast: 1 };
+      wrap.querySelector('#t10GodInv').classList.toggle('on', !!gm.inv);
+      wrap.querySelector('#t10GodAmmo').classList.toggle('on', !!gm.ammo);
+      wrap.querySelector('#t10GodFast').classList.toggle('on', !!gm.fast);
+      const fb = wrap.querySelector('#t10FreezeBtn');
+      if (fb) { const ft = G.paused ? 'Resume' : 'Pause'; if (fb.textContent !== ft) fb.textContent = ft; fb.classList.toggle('on', !!G.paused); }
+    }
+  } else if (T10UI.paintOn) {
+    T10UI.paintOn = 0;
+  }
 
   // Held Landmark Strike button (Battleship Radar / Mountain Silo)
   const lm = (G.lmarks || []).find(l => l.owner === ME && l.type !== 'rail');
@@ -32695,6 +33288,11 @@ function _asymUiCss() {
     #asymToggleBtn{position:fixed;right:14px;top:52px;z-index:35;background:linear-gradient(180deg,rgba(28,36,42,.95),rgba(14,20,24,.96));color:#f2ead2;border:1px solid rgba(232,194,82,.6);border-radius:5px;padding:5px 10px;font:700 11.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
     #asymToggleBtn:hover{background:#2a3a42;border-color:#ffd86b}
     #asymDrawer{position:fixed;right:14px;top:86px;z-index:36;width:min(310px,92vw);max-height:min(70vh,540px);overflow-y:auto;background:rgba(12,17,20,.96);border:1px solid rgba(232,194,82,.45);border-radius:6px;padding:8px;color:#e8efe8;font:11px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+    body.inSandbox #asymToggleBtn{right:calc(min(300px,100vw - 16px) + 16px);top:46px}
+    body.inSandbox #asymDrawer{right:calc(min(300px,100vw - 16px) + 16px);top:80px}
+    body.inSandbox.sbFolded #asymToggleBtn{right:210px;top:46px}
+    body.inSandbox.sbFolded #asymDrawer{right:210px;top:80px}
+    @media(max-width:680px){body.inSandbox #asymToggleBtn,body.inSandbox.sbFolded #asymToggleBtn{right:auto;left:8px;top:46px}body.inSandbox #asymDrawer,body.inSandbox.sbFolded #asymDrawer{right:auto;left:8px;top:80px}}
     #asymDrawer[hidden],#asymBar[hidden]{display:none!important}
     #asymDrawer .asSec{margin:6px 0;padding-top:5px;border-top:1px solid rgba(255,255,255,.12)}
     #asymDrawer .asSec h5{margin:0 0 4px;font:700 10.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#f2c94c}
@@ -32774,6 +33372,10 @@ function asymUiTick() {
     if (ASYM_UI.bar) ASYM_UI.bar.hidden = true;
     return;
   }
+  const inSb = !!(G && G.sandbox && !G.over);
+  document.body.classList.toggle('inSandbox', inSb);
+  const sbxEl = inSb ? document.getElementById('sbx') : null;
+  document.body.classList.toggle('sbFolded', !!(sbxEl && sbxEl.classList.contains('fold')));
   _asymEnsureUi();
   ASYM_UI.btn.hidden = false;
   const T = G.teams[ME], A = T.asym;
@@ -41052,6 +41654,40 @@ function _t10Poly(B, pts, depth, col, x, y, z, rx, ry, rz, flat) {
   B._p.push({ g, m: M, c: _t10Col(col) });
 }
 
+// Beveled extruded 2D polygon helper (chamfered armor plates catch directional highlights cleanly)
+function _t10BevelPoly(B, pts, depth, col, x, y, z, rx, ry, rz, flat, bThick, bSize, bSeg) {
+  if (!B || !B._p || !pts || pts.length < 3) return;
+  const sh = new THREE.Shape();
+  sh.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) sh.lineTo(pts[i][0], pts[i][1]);
+  sh.closePath();
+  const g = new THREE.ExtrudeGeometry(sh, {
+    depth,
+    bevelEnabled: true,
+    bevelThickness: bThick == null ? 0.22 : bThick,
+    bevelSize: bSize == null ? 0.18 : bSize,
+    bevelSegments: bSeg == null ? 2 : bSeg,
+    curveSegments: 6
+  });
+  g.translate(0, 0, -depth * 0.5);
+  if (flat) g.rotateX(Math.PI / 2);
+  const M = new THREE.Matrix4();
+  const E = new THREE.Euler(rx || 0, ry || 0, rz || 0);
+  M.compose(new THREE.Vector3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(E), new THREE.Vector3(1, 1, 1));
+  B._p.push({ g, m: M, c: _t10Col(col) });
+}
+
+// Blend two #rrggbb hex strings in sRGB (called once during lazy geometry build per faction)
+function _t10MixHex(a, b, t) {
+  const pa = parseInt(String(a || '#585b52').replace('#', ''), 16) || 0x585b52;
+  const pb = parseInt(String(b || '#585b52').replace('#', ''), 16) || 0x585b52;
+  const k = t < 0 ? 0 : t > 1 ? 1 : t;
+  const r = Math.round(((pa >> 16) & 255) * (1 - k) + ((pb >> 16) & 255) * k);
+  const g = Math.round(((pa >> 8) & 255) * (1 - k) + ((pb >> 8) & 255) * k);
+  const bl = Math.round((pa & 255) * (1 - k) + (pb & 255) * k);
+  return '#' + ((1 << 24) | (r << 16) | (g << 8) | bl).toString(16).slice(1);
+}
+
 // Append transformed primitive list (supports local matrix parent for angled racks/drones)
 function _t10PushList(B, list, parentM) {
   const E = new THREE.Euler();
@@ -41100,6 +41736,43 @@ function _t10MatVC() {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.34 });
   m.userData.gcKeep = 1;
   return _T10_MAT.vc = m;
+}
+
+// Per-faction painted-metal PBR material (camo=0 keeps customProgramCacheKey === 'wxb0L' -> zero new shader programs!)
+function _t10MetalMat(fac) {
+  const fk = fac || 'US';
+  const k = 'metal_' + fk;
+  if (_T10_MAT[k]) return _T10_MAT[k];
+  const fn = (typeof LOOK === 'object' && LOOK && LOOK.finish && LOOK.finish[fk]) || [0.44, 0.30];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: fn[0], metalness: fn[1] });
+  m.userData.refl = 0.72;
+  m.userData.gcKeep = 1;
+  if (typeof weather === 'function') weather(m, 0.95, 0);
+  if (typeof lookTag === 'function') lookTag(m, 'metal', 1);
+  return _T10_MAT[k] = m;
+}
+
+// Realistic grounded military armor palette derived from FLOOK[fac]
+function _t10OvPal(fac, teamCol) {
+  const L = (typeof FLOOK === 'object' && FLOOK && FLOOK[fac]) || { veh: '#626856', ca: '#4b4e3f', cb: '#2c3028' };
+  const base = _t10MixHex(L.veh || '#626856', '#585b52', 0.14);
+  return {
+    base,
+    hi: _t10MixHex(base, '#dcd8cc', 0.13),
+    mid: _t10MixHex(base, L.ca || '#4b4e3f', 0.52),
+    sh: _t10MixHex(base, '#222522', 0.42),
+    dk: _t10MixHex(base, '#171918', 0.65),
+    rub: '#1b1d1c',
+    gro: '#343836',
+    gun: '#2c302e',
+    shroud: _t10MixHex(base, '#343834', 0.45),
+    bore: '#0d0f0e',
+    opt: '#152b34',
+    lit: '#efe4be',
+    tail: '#9a2722',
+    tarp: _t10MixHex(L.cb || '#2c3028', '#4e5042', 0.45),
+    id: _t10MixHex(teamCol || '#5a7890', base, 0.28)
+  };
 }
 
 // Add a sculpted delta-wing Shahed-136 loitering munition seated inside an elevated rack matrix
@@ -41191,99 +41864,407 @@ function t10MakeModel(e) {
   };
 
   if (k === 'overlord') {
-    body.scale.setScalar(2.65);
-    const hullG = _t10Geo('ov_hull_v2', () => _t10Merge([
-      // Tracks & side armored composite skirts
-      { t: 'box', w: 22.4, h: 4.0, d: 3.4, x: 0, y: 2.0, z: -6.8, c: '#232624' },
-      { t: 'box', w: 22.4, h: 4.0, d: 3.4, x: 0, y: 2.0, z: 6.8, c: '#232624' },
-      { t: 'box', w: 21.6, h: 2.9, d: 1.15, x: 0, y: 3.6, z: -8.55, c: '#545a50' },
-      { t: 'box', w: 21.6, h: 2.9, d: 1.15, x: 0, y: 3.6, z: 8.55, c: '#545a50' },
-      // Segmented skirt seams & lower fender mudflaps
-      { t: 'box', w: 22.0, h: 0.45, d: 1.35, x: 0, y: 4.95, z: -8.5, c: '#3d423a' },
-      { t: 'box', w: 22.0, h: 0.45, d: 1.35, x: 0, y: 4.95, z: 8.5, c: '#3d423a' },
-      // Main sloped hull + glacis plate + rear engine deck
-      { t: 'box', w: 19.6, h: 4.0, d: 12.6, x: -0.4, y: 4.4, z: 0, c: '#63695f' },
-      { t: 'box', w: 6.0, h: 2.4, d: 12.4, x: 9.3, y: 3.85, z: 0, rz: -0.38, c: '#585e54' },
-      { t: 'box', w: 5.8, h: 0.65, d: 9.6, x: -6.9, y: 6.55, z: 0, c: '#2b2f2c' },
-      // Headlights & front tow shackles
-      { t: 'box', w: 0.7, h: 0.65, d: 1.1, x: 10.7, y: 4.95, z: -5.2, c: '#e8dfb8' },
-      { t: 'box', w: 0.7, h: 0.65, d: 1.1, x: 10.7, y: 4.95, z: 5.2, c: '#e8dfb8' },
-      { t: 'box', w: 1.2, h: 0.8, d: 0.55, x: 11.4, y: 2.9, z: -3.2, c: '#333633' },
-      { t: 'box', w: 1.2, h: 0.8, d: 0.55, x: 11.4, y: 2.9, z: 3.2, c: '#333633' },
-      // Rear external fuel drums
-      { t: 'cyl', rt: 1.15, rb: 1.15, h: 3.8, x: -11.4, y: 5.1, z: -3.2, rx: Math.PI / 2, c: '#4c5247', seg: 10 },
-      { t: 'cyl', rt: 1.15, rb: 1.15, h: 3.8, x: -11.4, y: 5.1, z: 3.2, rx: Math.PI / 2, c: '#4c5247', seg: 10 },
-      // Road wheels & sprockets
-      ...[8.8, 5.2, 1.7, -1.8, -5.3, -8.8].flatMap(wx => [-6.9, 6.9].map(wz => ({
-        t: 'cyl', rt: 1.45, rb: 1.45, h: 2.1, x: wx, y: 1.5, z: wz, rx: Math.PI / 2, c: '#353835', seg: 8
-      })))
-    ]));
-    const hull = new THREE.Mesh(hullG, vcMat);
+    body.scale.setScalar(2.55);
+    const fac = T.fac || 'US';
+    const P = _t10OvPal(fac, col);
+    const ovMat = _t10MetalMat(fac);
+
+    // A. Sculpted MBT hull: catenary tracks with open suspension bay, 7 dual roadwheels, beveled sloped hull, ERA skirts & rear RPG slats
+    const hullG = _t10Geo('ov_hull_v3_' + fac, () => _t10Merge([], (B) => {
+      const hullProf = [
+        [-11.3, 1.45], [9.4, 1.45], [13.0, 3.25], [12.9, 3.58],
+        [6.0, 5.15], [-4.5, 5.15], [-5.2, 5.42], [-11.5, 5.34], [-12.4, 3.25]
+      ];
+      _t10BevelPoly(B, hullProf, 9.1, P.base, 0, 0, 0, 0, 0, 0, false, 0.24, 0.20, 2);
+      // Slight bright upper-deck trim strip along hull spine so sloped deck catches overhead sun cleanly
+      B.box(10.2, 0.20, 8.6, 0.7, 5.20, 0, P.hi);
+      // Recessed raised armored turret ring race (turret seats completely flush with zero gap)
+      B.cyl(4.65, 4.92, 0.42, 20, -0.6, 5.26, 0, P.dk);
+
+      // Left & right catenary track loops + open inner suspension bay + 7 dual roadwheels
+      const trackSide = (sd) => {
+        const zc = sd * 5.95;
+        // Dark inner suspension bay wall (behind wheels, gives crisp depth under sponsons)
+        B.box(22.0, 2.35, 0.65, -0.1, 2.35, sd * 4.95, P.dk);
+        // Continuous rubber track runs wrapping cleanly around idler, 7 roadwheels & rear sprocket
+        B.box(18.6, 0.42, 2.30, 0.0, 0.21, zc, P.rub); // bottom run resting at y=0
+        B.box(22.8, 0.38, 2.30, 0.0, 3.58, zc, P.rub); // top return run under sponson
+        B.box(3.9, 0.38, 2.30, 10.65, 1.38, zc, P.rub, 0, 0, 0.62); // front upward run to idler
+        B.box(1.9, 0.38, 2.30, 11.75, 2.98, zc, P.rub, 0, 0, -0.66); // front wrap over idler
+        B.box(3.9, 0.38, 2.30, -10.55, 1.35, zc, P.rub, 0, 0, -0.62); // rear upward run to sprocket
+        B.box(1.9, 0.38, 2.30, -11.65, 2.96, zc, P.rub, 0, 0, 0.66); // rear wrap over sprocket
+        // Track steel grouser cleats / cross-ribs along visible sloped runs & bottom lip
+        for (let i = 0; i < 5; i++) {
+          const t = (i + 0.5) / 5;
+          B.box(0.24, 0.16, 2.40, 9.2 + t * 2.8, 0.35 + t * 2.05, zc, P.gro, 0, 0, 0.62);
+        }
+        for (let i = 0; i < 4; i++) {
+          const t = (i + 0.5) / 4;
+          B.box(0.24, 0.16, 2.40, -9.2 - t * 2.6, 0.38 + t * 1.95, zc, P.gro, 0, 0, -0.62);
+        }
+        for (let i = -8; i <= 8; i += 2) {
+          B.box(0.26, 0.16, 2.38, i * 1.05, 0.08, zc, P.gro);
+        }
+        // 7 pairs of dual rubber-tired roadwheels + steel rims + armored center hub caps + torsion arms
+        for (const wx of [8.7, 5.8, 2.9, 0.0, -2.9, -5.8, -8.7]) {
+          B.cyl(1.12, 1.12, 2.42, 12, wx, 1.28, zc, P.rub, Math.PI / 2, 0, 0);
+          B.cyl(0.78, 0.78, 2.50, 10, wx, 1.28, zc, P.sh, Math.PI / 2, 0, 0);
+          B.cyl(0.34, 0.34, 2.58, 8, wx, 1.28, zc, P.dk, Math.PI / 2, 0, 0);
+          B.box(1.35, 0.30, 0.42, wx - 0.55, 1.62, sd * 4.82, P.gro, 0, 0, -0.45);
+        }
+        // Elevated front idler wheel
+        B.cyl(1.06, 1.06, 2.34, 12, 10.95, 2.48, zc, P.sh, Math.PI / 2, 0, 0);
+        B.cyl(0.62, 0.62, 2.42, 10, 10.95, 2.48, zc, P.dk, Math.PI / 2, 0, 0);
+        // Toothed rear drive sprocket + radial teeth
+        B.cyl(1.14, 1.14, 2.36, 12, -10.85, 2.40, zc, P.gro, Math.PI / 2, 0, 0);
+        B.cyl(0.55, 0.55, 2.52, 8, -10.85, 2.40, zc, P.dk, Math.PI / 2, 0, 0);
+        for (let t = 0; t < 10; t++) {
+          const a = (t / 10) * Math.PI * 2;
+          B.box(0.28, 0.24, 2.46, -10.85 + Math.cos(a) * 1.12, 2.40 + Math.sin(a) * 1.12, zc, P.dk, 0, 0, a);
+        }
+        // 3 upper return rollers
+        for (const rx of [6.5, 0.0, -6.5]) {
+          B.cyl(0.42, 0.42, 1.95, 8, rx, 3.16, zc, P.dk, Math.PI / 2, 0, 0);
+        }
+
+        // Upper armored sponson ledge + front/rear angled mudguards & rubber mudflaps
+        B.box(23.4, 0.72, 2.86, 0.0, 4.30, sd * 5.95, P.base);
+        B.box(23.5, 0.16, 2.94, 0.0, 4.68, sd * 5.95, P.hi);
+        B.box(1.9, 0.24, 2.75, 12.15, 3.85, sd * 5.95, P.sh, 0, 0, -0.58);
+        B.box(0.24, 1.35, 2.60, 12.75, 2.78, sd * 5.95, P.rub, 0, 0, -0.14);
+        B.box(1.8, 0.24, 2.75, -12.05, 3.92, sd * 5.95, P.sh, 0, 0, 0.52);
+        B.box(0.22, 1.15, 2.60, -12.60, 2.92, sd * 5.95, P.rub, 0, 0, 0.12);
+
+        // Front 5 segmented hinged composite side skirt panels + staggered modular ERA blocks
+        const skirtXs = [9.4, 6.2, 3.0, -0.2, -3.4];
+        B.box(16.2, 0.24, 0.42, 3.0, 4.38, sd * 7.26, P.dk); // top continuous hinge rail
+        for (let i = 0; i < skirtXs.length; i++) {
+          const sx = skirtXs[i];
+          B.box(3.04, 2.18, 0.34, sx, 3.22, sd * 7.26, i % 2 ? P.sh : P.base);
+          B.box(2.96, 0.18, 0.38, sx, 2.18, sd * 7.28, P.dk);
+          if (i < 4) {
+            B.box(2.58, 1.12, 0.30, sx, 3.44, sd * 7.50, i % 2 ? P.base : P.mid);
+            B.box(2.60, 0.10, 0.32, sx, 4.02, sd * 7.50, P.hi);
+          }
+        }
+        // Rear engine-compartment slatted RPG bar/cage armor (open slats show drive sprocket behind)
+        for (const sy of [2.25, 2.75, 3.25, 3.75, 4.25]) {
+          B.box(6.7, 0.14, 0.22, -8.25, sy, sd * 7.30, P.gro);
+        }
+        for (const stx of [-5.0, -7.2, -9.4, -11.5]) {
+          B.box(0.22, 2.38, 0.32, stx, 3.26, sd * 7.24, P.dk);
+        }
+
+        // Front armored headlight brush-guard & warm recessed lens
+        B.box(0.85, 0.72, 1.12, 11.45, 4.36, sd * 5.38, P.dk);
+        B.box(0.24, 0.44, 0.72, 11.82, 4.38, sd * 5.38, P.lit);
+        // Rear exhaust duct cowl & ruby convoy taillight
+        B.box(1.45, 0.90, 1.35, -11.35, 4.78, sd * 4.10, P.dk);
+        B.box(0.26, 0.34, 0.56, -11.82, 4.86, sd * 4.92, P.tail);
+        // Lower glacis heavy tow shackles
+        B.box(1.05, 0.55, 0.48, 12.25, 2.45, sd * 2.85, P.dk, 0, 0, -0.32);
+        B.cyl(0.28, 0.28, 0.32, 8, 12.68, 2.35, sd * 2.85, P.gro, Math.PI / 2, 0, 0);
+      };
+      trackSide(-1);
+      trackSide(1);
+
+      // Upper glacis sloped composite armor & 2x4 angled ERA tiles (matching glacis slope rz = -0.224)
+      for (let row = 0; row < 2; row++) {
+        const ex = 8.4 + row * 2.2;
+        const ey = 5.15 - ((ex - 6.0) / 6.9) * 1.57 + 0.14;
+        for (let ci = 0; ci < 4; ci++) {
+          const ez = -3.15 + ci * 2.1;
+          B.box(1.92, 0.28, 1.90, ex, ey, ez, (row + ci) % 2 ? P.hi : P.mid, 0, 0, -0.224);
+        }
+      }
+      // Driver's armored hatch & periscope vision hood centered ahead of mantlet
+      B.box(2.1, 0.32, 2.3, 6.45, 5.16, 0, P.sh);
+      B.box(0.85, 0.40, 2.1, 7.15, 5.26, 0, P.hi, 0, 0, -0.18);
+      for (const pz of [-0.62, 0, 0.62]) {
+        B.box(0.24, 0.20, 0.44, 7.52, 5.26, pz, P.opt);
+      }
+
+      // Rear engine deck: 3 pairs of recessed louvered radiator/exhaust grilles
+      for (const gx of [-6.0, -8.1, -10.2]) {
+        for (const sd of [-1, 1]) {
+          const gz = sd * 2.35;
+          B.box(1.70, 0.18, 3.25, gx, 5.38, gz, P.bore);
+          for (let lv = -2; lv <= 2; lv++) {
+            B.box(0.18, 0.14, 3.10, gx + lv * 0.30, 5.46, gz, P.sh, 0, 0, 0.35);
+          }
+        }
+      }
+      // Looped steel tow cables on rear deck + twin external auxiliary fuel drums
+      for (const sd of [-1, 1]) {
+        B.cyl(0.10, 0.10, 4.6, 6, -8.4, 5.48, sd * 4.35, P.gro, 0, 0, -Math.PI / 2);
+        B.cyl(0.88, 0.88, 3.4, 12, -12.65, 4.08, sd * 2.60, P.mid, Math.PI / 2, 0, 0);
+        for (const stz of [-1.05, 1.05]) {
+          B.cyl(0.93, 0.93, 0.24, 12, -12.65, 4.08, sd * 2.60 + stz, P.dk, Math.PI / 2, 0, 0);
+        }
+        B.box(1.2, 0.24, 2.2, -11.95, 3.85, sd * 2.60, P.dk);
+      }
+    }));
+    const hull = new THREE.Mesh(hullG, ovMat);
     hull.castShadow = true; hull.receiveShadow = true;
     body.add(hull);
-    const band = new THREE.Mesh(bandG('ov_band', 2.0, 0.5, 13.0, -2.5, 6.55, 0), vcMat);
-    body.add(band);
 
-    // Turret group (rotates independently via parts.turret / parts.tur)
+    // B. Sculpted Arrowhead Composite Turret (rotates independently via parts.tur / parts.turret)
     const tur = new THREE.Group();
-    const turG = _t10Geo('ov_tur_v2', () => _t10Merge([
-      // Main composite turret body + sloped wedge cheeks + bustle stowage
-      { t: 'box', w: 12.2, h: 3.6, d: 10.2, x: -0.9, y: 8.35, z: 0, c: '#60665c' },
-      { t: 'box', w: 4.0, h: 2.9, d: 9.2, x: 5.6, y: 8.15, z: 0, rz: -0.32, c: '#545a50' },
-      { t: 'box', w: 2.8, h: 2.2, d: 9.0, x: -7.8, y: 8.4, z: 0, c: '#3f443d' },
-      // Commander cupola & gunner sight
-      { t: 'cyl', rt: 1.45, rb: 1.65, h: 1.0, x: -1.4, y: 10.55, z: 2.2, c: '#484e45', seg: 10 },
-      { t: 'box', w: 1.8, h: 1.1, d: 1.4, x: 2.5, y: 10.45, z: -2.6, c: '#262b2c' },
-      // Twin smoke discharger banks
-      { t: 'box', w: 1.4, h: 1.0, d: 1.4, x: 3.0, y: 9.2, z: -5.4, rz: 0.25, c: '#2e322e' },
-      { t: 'box', w: 1.4, h: 1.0, d: 1.4, x: 3.0, y: 9.2, z: 5.4, rz: 0.25, c: '#2e322e' },
-      // Gun mantlet + twin properly tapered 130mm main barrels (rz = -PI/2 -> rt muzzle at +X forward!)
-      { t: 'box', w: 2.6, h: 2.2, d: 6.4, x: 5.8, y: 8.4, z: 0, c: '#40453f' },
-      { t: 'cyl', rt: 0.46, rb: 0.72, h: 15.6, x: 12.6, y: 8.5, z: -1.95, rz: -Math.PI / 2, c: '#333834', seg: 10 },
-      { t: 'cyl', rt: 0.46, rb: 0.72, h: 15.6, x: 12.6, y: 8.5, z: 1.95, rz: -Math.PI / 2, c: '#333834', seg: 10 },
-      // Bore evacuators + muzzle brakes
-      { t: 'cyl', rt: 0.88, rb: 0.88, h: 2.4, x: 12.0, y: 8.5, z: -1.95, rz: -Math.PI / 2, c: '#242825', seg: 10 },
-      { t: 'cyl', rt: 0.88, rb: 0.88, h: 2.4, x: 12.0, y: 8.5, z: 1.95, rz: -Math.PI / 2, c: '#242825', seg: 10 },
-      { t: 'cyl', rt: 0.68, rb: 0.68, h: 1.1, x: 20.4, y: 8.5, z: -1.95, rz: -Math.PI / 2, c: '#1f2220', seg: 8 },
-      { t: 'cyl', rt: 0.68, rb: 0.68, h: 1.1, x: 20.4, y: 8.5, z: 1.95, rz: -Math.PI / 2, c: '#1f2220', seg: 8 }
-    ]));
-    const turM = new THREE.Mesh(turG, vcMat);
+    const turG = _t10Geo('ov_tur_v3_' + fac, () => _t10Merge([], (B) => {
+      // Main beveled arrowhead turret plan (recessed central gun trunnion slot at x=4.1..6.2)
+      const turLow = [
+        [6.2, -2.55], [6.8, -3.15], [1.9, -5.40], [-3.8, -5.35],
+        [-9.2, -4.25], [-9.2, 4.25], [-3.8, 5.35], [1.9, 5.40],
+        [6.8, 3.15], [6.2, 2.55], [4.1, 2.25], [4.1, -2.25]
+      ];
+      _t10BevelPoly(B, turLow, 1.85, P.base, 0, 6.45, 0, 0, 0, 0, true, 0.26, 0.24, 2);
+      // Tapered upper composite roof cap for inward-sloping modern MBT walls
+      const turHi = turLow.map(([px, pz]) => [px * 0.94 - 0.15, pz * 0.91]);
+      _t10BevelPoly(B, turHi, 0.72, P.hi, 0, 7.82, 0, 0, 0, 0, true, 0.24, 0.22, 2);
+
+      // Twin dramatically angled composite arrowhead cheek wedges + side turret spaced ERA tiles
+      for (const sd of [-1, 1]) {
+        B.box(4.8, 2.15, 2.15, 4.65, 6.80, sd * 3.72, P.mid, 0, sd * 0.42, -0.28);
+        B.box(4.6, 0.22, 2.05, 4.55, 7.84, sd * 3.60, P.hi, 0, sd * 0.42, -0.28);
+        for (let i = 0; i < 3; i++) {
+          B.box(1.95, 1.55, 0.34, 1.35 - i * 2.15, 6.82, sd * 5.48, i === 1 ? P.base : P.mid);
+          B.box(1.92, 0.16, 0.38, 1.35 - i * 2.15, 7.62, sd * 5.48, P.hi);
+        }
+        // Fanned 4-tube smoke grenade discharger cluster
+        B.box(1.05, 0.70, 0.85, 2.85, 7.36, sd * 5.38, P.sh);
+        for (let ti = 0; ti < 4; ti++) {
+          const fan = -0.35 + ti * 0.24;
+          B.cyl(0.18, 0.18, 1.15, 8, 3.15 + ti * 0.12, 7.68 + (ti % 2) * 0.22, sd * (5.68 + ti * 0.08), P.dk, sd * (0.28 + fan * 0.4), 0, -0.78);
+        }
+        // APS corner radar flat panels + countermeasure tubes
+        B.box(0.85, 0.65, 0.28, 4.50, 7.35, sd * 4.52, P.sh, 0, -sd * 0.45, 0);
+        B.box(0.90, 0.55, 0.30, -4.15, 7.52, sd * 5.15, P.dk, 0, sd * 0.20, 0);
+        // Bustle roof blowout hatches
+        B.box(3.1, 0.18, 2.65, -6.75, 8.44, sd * 1.75, P.sh);
+        B.box(2.7, 0.08, 2.25, -6.75, 8.54, sd * 1.75, P.dk);
+        // Twin slim whip radio antennas with spring bases
+        B.cyl(0.18, 0.22, 0.55, 8, -8.25, 8.65, sd * 3.45, P.dk);
+        B.cyl(0.035, 0.075, 6.2, 6, -8.35, 11.90, sd * 3.45, P.gun, 0, 0, 0.05);
+      }
+
+      // Armored recessed twin-gun mantlet cradle + circular trunnion collars + coaxial MG port
+      B.box(2.15, 2.05, 4.95, 5.10, 6.95, 0, P.sh);
+      B.box(0.45, 1.85, 4.65, 6.08, 6.95, 0, P.dk);
+      for (const gz of [-1.45, 1.45]) {
+        B.cyl(0.88, 0.94, 1.15, 12, 5.88, 6.95, gz, P.sh, 0, 0, -Math.PI / 2);
+        B.cyl(0.72, 0.72, 0.40, 10, 6.38, 6.95, gz, P.dk, 0, 0, -Math.PI / 2);
+      }
+      B.cyl(0.12, 0.14, 0.95, 8, 6.45, 6.95, 0, P.bore, 0, 0, -Math.PI / 2);
+      B.box(1.15, 0.52, 3.60, 5.65, 5.95, 0, P.dk);
+
+      // Open tubular rear bustle stowage basket + rolled tarp + twin jerrycans
+      B.box(0.18, 0.16, 7.6, -10.80, 7.65, 0, P.dk);
+      B.box(0.18, 0.16, 7.6, -10.80, 6.25, 0, P.dk);
+      for (const sd of [-1, 1]) {
+        B.box(1.75, 0.16, 0.18, -9.98, 7.65, sd * 3.80, P.dk);
+        B.box(1.75, 0.16, 0.18, -9.98, 6.25, sd * 3.80, P.dk);
+        for (const bz of [1.25, 2.55, 3.80]) {
+          B.box(0.16, 1.56, 0.16, -10.80, 6.95, sd * bz, P.dk);
+        }
+      }
+      B.box(0.16, 1.56, 0.16, -10.80, 6.95, 0, P.dk);
+      B.box(1.55, 0.14, 7.5, -9.95, 6.22, 0, P.sh);
+      B.cyl(0.62, 0.62, 4.3, 10, -10.05, 6.92, -0.8, P.tarp, Math.PI / 2, 0, 0);
+      for (const jx of [1.75, 2.75]) {
+        B.box(0.85, 1.10, 0.72, -10.02, 6.85, jx, P.mid);
+      }
+
+      // Roof combat optics & weapon stations (kept forward/outboard of central add-on pad x=-2.3, z=0!)
+      // Gunner's Primary Sight (GPS) armored doghouse
+      B.box(1.75, 0.92, 1.38, 3.20, 8.78, -2.35, P.sh);
+      B.box(0.18, 0.56, 1.04, 4.02, 8.80, -2.35, P.opt);
+      B.box(1.92, 0.18, 1.55, 3.20, 9.26, -2.35, P.hi);
+      // Commander's Independent Thermal Viewer (CITV) panoramic turret
+      B.cyl(0.55, 0.68, 0.58, 10, 3.00, 8.62, 2.25, P.sh);
+      B.box(0.95, 0.72, 0.92, 3.00, 9.18, 2.25, P.base);
+      B.box(0.16, 0.42, 0.64, 3.44, 9.20, 2.25, P.opt);
+      // Low-profile Commander's Cupola with 6 periscope blocks & hinged lid
+      B.cyl(0.88, 1.02, 0.36, 8, 0.95, 8.58, 3.35, P.sh);
+      B.cyl(0.76, 0.80, 0.22, 8, 0.95, 8.82, 3.35, P.base);
+      for (let pi = 0; pi < 6; pi++) {
+        const a = (pi / 6) * Math.PI * 2;
+        B.box(0.20, 0.16, 0.30, 0.95 + Math.cos(a) * 0.84, 8.66, 3.35 + Math.sin(a) * 0.84, P.opt, 0, -a, 0);
+      }
+      // Loader's Hatch + Pintle 12.7mm HMG / RWS
+      B.cyl(0.76, 0.86, 0.28, 8, 0.85, 8.54, -3.35, P.sh);
+      B.cyl(0.14, 0.18, 0.72, 6, 1.25, 8.95, -3.00, P.dk);
+      B.box(1.15, 0.42, 0.42, 1.40, 9.35, -3.00, P.dk);
+      B.box(0.65, 0.50, 0.48, 1.20, 9.28, -3.45, P.mid);
+      B.cyl(0.06, 0.085, 3.25, 8, 3.25, 9.38, -3.00, P.gun, 0, 0, -Math.PI / 2);
+    }));
+    const turM = new THREE.Mesh(turG, ovMat);
     turM.castShadow = true; turM.receiveShadow = true;
     tur.add(turM);
 
-    // Roof Add-On 1: Armored Casemate Battle Bunker
-    const ad1 = new THREE.Mesh(_t10Geo('ov_ad1_v2', () => _t10Merge([
-      { t: 'box', w: 8.2, h: 3.1, d: 7.4, x: -1.2, y: 11.7, z: 0, c: '#545a50' },
-      { t: 'box', w: 8.6, h: 0.55, d: 7.8, x: -1.2, y: 11.6, z: 0, c: '#1b1f1d' },
-      { t: 'box', w: 8.8, h: 0.65, d: 8.0, x: -1.2, y: 13.45, z: 0, c: '#696f65' },
-      { t: 'cyl', rt: 1.1, rb: 1.25, h: 0.6, x: -1.2, y: 14.0, z: 0, c: '#3f443d', seg: 8 }
-    ])), vcMat);
+    // Subtle tactical team ID stripe flush on left & right turret bustle flanks
+    const idStripe = new THREE.Mesh(_t10Geo('ov_band_v3_' + fac + '_' + col, () => _t10Merge([
+      { t: 'box', w: 3.1, h: 0.44, d: 0.14, x: -5.95, y: 7.08, z: -5.12, ry: -0.20, c: P.id },
+      { t: 'box', w: 3.1, h: 0.44, d: 0.14, x: -5.95, y: 7.08, z: 5.12, ry: 0.20, c: P.id }
+    ])), ovMat);
+    tur.add(idStripe);
+
+    // C. Independent Recoiling Twin 130mm Smoothbore Cannons (06-view kicks parts.barrel backward into mantlet!)
+    const barrel = new THREE.Group();
+    const barG = _t10Geo('ov_bar_v3_' + fac, () => _t10Merge([], (B) => {
+      for (const gz of [-1.45, 1.45]) {
+        // Heavy recoil breech extending inside mantlet so 2.5-unit recoil never reveals a gap
+        B.cyl(0.64, 0.64, 4.2, 12, 5.5, 6.95, gz, P.dk, 0, 0, -Math.PI / 2);
+        // Thermal-shrouded main barrel + clamp rings
+        B.cyl(0.45, 0.56, 7.6, 12, 11.4, 6.95, gz, P.shroud, 0, 0, -Math.PI / 2);
+        for (const cx of [8.6, 10.6, 15.0]) {
+          B.cyl(0.57 - (cx - 8.6) * 0.015, 0.57 - (cx - 8.6) * 0.015, 0.26, 12, cx, 6.95, gz, P.dk, 0, 0, -Math.PI / 2);
+        }
+        // Sculpted tapered bore evacuator (fume extractor)
+        B.cyl(0.78, 0.50, 0.55, 12, 12.48, 6.95, gz, P.gun, 0, 0, -Math.PI / 2);
+        B.cyl(0.78, 0.78, 1.35, 12, 13.42, 6.95, gz, P.gun, 0, 0, -Math.PI / 2);
+        B.cyl(0.46, 0.78, 0.55, 12, 14.38, 6.95, gz, P.gun, 0, 0, -Math.PI / 2);
+        // Forward slim tapered gun barrel + MRS muzzle reference collimator
+        B.cyl(0.36, 0.44, 5.0, 12, 17.7, 6.95, gz, P.gun, 0, 0, -Math.PI / 2);
+        B.box(0.28, 0.36, 0.18, 20.0, 7.42, gz, P.dk);
+        // Multi-baffle heavy slotted muzzle brake + recessed dark bore
+        B.box(1.45, 1.06, 0.98, 20.92, 6.95, gz, P.dk);
+        B.box(0.38, 0.56, 1.02, 20.62, 6.95, gz, P.bore);
+        B.box(0.38, 0.56, 1.02, 21.18, 6.95, gz, P.bore);
+        B.cyl(0.28, 0.28, 0.16, 10, 21.66, 6.95, gz, P.bore, 0, 0, -Math.PI / 2);
+      }
+    }));
+    const barM = new THREE.Mesh(barG, ovMat);
+    barM.castShadow = true; barM.receiveShadow = true;
+    barM.userData.noRig = 1;
+    barrel.add(barM);
+    tur.add(barrel);
+
+    // D. Sculpted Roof Add-Ons seated cleanly at x = -2.3, y = 8.35, z = 0 (clear of all 4 roof optic stations)
+    // Add-On 1: Fortified Octagonal Armored Casemate Battle Bunker
+    const ad1 = new THREE.Mesh(_t10Geo('ov_ad1_v3_' + fac, () => _t10Merge([], (B) => {
+      const oct = [
+        [2.9, -1.6], [1.9, -2.55], [-2.0, -2.55], [-3.0, -1.6],
+        [-3.0, 1.6], [-2.0, 2.55], [1.9, 2.55], [2.9, 1.6]
+      ];
+      _t10BevelPoly(B, oct, 2.15, P.base, -2.3, 9.48, 0, 0, 0, 0, true, 0.18, 0.18, 2);
+      const octTop = oct.map(([px, pz]) => [px * 1.04, pz * 1.04]);
+      _t10BevelPoly(B, octTop, 0.42, P.hi, -2.3, 11.02, 0, 0, 0, 0, true, 0.16, 0.14, 2);
+      // Recessed firing slits + blast eyebrows + projecting 12.7mm MG barrels (front + both sides)
+      B.box(0.28, 0.42, 2.75, 0.68, 10.05, 0, P.bore);
+      B.box(0.55, 0.16, 3.05, 0.78, 10.34, 0, P.sh, 0, 0, -0.20);
+      B.cyl(0.08, 0.10, 2.4, 8, 1.75, 10.05, -0.65, P.gun, 0, 0, -Math.PI / 2);
+      B.cyl(0.08, 0.10, 2.4, 8, 1.75, 10.05, 0.65, P.gun, 0, 0, -Math.PI / 2);
+      for (const sd of [-1, 1]) {
+        B.box(3.1, 0.42, 0.28, -2.3, 10.05, sd * 2.66, P.bore);
+        B.box(3.4, 0.16, 0.55, -2.3, 10.34, sd * 2.76, P.sh, sd * 0.20, 0, 0);
+        B.cyl(0.075, 0.095, 2.1, 8, -2.3, 10.05, sd * 3.62, P.gun, Math.PI / 2, 0, 0);
+      }
+      // Roof commander cupola hatch with vision blocks
+      B.cyl(0.95, 1.10, 0.48, 8, -2.3, 11.46, 0, P.sh);
+      B.cyl(0.82, 0.85, 0.20, 8, -2.3, 11.76, 0, P.dk);
+      for (let pi = 0; pi < 6; pi++) {
+        const a = (pi / 6) * Math.PI * 2;
+        B.box(0.18, 0.18, 0.30, -2.3 + Math.cos(a) * 0.96, 11.48, Math.sin(a) * 0.96, P.opt, 0, -a, 0);
+      }
+    })), ovMat);
+    ad1.castShadow = true; ad1.receiveShadow = true;
     ad1.visible = (e.bossAdd === 1);
     ad1.userData.ovAdd = 1;
     ad1.userData.noRig = 1;
     tur.add(ad1);
 
-    // Roof Add-On 2: Twin 4-cell SAM Pod + Target Radar
-    const ad2 = new THREE.Mesh(_t10Geo('ov_ad2_v2', () => _t10Merge([
-      { t: 'box', w: 3.0, h: 2.0, d: 3.2, x: -1.6, y: 11.2, z: 0, c: '#363b38' },
-      { t: 'box', w: 6.8, h: 2.1, d: 2.4, x: -0.6, y: 13.2, z: -2.85, rz: 0.36, c: '#5d655a' },
-      { t: 'box', w: 6.8, h: 2.1, d: 2.4, x: -0.6, y: 13.2, z: 2.85, rz: 0.36, c: '#5d655a' },
-      { t: 'box', w: 0.4, h: 1.65, d: 1.9, x: 2.5, y: 14.3, z: -2.85, rz: 0.36, c: '#1b1e1c' },
-      { t: 'box', w: 0.4, h: 1.65, d: 1.9, x: 2.5, y: 14.3, z: 2.85, rz: 0.36, c: '#1b1e1c' },
-      { t: 'box', w: 0.8, h: 1.7, d: 3.8, x: -2.5, y: 13.8, z: 0, c: '#7a8078' }
-    ])), vcMat);
+    // Add-On 2: Twin Quad-Cell SAM Pod & Curved Search/Track Radar
+    const ad2 = new THREE.Mesh(_t10Geo('ov_ad2_v3_' + fac, () => _t10Merge([], (B) => {
+      // Circular armored turret pedestal + elevating trunnion yoke + hydraulic rams
+      B.cyl(1.45, 1.72, 1.55, 14, -2.3, 9.10, 0, P.sh);
+      B.box(2.6, 1.05, 3.6, -2.3, 10.05, 0, P.dk);
+      const podM = new THREE.Matrix4();
+      const podE = new THREE.Euler(0, 0, 0.38);
+      const podQ = new THREE.Quaternion().setFromEuler(podE);
+      const podList = [];
+      for (const sd of [-1, 1]) {
+        const pz = sd * 2.42;
+        // Hydraulic lift ram linking pedestal to elevated pod
+        B.cyl(0.14, 0.18, 2.4, 8, -1.25, 10.45, sd * 1.45, P.gro, 0, 0, 0.25);
+        podM.compose(new THREE.Vector3(-1.55, 11.55, pz), podQ, new THREE.Vector3(1, 1, 1));
+        podList.push(
+          { t: 'box', w: 5.9, h: 1.95, d: 2.15, x: 0, y: 0, z: 0, c: P.mid },
+          { t: 'box', w: 6.1, h: 0.22, d: 2.30, x: 0, y: 1.02, z: 0, c: P.hi },
+          { t: 'box', w: 0.28, h: 1.82, d: 2.02, x: -3.02, y: 0, z: 0, c: P.bore }
+        );
+        // 4 visible circular missile launch tubes per pod (recessed bores + missile nose tips)
+        for (const ty of [-0.46, 0.46]) {
+          for (const tz of [-0.50, 0.50]) {
+            podList.push(
+              { t: 'cyl', rt: 0.36, rb: 0.36, h: 0.34, x: 2.90, y: ty, z: tz, rz: -Math.PI / 2, c: P.bore, seg: 10 },
+              { t: 'cyl', rt: 0.08, rb: 0.26, h: 0.36, x: 2.86, y: ty, z: tz, rz: -Math.PI / 2, c: P.hi, seg: 8 }
+            );
+          }
+        }
+        _t10PushList(B, podList.splice(0), podM.clone());
+      }
+      // Curved rear search/track radar reflector dish + feed horn + IFF bar
+      B.cyl(0.28, 0.38, 2.3, 8, -3.55, 11.15, 0, P.dk);
+      B.box(0.32, 1.55, 3.65, -3.70, 12.25, 0, P.hi, 0, 0, -0.18);
+      for (const sd of [-1, 1]) {
+        B.box(0.28, 1.45, 0.95, -3.55, 12.25, sd * 2.15, P.hi, 0, -sd * 0.28, -0.18);
+      }
+      B.box(0.95, 0.16, 0.16, -3.20, 12.35, 0, P.dk);
+      B.box(0.22, 0.22, 2.90, -3.50, 13.18, 0, P.mid);
+    })), ovMat);
+    ad2.castShadow = true; ad2.receiveShadow = true;
     ad2.visible = (e.bossAdd === 2);
     ad2.userData.ovAdd = 2;
     ad2.userData.noRig = 1;
     tur.add(ad2);
 
-    // Roof Add-On 3: Command Comms / Speaker Mast (horns flare outward +X with rz = -PI/2)
-    const ad3 = new THREE.Mesh(_t10Geo('ov_ad3_v2', () => _t10Merge([
-      { t: 'cyl', rt: 0.42, rb: 0.82, h: 7.8, x: -2.2, y: 14.1, z: 0, c: '#484e48', seg: 8 },
-      { t: 'box', w: 1.6, h: 2.0, d: 4.8, x: -2.2, y: 17.2, z: 0, c: '#6e7368' },
-      { t: 'cyl', rt: 1.25, rb: 0.44, h: 1.6, x: -1.1, y: 17.8, z: -2.4, rz: -Math.PI / 2, c: '#9e8a52', seg: 10 },
-      { t: 'cyl', rt: 1.25, rb: 0.44, h: 1.6, x: -1.1, y: 17.8, z: 2.4, rz: -Math.PI / 2, c: '#9e8a52', seg: 10 }
-    ])), vcMat);
+    // Add-On 3: Armored Command & Comms Tower with Sculpted Flared Acoustic Horns
+    const ad3 = new THREE.Mesh(_t10Geo('ov_ad3_v3_' + fac, () => _t10Merge([], (B) => {
+      // Beveled electronics housing module + cooling louvers + side SATCOM dome
+      const modPts = [
+        [2.0, -2.0], [2.0, 2.0], [-2.1, 2.0], [-2.1, -2.0]
+      ];
+      _t10BevelPoly(B, modPts, 1.45, P.base, -2.3, 9.15, 0, 0, 0, 0, true, 0.18, 0.18, 2);
+      for (const sd of [-1, 1]) {
+        B.box(2.2, 0.72, 0.16, -2.3, 9.20, sd * 2.18, P.bore);
+        for (let lv = -2; lv <= 2; lv++) {
+          B.box(0.14, 0.62, 0.22, -2.3 + lv * 0.42, 9.20, sd * 2.22, P.sh);
+        }
+      }
+      B.sph(0.76, -1.15, 10.12, 1.25, P.hi, 1.0, 0.78, 1.0);
+      B.cyl(0.80, 0.86, 0.24, 12, -1.15, 9.96, 1.25, P.dk);
+      // Tapered armored structural mast + flanged collars + cross-truss head
+      B.cyl(0.46, 0.78, 4.9, 10, -2.3, 12.35, 0, P.sh);
+      for (const cy of [10.35, 12.25, 14.35]) {
+        B.cyl(0.86 - (cy - 10.35) * 0.08, 0.86 - (cy - 10.35) * 0.08, 0.22, 10, -2.3, cy, 0, P.dk);
+      }
+      B.box(1.15, 1.10, 4.35, -2.3, 14.55, 0, P.base);
+      // 4 sculpted multi-step flared acoustic/command horns (2 forward, 2 side-rear) with dark throat & phase bullet
+      const addHorn = (hx, hy, hz, ry) => {
+        const hm = new THREE.Matrix4().compose(
+          new THREE.Vector3(hx, hy, hz),
+          new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)),
+          new THREE.Vector3(1, 1, 1)
+        );
+        _t10PushList(B, [
+          { t: 'cyl', rt: 0.46, rb: 0.30, h: 0.75, x: 0.25, y: 0, z: 0, rz: -Math.PI / 2, c: P.dk, seg: 10 },
+          { t: 'cyl', rt: 0.82, rb: 0.46, h: 0.78, x: 0.92, y: 0, z: 0, rz: -Math.PI / 2, c: P.mid, seg: 12 },
+          { t: 'cyl', rt: 1.15, rb: 0.82, h: 0.56, x: 1.52, y: 0, z: 0, rz: -Math.PI / 2, c: P.hi, seg: 12 },
+          { t: 'cyl', rt: 0.98, rb: 0.98, h: 0.14, x: 1.76, y: 0, z: 0, rz: -Math.PI / 2, c: P.bore, seg: 12 },
+          { t: 'cyl', rt: 0.08, rb: 0.28, h: 0.65, x: 1.48, y: 0, z: 0, rz: -Math.PI / 2, c: P.dk, seg: 8 }
+        ], hm);
+      };
+      addHorn(-1.90, 14.55, -1.70, 0.0);
+      addHorn(-1.90, 14.55, 1.70, 0.0);
+      addHorn(-2.55, 14.55, -1.95, 2.25);
+      addHorn(-2.55, 14.55, 1.95, -2.25);
+      // Top EW dipole/blade antenna cross & armored beacon cap
+      B.cyl(0.22, 0.32, 0.85, 8, -2.3, 15.45, 0, P.dk);
+      B.box(0.14, 0.16, 2.8, -2.3, 15.65, 0, P.gro);
+      B.box(2.8, 0.16, 0.14, -2.3, 15.65, 0, P.gro);
+      B.cyl(0.16, 0.16, 0.32, 8, -2.3, 15.98, 0, P.lit);
+    })), ovMat);
+    ad3.castShadow = true; ad3.receiveShadow = true;
     ad3.visible = (e.bossAdd === 3);
     ad3.userData.ovAdd = 3;
     ad3.userData.noRig = 1;
@@ -41292,6 +42273,7 @@ function t10MakeModel(e) {
     body.add(tur);
     g.userData.parts.tur = tur;
     g.userData.parts.turret = tur;
+    g.userData.parts.barrel = barrel;
     g.userData.ovAds = [ad1, ad2, ad3];
     addGroundDecals(62);
   } else if (k === 'ac130') {
