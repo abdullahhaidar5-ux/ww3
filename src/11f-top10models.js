@@ -181,6 +181,34 @@ function _t10MetalMat(fac) {
   return _T10_MAT[k] = m;
 }
 
+// Per-faction aircraft painted-metal PBR material (camo=0 keeps customProgramCacheKey === 'wxb0L')
+function _t10AirMat(fac) {
+  const fk = fac || 'US';
+  const k = 'air_' + fk;
+  if (_T10_MAT[k]) return _T10_MAT[k];
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.38, metalness: 0.34 });
+  m.userData.wk = 2;
+  m.userData.refl = 0.92;
+  m.userData.gcKeep = 1;
+  if (typeof weather === 'function') weather(m, 0.55, 0);
+  if (typeof lookTag === 'function') lookTag(m, 'metal', 1);
+  return _T10_MAT[k] = m;
+}
+
+// Realistic aircraft livery palette derived from AIRX[fac]
+function _t10AirPal(fac) {
+  const X = (typeof AIRX === 'object' && AIRX && AIRX[fac]) || { b: '#788088' };
+  const base = _t10MixHex(X.b || '#788088', '#687078', 0.12);
+  return {
+    base,
+    wing: _t10MixHex(base, '#cfd5da', 0.14),
+    dark: _t10MixHex(base, '#1f2428', 0.38),
+    nac: _t10MixHex(base, '#252a2f', 0.54),
+    radome: _t10MixHex(base, '#2e3338', 0.44),
+    glass: '#142029'
+  };
+}
+
 // Realistic grounded military armor palette derived from FLOOK[fac]
 function _t10OvPal(fac, teamCol) {
   const L = (typeof FLOOK === 'object' && FLOOK && FLOOK[fac]) || { veh: '#626856', ca: '#4b4e3f', cb: '#2c3028' };
@@ -707,26 +735,27 @@ function t10MakeModel(e) {
     addGroundDecals(62);
   } else if (k === 'ac130') {
     body.scale.setScalar(1.92);
-    const bodyG = _t10Geo('ac130_g_v2', () => _t10Merge([
+    const fac = T.fac || 'US';
+    const AP = _t10AirPal(fac);
+    const airMat = _t10AirMat(fac);
+    const bodyG = _t10Geo('ac130_g_v3_' + fac, () => _t10Merge([
       // Under-nose FLIR sensor turret & antennas
       { t: 'sph', r: 0.72, x: 14.8, y: -1.9, z: 0, c: '#23282c', seg: 8 },
       // 4 streamlined turboprop engine nacelles + forward spinners (rz = -PI/2 -> small tip forward +X!)
       ...[-12.6, -6.5, 6.5, 12.6].flatMap(ez => [
-        { t: 'cyl', rt: 0.92, rb: 0.98, h: 5.4, x: 3.1, y: 1.55, z: ez, rz: -Math.PI / 2, c: '#353a3f', seg: 10 },
-        { t: 'cyl', rt: 0.2, rb: 0.62, h: 1.4, x: 6.45, y: 1.55, z: ez, rz: -Math.PI / 2, c: '#25292d', seg: 8 },
-        { t: 'box', w: 0.22, h: 4.5, d: 0.45, x: 6.0, y: 1.55, z: ez, rx: 0.45, c: '#1a1d20' },
-        { t: 'box', w: 0.22, h: 4.5, d: 0.45, x: 6.0, y: 1.55, z: ez, rx: 2.02, c: '#1a1d20' }
+        { t: 'cyl', rt: 0.92, rb: 0.98, h: 5.4, x: 3.1, y: 1.55, z: ez, rz: -Math.PI / 2, c: AP.nac, seg: 10 },
+        { t: 'cyl', rt: 0.2, rb: 0.62, h: 1.4, x: 6.45, y: 1.55, z: ez, rz: -Math.PI / 2, c: '#25292d', seg: 8 }
       ]),
       // Under-wing external fuel tanks
-      { t: 'cyl', rt: 0.62, rb: 0.62, h: 5.6, x: 1.6, y: 0.8, z: -15.9, rz: -Math.PI / 2, c: '#474e54', seg: 8 },
-      { t: 'cyl', rt: 0.62, rb: 0.62, h: 5.6, x: 1.6, y: 0.8, z: 15.9, rz: -Math.PI / 2, c: '#474e54', seg: 8 },
+      { t: 'cyl', rt: 0.62, rb: 0.62, h: 5.6, x: 1.6, y: 0.8, z: -15.9, rz: -Math.PI / 2, c: AP.dark, seg: 8 },
+      { t: 'cyl', rt: 0.62, rb: 0.62, h: 5.6, x: 1.6, y: 0.8, z: 15.9, rz: -Math.PI / 2, c: AP.dark, seg: 8 },
       // Side-mounted 105mm howitzer & 30mm autocannon (narrow muzzle outward +Z via rx = +PI/2!)
       { t: 'cyl', rt: 0.42, rb: 0.66, h: 6.2, x: 1.0, y: -0.95, z: 4.6, rx: Math.PI / 2, c: '#1d2124', seg: 8 },
       { t: 'cyl', rt: 0.24, rb: 0.36, h: 5.4, x: -2.6, y: -0.95, z: 4.4, rx: Math.PI / 2, c: '#1d2124', seg: 8 },
       // Nose radar radome cap
-      { t: 'sph', r: 1.05, sx: 1.15, sy: 0.9, sz: 0.95, x: 18.0, y: -0.55, z: 0, c: '#232629', seg: 10 },
+      { t: 'sph', r: 1.05, sx: 1.15, sy: 0.9, sz: 0.95, x: 18.0, y: -0.55, z: 0, c: AP.radome, seg: 10 },
       // Dark curved cockpit glass windows recessed flush into lofted nose
-      { t: 'box', w: 1.95, h: 0.85, d: 2.65, x: 13.8, y: 1.18, z: 0, rz: -0.35, c: '#142029' }
+      { t: 'box', w: 1.95, h: 0.85, d: 2.65, x: 13.8, y: 1.18, z: 0, rz: -0.35, c: AP.glass }
     ], (B) => {
       // Sculpted C-130 gunship fuselage (rear upswept cargo ramp to smooth rounded nose)
       _t10Loft(B, [
@@ -740,7 +769,7 @@ function t10MakeModel(e) {
         [15.8, -0.35, 1.75, 1.9, 0.84],
         [17.6, -0.55, 1.15, 1.22, 0.9],
         [18.5, -0.6, 0.12, 0.12, 0.95]
-      ], 16, '#484f55');
+      ], 16, AP.base);
       // Lower landing-gear cheek sponsons
       for (const sd of [-1, 1]) {
         _t10Loft(B, [
@@ -748,120 +777,143 @@ function t10MakeModel(e) {
           [-4.2, -1.55, 1.1, 1.0, 0.72],
           [1.8, -1.55, 1.15, 1.05, 0.72],
           [3.6, -1.65, 0.08, 0.08, 0.8]
-        ], 10, '#3a4046');
+        ], 10, AP.dark);
         B._p[B._p.length - 1].m.makeTranslation(0, 0, sd * 2.55);
       }
       // High-mounted slightly tapered C-130 wings (span 42)
-      _t10Poly(B, [[4.6, 0], [3.6, 21.0], [-0.4, 21.0], [-2.2, 0], [-0.4, -21.0], [3.6, -21.0]], 0.9, '#535a61', 0.4, 2.55, 0, 0, 0, 0, true);
+      _t10Poly(B, [[4.6, 0], [3.6, 21.0], [-0.4, 21.0], [-2.2, 0], [-0.4, -21.0], [3.6, -21.0]], 0.9, AP.wing, 0.4, 2.55, 0, 0, 0, 0, true);
       // Swept vertical tail fin + cruciform horizontal tailplane
-      _t10Poly(B, [[-9.6, 1.8], [-13.4, 10.6], [-17.4, 10.6], [-16.6, 1.8]], 0.72, '#3d4349', 0, 0, 0, 0, 0, 0, false);
-      _t10Poly(B, [[-11.8, 0], [-14.2, 8.2], [-16.6, 8.2], [-15.8, 0], [-16.6, -8.2], [-14.2, -8.2]], 0.58, '#4d545a', -0.4, 1.9, 0, 0, 0, 0, true);
+      _t10Poly(B, [[-9.6, 1.8], [-13.4, 10.6], [-17.4, 10.6], [-16.6, 1.8]], 0.72, AP.dark, 0, 0, 0, 0, 0, 0, false);
+      _t10Poly(B, [[-11.8, 0], [-14.2, 8.2], [-16.6, 8.2], [-15.8, 0], [-16.6, -8.2], [-14.2, -8.2]], 0.58, AP.wing, -0.4, 1.9, 0, 0, 0, 0, true);
     }));
-    const m = new THREE.Mesh(bodyG, vcMat);
+    const m = new THREE.Mesh(bodyG, airMat);
     m.castShadow = true;
     body.add(m);
-    const fin = new THREE.Mesh(bandG('ac130_fin', 4.3, 1.2, 0.9, -15.0, 9.0, 0), vcMat);
+    const fin = new THREE.Mesh(bandG('ac130_fin', 4.3, 1.2, 0.9, -15.0, 9.0, 0), airMat);
     body.add(fin);
+    const propG = _t10Geo('ac130_prop', () => _t10Merge([
+      { t: 'box', w: 0.22, h: 4.5, d: 0.45, x: 0, y: 0, z: 0, rx: 0.45, c: '#1a1d20' },
+      { t: 'box', w: 0.22, h: 4.5, d: 0.45, x: 0, y: 0, z: 0, rx: 2.02, c: '#1a1d20' }
+    ]));
+    g.userData.parts.props = [];
+    for (const ez of [-12.6, -6.5, 6.5, 12.6]) {
+      const pr = new THREE.Group();
+      const pm = new THREE.Mesh(propG, airMat);
+      pm.castShadow = false;
+      pr.add(pm);
+      pr.position.set(6.0, 1.55, ez);
+      pr.name = 'dprop';
+      pr.userData.ax = 'x';
+      body.add(pr);
+      g.userData.parts.props.push({ m: pr, ax: 'x' });
+    }
     g.userData.fly = true;
     addAirShadow(44);
   } else if (k === 'dcarrier') {
     body.scale.setScalar(2.45);
-    const bodyG = _t10Geo('dcarr_g_v2', () => _t10Merge([
+    const fac = T.fac || 'US';
+    const P = _t10OvPal(fac, col);
+    const dcMat = _t10MetalMat(fac);
+    const dSkin = /^(CN|KP)$/.test(fac) ? '#8f9484' : /^(RU|IR|RS|DW|RV)$/.test(fac) ? '#c4c1b4' : '#aeb4ba';
+    const dSkinB = _t10MixHex(dSkin, '#5a5c54', 0.14);
+    const bodyG = _t10Geo('dcarr_g_v3_' + fac, () => _t10Merge([
       // Heavy armored 8x8 ladder chassis, front steel bumper, skid plate & tow hooks
-      { t: 'box', w: 22.8, h: 2.35, d: 8.6, x: 0.2, y: 2.95, z: 0, c: '#3a3e35' },
-      { t: 'box', w: 1.35, h: 2.0, d: 9.8, x: 11.75, y: 2.9, z: 0, c: '#262925' },
-      { t: 'box', w: 1.2, h: 1.1, d: 6.2, x: 11.2, y: 1.95, z: 0, rz: 0.45, c: '#31352e' },
+      { t: 'box', w: 22.8, h: 2.35, d: 8.6, x: 0.2, y: 2.95, z: 0, c: P.sh },
+      { t: 'box', w: 1.35, h: 2.0, d: 9.8, x: 11.75, y: 2.9, z: 0, c: P.dk },
+      { t: 'box', w: 1.2, h: 1.1, d: 6.2, x: 11.2, y: 1.95, z: 0, rz: 0.45, c: P.sh },
       // Side fuel tanks, battery boxes & rear wheel mudguards
-      { t: 'cyl', rt: 0.95, rb: 0.95, h: 3.4, x: 2.6, y: 2.95, z: -4.65, rz: -Math.PI / 2, c: '#33372f', seg: 8 },
-      { t: 'box', w: 3.4, h: 1.75, d: 1.5, x: 2.6, y: 2.95, z: 4.6, c: '#393d35' },
-      { t: 'box', w: 13.8, h: 0.65, d: 9.8, x: -3.9, y: 4.45, z: 0, c: '#343830' },
+      { t: 'cyl', rt: 0.95, rb: 0.95, h: 3.4, x: 2.6, y: 2.95, z: -4.65, rz: -Math.PI / 2, c: P.sh, seg: 8 },
+      { t: 'box', w: 3.4, h: 1.75, d: 1.5, x: 2.6, y: 2.95, z: 4.6, c: P.mid },
+      { t: 'box', w: 13.8, h: 0.65, d: 9.8, x: -3.9, y: 4.45, z: 0, c: P.sh },
       // Armored rear flatbed rails & hydraulic blast deflector
-      { t: 'box', w: 13.6, h: 0.75, d: 0.55, x: -3.9, y: 5.0, z: -4.7, c: '#4c5146' },
-      { t: 'box', w: 13.6, h: 0.75, d: 0.55, x: -3.9, y: 5.0, z: 4.7, c: '#4c5146' },
-      { t: 'box', w: 0.65, h: 2.6, d: 8.8, x: -11.0, y: 5.5, z: 0, rz: -0.35, c: '#2e322c' },
+      { t: 'box', w: 13.6, h: 0.75, d: 0.55, x: -3.9, y: 5.0, z: -4.7, c: P.mid },
+      { t: 'box', w: 13.6, h: 0.75, d: 0.55, x: -3.9, y: 5.0, z: 4.7, c: P.mid },
+      { t: 'box', w: 0.65, h: 2.6, d: 8.8, x: -11.0, y: 5.5, z: 0, rz: -0.35, c: P.dk },
       // Sculpted forward military cab + sloped nose hood + recessed radiator grille + headlights
-      { t: 'box', w: 5.8, h: 4.4, d: 8.8, x: 6.8, y: 6.0, z: 0, c: '#636757' },
-      { t: 'box', w: 2.8, h: 2.75, d: 8.4, x: 10.6, y: 5.0, z: 0, rz: -0.14, c: '#595d4e' },
-      { t: 'box', w: 0.4, h: 1.9, d: 6.0, x: 12.0, y: 4.9, z: 0, c: '#1c201d' },
-      { t: 'box', w: 0.35, h: 0.7, d: 1.15, x: 12.05, y: 4.35, z: -3.3, c: '#e6deb4' },
-      { t: 'box', w: 0.35, h: 0.7, d: 1.15, x: 12.05, y: 4.35, z: 3.3, c: '#e6deb4' },
+      { t: 'box', w: 5.8, h: 4.4, d: 8.8, x: 6.8, y: 6.0, z: 0, c: P.base },
+      { t: 'box', w: 2.8, h: 2.75, d: 8.4, x: 10.6, y: 5.0, z: 0, rz: -0.14, c: P.mid },
+      { t: 'box', w: 0.4, h: 1.9, d: 6.0, x: 12.0, y: 4.9, z: 0, c: P.dk },
+      { t: 'box', w: 0.35, h: 0.7, d: 1.15, x: 12.05, y: 4.35, z: -3.3, c: P.lit },
+      { t: 'box', w: 0.35, h: 0.7, d: 1.15, x: 12.05, y: 4.35, z: 3.3, c: P.lit },
       // Armored split windshield with center pillar + side cab windows + side mirrors
-      { t: 'box', w: 0.45, h: 1.55, d: 3.55, x: 9.72, y: 6.9, z: -2.05, rz: 0.16, c: '#162128' },
-      { t: 'box', w: 0.45, h: 1.55, d: 3.55, x: 9.72, y: 6.9, z: 2.05, rz: 0.16, c: '#162128' },
-      { t: 'box', w: 2.6, h: 1.35, d: 0.35, x: 7.45, y: 6.85, z: -4.4, c: '#162128' },
-      { t: 'box', w: 2.6, h: 1.35, d: 0.35, x: 7.45, y: 6.85, z: 4.4, c: '#162128' },
-      { t: 'box', w: 0.45, h: 1.15, d: 0.85, x: 9.0, y: 6.8, z: -5.1, c: '#262926' },
-      { t: 'box', w: 0.45, h: 1.15, d: 0.85, x: 9.0, y: 6.8, z: 5.1, c: '#262926' },
+      { t: 'box', w: 0.45, h: 1.55, d: 3.55, x: 9.72, y: 6.9, z: -2.05, rz: 0.16, c: P.opt },
+      { t: 'box', w: 0.45, h: 1.55, d: 3.55, x: 9.72, y: 6.9, z: 2.05, rz: 0.16, c: P.opt },
+      { t: 'box', w: 2.6, h: 1.35, d: 0.35, x: 7.45, y: 6.85, z: -4.4, c: P.opt },
+      { t: 'box', w: 2.6, h: 1.35, d: 0.35, x: 7.45, y: 6.85, z: 4.4, c: P.opt },
+      { t: 'box', w: 0.45, h: 1.15, d: 0.85, x: 9.0, y: 6.8, z: -5.1, c: P.dk },
+      { t: 'box', w: 0.45, h: 1.15, d: 0.85, x: 9.0, y: 6.8, z: 5.1, c: P.dk },
       // Roof hatch, exhaust stack behind cab & twin comms antennas
-      { t: 'box', w: 1.75, h: 0.42, d: 1.75, x: 6.5, y: 8.35, z: -1.9, c: '#484d41' },
-      { t: 'cyl', rt: 0.28, rb: 0.32, h: 4.6, x: 3.5, y: 6.6, z: -4.15, c: '#2b2d2a', seg: 6 },
+      { t: 'box', w: 1.75, h: 0.42, d: 1.75, x: 6.5, y: 8.35, z: -1.9, c: P.sh },
+      { t: 'cyl', rt: 0.28, rb: 0.32, h: 4.6, x: 3.5, y: 6.6, z: -4.15, c: P.gun, seg: 6 },
       { t: 'cyl', rt: 0.08, rb: 0.12, h: 4.8, x: 4.4, y: 10.6, z: 3.3, c: '#222422', seg: 6 },
       { t: 'cyl', rt: 0.08, rb: 0.12, h: 4.2, x: 4.4, y: 10.2, z: -3.3, c: '#222422', seg: 6 },
-      // Hydraulic elevation cylinders under open 2-tier 5-rail Shahed rack
-      { t: 'cyl', rt: 0.34, rb: 0.46, h: 4.8, x: 0.2, y: 6.2, z: -3.1, rz: -0.28, c: '#2f3430', seg: 6 },
-      { t: 'cyl', rt: 0.34, rb: 0.46, h: 4.8, x: 0.2, y: 6.2, z: 3.1, rz: -0.28, c: '#2f3430', seg: 6 },
+      // Hydraulic elevation cylinders under open 2-tier 5-rail drone rack
+      { t: 'cyl', rt: 0.34, rb: 0.46, h: 4.8, x: 0.2, y: 6.2, z: -3.1, rz: -0.28, c: P.gun, seg: 6 },
+      { t: 'cyl', rt: 0.34, rb: 0.46, h: 4.8, x: 0.2, y: 6.2, z: 3.1, rz: -0.28, c: P.gun, seg: 6 },
       // 8 heavy off-road wheels flush on y = 0 with military hubs
       ...[8.2, 2.8, -2.9, -8.3].flatMap(wx => [-5.0, 5.0].flatMap(wz => [
-        { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.55, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#1c1e1d', seg: 10 },
-        { t: 'cyl', rt: 0.9, rb: 0.9, h: 1.75, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#666b5d', seg: 8 }
+        { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.55, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: P.rub, seg: 10 },
+        { t: 'cyl', rt: 0.9, rb: 0.9, h: 1.75, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: P.mid, seg: 8 }
       ]))
     ], (B) => {
-      // Open angled 2-tier 5-rail steel Shahed-136 launcher rack (3 lower + 2 upper, fits cleanly inside bed width!)
+      // Open angled 2-tier 5-rail steel loitering-munition launcher rack (3 lower + 2 upper)
       const rackM = new THREE.Matrix4().compose(
         new THREE.Vector3(-4.0, 7.6, 0),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, 0.50)),
         new THREE.Vector3(1, 1, 1)
       );
       _t10PushList(B, [
-        { t: 'box', w: 12.2, h: 0.5, d: 9.8, x: 0, y: -0.35, z: 0, c: '#2f342d' },
+        { t: 'box', w: 12.2, h: 0.5, d: 9.8, x: 0, y: -0.35, z: 0, c: P.dk },
         // Low rear rail stops clear of drone tails
-        { t: 'box', w: 0.45, h: 0.9, d: 9.8, x: -5.8, y: 0.2, z: 0, c: '#3d4239' },
+        { t: 'box', w: 0.45, h: 0.9, d: 9.8, x: -5.8, y: 0.2, z: 0, c: P.sh },
         // 3 lower launch rails
         ...[-2.45, 0, 2.45].map(rz0 => ({
-          t: 'box', w: 11.4, h: 0.36, d: 0.46, x: 0.2, y: 0.1, z: rz0, c: '#4c5247'
-        })),
+          t: 'box', w: 11.4, h: 0.36, d: 0.46, x: 0.2, y: 0.1, z: rz0, c: P.mid }
+        )),
         // Open side gantry uprights & crossbars supporting upper 2-rail tier
         ...[-4.6, 4.6].flatMap(sz => [
-          { t: 'box', w: 0.55, h: 2.7, d: 0.45, x: -3.6, y: 1.0, z: sz, c: '#383d35' },
-          { t: 'box', w: 0.55, h: 2.7, d: 0.45, x: 3.4, y: 1.0, z: sz, c: '#383d35' }
+          { t: 'box', w: 0.55, h: 2.7, d: 0.45, x: -3.6, y: 1.0, z: sz, c: P.sh },
+          { t: 'box', w: 0.55, h: 2.7, d: 0.45, x: 3.4, y: 1.0, z: sz, c: P.sh }
         ]),
-        { t: 'box', w: 0.5, h: 0.4, d: 9.6, x: -3.6, y: 2.05, z: 0, c: '#3c4138' },
-        { t: 'box', w: 0.5, h: 0.4, d: 9.6, x: 3.4, y: 2.05, z: 0, c: '#3c4138' },
+        { t: 'box', w: 0.5, h: 0.4, d: 9.6, x: -3.6, y: 2.05, z: 0, c: P.sh },
+        { t: 'box', w: 0.5, h: 0.4, d: 9.6, x: 3.4, y: 2.05, z: 0, c: P.sh },
         // 2 upper launch rails
         ...[-1.45, 1.45].map(rz0 => ({
-          t: 'box', w: 10.6, h: 0.34, d: 0.44, x: 0.2, y: 2.05, z: rz0, c: '#4c5247'
-        }))
+          t: 'box', w: 10.6, h: 0.34, d: 0.44, x: 0.2, y: 2.05, z: rz0, c: P.mid }
+        ))
       ], rackM);
-      // 3 lower + 2 upper delta-wing Shahed-136 drones (scale 0.66 -> wing half-span 2.21, max |z| = 4.66 < 4.9 bed!)
       for (const lz of [-2.45, 0, 2.45]) {
-        _t10AddShahed(B, rackM, 0.8, 0.95, lz, 0.66, lz === 0 ? '#b9b7ad' : '#c6c4ba', '#252724');
+        _t10AddShahed(B, rackM, 0.8, 0.95, lz, 0.66, lz === 0 ? dSkinB : dSkin, '#252724');
       }
       for (const lz of [-1.45, 1.45]) {
-        _t10AddShahed(B, rackM, 0.8, 2.65, lz, 0.66, '#c6c4ba', '#252724');
+        _t10AddShahed(B, rackM, 0.8, 2.65, lz, 0.66, dSkin, '#252724');
       }
     }));
-    const m = new THREE.Mesh(bodyG, vcMat);
+    const m = new THREE.Mesh(bodyG, dcMat);
     m.castShadow = true; m.receiveShadow = true;
     body.add(m);
-    const band = new THREE.Mesh(bandG('dc_band', 4.6, 0.55, 9.0, 6.8, 5.1, 0), vcMat);
+    const band = new THREE.Mesh(bandG('dc_band', 4.6, 0.55, 9.0, 6.8, 5.1, 0), dcMat);
     body.add(band);
     addGroundDecals(56);
   } else if (k === 'c17') {
     body.scale.setScalar(2.05);
-    const bodyG = _t10Geo('c17_g_v2', () => _t10Merge([
+    const fac = T.fac || 'US';
+    const AP = _t10AirPal(fac);
+    const airMat = _t10AirMat(fac);
+    const bodyG = _t10Geo('c17_g_v3_' + fac, () => _t10Merge([
       // 4 sculpted under-wing turbofan engine pods (intake lip +X forward, tapered nozzle -X rear!)
       ...[-13.8, -7.8, 7.8, 13.8].flatMap(ez => {
         const px = Math.abs(ez) > 10 ? 0.5 : 2.9;
         return [
-          { t: 'box', w: 4.8, h: 1.7, d: 0.55, x: px - 0.8, y: 2.0, z: ez, c: '#5c646b' },
-          { t: 'cyl', rt: 1.32, rb: 1.18, h: 4.8, x: px + 1.0, y: 1.15, z: ez, rz: -Math.PI / 2, c: '#485057', seg: 10 },
+          { t: 'box', w: 4.8, h: 1.7, d: 0.55, x: px - 0.8, y: 2.0, z: ez, c: AP.dark },
+          { t: 'cyl', rt: 1.32, rb: 1.18, h: 4.8, x: px + 1.0, y: 1.15, z: ez, rz: -Math.PI / 2, c: AP.nac, seg: 10 },
           { t: 'cyl', rt: 1.05, rb: 1.05, h: 0.65, x: px + 3.25, y: 1.15, z: ez, rz: -Math.PI / 2, c: '#181c20', seg: 10 },
           { t: 'cyl', rt: 1.18, rb: 0.72, h: 2.0, x: px - 2.35, y: 1.15, z: ez, rz: -Math.PI / 2, c: '#30363b', seg: 10 }
         ];
       }),
       // Nose weather radome tip & dark multi-pane cockpit windshield recessed flush into nose
-      { t: 'sph', r: 1.15, sx: 1.15, sy: 0.9, sz: 0.98, x: 20.4, y: -0.45, z: 0, c: '#4e555c', seg: 10 },
-      { t: 'box', w: 2.2, h: 0.95, d: 3.1, x: 15.8, y: 1.38, z: 0, rz: -0.34, c: '#142029' }
+      { t: 'sph', r: 1.15, sx: 1.15, sy: 0.9, sz: 0.98, x: 20.4, y: -0.45, z: 0, c: AP.radome, seg: 10 },
+      { t: 'box', w: 2.2, h: 0.95, d: 3.1, x: 15.8, y: 1.38, z: 0, rz: -0.34, c: AP.glass }
     ], (B) => {
       // Smooth aerodynamic wide-body cargo fuselage (upswept rear ramp to rounded nose)
       _t10Loft(B, [
@@ -875,7 +927,7 @@ function t10MakeModel(e) {
         [18.0, -0.3, 1.95, 1.95, 0.86],
         [20.0, -0.45, 1.2, 1.2, 0.92],
         [21.1, -0.5, 0.12, 0.12, 0.95]
-      ], 16, '#6e767d');
+      ], 16, AP.base);
       // Lower landing-gear cheek sponsons
       for (const sd of [-1, 1]) {
         _t10Loft(B, [
@@ -883,61 +935,64 @@ function t10MakeModel(e) {
           [-5.0, -1.7, 1.35, 1.2, 0.72],
           [3.5, -1.7, 1.4, 1.25, 0.72],
           [5.6, -1.85, 0.08, 0.08, 0.8]
-        ], 10, '#5a6168');
+        ], 10, AP.dark);
         B._p[B._p.length - 1].m.makeTranslation(0, 0, sd * 2.95);
       }
       // Swept-back, chord-tapered high wings (24° sweep, span 46) + blended winglets
-      _t10Poly(B, [[5.4, 0], [-4.8, 23.0], [-7.9, 23.0], [-2.5, 0], [-7.9, -23.0], [-4.8, -23.0]], 0.95, '#7a8289', 1.2, 2.8, 0, 0, 0, 0, true);
+      _t10Poly(B, [[5.4, 0], [-4.8, 23.0], [-7.9, 23.0], [-2.5, 0], [-7.9, -23.0], [-4.8, -23.0]], 0.95, AP.wing, 1.2, 2.8, 0, 0, 0, 0, true);
       for (const sd of [-1, 1]) {
-        _t10Poly(B, [[-3.6, 0], [-5.2, 3.8], [-6.8, 3.8], [-6.6, 0]], 0.45, '#5b636a', 0, 3.1, sd * 23.0, 0, 0, 0, false);
+        _t10Poly(B, [[-3.6, 0], [-5.2, 3.8], [-6.8, 3.8], [-6.6, 0]], 0.45, AP.dark, 0, 3.1, sd * 23.0, 0, 0, 0, false);
       }
       // Swept T-tail vertical fin + high swept horizontal tailplane
-      _t10Poly(B, [[-10.4, 2.2], [-15.8, 12.2], [-20.0, 12.2], [-17.8, 2.2]], 0.85, '#646c73', 0, 0, 0, 0, 0, 0, false);
-      _t10Poly(B, [[-14.6, 0], [-18.2, 9.2], [-20.6, 9.2], [-18.8, 0], [-20.6, -9.2], [-18.2, -9.2]], 0.68, '#7a8289', -0.4, 12.1, 0, 0, 0, 0, true);
+      _t10Poly(B, [[-10.4, 2.2], [-15.8, 12.2], [-20.0, 12.2], [-17.8, 2.2]], 0.85, AP.dark, 0, 0, 0, 0, 0, 0, false);
+      _t10Poly(B, [[-14.6, 0], [-18.2, 9.2], [-20.6, 9.2], [-18.8, 0], [-20.6, -9.2], [-18.2, -9.2]], 0.68, AP.wing, -0.4, 12.1, 0, 0, 0, 0, true);
     }));
-    const m = new THREE.Mesh(bodyG, vcMat);
+    const m = new THREE.Mesh(bodyG, airMat);
     m.castShadow = true;
     body.add(m);
-    const fin = new THREE.Mesh(bandG('c17_fin', 4.6, 1.35, 1.05, -17.3, 10.1, 0), vcMat);
+    const fin = new THREE.Mesh(bandG('c17_fin', 4.6, 1.35, 1.05, -17.3, 10.1, 0), airMat);
     body.add(fin);
     g.userData.fly = true;
     addAirShadow(48);
   } else if (k === 'btrain') {
     body.scale.setScalar(2.25);
-    const bodyG = _t10Geo('bt_g_v2', () => _t10Merge([
+    const fac = T.fac || 'US';
+    const P = _t10OvPal(fac, col);
+    const btMat = _t10MetalMat(fac);
+    const bodyG = _t10Geo('bt_g_v3_' + fac, () => _t10Merge([
       // Steel bogie undercarriage & 10 rail wheels flush on y = 0
-      { t: 'box', w: 28.4, h: 1.9, d: 8.6, x: 0, y: 1.95, z: 0, c: '#232625' },
+      { t: 'box', w: 28.4, h: 1.9, d: 8.6, x: 0, y: 1.95, z: 0, c: P.dk },
       ...[11, 5.5, 0, -5.5, -11].flatMap(wx => [-4.6, 4.6].map(wz => ({
-        t: 'cyl', rt: 1.35, rb: 1.35, h: 0.9, x: wx, y: 1.35, z: wz, rx: Math.PI / 2, c: '#353837', seg: 10
+        t: 'cyl', rt: 1.35, rb: 1.35, h: 0.9, x: wx, y: 1.35, z: wz, rx: Math.PI / 2, c: P.gro, seg: 10
       }))),
       // Armored locomotive chassis + sloped V-plow cowcatcher
-      { t: 'box', w: 30.2, h: 5.8, d: 10.4, x: 0, y: 5.0, z: 0, c: '#444845' },
-      { t: 'box', w: 5.8, h: 4.8, d: 9.8, x: 16.0, y: 3.1, z: 0, rz: -0.52, c: '#2f3331' },
-      { t: 'box', w: 0.6, h: 0.9, d: 1.5, x: 15.3, y: 6.4, z: -2.8, c: '#e8dfb8' },
-      { t: 'box', w: 0.6, h: 0.9, d: 1.5, x: 15.3, y: 6.4, z: 2.8, c: '#e8dfb8' },
+      { t: 'box', w: 30.2, h: 5.8, d: 10.4, x: 0, y: 5.0, z: 0, c: P.base },
+      { t: 'box', w: 5.8, h: 4.8, d: 9.8, x: 16.0, y: 3.1, z: 0, rz: -0.52, c: P.sh },
+      { t: 'box', w: 0.6, h: 0.9, d: 1.5, x: 15.3, y: 6.4, z: -2.8, c: P.lit },
+      { t: 'box', w: 0.6, h: 0.9, d: 1.5, x: 15.3, y: 6.4, z: 2.8, c: P.lit },
       // Rear armored command cabin with forward observation slit & exhaust stacks (clear of front turret barrels)
-      { t: 'box', w: 7.6, h: 3.3, d: 7.8, x: -9.0, y: 9.2, z: 0, c: '#545954' },
-      { t: 'box', w: 0.4, h: 0.85, d: 6.2, x: -5.15, y: 9.8, z: 0, c: '#161e24' },
-      { t: 'cyl', rt: 0.68, rb: 0.82, h: 2.6, x: -11.8, y: 11.4, z: -2.2, c: '#2a2d2b', seg: 8 },
-      { t: 'cyl', rt: 0.68, rb: 0.82, h: 2.6, x: -11.8, y: 11.4, z: 2.2, c: '#2a2d2b', seg: 8 }
+      { t: 'box', w: 7.6, h: 3.3, d: 7.8, x: -9.0, y: 9.2, z: 0, c: P.mid },
+      { t: 'box', w: 0.4, h: 0.85, d: 6.2, x: -5.15, y: 9.8, z: 0, c: P.opt },
+      { t: 'cyl', rt: 0.68, rb: 0.82, h: 2.6, x: -11.8, y: 11.4, z: -2.2, c: P.gun, seg: 8 },
+      { t: 'cyl', rt: 0.68, rb: 0.82, h: 2.6, x: -11.8, y: 11.4, z: 2.2, c: P.gun, seg: 8 }
     ]));
-    const m = new THREE.Mesh(bodyG, vcMat);
+    const m = new THREE.Mesh(bodyG, btMat);
     m.castShadow = true; m.receiveShadow = true;
     body.add(m);
-    const band = new THREE.Mesh(bandG('bt_band', 30.6, 0.9, 10.7, 0, 6.4, 0), vcMat);
+    const band = new THREE.Mesh(bandG('bt_band', 30.6, 0.9, 10.7, 0, 6.4, 0), btMat);
     body.add(band);
     const tur = new THREE.Group();
     tur.position.set(5.2, 0, 0);
-    const turG = _t10Geo('bt_tur_v2', () => _t10Merge([
-      { t: 'box', w: 6.8, h: 2.6, d: 6.4, x: 0, y: 9.2, z: 0, c: '#585d57' },
-      { t: 'box', w: 2.2, h: 2.1, d: 5.6, x: 3.8, y: 9.1, z: 0, rz: -0.32, c: '#484d47' },
+    const turG = _t10Geo('bt_tur_v3_' + fac, () => _t10Merge([
+      { t: 'box', w: 6.8, h: 2.6, d: 6.4, x: 0, y: 9.2, z: 0, c: P.hi },
+      { t: 'box', w: 2.2, h: 2.1, d: 5.6, x: 3.8, y: 9.1, z: 0, rz: -0.32, c: P.mid },
       // Twin properly tapered heavy barrels (rz = -PI/2 -> rt muzzle at +X forward!)
-      { t: 'cyl', rt: 0.38, rb: 0.56, h: 11.4, x: 8.6, y: 9.3, z: -1.25, rz: -Math.PI / 2, c: '#2a2d2b', seg: 10 },
-      { t: 'cyl', rt: 0.38, rb: 0.56, h: 11.4, x: 8.6, y: 9.3, z: 1.25, rz: -Math.PI / 2, c: '#2a2d2b', seg: 10 },
-      { t: 'cyl', rt: 0.58, rb: 0.58, h: 0.9, x: 14.3, y: 9.3, z: -1.25, rz: -Math.PI / 2, c: '#1b1d1c', seg: 8 },
-      { t: 'cyl', rt: 0.58, rb: 0.58, h: 0.9, x: 14.3, y: 9.3, z: 1.25, rz: -Math.PI / 2, c: '#1b1d1c', seg: 8 }
+      { t: 'cyl', rt: 0.38, rb: 0.56, h: 11.4, x: 8.6, y: 9.3, z: -1.25, rz: -Math.PI / 2, c: P.gun, seg: 10 },
+      { t: 'cyl', rt: 0.38, rb: 0.56, h: 11.4, x: 8.6, y: 9.3, z: 1.25, rz: -Math.PI / 2, c: P.gun, seg: 10 },
+      { t: 'cyl', rt: 0.58, rb: 0.58, h: 0.9, x: 14.3, y: 9.3, z: -1.25, rz: -Math.PI / 2, c: P.bore, seg: 8 },
+      { t: 'cyl', rt: 0.58, rb: 0.58, h: 0.9, x: 14.3, y: 9.3, z: 1.25, rz: -Math.PI / 2, c: P.bore, seg: 8 }
     ]));
-    const turM = new THREE.Mesh(turG, vcMat);
+    const turM = new THREE.Mesh(turG, btMat);
     turM.castShadow = true; turM.receiveShadow = true;
     tur.add(turM);
     body.add(tur);

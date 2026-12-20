@@ -31,7 +31,7 @@ function pbrEnvBake(th,mud,wi,w){
   const hit=PBR_ENV_C.get(key);if(hit)return hit.texture;
   let tex=null;
   try{
-    const W=64,H=32,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
+    const W=128,H=64,cv2=document.createElement('canvas');cv2.width=W;cv2.height=H;const x=cv2.getContext('2d');
     const P=w||(typeof WX!=='undefined'&&(WX[wi]||WX[0]))||{};
     const h0=P.hor||[.94,.85,.70],z0=P.zen||[.28,.49,.80];
     const gSc=wi===4?.22:wi===3?.50:wi===2?.84:wi===1?.90:.95;
@@ -47,10 +47,13 @@ function pbrEnvBake(th,mud,wi,w){
     grd.addColorStop(.66,rgb(gr0[0]*gSc,gr0[1]*gSc,gr0[2]*gSc));
     grd.addColorStop(1,rgb(gr1[0]*gSc,gr1[1]*gSc,gr1[2]*gSc));
     x.fillStyle=grd;x.fillRect(0,0,W,H);
-    // Subtle horizon cloud/haze band so curved canopies, jet fuselages and tank glacis pick up crisp sky contrast
-    if(wi!==4){const clA=wi===2?.24:wi===3?.18:.15;const cg=x.createLinearGradient(0,H*.18,0,H*.47);
+    // Subtle horizon cloud/haze band + warm bounce strip so curved canopies, jet fuselages and tank bevels pick up crisp daylight contrast
+    if(wi!==4){const clA=wi===2?.28:wi===3?.22:.19;const cg=x.createLinearGradient(0,H*.18,0,H*.48);
       cg.addColorStop(0,`rgba(255,252,245,0)`);cg.addColorStop(.55,`rgba(255,250,240,${clA})`);cg.addColorStop(1,`rgba(255,248,236,0)`);
-      x.fillStyle=cg;x.fillRect(0,H*.18,W,H*.30);}
+      x.fillStyle=cg;x.fillRect(0,H*.18,W,H*.30);
+      const hbA=wi===2?.10:wi===3?.18:.16;const bg=x.createLinearGradient(0,H*.46,0,H*.56);
+      bg.addColorStop(0,`rgba(255,232,196,0)`);bg.addColorStop(.45,`rgba(255,232,196,${hbA})`);bg.addColorStop(1,`rgba(218,186,142,0)`);
+      x.fillStyle=bg;x.fillRect(0,H*.46,W,H*.10);}
     const map=new THREE.CanvasTexture(cv2);map.colorSpace=THREE.SRGBColorSpace;map.minFilter=map.magFilter=THREE.LinearFilter;map.generateMipmaps=false;map.needsUpdate=true;
     const sc=new THREE.Scene(),sg=new THREE.SphereGeometry(24,16,10),sm=new THREE.MeshBasicMaterial({map,side:THREE.BackSide,toneMapped:false});
     sc.add(new THREE.Mesh(sg,sm));
@@ -73,7 +76,7 @@ function pbrEnvApply(wi,w){
   const idx=(wi==null?(typeof WXI!=='undefined'?WXI:0):wi)|0;
   const et=pbrEnvBake(th,mud,idx,w);
   if(et&&SCN.environment!==et)SCN.environment=et;
-  SCN.environmentIntensity=(([.50,.52,.48,.34,.18])[idx]??.50)*(th==='snow'?.86:1);}
+  SCN.environmentIntensity=(([.58,.60,.52,.38,.20])[idx]??.58)*(th==='snow'?.86:1);}
 const GLREC={n:0,t:null};
 function mkR3(canvas){const PH=typeof gfxPhone==='function'&&gfxPhone();
   // phones on Auto/Medium/Low: no multisampled screen buffer (the picture is already smoothed in the post-processing pass,
@@ -654,8 +657,12 @@ function buildWorld(tc){
 }
 
 /* ---------- procedural model builder (merged, vertex-coloured) ---------- */
-const MAT={std:null,glow:null,glass:null,char:null};
-function mats(){if(MAT.std)return;MAT.std=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.18});if(typeof weather==='function')weather(MAT.std,.8);if(typeof lookTag==='function')lookTag(MAT.std,'concrete',1);MAT.char=new THREE.MeshStandardMaterial({color:lin('#26231f'),roughness:1});
+const MAT={std:null,veh:null,air:null,nav:null,glow:null,glass:null,char:null};
+function mats(){if(MAT.std)return;MAT.std=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.18});if(typeof weather==='function')weather(MAT.std,.8);if(typeof lookTag==='function')lookTag(MAT.std,'concrete',1);
+  MAT.veh=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.44,metalness:.30});MAT.veh.userData.refl=.74;if(typeof weather==='function')weather(MAT.veh,.92,0);if(typeof lookTag==='function')lookTag(MAT.veh,'metal',1);
+  MAT.air=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.38,metalness:.34});MAT.air.userData.wk=2;MAT.air.userData.refl=.92;if(typeof weather==='function')weather(MAT.air,.55,0);if(typeof lookTag==='function')lookTag(MAT.air,'metal',1);
+  MAT.nav=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.28});MAT.nav.userData.wk=1;MAT.nav.userData.refl=.68;if(typeof weather==='function')weather(MAT.nav,.75,0);if(typeof lookTag==='function')lookTag(MAT.nav,'metal',1);
+  MAT.char=new THREE.MeshStandardMaterial({color:lin('#26231f'),roughness:1});
   MAT.glow=new THREE.MeshBasicMaterial({color:lin('#ffcf7a')});MAT.ghostOk=new THREE.MeshBasicMaterial({color:0x74d08f,transparent:true,opacity:.42,depthWrite:false});MAT.ghostBad=new THREE.MeshBasicMaterial({color:0xea5a40,transparent:true,opacity:.42,depthWrite:false});MAT.ghostDz=new THREE.MeshBasicMaterial({color:0xe3b341,transparent:true,opacity:.42,depthWrite:false});}
 /* irregular rock / fragment geometry: an icosphere pushed around by a few octaves of seeded noise, squashed, with smooth normals
    (never a box). Same position -> same push, so the faces stay closed. Used for boulders, rubble and explosion fragments. */
@@ -1105,7 +1112,7 @@ function scafMeshGeo(sw,sh){sw=Math.round(sw);sh=Math.round(sh);const k=sw+'|'+s
     g=gcKeep(B.geo());SCAFM_G.set(k,g);}return g;}
 function makeScaf(sw,sh){const g=new THREE.Group(),m=mesh(scafMeshGeo(sw,sh));m.castShadow=false;m.receiveShadow=false;g.add(m);g.add(new THREE.LineSegments(scafGeo(sw,sh),scafMat()));g.traverse(c=>{c.userData.noRig=1;});return g;}
 function scafMat(){return SCAFM||(SCAFM=new THREE.LineBasicMaterial({color:0x8f8b80,transparent:true,opacity:.85}));}
-function mesh(g){const m=new THREE.Mesh(g,MAT.std);m.castShadow=true;m.receiveShadow=true;return m;}
+function mesh(g,mat){const m=new THREE.Mesh(g,mat||MAT.std);m.castShadow=true;m.receiveShadow=true;return m;}
 function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&typeof t10MakeModel==='function'){const t10m=t10MakeModel(e);if(t10m){if(typeof rigbAdopt==='function')rigbAdopt(t10m);SCN.add(t10m);return t10m;}}if(!e.isB&&e.s&&e.s.fake&&e.kind!==e.s.fake){const q=Object.create(e);q.kind=e.s.fake;const o=makeObj(q);if(o){o.userData.fakeOf=e.kind;return o;}}if(!e.isB){const mo=modelFor(e);if(mo)return mo;}const T=G.teams[e.team],f=T.fac,k=e.kind,o=new THREE.Group();o.userData.parts={};const P=o.userData.parts;
   const add=(part,parent=o)=>{const m=mesh(geoFor(k,f,T,part));parent.add(m);P[part]=m;return m;};
   if(e.isB){const eS=k==='garrison'?e:Object.assign(Object.create(e),{size:e.size/BSC});const meY=k==='shipyard'&&MEFAC.has(f),mb=(k==='airfield'||k==='uplink'||meY)?false:bldModel(eS,o,T);if(mb){}else if(k==='hq'){add('main');const d=add('dish');d.position.set(14,48,14);}else if(k==='turret'||k==='sam'||k==='coast'||k==='tunnel'||k==='fort'){add('main');const g=add('gun');if(k==='fort')g.position.set(0,14.5,20.5);else g.position.y=k==='tunnel'?4:6;}

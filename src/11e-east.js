@@ -133,7 +133,8 @@ function eastGeo(fac,kind){const K=fac+'|'+kind;if(EASTGEO[K])return EASTGEO[K];
   return EASTGEO[K]=[gs,gh,gr];}
 function eastKit(e,c,o,yaw,T){if(!c||!c.extra||c.extra.slice(0,5)!=='east_'||!T||!EASTSET[T.fac])return;const kind=c.extra.slice(5),g=eastGeo(T.fac,kind);
   if((kind==='dozer'||kind==='lander'||kind==='minel'||kind==='sweep')&&yaw.children[0])yaw.children[0].visible=false;
+  const mt=(kind==='lander'||kind==='minel'||kind==='sweep')?(typeof MAT!=='undefined'&&MAT.nav||MAT.std):(typeof MAT!=='undefined'&&MAT.veh||MAT.std);
   const ref=kind==='dozer'?39:kind==='lander'?52:kind==='minel'?76:kind==='sweep'?68:36,sf=(c.size||ref)/ref;
-  const m0=mesh(g[0]);m0.scale.setScalar(sf);m0.updateMatrix();m0.matrixAutoUpdate=false;o.add(m0);
-  if(g[1]){const h=new THREE.Group(),m=mesh(g[1]);m.updateMatrix();m.matrixAutoUpdate=false;h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.scale.setScalar(sf);h.position.set(px*sf,py*sf,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}
-  if(g[2]){const rm=new THREE.Group(),m=mesh(g[2]);m.userData.noRig=1;m.updateMatrix();m.matrixAutoUpdate=false;rm.add(m);rm.scale.setScalar(sf);rm.position.set(26*sf,3.0*sf,0);rm.userData.noRig=1;o.add(rm);o.userData.parts.ramp=rm;}}
+  const m0=mesh(g[0],mt);m0.scale.setScalar(sf);m0.updateMatrix();m0.matrixAutoUpdate=false;o.add(m0);
+  if(g[1]){const h=new THREE.Group(),m=mesh(g[1],mt);m.updateMatrix();m.matrixAutoUpdate=false;h.add(m);const px={aa:-7,atgm:-1.2,ew:-7}[kind]||0,py={aa:20.6,atgm:24.4,ew:27}[kind]||0;h.scale.setScalar(sf);h.position.set(px*sf,py*sf,0);o.add(h);o.userData.parts[kind==='ew'?'crane':'turret']=h;}
+  if(g[2]){const rm=new THREE.Group(),m=mesh(g[2],mt);m.userData.noRig=1;m.updateMatrix();m.matrixAutoUpdate=false;rm.add(m);rm.scale.setScalar(sf);rm.position.set(26*sf,3.0*sf,0);rm.userData.noRig=1;o.add(rm);o.userData.parts.ramp=rm;}}

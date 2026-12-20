@@ -134,7 +134,7 @@ function _flkDecorateUnit(e,o){
   if(o.userData.flkGrp&&o.userData.flkGrp.parent)o.userData.flkGrp.parent.remove(o.userData.flkGrp);
   const geo=_flkKitGeo(fac,e.s.cls,rank,mod,inv,T.color||'#d8b248');
   if(!geo)return;
-  const m=mesh(geo);
+  const m=mesh(geo,typeof MAT!=='undefined'&&MAT.veh||undefined);
   m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;m.receiveShadow=false;
   o.add(m);o.userData.flkGrp=m;
 }
