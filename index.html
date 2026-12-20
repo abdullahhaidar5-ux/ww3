@@ -9492,7 +9492,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
       if(cn&&tr.s.dom==='air'&&cargoLoad(tr)<tr.s.cap){tr.bWait=G.t+1.5;const gx=sx/cn,gy=sy/cn,lz=(passXY('ground',tr.x,tr.y)&&Math.hypot(tr.x-gx,tr.y-gy)<120)?[tr.x,tr.y]:(nearestPassXY('ground',gx,gy)||nearestPassXY('ground',tr.x,tr.y)||[tr.x,tr.y]);tr.order={type:'pickup',x:lz[0],y:lz[1]};tr.wq=null;tr.ulO=0;}break;}
     case 'spoof':{const u=G.byId.get(a.tid);if(u&&u.team===team)doSpoof(u);break;}
     case 'ping':{for(const u of own(a.ids))sonarPing(u);break;}
-    case 'ldr':{if(a.k==='a'||a.k==='u')ldCast(team,a.k,+a.x||0,+a.y||0);break;}
+    case 'ldr':{if(a.k==='a')ldCast(team,'a',+a.x||0,+a.y||0);break;}
     case 'hab':{const u=G.byId.get(a.tid);if(u&&u.team===team&&!u.dead)heroAbility(u);break;}
     case 'stance':{const v=a.v|0;if(v>=0&&v<=3)for(const u of own(a.ids))if(!u.s.noAttack)u.st=v;break;}
     case 'lg':{lgCmd(team,a);break;}
@@ -11690,7 +11690,7 @@ function mwActiveTick(dt){if(!G||G.t<(G._mwT||0))return;G._mwT=G.t+0.5;
 
 /* ===== Leader abilities (all 22 playable Force Commanders — real military chiefs of staff / top generals) =====
    ONE shared system for the leader unit (unit kind 'cleric') across all 22 playable factions.
-   Each faction has its own unique commander with passive perks, one active ability [E], and one ultimate [Shift+E].
+   Each faction has its own unique commander with army-wide passive perks while alive and one Last Stand [E] ability.
    Losing your commander is PERMANENT for the rest of the battle (T.ldDead = 1). Military vs military only.
    State: T.ld (cooldown stamps, buff windows, banners) — auto-saved by 07b-ckpt and synced in teamMsg ('ld').
    Per-unit buff stamps: insT, ordT, ldrDmgT, ldrDmgK, ldrRofT, ldrRngT, ldrSpdT, ldrDefT.
@@ -11698,143 +11698,121 @@ function mwActiveTick(dt){if(!G||G.t<(G._mwT||0))return;G._mwT=G.t+0.5;
 const LDS={
   // ---- Axis of Resistance (Shia twists + Palestinian Resistance) ----
   IR:{n:'Mojtaba Khamenei',role:'Supreme Leader',col:0x4fe08a,
-    short:'Steadfast infantry, rallying banners & artillery/drone fire · Sermon & Call to Arms',
-    a:{n:'Sermon',cd:120,r:320,dur:25},u:{n:'Call to Arms',cd:300,k:6,cap:24}},
+    short:'Steadfast infantry, rallying banners & artillery/drone fire · Last Stand: Sermon',
+    a:{n:'Sermon',cd:120,r:320,dur:25}},
   RS:{n:'Sheikh Naim Qassem',role:'Secretary-General',col:0x66e078,
-    short:'Hardened cover & tunnels, ambush bonus & fast rockets · Steadfast Line & Hidden Reserves',
-    a:{n:'Steadfast Line',cd:120,r:320,dur:25},u:{n:'Hidden Reserves',cd:300,k:5,cap:24}},
+    short:'Hardened cover & tunnels, ambush bonus & fast rockets · Last Stand: Steadfast Line',
+    a:{n:'Steadfast Line',cd:120,r:320,dur:25}},
   DW:{n:'Abdul-Malik al-Houthi',role:'Leader of the Revolution',col:0xe6b850,
-    short:'Faster raiders & technicals, quick rockets & coastal launchers · Highland Rally & Red Sea Storm',
-    a:{n:'Highland Rally',cd:120,r:320,dur:25},u:{n:'Red Sea Storm',cd:300,k:4,cap:16}},
+    short:'Faster raiders & technicals, quick rockets & coastal launchers · Last Stand: Highland Rally',
+    a:{n:'Highland Rally',cd:120,r:320,dur:25}},
   RV:{n:'Ahmad al-Hamidawi',role:'Brigades Leader',col:0xd9c24e,
-    short:'Blast-resistant troops, base-defense bonus & rallying banners · Shrine Guard & Brigade Call-Up',
-    a:{n:'Shrine Guard',cd:120,r:320,dur:25},u:{n:'Brigade Call-Up',cd:300,k:4,cap:20}},
+    short:'Blast-resistant troops, base-defense bonus & rallying banners · Last Stand: Shrine Guard',
+    a:{n:'Shrine Guard',cd:120,r:320,dur:25}},
   OB:{n:'Khalil al-Hayya',role:'Chairman, Hamas Political Bureau',col:0x47c978,
-    short:'Stealthy cover ambushes & self-mending tunnels · Alley Ambush & Underground Surge',
-    a:{n:'Alley Ambush',cd:120,r:320,dur:22},u:{n:'Underground Surge',cd:300,k:5,cap:24}},
+    short:'Stealthy cover ambushes & self-mending tunnels · Last Stand: Alley Ambush',
+    a:{n:'Alley Ambush',cd:120,r:320,dur:22}},
   // ---- Western & European ----
   US:{n:'Gen. Dan Caine',role:'Chairman, Joint Chiefs of Staff',col:0x6cb6ff,
-    short:'+$3/s logistics income & fast armor/air veteran ranks · Shock and Awe & Air-Land Surge',
-    a:{n:'Shock and Awe',cd:120,r:280,dur:20,aim:1},u:{n:'Air-Land Surge',cd:300,dur:25,k:6,cap:12}},
+    short:'+$3/s logistics income & fast armor/air veteran ranks · Last Stand: Shock and Awe',
+    a:{n:'Shock and Awe',cd:120,r:280,dur:20}},
   GB:{n:'ACM Sir Richard Knighton',role:'Chief of the Defense Staff',col:0x5fa6f5,
-    short:'Steady defenders, quick rally & stealth detection · Hold the Line & Combined Ops',
-    a:{n:'Hold the Line',cd:120,r:320,dur:25},u:{n:'Combined Ops',cd:300,dur:25,k:4,cap:10}},
+    short:'Steady defenders, quick rally & stealth detection · Last Stand: Hold the Line',
+    a:{n:'Hold the Line',cd:120,r:320,dur:25}},
   FR:{n:'Gen. Fabien Mandon',role:'Chief of the Defense Staff',col:0x6da8ff,
-    short:'Faster vehicles, APCs & quick-reloading artillery · Rapid Strike & Force Projection',
-    a:{n:'Rapid Strike',cd:120,r:320,dur:25},u:{n:'Force Projection',cd:300,k:4,cap:10}},
+    short:'Faster vehicles, APCs & quick-reloading artillery · Last Stand: Rapid Strike',
+    a:{n:'Rapid Strike',cd:120,r:320,dur:25}},
   DE:{n:'Gen. Carsten Breuer',role:'Chief of Defense',col:0x78c47a,
-    short:'Hard-hitting, steady tanks · Mission Command & Armored Breakthrough',
-    a:{n:'Mission Command',cd:120,r:320,dur:25},u:{n:'Armored Breakthrough',cd:300,dur:25}},
+    short:'Hard-hitting, steady tanks · Last Stand: Mission Command',
+    a:{n:'Mission Command',cd:120,r:320,dur:25}},
   IL:{n:'Lt. Gen. Eyal Zamir',role:'IDF Chief of the General Staff',col:0x7cc8ff,
-    short:'Longer AA/Iron Dome reach & missile-resistant units · Iron Shield & Decisive Strike',
-    a:{n:'Iron Shield',cd:120,r:300,dur:18},u:{n:'Decisive Strike',cd:300,dur:20}},
+    short:'Longer AA/Iron Dome reach & missile-resistant units · Last Stand: Iron Shield',
+    a:{n:'Iron Shield',cd:120,r:300,dur:18}},
   UA:{n:'Gen. Mykhailo Drapatyi',role:'Commander-in-Chief',col:0xf0c94a,
-    short:'Faster drone output & tough building defenders · Drone Swarm & Stand Together',
-    a:{n:'Drone Swarm',cd:120,r:280,dur:15,aim:1},u:{n:'Stand Together',cd:300,dur:25}},
+    short:'Faster drone output & tough building defenders · Last Stand: Drone Swarm',
+    a:{n:'Drone Swarm',cd:120,r:280,dur:15}},
   // ---- Eurasian ----
   RU:{n:'Gen. Valery Gerasimov',role:'Chief of the General Staff',col:0x5ee39a,
-    short:'Longer, faster artillery, rockets & jamming trucks · Maskirovka & Steel Steamroller',
-    a:{n:'Maskirovka',cd:120,r:320,dur:20},u:{n:'Steel Steamroller',cd:300,dur:25,cap:3}},
+    short:'Longer, faster artillery, rockets & jamming trucks · Last Stand: Maskirovka',
+    a:{n:'Maskirovka',cd:120,r:320,dur:20}},
   CN:{n:'Gen. Zhang Shengmin',role:'CMC Vice Chairman',col:0xe85a4f,
-    short:'+$4/s income, faster factories & rapid-fire infantry · Information Dominance & Total Industry',
-    a:{n:'Information Dominance',cd:120,r:420,dur:25},u:{n:'Total Industry',cd:300,dur:25,k:4,cap:16}},
+    short:'+$4/s income, faster factories & rapid-fire infantry · Last Stand: Information Dominance',
+    a:{n:'Information Dominance',cd:120,r:420,dur:25}},
   KP:{n:'Kim Jong Un',role:'Supreme Leader',col:0xf0c45a,
-    short:'Faster production, quick artillery & tough wounded units · Supreme Order & Mass Mobilization',
-    a:{n:"Supreme Commander's Order",cd:120,r:320,dur:25,aim:1},u:{n:'Mass Mobilization',cd:300,dur:20,k:8,cap:24}},
+    short:'Faster production, quick artillery & tough wounded units · Last Stand: Supreme Order',
+    a:{n:"Supreme Commander's Order",cd:120,r:320,dur:25}},
   // ---- Indo-Pacific ----
   IN:{n:'Gen. N. S. Raja Subramani',role:'Chief of Defense Staff',col:0xffa94d,
-    short:'Faster training & self-healing infantry · Cold Start & National Mobilization',
-    a:{n:'Cold Start',cd:120,r:340,dur:25},u:{n:'National Mobilization',cd:300,dur:25,k:4,cap:20}},
+    short:'Faster training & self-healing infantry · Last Stand: Cold Start',
+    a:{n:'Cold Start',cd:120,r:340,dur:25}},
   JP:{n:'Gen. Hiroaki Uchikura',role:'Chief of Staff, Joint Staff',col:0x88b8ff,
-    short:'Longer ship/AA/radar reach, stealth spotting & vehicle repair · Precision Lock & Aegis Shield',
-    a:{n:'Precision Lock',cd:120,r:520,dur:25},u:{n:'Aegis Shield',cd:300,dur:25}},
+    short:'Longer ship/AA/radar reach, stealth spotting & vehicle repair · Last Stand: Precision Lock',
+    a:{n:'Precision Lock',cd:120,r:520,dur:25}},
   KR:{n:'Gen. Jin Yong-seung',role:'Chairman, Joint Chiefs of Staff',col:0x9b8aff,
-    short:'Longer, faster artillery & faster War Factories · Firestorm Answer & Tech Overdrive',
-    a:{n:'Firestorm Answer',cd:120,r:320,dur:25,aim:1},u:{n:'Tech Overdrive',cd:300,dur:25}},
+    short:'Longer, faster artillery & faster War Factories · Last Stand: Firestorm Answer',
+    a:{n:'Firestorm Answer',cd:120,r:320,dur:25}},
   PK:{n:'Field Marshal Asim Munir',role:'Chief of Defense Forces',col:0x5fd38a,
-    short:'Deadlier AT/tanks in cover & faster jet rearm · Killbox Ambush & Swift Retort',
-    a:{n:'Killbox Ambush',cd:120,r:300,dur:25,aim:1},u:{n:'Swift Retort',cd:300,dur:25,k:4,cap:10}},
+    short:'Deadlier AT/tanks in cover & faster jet rearm · Last Stand: Killbox Ambush',
+    a:{n:'Killbox Ambush',cd:120,r:300,dur:25}},
   // ---- Middle East Regional ----
   SA:{n:'Gen. Fayyad al-Ruwaili',role:'Chief of the General Staff',col:0x5de0e6,
-    short:'+$5/s war-chest income & faster jet rearm · Royal Air Umbrella & Joint Forces Surge',
-    a:{n:'Royal Air Umbrella',cd:120,r:460,dur:25},u:{n:'Joint Forces Surge',cd:300,dur:25}},
+    short:'+$5/s war-chest income & faster jet rearm · Last Stand: Royal Air Umbrella',
+    a:{n:'Royal Air Umbrella',cd:120,r:460,dur:25}},
   AE:{n:'Lt. Gen. Issa Saif Al Mazrouei',role:'Chief of Staff, Armed Forces',col:0x60d8d8,
-    short:'Faster vehicle/air builds, missile protection & repair · Precision Command & Contract Rush',
-    a:{n:'Precision Command',cd:120,r:280,dur:25,aim:1},u:{n:'Contract Rush',cd:300,k:4,cap:10}},
+    short:'Faster vehicle/air builds, missile protection & repair · Last Stand: Precision Command',
+    a:{n:'Precision Command',cd:120,r:280,dur:25}},
   TR:{n:'Gen. Selçuk Bayraktaroğlu',role:'Chief of the General Staff',col:0xf2be54,
-    short:'Faster, rapid-fire drones & spotted-target artillery bonus · Drone Hunt & Combined Assault',
-    a:{n:'Drone Hunt',cd:120,r:320,dur:15,aim:1},u:{n:'Combined Assault',cd:300,dur:25,k:4,cap:12}},
+    short:'Faster, rapid-fire drones & spotted-target artillery bonus · Last Stand: Drone Hunt',
+    a:{n:'Drone Hunt',cd:120,r:320,dur:15}},
   EG:{n:'Lt. Gen. Ahmed Khalifa',role:'Chief of Staff, Armed Forces',col:0xd9b84c,
-    short:'10% cheaper infantry & tanks, vehicle repair & steady morale · Crossing Smoke & Armored Corps Push',
-    a:{n:'Crossing Smoke',cd:120,r:320,dur:20,aim:1},u:{n:'Armored Corps Push',cd:300,dur:25,k:6,cap:12}}
+    short:'10% cheaper infantry & tanks, vehicle repair & steady morale · Last Stand: Crossing Smoke',
+    a:{n:'Crossing Smoke',cd:120,r:320,dur:20}}
 };
 const LD_TIPS={
   IR:{p:'Steadfast: infantry shake off pinning fire twice as fast and take 15% less artillery and air damage. Fallen soldiers raise rallying banners (+8% damage, up to 3). Artillery and drones hit 10% harder.',
-    a:'Sermon (120 s): he raises his hand with a green halo. For 25 s ground units fire 20% faster, move 15% faster, and cannot be pinned down. [E]',
-    u:'Call to Arms (300 s): 6 volunteer riflemen muster at him and at each Barracks (up to 24). [Shift+E]'},
+    a:'Last Stand — Sermon (120 s): rallies ground units for 25 s (+20% fire rate, +15% speed, unpinned), spawns 4 guards and 4 Shahed drones, and calls 2 tactical missile strikes. [E]'},
   RS:{p:'Fortified Defense: troops in cover/garrisons take 20% less damage and buildings, tunnels, and fortresses take 18% less damage. Infantry shake off pinning fire twice as fast, ambush shots hit 15% harder, and rockets/mortars reload 15% faster.',
-    a:'Steadfast Line (120 s): infantry heal 15%, cannot be pinned down, and deal 25% more damage for 25 s. [E]',
-    u:'Hidden Reserves (300 s): 5 fighters emerge at him and at every Tunnel, Fortress, and Barracks (up to 24). [Shift+E]'},
+    a:'Last Stand — Steadfast Line (120 s): heals and boosts infantry (+25% damage, unpinned for 25 s), spawns 3 ambushers and 2 AT teams, pops smoke, and teleports him to a friendly tunnel. [E]'},
   DW:{p:'Raider Tempo: infantry, light vehicles, and technicals move 15% faster and take 14% less damage while moving. Rocket trucks and coastal batteries reload 15% faster.',
-    a:'Highland Rally (120 s): raiders and technicals gain +20% speed, +20% fire rate, and cannot be pinned down for 25 s. [E]',
-    u:'Red Sea Storm (300 s): spawns 4 raiders and 2 technicals beside him, and rocket trucks and coastal batteries fire a free volley at the nearest spotted enemy. [Shift+E]'},
+    a:'Last Stand — Highland Rally (120 s): boosts raiders and technicals (+20% speed and fire rate, unpinned for 25 s), spawns 2 armed pickups, and fires a long-range coastal missile. [E]'},
   RV:{p:'Hardened Line: ground units take 15% less blast and artillery damage and hit 12% harder near friendly buildings. Fallen soldiers raise rallying banners (+8% damage, up to 3).',
-    a:'Shrine Guard (120 s): ground units become fearless and Inspired for 25 s, and friendly buildings and defenses repair 220 HP. [E]',
-    u:'Brigade Call-Up (300 s): 4 riflemen and 2 anti-tank teams muster at him and at each Barracks (up to 20). [Shift+E]'},
+    a:'Last Stand — Shrine Guard (120 s): ground units become fearless and Inspired for 25 s, repairs buildings, drops a concrete bunker with 3 riflemen and 1 AT team, and boosts nearby building fire rate for 12 s. [E]'},
   OB:{p:'Urban Shadow: infantry in cover or rubble take 20% less damage, deal 18% more ambush damage, and recover from pinning fire twice as fast. Tunnels mend 18 HP/s.',
-    a:'Alley Ambush (120 s): pops cover smoke around him, and infantry fire 25% faster, move 20% faster, and cannot be pinned down for 22 s. [E]',
-    u:'Underground Surge (300 s): 5 fighters emerge at him and out of every Tunnel (up to 24). [Shift+E]'},
+    a:'Last Stand — Alley Ambush (120 s): deploys a blinding 3-cloud smoke wall, plants 4 hidden roadside bombs, spawns 4 ambushers behind the nearest enemy vehicle, and boosts infantry for 22 s. [E]'},
   US:{p:'Joint Logistics: earns +$3/s while alive. Tanks and aircraft earn veteran ranks 50% faster.',
-    a:'Shock and Awe (120 s): pick a target area to reveal and mark enemies for 15 s (+25% damage taken). Tanks and aircraft deal 20% more damage for 20 s. [E]',
-    u:'Air-Land Surge (300 s): deploys 6 infantry and 2 anti-tank teams beside him, and speeds up War Factory and Airfield production by 40% for 25 s. [Shift+E]'},
+    a:'Last Stand — Shock and Awe (120 s): reveals and marks the nearest enemy target (+25% damage taken), boosts tanks and aircraft (+20% damage for 20 s), drops 4 airborne infantry, and calls a 12 s gunship strafing orbit. [E]'},
   GB:{p:'Steady Discipline: stationary ground units take 14% less damage, infantry shake off pinning fire and fear twice as fast, and your forces spot hidden enemies 45% farther.',
-    a:'Hold the Line (120 s): ground units and defenses take 22% less damage, fire 20% faster, and clear fear for 25 s. [E]',
-    u:'Combined Ops (300 s): deploys 4 infantry and 2 recon teams beside him, and boosts ground, sea, and air units (+20% damage and fire rate for 25 s). [Shift+E]'},
+    a:'Last Stand — Hold the Line (120 s): defenders take 22% less damage and fire faster for 25 s, deploys 2 recon teams and 2 infantry, reveals nearby threats, and drops pinpoint mortars on revealed targets. [E]'},
   FR:{p:'Mobile Force: wheeled vehicles, APCs, and artillery move 14% faster and reload 15% faster.',
-    a:'Rapid Strike (120 s): vehicles and aircraft gain +20% speed, +20% fire rate, and +15% damage for 25 s. [E]',
-    u:'Force Projection (300 s): deploys 2 APCs and 4 infantry beside him and adds 30 s of charge to your Strike Center. [Shift+E]'},
+    a:'Last Stand — Rapid Strike (120 s): boosts vehicles and aircraft (+20% speed and fire rate, +15% damage for 25 s), rolls in a tank and 3 riflemen with getaway smoke and a flanking speed boost. [E]'},
   DE:{p:'Armored Mastery: tanks deal 15% more damage and resist panic.',
-    a:'Mission Command (120 s): tanks and vehicles surge +20% faster, fire 20% faster, and clear fear and pinning fire for 25 s. [E]',
-    u:'Armored Breakthrough (300 s): repairs armor for 30% HP, clears critical damage, and speeds up War Factory production by 50% for 25 s. [Shift+E]'},
+    a:'Last Stand — Mission Command (120 s): boosts armored vehicles (+20% speed and fire rate for 25 s), calls 1 tank and 1 recovery vehicle, and fires an instant 25% repair and crit-clear pulse across your armor. [E]'},
   IL:{p:'Layered Shield: anti-air, SAM sites, and Iron Dome reach 15% farther. Buildings and vehicles take 20% less damage from rockets, shells, and missiles.',
-    a:'Iron Shield (120 s): projects a protective dome around him for 18 s cutting incoming damage by 45%, and clears jamming and fear across your army. [E]',
-    u:'Decisive Strike (300 s): reveals a wide zone around the nearest enemy HQ or army for 20 s, drops 4 precision strikes, and instantly rearms all parked jets. [Shift+E]'},
+    a:'Last Stand — Iron Shield (120 s): projects a protective dome for 12 s cutting incoming damage, clears jamming and fear, spawns 3 commandos, and rearms parked jets. [E]'},
   UA:{p:'Drone Innovation: War Factories build drones 30% faster. Buildings and infantry defending near friendly buildings take 18% less damage, and infantry recover from pinning fire twice as fast.',
-    a:'Drone Swarm (120 s): pick a target area to reveal and mark it while launching 4 strike drones from him toward the target. [E]',
-    u:'Stand Together (300 s): delivers $1,000 emergency funds, repairs every friendly building by 20% HP, and Inspires all friendly infantry for 25 s. [Shift+E]'},
+    a:'Last Stand — Drone Swarm (120 s): reveals and marks enemies, launches 4 strike drones toward the nearest threat, and pulses a jammer knocking out nearby enemy drones. [E]'},
   RU:{p:'Deep Fires: artillery, rocket launchers, and EW trucks gain +12% range and +12% fire rate.',
-    a:'Maskirovka (120 s): drops wide smoke and a jamming blanket around him for 20 s that slows enemy fire and shields friendly troops inside. [E]',
-    u:'Steel Steamroller (300 s): rolls 1 reserve tank out of each War Factory (up to 3) and boosts armor and artillery (+20% damage and fire rate for 25 s). [Shift+E]'},
+    a:'Last Stand — Maskirovka (120 s): drops wide smoke and jamming, deploys 1 tank, 2 riflemen, and 3 fake radar decoys, and fires a 2-shell rocket volley at the nearest enemy. [E]'},
   CN:{p:'Industrial Scale: earns +$4/s while alive. Production buildings work 20% faster, and infantry fire 15% faster.',
-    a:'Information Dominance (120 s): jams and marks enemies within 420 m around him while boosting vehicles (+20% damage and fire rate for 25 s). [E]',
-    u:'Total Industry (300 s): Barracks and Factories build 50% faster and 20% cheaper for 25 s, and 4 infantry form at each Barracks (up to 16). [Shift+E]'},
+    a:'Last Stand — Information Dominance (120 s): triggers a 5 s cyber-blackout wave freezing nearby enemy vehicles and turrets, boosts your vehicles (+20% damage and fire rate), and deploys 4 infantry and 1 APC. [E]'},
   KP:{p:'On-the-spot guidance: production buildings build 25% faster; artillery reloads 15% faster. Unbreakable Spirit: wounded units keep full damage and speed; damaged vehicles mend slowly.',
-    a:"Supreme Commander's Order (120 s): pick a target; every artillery and rocket unit fires one free volley there, then fires 25% faster with +15% range for 25 s. [E]",
-    u:'Mass Mobilization (300 s): for 20 s infantry train 50% faster and 25% cheaper, and 8 guard squads form at each Barracks (up to 24). [Shift+E]'},
+    a:"Last Stand — Supreme Commander's Order (120 s): sounds a siren summoning 6 guards and forcing up to 3 artillery pieces to fire an instant synchronized volley, then boosting artillery for 25 s. [E]"},
   IN:{p:'Readiness: production buildings work 20% faster, and infantry heal 4 HP/s when out of combat.',
-    a:'Cold Start (120 s): tanks, vehicles, and infantry gain +20% speed and +20% damage for 25 s. [E]',
-    u:'National Mobilization (300 s): base-wide production runs 45% faster for 25 s, and 4 infantry muster at each Barracks (up to 20). [Shift+E]'},
+    a:'Last Stand — Cold Start (120 s): boosts ground units (+20% speed and damage for 25 s) and calls a rapid-strike squad (4 infantry and 1 tank) ignoring pinning fire. [E]'},
   JP:{p:'Integrated Sensors: ships, AA, SAM sites, and radars gain +15% range, your forces spot hidden enemies 45% farther, and vehicles mend 5 HP/s when out of combat.',
-    a:'Precision Lock (120 s): reveals 520 m around him, marks enemies, and boosts ships, AA, and artillery (+18% range and damage for 25 s). [E]',
-    u:'Aegis Shield (300 s): shields friendly buildings and ships (-25% damage taken) while AA, coastal, and naval units fire 25% faster with +18% range for 25 s. [Shift+E]'},
+    a:'Last Stand — Precision Lock (120 s): drops a pop-up radar tower and 2 AT missile teams, reveals and marks all enemies in range for bonus-damage fire, and boosts ships, AA, and artillery. [E]'},
   KR:{p:'Firepower Tech: artillery gains +12% range and +18% fire rate, and War Factories build 18% faster.',
-    a:'Firestorm Answer (120 s): pick a spot for an instant 3-shell counter-barrage, then artillery fire 20% faster with +18% range for 25 s. [E]',
-    u:'Tech Overdrive (300 s): War Factories build 45% faster for 25 s, and tanks, artillery, and aircraft gain +20% fire rate and +15% damage. [Shift+E]'},
+    a:'Last Stand — Firestorm Answer (120 s): calls 1 artillery unit and 3 infantry, fires an instant 3-shell counter-barrage at attackers, and boosts artillery fire rate and range for 25 s. [E]'},
   PK:{p:'Armor Killbox: anti-tank teams and tanks holding still or in cover deal 18% more damage. Airfields rearm jets 50% faster.',
-    a:'Killbox Ambush (120 s): pick a spot to scatter 5 hidden anti-tank mines while boosting tanks and AT teams (+20% damage and fire rate for 25 s). [E]',
-    u:'Swift Retort (300 s): deploys 4 anti-tank teams beside him and gives tanks and aircraft +25% damage and +18% speed for 25 s. [Shift+E]'},
+    a:'Last Stand — Killbox Ambush (120 s): buries 4 hidden AT mines in a ring, springs 3 stealthy AT teams from cover, and boosts tanks and AT teams (+20% damage and fire rate for 25 s). [E]'},
   SA:{p:'War Chest: earns +$5/s while alive. Airfields rearm parked jets 50% faster.',
-    a:'Royal Air Umbrella (120 s): reveals 460 m around him and boosts AA and aircraft (+18% range and +20% damage for 25 s). [E]',
-    u:'Joint Forces Surge (300 s): delivers $1,500 instantly and speeds up base-wide production by 35% for 25 s. [Shift+E]'},
+    a:'Last Stand — Royal Air Umbrella (120 s): grants +$800 instant cash, calls 1 heavy AA vehicle and 3 guards, reveals the sky, and boosts AA and aircraft for 25 s. [E]'},
   AE:{p:'Precision Engineering: War Factories and Airfields build 20% faster. Vehicles and aircraft take 18% less missile/AT damage and mend 6 HP/s.',
-    a:'Precision Command (120 s): pick a spot to reveal and mark enemies for 15 s while boosting vehicles and aircraft (+20% damage and fire rate for 25 s). [E]',
-    u:'Contract Rush (300 s): jumps every queued item in your Barracks, Factories, and Airfields ahead by 65% and deploys 4 infantry beside him. [Shift+E]'},
+    a:'Last Stand — Precision Command (120 s): deploys 2 tanks, advances all active build queues by 35%, reveals and marks enemies, and boosts vehicles and aircraft for 25 s. [E]'},
   TR:{p:'Drone Mastery: drones fly 15% faster and fire 15% faster; drones and artillery deal 15% more damage to marked targets.',
-    a:'Drone Hunt (120 s): pick a target area to reveal and mark it, and launch 2 strike drones toward it. [E]',
-    u:'Combined Assault (300 s): spawns 3 strike drones and 4 infantry beside him, speeds War Factory builds by 40%, and boosts your forces +18% damage for 25 s. [Shift+E]'},
+    a:'Last Stand — Drone Hunt (120 s): reveals and marks the target area, launches 2 armed drones plus 3 commandos, and marks enemies around the target for 20 s. [E]'},
   EG:{p:'Armored Reserves: infantry and tanks cost 10% less while he is alive. Vehicles mend 5 HP/s and ground units shake off fear faster.',
-    a:'Crossing Smoke (120 s): pick a spot to lay a 3-cloud smoke curtain while tanks and infantry gain +20% speed and immunity to pinning fire for 20 s. [E]',
-    u:'Armored Corps Push (300 s): deploys 6 infantry beside him, and tanks gain +20% damage, -20% damage taken, and fearless morale for 25 s. [Shift+E]'}
+    a:'Last Stand — Crossing Smoke (120 s): lays a 3-cloud smoke wall, calls 1 tank and 4 infantry with combat buffs, and surges tanks and infantry unpinned for 20 s. [E]'}
 };
 const LDU=[],LDKT=[];   // living leader unit per team / faction key | null (rebuilt by ldTick; host only)
 let LD_ACC=0,LD_ACC2=0;
@@ -12063,237 +12041,134 @@ function _ldSmoke(team,x,y,r,dur){
   FXE('smoke',[x|0,y|0,r],team);
 }
 
-/* ---- cast active [E] or ultimate [Shift+E] ---- */
+/* ---- cast Last Stand [E] ---- */
 function ldCast(team,k,x,y){
   const T=G.teams[team],u=LDU[team],fac=LDKT[team];
-  if(!T||!u||u.dead||!fac)return false;
-  const S=LDS[fac],L=ldState(T),ai=!!T.ai,slot=k==='u'?'c2':'c1',A=S[k==='u'?'u':'a'];
-  if(L[slot]>G.t){if(!ai)log(team,`${A.n}: ready in ${Math.ceil(L[slot]-G.t)} s.`,'w');return false;}
-  const nm=ldrName(fac),dur=A.dur||25,r=A.r||320,r2=r*r,E=G.ents;
-  const needAim=(k==='a'&&A.aim);
-  if(needAim&&!(x>0||y>0))return false;
-  if(k==='a'){
-    let n=0;
-    if(fac==='IR'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s&&e.s.dom==='ground'&&e.kind!=='harv'&&e.kind!=='dozer'){e.insT=G.t+dur;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('halo',[u.x|0,u.y|0,r*.55,0xa6ffc8],team);FXE('txt',[u.x|0,u.y|0,'SERMON',team,-2]);
-      log(team,`${nm} raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${dur} s (+20% ROF, +15% speed, no suppression).`,'r:hab');
-    }else if(fac==='RS'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)){e.hp=Math.min(e.max,e.hp+e.max*.15);e.supp=0;e.insT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.25;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'STEADFAST LINE',team,-2]);
-      log(team,`${nm}: Steadfast Line! ${n} infantry healed 15%, unpinned, and deal +25% damage for ${dur} s.`,'r:hab');
-    }else if(fac==='DW'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isInf(e.s)||e.s.armor==='light'||/Technical/.test(e.s.name||''))){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'HIGHLAND RALLY',team,-2]);
-      log(team,`${nm}: Highland Rally! ${n} raiders surge faster and fire rapidly for ${dur} s.`,'r:hab');
-    }else if(fac==='RV'){
-      for(const e of E){if(e.dead||e.team!==team)continue;
-        if(e.isB){e.hp=Math.min(e.max,e.hp+220);n++;}else if(e.s.dom==='ground'){e.insT=G.t+dur;e.supp=0;e.fear=0;e.ldrDefT=G.t+dur;n++;}}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'SHRINE GUARD',team,-2]);
-      log(team,`${nm}: Shrine Guard! Ground units fearless and Inspired; buildings repaired.`,'r:hab');
-    }else if(fac==='OB'){
-      _ldSmoke(team,u.x,u.y,110,14);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)){e.ldrRofT=G.t+dur;e.ldrSpdT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'ALLEY AMBUSH',team,-2]);
-      log(team,`${nm}: Alley Ambush! Cover smoke deployed and ${n} infantry strike fast for ${dur} s.`,'r:hab');
-    }else if(fac==='US'){
-      _ldAddReveal(T,x,y,r,15);n=_ldMarkArea(team,x,y,r,15,false);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||e.s.dom==='air')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;}
-      FXE('halo',[x|0,y|0,r,S.col],team);FXE('txt',[x|0,y|0,'SHOCK & AWE',team,-2]);
-      log(team,`${nm}: Shock and Awe! Target area revealed & ${n} enemies marked; armor & air +20% damage.`,'r:hab');
-    }else if(fac==='GB'){
-      for(const e of E){if(e.dead||e.team!==team)continue;
-        if(!e.isB&&e.s.dom==='ground'){e.ldrDefT=G.t+dur;e.ldrRofT=G.t+dur;e.fear=0;e.supp=0;n++;}else if(e.isB&&(e.kind==='turret'||e.kind==='sam'||e.kind==='bunker')){e.ldrDefT=G.t+dur;n++;}}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'HOLD THE LINE',team,-2]);
-      log(team,`${nm}: Hold the Line! ${n} defenders take 22% less damage and fire faster for ${dur} s.`,'r:hab');
-    }else if(fac==='FR'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isVeh(e.s)||e.s.dom==='air')){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.15;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'RAPID STRIKE',team,-2]);
-      log(team,`${nm}: Rapid Strike! ${n} vehicles and aircraft surge faster and hit harder for ${dur} s.`,'r:hab');
-    }else if(fac==='DE'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isVeh(e.s)){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.fear=0;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'MISSION COMMAND',team,-2]);
-      log(team,`${nm}: Mission Command! ${n} armored vehicles push faster and fire rapidly for ${dur} s.`,'r:hab');
-    }else if(fac==='IL'){
-      G.shields=G.shields||[];G.shields.push({team,x:u.x,y:u.y,r,t:G.t+dur,k:.55});
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team){e.jamSlow=0;e.fear=0;e.supp=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'IRON SHIELD',team,-2]);
-      log(team,`${nm}: Iron Shield! Defensive dome absorbs 45% damage for ${dur} s.`,'r:hab');
-    }else if(fac==='UA'){
-      _ldAddReveal(T,x,y,r,15);_ldMarkArea(team,x,y,r,15,false);n=_ldSpawnDrones(T,u,4,x,y);
-      FXE('halo',[x|0,y|0,r*.7,S.col],team);FXE('txt',[u.x|0,u.y|0,'DRONE SWARM',team,-2]);
-      log(team,`${nm}: Drone Swarm! ${n} strike drones launched onto target area.`,'r:hab');
-    }else if(fac==='RU'){
-      _ldSmoke(team,u.x,u.y,150,dur);G.shields=G.shields||[];G.shields.push({team,x:u.x,y:u.y,r,t:G.t+dur,k:.75});
-      n=_ldMarkArea(team,u.x,u.y,r,dur,true);
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'MASKIROVKA',team,-2]);
-      log(team,`${nm}: Maskirovka! Wide smoke & jamming shroud hides friendly troops and scrambles ${n} enemies.`,'r:hab');
-    }else if(fac==='CN'){
-      n=_ldMarkArea(team,u.x,u.y,r,dur,true);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isVeh(e.s)){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'INFO DOMINANCE',team,-2]);
-      log(team,`${nm}: Information Dominance! Jammed & marked ${n} enemies; vehicles +20% fire.`,'r:hab');
-    }else if(fac==='KP'){
-      for(const e of E){if(e.dead||e.isB||e.team!==team||!e.s||!_ldIsArtyOrRkt(e.s))continue;
-        n++;e.ordT=G.t+dur;addStrike(x+simRnd(-55,55),y+simRnd(-55,55),2.3+Math.min(1.6,n*.05),(e.s.splash||55)+6,Math.round((e.s.dmg||72)*3),team,'');}
-      if(!n){if(!ai)log(team,"Supreme Commander's Order: you have no artillery or rocket units.",'w');return false;}
-      for(let i=0;i<4;i++){const a=i*1.571+.4;FXE('flag',[(u.x+Math.cos(a)*70)|0,(u.y+Math.sin(a)*70)|0,team,10],team);}
-      FXE('halo',[u.x|0,u.y|0,r,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'SUPREME ORDER',team,-2]);
-      log(team,`${nm} gives the order. ${n} artillery units fire together, then fire faster and farther for ${dur} s.`,'r:hab');
-    }else if(fac==='IN'){
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s.dom==='ground'){e.ldrSpdT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'COLD START',team,-2]);
-      log(team,`${nm}: Cold Start! ${n} ground units surge forward with +20% speed and damage.`,'r:hab');
-    }else if(fac==='JP'){
-      _ldAddReveal(T,u.x,u.y,r,20);_ldMarkArea(team,u.x,u.y,r,20,false);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.dom==='naval'||e.s.cls==='aa'||_ldIsArtyOrRkt(e.s))){e.ldrRngT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.18;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'PRECISION LOCK',team,-2]);
-      log(team,`${nm}: Precision Lock! Area revealed & marked; ${n} ships, AA, and artillery boosted.`,'r:hab');
-    }else if(fac==='KR'){
-      for(let i=0;i<3;i++)addStrike(x+simRnd(-50,50),y+simRnd(-50,50),1.4+i*.3,75,260,team,'');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&_ldIsArtyOrRkt(e.s)){e.ldrRofT=G.t+dur;e.ldrRngT=G.t+dur;n++;}
-      FXE('halo',[x|0,y|0,110,S.col],team);FXE('txt',[x|0,y|0,'FIRESTORM',team,-2]);
-      log(team,`${nm}: Firestorm Answer! Counter-barrage inbound and ${n} artillery boosted for ${dur} s.`,'r:hab');
-    }else if(fac==='PK'){
-      if(!G.mines)G.mines=[];let laid=0;
-      for(let i=0;i<5;i++){const a=i*1.2566,mx=x+Math.cos(a)*46,my=y+Math.sin(a)*46;if(passXY('ground',mx,my)){G.mines.push({x:mx|0,y:my|0,team,arm:G.t+2,dt:{}});laid++;}}
-      if(laid)G.mineV=(G.mineV|0)+1;
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||e.kind==='at'||e.kind==='atk')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;n++;}
-      FXE('halo',[x|0,y|0,90,S.col],team);FXE('txt',[x|0,y|0,'KILLBOX AMBUSH',team,-2]);
-      log(team,`${nm}: Killbox Ambush! ${laid} hidden AT mines laid and ${n} tanks/AT teams boosted.`,'r:hab');
-    }else if(fac==='SA'){
-      _ldAddReveal(T,u.x,u.y,r,20);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='aa'||e.s.dom==='air')){e.ldrRngT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;n++;}
-      FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'AIR UMBRELLA',team,-2]);
-      log(team,`${nm}: Royal Air Umbrella! Sky revealed and ${n} AA & aircraft boosted for ${dur} s.`,'r:hab');
-    }else if(fac==='AE'){
-      _ldAddReveal(T,x,y,r,15);n=_ldMarkArea(team,x,y,r,15,false);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isVeh(e.s)||e.s.dom==='air')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
-      FXE('halo',[x|0,y|0,r,S.col],team);FXE('txt',[x|0,y|0,'PRECISION CMD',team,-2]);
-      log(team,`${nm}: Precision Command! ${n} targets marked; vehicles & aircraft hit 20% harder.`,'r:hab');
-    }else if(fac==='TR'){
-      _ldAddReveal(T,x,y,r,18);_ldMarkArea(team,x,y,r,18,false);n=_ldSpawnDrones(T,u,2,x,y);
-      FXE('halo',[x|0,y|0,r*.8,S.col],team);FXE('txt',[x|0,y|0,'DRONE HUNT',team,-2]);
-      log(team,`${nm}: Drone Hunt! Target revealed & marked; ${n} strike drones dispatched.`,'r:hab');
-    }else if(fac==='EG'){
-      for(let i=-1;i<=1;i++)_ldSmoke(team,x+i*75,y,95,18);
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||isInf(e.s))){e.ldrSpdT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
-      FXE('halo',[x|0,y|0,120,S.col],team);FXE('txt',[x|0,y|0,'CROSSING SMOKE',team,-2]);
-      log(team,`${nm}: Crossing Smoke! 3-cloud screen laid and ${n} tanks/infantry surge unpinned.`,'r:hab');
-    }
+  if(!T||!u||u.dead||!fac||k==='u')return false;
+  const S=LDS[fac],L=ldState(T),ai=!!T.ai,A=S.a;
+  if(L.c1>G.t){if(!ai)log(team,`${A.n}: ready in ${Math.ceil(L.c1-G.t)} s.`,'w');return false;}
+  const nm=ldrName(fac),dur=A.dur||25,r=A.r||320,E=G.ents;
+  const clamp=(v,lim)=>Math.max(60,Math.min(lim-60,v));
+  let tx=+x||0,ty=+y||0;
+  if(!(tx>0||ty>0)){
+    const foe=typeof _ldNearestEnemy==='function'?_ldNearestEnemy(team,u.x,u.y):null;
+    tx=foe?foe.x:clamp(u.x+120,MAPW);ty=foe?foe.y:clamp(u.y,MAPH);
   }else{
-    // Ultimate [Shift+E]
-    if(fac==='IR'){
-      const n=ldMuster(T,u,A.k,A.cap);
-      FXE('halo',[u.x|0,u.y|0,200,S.col],team);FXE('txt',[u.x|0,u.y|0,'CALL TO ARMS',team,-2]);
-      log(team,`Call to Arms! ${n} volunteer riflemen muster around ${nm} and at your Barracks.`,'r:hab');
-    }else if(fac==='RS'){
-      const n=ldMuster(T,u,A.k,A.cap,['tunnel','fort','barracks']);
-      FXE('halo',[u.x|0,u.y|0,220,S.col],team);FXE('txt',[u.x|0,u.y|0,'HIDDEN RESERVES',team,-2]);
-      log(team,`Hidden Reserves! ${n} fighters emerge from cover, Tunnels, and Barracks.`,'r:hab');
-    }else if(fac==='DW'){
-      let n=ldSpawn(T,u.x,u.y,4,'inf')+ldSpawn(T,u.x,u.y,2,'tank');
-      const foe=_ldNearestEnemy(team,u.x,u.y);
-      if(foe)for(const e of E)if(!e.dead&&e.team===team&&(_ldIsArtyOrRkt(e.s)||e.kind==='coast')){addStrike(foe.x+simRnd(-55,55),foe.y+simRnd(-55,55),2.2,68,210,team,'');n++;}
-      FXE('halo',[u.x|0,u.y|0,240,S.col],team);FXE('txt',[u.x|0,u.y|0,'RED SEA STORM',team,-2]);
-      log(team,`Red Sea Storm! Raiders and technicals surge forward with a coordinated rocket salvo.`,'r:hab');
-    }else if(fac==='RV'){
-      const n=ldMuster(T,u,2,12,['barracks'],'inf')+ldMuster(T,u,1,8,['barracks'],'at');
-      FXE('halo',[u.x|0,u.y|0,220,S.col],team);FXE('txt',[u.x|0,u.y|0,'BRIGADE CALL-UP',team,-2]);
-      log(team,`Brigade Call-Up! ${n} riflemen and anti-tank teams rally around ${nm} and Barracks.`,'r:hab');
-    }else if(fac==='OB'){
-      const n=ldMuster(T,u,A.k,A.cap,['tunnel']);
-      FXE('halo',[u.x|0,u.y|0,220,S.col],team);FXE('txt',[u.x|0,u.y|0,'UNDERGROUND SURGE',team,-2]);
-      log(team,`Underground Surge! ${n} fighters emerge beside ${nm} and out of every Tunnel.`,'r:hab');
-    }else if(fac==='US'){
-      L.mm=G.t+dur;const n=ldSpawn(T,u.x,u.y,6,'inf')+ldSpawn(T,u.x,u.y,2,'at');
-      FXE('halo',[u.x|0,u.y|0,250,S.col],team);FXE('txt',[u.x|0,u.y|0,'AIR-LAND SURGE',team,-2]);
-      log(team,`Air-Land Surge! ${n} troops deployed; Factories and Airfields build 40% faster for ${dur} s.`,'r:hab');
-    }else if(fac==='GB'){
-      const n=ldSpawn(T,u.x,u.y,4,'inf')+ldSpawn(T,u.x,u.y,2,'recon');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'COMBINED OPS',team,-2]);
-      log(team,`Combined Ops! ${n} scouts and infantry dropped; air, sea, and land boosted +20%.`,'r:hab');
-    }else if(fac==='FR'){
-      const n=ldSpawn(T,u.x,u.y,2,'apc')+ldSpawn(T,u.x,u.y,4,'inf');T.charge=(T.charge||0)+30;
-      FXE('halo',[u.x|0,u.y|0,240,S.col],team);FXE('txt',[u.x|0,u.y|0,'FORCE PROJECTION',team,-2]);
-      log(team,`Force Projection! ${n} rapid-reaction units arrived and Strike Center charged +30 s.`,'r:hab');
-    }else if(fac==='DE'){
-      L.mm=G.t+dur;let n=0;
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isVeh(e.s)){e.hp=Math.min(e.max,e.hp+e.max*.3);e.crit=0;n++;}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'BREAKTHROUGH',team,-2]);
-      log(team,`Armored Breakthrough! ${n} vehicles repaired 30%; Factories build 50% faster for ${dur} s.`,'r:hab');
-    }else if(fac==='IL'){
-      const foe=_ldNearestEnemy(team,u.x,u.y),tx=foe?foe.x:MAPW/2,ty=foe?foe.y:MAPH/2;
-      _ldAddReveal(T,tx,ty,600,20);
-      for(let i=0;i<4;i++)addStrike(tx+simRnd(-95,95),ty+simRnd(-95,95),1.8+i*.4,90,340,team,'');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.kind==='jet'){e.ammo=e.s.ammo;e.rt=0;}
-      FXE('halo',[tx|0,ty|0,220,S.col],team);FXE('txt',[tx|0,ty|0,'DECISIVE STRIKE',team,-2]);
-      log(team,`Decisive Strike! Enemy zone revealed, 4 precision strikes inbound, and jets rearmed.`,'r:hab');
-    }else if(fac==='UA'){
-      T.credits+=1000;
-      for(const e of E){if(e.dead||e.team!==team)continue;if(e.isB)e.hp=Math.min(e.max,e.hp+e.max*.2);else if(isInf(e.s)){e.insT=G.t+dur;e.supp=0;}}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'STAND TOGETHER',team,-2]);
-      log(team,`Stand Together! +$1,000 emergency funds, buildings repaired 20%, and all infantry Inspired.`,'r:hab');
-    }else if(fac==='RU'){
-      let made=0;for(const b of E)if(b.isB&&b.team===team&&!b.dead&&b.built>=1&&b.kind==='factory'&&made<A.cap){made+=ldSpawn(T,b.x,b.y+(b.size||40)/2+30,1,'tank');}
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||_ldIsArtyOrRkt(e.s))){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'STEAMROLLER',team,-2]);
-      log(team,`Steel Steamroller! ${made} reserve tanks rolled out; armor & artillery +20% fire.`,'r:hab');
-    }else if(fac==='CN'){
-      L.mm=G.t+dur;const n=ldMuster(T,u,A.k,A.cap);
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'TOTAL INDUSTRY',team,-2]);
-      log(team,`Total Industry! Production 50% faster and 20% cheaper for ${dur} s; ${n} infantry rallied.`,'r:hab');
-    }else if(fac==='KP'){
-      L.mm=G.t+dur;const n=ldMuster(T,u,A.k,A.cap);
-      FXE('halo',[u.x|0,u.y|0,260,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'MASS MOBILIZATION',team,-2]);
-      log(team,`Mass Mobilization! For ${dur} s infantry train 50% faster and 25% cheaper; ${n} guards formed.`,'r:hab');
-    }else if(fac==='IN'){
-      L.mm=G.t+dur;const n=ldMuster(T,u,A.k,A.cap);
-      FXE('halo',[u.x|0,u.y|0,240,S.col],team);FXE('txt',[u.x|0,u.y|0,'MOBILIZATION',team,-2]);
-      log(team,`National Mobilization! Base builds 45% faster for ${dur} s; ${n} rapid-response troops formed.`,'r:hab');
-    }else if(fac==='JP'){
-      L.shT=G.t+dur;
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.dom==='naval'||e.s.cls==='aa'||e.kind==='coast')){e.ldrRofT=G.t+dur;e.ldrRngT=G.t+dur;}
-      FXE('halo',[u.x|0,u.y|0,280,S.col],team);FXE('txt',[u.x|0,u.y|0,'AEGIS SHIELD',team,-2]);
-      log(team,`Aegis Shield! Ships & buildings shielded 25%; AA, coastal, and naval units supercharged.`,'r:hab');
-    }else if(fac==='KR'){
-      L.mm=G.t+dur;
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||_ldIsArtyOrRkt(e.s)||e.s.dom==='air')){e.ldrRofT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.15;}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'TECH OVERDRIVE',team,-2]);
-      log(team,`Tech Overdrive! War Factories 45% faster; armor, artillery, and aircraft supercharged.`,'r:hab');
-    }else if(fac==='PK'){
-      const n=ldSpawn(T,u.x,u.y,4,'at');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||e.s.dom==='air')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.25;e.ldrSpdT=G.t+dur;}
-      FXE('halo',[u.x|0,u.y|0,240,S.col],team);FXE('txt',[u.x|0,u.y|0,'SWIFT RETORT',team,-2]);
-      log(team,`Swift Retort! ${n} AT teams deployed; tanks and aircraft hit 25% harder and move faster.`,'r:hab');
-    }else if(fac==='SA'){
-      T.credits+=1500;L.mm=G.t+dur;
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'JOINT SURGE',team,-2]);
-      log(team,`Joint Forces Surge! +$1,500 delivered and base-wide production 35% faster for ${dur} s.`,'r:hab');
-    }else if(fac==='AE'){
-      let qn=0;for(const b of E)if(b.isB&&b.team===team&&!b.dead&&b.q&&b.q.length){const bf=(b.ofac&&FACTIONS[b.ofac])?b.ofac:T.fac,st=stats(bf,b.q[0].kind);b.q[0].t+=prodTime(T,st)*.65;qn++;}
-      const n=ldSpawn(T,u.x,u.y,4,'inf');
-      FXE('halo',[u.x|0,u.y|0,240,S.col],team);FXE('txt',[u.x|0,u.y|0,'CONTRACT RUSH',team,-2]);
-      log(team,`Contract Rush! ${qn} active queues surged forward 65% and ${n} infantry arrived.`,'r:hab');
-    }else if(fac==='TR'){
-      L.mm=G.t+dur;const foe=_ldNearestEnemy(team,u.x,u.y),tx=foe?foe.x:u.x+180,ty=foe?foe.y:u.y;
-      const n=_ldSpawnDrones(T,u,3,tx,ty)+ldSpawn(T,u.x,u.y,4,'inf');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.18;}
-      FXE('halo',[u.x|0,u.y|0,250,S.col],team);FXE('txt',[u.x|0,u.y|0,'COMBINED ASSAULT',team,-2]);
-      log(team,`Combined Assault! ${n} drones & troops deployed; factories 40% faster and +18% damage.`,'r:hab');
-    }else if(fac==='EG'){
-      const n=ldSpawn(T,u.x,u.y,6,'inf');
-      for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s.cls==='tank'){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrDefT=G.t+dur;e.fear=0;e.supp=0;}
-      FXE('halo',[u.x|0,u.y|0,260,S.col],team);FXE('txt',[u.x|0,u.y|0,'ARMORED PUSH',team,-2]);
-      log(team,`Armored Corps Push! ${n} infantry deployed; tanks hit 20% harder and hold fearless.`,'r:hab');
-    }
+    tx=clamp(tx,MAPW);ty=clamp(ty,MAPH);
   }
-  if(k==='a'&&typeof asymOnLastStand==='function')asymOnLastStand(team,fac,u,x,y);
-  L[slot]=G.t+A.cd;return true;
+  let n=0;
+  if(fac==='IR'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s&&e.s.dom==='ground'&&e.kind!=='harv'&&e.kind!=='dozer'){e.insT=G.t+dur;e.supp=0;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('halo',[u.x|0,u.y|0,r*.55,0xa6ffc8],team);FXE('txt',[u.x|0,u.y|0,'SERMON',team,-2]);
+    log(team,`${nm} raises his hand: "Labbaik ya Hussein!" ${n} units are Inspired for ${dur} s (+20% ROF, +15% speed, no suppression).`,'r:hab');
+  }else if(fac==='RS'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)){e.hp=Math.min(e.max,e.hp+e.max*.15);e.supp=0;e.insT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.25;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'STEADFAST LINE',team,-2]);
+    log(team,`${nm}: Steadfast Line! ${n} infantry healed 15%, unpinned, and deal +25% damage for ${dur} s.`,'r:hab');
+  }else if(fac==='DW'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isInf(e.s)||e.s.armor==='light'||/Technical/.test(e.s.name||''))){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'HIGHLAND RALLY',team,-2]);
+    log(team,`${nm}: Highland Rally! ${n} raiders surge faster and fire rapidly for ${dur} s.`,'r:hab');
+  }else if(fac==='RV'){
+    for(const e of E){if(e.dead||e.team!==team)continue;
+      if(e.isB){e.hp=Math.min(e.max,e.hp+220);n++;}else if(e.s.dom==='ground'){e.insT=G.t+dur;e.supp=0;e.fear=0;e.ldrDefT=G.t+dur;n++;}}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'SHRINE GUARD',team,-2]);
+    log(team,`${nm}: Shrine Guard! Ground units fearless and Inspired; buildings repaired.`,'r:hab');
+  }else if(fac==='OB'){
+    _ldSmoke(team,u.x,u.y,110,14);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)){e.ldrRofT=G.t+dur;e.ldrSpdT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'ALLEY AMBUSH',team,-2]);
+    log(team,`${nm}: Alley Ambush! Cover smoke wall deployed and ${n} infantry strike fast for ${dur} s.`,'r:hab');
+  }else if(fac==='US'){
+    _ldAddReveal(T,tx,ty,r,15);n=_ldMarkArea(team,tx,ty,r,15,false);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||e.s.dom==='air')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;}
+    FXE('halo',[tx|0,ty|0,r,S.col],team);FXE('txt',[tx|0,ty|0,'SHOCK & AWE',team,-2]);
+    log(team,`${nm}: Shock and Awe! Target area revealed & ${n} enemies marked; armor & air +20% damage.`,'r:hab');
+  }else if(fac==='GB'){
+    for(const e of E){if(e.dead||e.team!==team)continue;
+      if(!e.isB&&e.s.dom==='ground'){e.ldrDefT=G.t+dur;e.ldrRofT=G.t+dur;e.fear=0;e.supp=0;n++;}else if(e.isB&&(e.kind==='turret'||e.kind==='sam'||e.kind==='bunker')){e.ldrDefT=G.t+dur;n++;}}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'HOLD THE LINE',team,-2]);
+    log(team,`${nm}: Hold the Line! ${n} defenders take 22% less damage and fire faster for ${dur} s.`,'r:hab');
+  }else if(fac==='FR'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isVeh(e.s)||e.s.dom==='air')){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.15;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'RAPID STRIKE',team,-2]);
+    log(team,`${nm}: Rapid Strike! ${n} vehicles and aircraft surge faster and hit harder for ${dur} s.`,'r:hab');
+  }else if(fac==='DE'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isVeh(e.s)){e.ldrSpdT=G.t+dur;e.ldrRofT=G.t+dur;e.fear=0;e.supp=0;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'MISSION COMMAND',team,-2]);
+    log(team,`${nm}: Mission Command! ${n} armored vehicles push faster and fire rapidly for ${dur} s.`,'r:hab');
+  }else if(fac==='IL'){
+    G.shields=G.shields||[];G.shields.push({team,x:u.x,y:u.y,r,t:G.t+dur,k:.55});
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team){e.jamSlow=0;e.fear=0;e.supp=0;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'IRON SHIELD',team,-2]);
+    log(team,`${nm}: Iron Shield! Defensive dome absorbs incoming fire for ${dur} s.`,'r:hab');
+  }else if(fac==='UA'){
+    _ldAddReveal(T,tx,ty,r,15);_ldMarkArea(team,tx,ty,r,15,false);n=_ldSpawnDrones(T,u,4,tx,ty);
+    FXE('halo',[tx|0,ty|0,r*.7,S.col],team);FXE('txt',[u.x|0,u.y|0,'DRONE SWARM',team,-2]);
+    log(team,`${nm}: Drone Swarm! ${n} strike drones launched onto target area.`,'r:hab');
+  }else if(fac==='RU'){
+    _ldSmoke(team,u.x,u.y,150,dur);G.shields=G.shields||[];G.shields.push({team,x:u.x,y:u.y,r,t:G.t+dur,k:.75});
+    n=_ldMarkArea(team,u.x,u.y,r,dur,true);
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'MASKIROVKA',team,-2]);
+    log(team,`${nm}: Maskirovka! Wide smoke & jamming shroud hides friendly troops and scrambles ${n} enemies.`,'r:hab');
+  }else if(fac==='CN'){
+    n=_ldMarkArea(team,u.x,u.y,r,dur,true);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&isVeh(e.s)){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'INFO DOMINANCE',team,-2]);
+    log(team,`${nm}: Information Dominance! Jammed & marked ${n} enemies; vehicles +20% fire.`,'r:hab');
+  }else if(fac==='KP'){
+    for(const e of E){if(e.dead||e.isB||e.team!==team||!e.s||!_ldIsArtyOrRkt(e.s))continue;
+      e.ordT=G.t+dur;if(n<3){n++;addStrike(tx+simRnd(-55,55),ty+simRnd(-55,55),2.3+Math.min(1.6,n*.05),(e.s.splash||55)+6,Math.round((e.s.dmg||72)*3),team,'');}}
+    if(!n){for(let i=0;i<2;i++)addStrike(tx+simRnd(-45,45),ty+simRnd(-45,45),1.8+i*.35,75,240,team,'');}
+    for(let i=0;i<4;i++){const a=i*1.571+.4;FXE('flag',[(u.x+Math.cos(a)*70)|0,(u.y+Math.sin(a)*70)|0,team,10],team);}
+    FXE('halo',[u.x|0,u.y|0,r,0xe0402e],team);FXE('txt',[u.x|0,u.y|0,'SUPREME ORDER',team,-2]);
+    log(team,`${nm} gives the order. Guards summoned and ${n||'fallback'} artillery salvo inbound; artillery boosted for ${dur} s.`,'r:hab');
+  }else if(fac==='IN'){
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&e.s.dom==='ground'){e.ldrSpdT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'COLD START',team,-2]);
+    log(team,`${nm}: Cold Start! ${n} ground units surge forward with +20% speed and damage.`,'r:hab');
+  }else if(fac==='JP'){
+    _ldAddReveal(T,u.x,u.y,r,20);_ldMarkArea(team,u.x,u.y,r,20,false);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.dom==='naval'||e.s.cls==='aa'||_ldIsArtyOrRkt(e.s))){e.ldrRngT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.18;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'PRECISION LOCK',team,-2]);
+    log(team,`${nm}: Precision Lock! Area revealed & marked; ${n} ships, AA, and artillery boosted.`,'r:hab');
+  }else if(fac==='KR'){
+    for(let i=0;i<3;i++)addStrike(tx+simRnd(-50,50),ty+simRnd(-50,50),1.4+i*.3,75,260,team,'');
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&_ldIsArtyOrRkt(e.s)){e.ldrRofT=G.t+dur;e.ldrRngT=G.t+dur;n++;}
+    FXE('halo',[tx|0,ty|0,110,S.col],team);FXE('txt',[tx|0,ty|0,'FIRESTORM',team,-2]);
+    log(team,`${nm}: Firestorm Answer! Counter-barrage inbound and ${n} artillery boosted for ${dur} s.`,'r:hab');
+  }else if(fac==='PK'){
+    if(!G.mines)G.mines=[];let laid=0;
+    for(let i=0;i<5;i++){const a=i*1.2566,mx=tx+Math.cos(a)*46,my=ty+Math.sin(a)*46;if(passXY('ground',mx,my)){G.mines.push({x:mx|0,y:my|0,team,arm:G.t+2,dt:{}});laid++;}}
+    if(laid)G.mineV=(G.mineV|0)+1;
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||e.kind==='at'||e.kind==='atk')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;n++;}
+    FXE('halo',[tx|0,ty|0,90,S.col],team);FXE('txt',[tx|0,ty|0,'KILLBOX AMBUSH',team,-2]);
+    log(team,`${nm}: Killbox Ambush! ${laid} hidden AT mines laid and ${n} tanks/AT teams boosted.`,'r:hab');
+  }else if(fac==='SA'){
+    _ldAddReveal(T,u.x,u.y,r,20);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='aa'||e.s.dom==='air')){e.ldrRngT=G.t+dur;e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;n++;}
+    FXE('halo',[u.x|0,u.y|0,r,S.col],team);FXE('txt',[u.x|0,u.y|0,'AIR UMBRELLA',team,-2]);
+    log(team,`${nm}: Royal Air Umbrella! Sky revealed and ${n} AA & aircraft boosted for ${dur} s.`,'r:hab');
+  }else if(fac==='AE'){
+    _ldAddReveal(T,tx,ty,r,15);n=_ldMarkArea(team,tx,ty,r,15,false);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(isVeh(e.s)||e.s.dom==='air')){e.ldrDmgT=G.t+dur;e.ldrDmgK=1.2;e.ldrRofT=G.t+dur;}
+    FXE('halo',[tx|0,ty|0,r,S.col],team);FXE('txt',[tx|0,ty|0,'PRECISION CMD',team,-2]);
+    log(team,`${nm}: Precision Command! ${n} targets marked; vehicles & aircraft hit 20% harder.`,'r:hab');
+  }else if(fac==='TR'){
+    _ldAddReveal(T,tx,ty,r,18);_ldMarkArea(team,tx,ty,r,18,false);n=_ldSpawnDrones(T,u,2,tx,ty);
+    FXE('halo',[tx|0,ty|0,r*.8,S.col],team);FXE('txt',[tx|0,ty|0,'DRONE HUNT',team,-2]);
+    log(team,`${nm}: Drone Hunt! Target revealed & marked; ${n} strike drones dispatched.`,'r:hab');
+  }else if(fac==='EG'){
+    for(let i=-1;i<=1;i++)_ldSmoke(team,tx+i*75,ty,95,18);
+    for(const e of E)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='tank'||isInf(e.s))){e.ldrSpdT=G.t+dur;e.insT=G.t+dur;e.supp=0;n++;}
+    FXE('halo',[tx|0,ty|0,120,S.col],team);FXE('txt',[tx|0,ty|0,'CROSSING SMOKE',team,-2]);
+    log(team,`${nm}: Crossing Smoke! 3-cloud screen laid and ${n} tanks/infantry surge unpinned.`,'r:hab');
+  }
+  if(typeof asymOnLastStand==='function')asymOnLastStand(team,fac,u,tx,ty);
+  L.c1=G.t+A.cd;return true;
 }
 
-/* ---- AI: trains its commander once it can afford him (never after permanent death) and casts abilities in combat ---- */
+/* ---- AI: trains its commander once it can afford him (never after permanent death) and casts Last Stand in combat ---- */
 const _LD_FOES=[];
 function ldAI(id,T,mine,en){
   const k=LDKT[id];if(!k||T.ai.t%3)return;const u=LDU[id];
@@ -12301,15 +12176,12 @@ function ldAI(id,T,mine,en){
     if(!T.ldDead&&(T.ai.d||0)>=1&&G.t>240&&(T.rebuy||0)<=G.t&&done(id,'barracks')&&T.credits>=stats(T.fac,'cleric').cost+900&&unitCount(id,'cleric')<1&&T.ai.t%9===0)enqueue(id,'cleric');
     return;
   }
-  const L=ldState(T);if(L.c2>G.t&&L.c1>G.t)return;
-  const lim=LDS[k].a.aim?520:420,lim2=lim*lim,E=G.ents;let fn=0;
+  const L=ldState(T);if(L.c1>G.t)return;
+  const lim=460,lim2=lim*lim,E=G.ents;let fn=0;
   for(let i=0;i<E.length;i++){const e=E[i];if(e.dead||e.isB||e.team===id||ally(e.team,id)||e.team===G.reb||!e.s||e.s.noAttack||!seenBy(id,e))continue;const dx=e.x-u.x,dy=e.y-u.y;if(dx*dx+dy*dy<lim2&&Math.hypot(dx,dy)<lim)_LD_FOES[fn++]=e;}
-  if(fn<3){_LD_FOES.length=0;return;}
-  if(L.c2<=G.t&&fn>=5)ldCast(id,'u');
-  if(L.c1<=G.t){
-    if(LDS[k].a.aim){let best=null,bd=1e18;for(let i=0;i<fn;i++){const e=_LD_FOES[i],dx=e.x-u.x,dy=e.y-u.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=e;}}if(best)ldCast(id,'a',best.x,best.y);}
-    else if(fn>=4)ldCast(id,'a');
-  }
+  if(fn<4){_LD_FOES.length=0;return;}
+  let best=null,bd=1e18;for(let i=0;i<fn;i++){const e=_LD_FOES[i],dx=e.x-u.x,dy=e.y-u.y,d2=dx*dx+dy*dy;if(d2<bd){bd=d2;best=e;}}
+  ldCast(id,'a',best?best.x:0,best?best.y:0);
   _LD_FOES.length=0;
 }
 /* L2 Faction mechanics (orch/reports/factiondesign.md, Abdullah 2026-11-14 "Do all the dev work now"; answers = RECOMMENDED).
@@ -15163,59 +15035,186 @@ function asymSig(team, x, y, tid) {
   return true;
 }
 
+function _asSpawn(team, kind, px, py) {
+  if (typeof addUnit !== 'function') return null;
+  const T = G && G.teams && G.teams[team];
+  if (!T || T.out) return null;
+  const st = typeof stats === 'function' ? stats(T.fac, kind) : null;
+  if (!st) return null;
+  if (st.dom === 'ground' && typeof nearestPassXY === 'function') {
+    const p = nearestPassXY('ground', px, py);
+    if (!p) return null;
+    return addUnit(team, kind, p[0], p[1]);
+  }
+  return addUnit(team, kind, px, py);
+}
+
 function asymOnLastStand(team, fac, u, x, y) {
   if (!G || !u) return;
-  const tx = x > 0 ? x : u.x + 120, ty = y > 0 ? y : u.y;
+  const T = G.teams[team];
+  if (!T || T.out) return;
+  const clamp = (v, lim) => Math.max(60, Math.min(lim - 60, v));
+  const tx = clamp(x > 0 ? x : u.x + 120, MAPW), ty = clamp(y > 0 ? y : u.y, MAPH);
+  const foeVeh = () => {
+    let best = null, bd = 1e18;
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (e.dead || e.isB || ally(e.team, team) || !e.s || e.s.dom !== 'ground' || !isVeh(e.s)) continue;
+      const d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  };
   if (fac === 'IR') {
-    for (let i = 0; i < 4; i++) addUnit(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
-    _tmPush(1.8, () => { if (typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 80, 260, team, ''); addStrike(tx + 35, ty - 25, 1.7, 80, 260, team, ''); } });
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', u.x + (i - 1.5) * 18, u.y + 22);
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    _tmPush(1.8, () => { if (G && !G.over && typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 80, 260, team, ''); addStrike(clamp(tx + 35, MAPW), clamp(ty - 25, MAPH), 1.7, 80, 260, team, ''); } });
   } else if (fac === 'RS') {
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 18);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'at', u.x + (i ? 20 : -20), u.y - 18);
     (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 110, t: G.t + 14 });
     FXE('smoke', [u.x | 0, u.y | 0, 110], team);
-    const tn = G.ents.find(b => b.isB && !b.dead && b.team === team && b.kind === 'tunnel');
-    if (tn) { u.x = tn.x; u.y = tn.y + 30; }
+    let tn = null;
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && b.kind === 'tunnel') { tn = b; if (Math.hypot(b.x - u.x, b.y - u.y) > 90) break; }
+    }
+    if (tn) { u.x = clamp(tn.x, MAPW); u.y = clamp(tn.y + 30, MAPH); }
   } else if (fac === 'DW') {
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'tank', u.x + (i ? 26 : -26), u.y + 20);
     if (typeof addStrike === 'function') addStrike(tx, ty, 1.6, 85, 290, team, '');
   } else if (fac === 'RV') {
-    if (typeof addBld === 'function') addBld(team, 'bunker', u.x, u.y, true);
+    if (typeof addBld === 'function') {
+      const p = typeof nearestPassXY === 'function' ? nearestPassXY('ground', u.x, u.y) : [u.x, u.y];
+      if (p) addBld(team, 'bunker', p[0], p[1], true);
+    }
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 22);
+    _asSpawn(team, 'at', u.x, u.y - 22);
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && (b.x - u.x) * (b.x - u.x) + (b.y - u.y) * (b.y - u.y) <= 360 * 360) b.ldrRofT = G.t + 12;
+    }
   } else if (fac === 'OB') {
+    for (let i = -1; i <= 1; i++) {
+      const sx = clamp(u.x + i * 70, MAPW);
+      (G.smokes = G.smokes || []).push({ team, x: sx, y: u.y, r: 90, t: G.t + 14 });
+      FXE('smoke', [sx | 0, u.y | 0, 90], team);
+    }
     for (let i = 0; i < 4; i++) if (G.asymTrap.length < 24) G.asymTrap.push({ id: G.asymId++, team, x: Math.round(u.x + (i - 1.5) * 35), y: Math.round(u.y + 35), dmg: 160, r: 58, arm: G.t + 1 });
+    const fv = foeVeh(), ax = fv ? clamp(fv.x - Math.cos(fv.ang || 0) * 44, MAPW) : u.x, ay = fv ? clamp(fv.y - Math.sin(fv.ang || 0) * 44, MAPH) : u.y;
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', ax + (i - 1.5) * 14, ay + (i % 2 ? 12 : -12));
   } else if (fac === 'US') {
-    if (typeof addUnit === 'function') addUnit(team, 'ac130', tx, ty);
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', tx + (i - 1.5) * 18, ty + (i % 2 ? 14 : -14));
+    FXE('txt', [tx | 0, ty | 0, 'AC-130 OVERWATCH', team, -2]);
+    for (let i = 0; i < 4; i++) {
+      const ox = clamp(tx + _asRndRange(-48, 48), MAPW), oy = clamp(ty + _asRndRange(-48, 48), MAPH);
+      _tmPush(2 + i * 3, () => { if (G && !G.over && typeof addStrike === 'function') addStrike(ox, oy, 1.1, 68, 220, team, ''); });
+    }
   } else if (fac === 'GB') {
-    if (typeof addStrike === 'function') addStrike(tx, ty, 1.4, 70, 240, team, '');
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'recon', u.x + (i ? 22 : -22), u.y - 16);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'inf', u.x + (i ? 18 : -18), u.y + 18);
+    (T.reveals = T.reveals || []).push({ x: tx, y: ty, r: 380, t: 15 });
+    let struck = 0;
+    for (let i = 0; i < G.ents.length && struck < 3; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !ally(e.team, team) && e.s && (e.x - tx) * (e.x - tx) + (e.y - ty) * (e.y - ty) <= 420 * 420) {
+        if (typeof addStrike === 'function') addStrike(e.x, e.y, 1.2 + struck * 0.25, 58, 190, team, '');
+        struck++;
+      }
+    }
   } else if (fac === 'FR') {
-    addUnit(team, 'tank', u.x + 25, u.y);
+    const tk = _asSpawn(team, 'tank', u.x + 25, u.y);
+    if (tk) tk.ldrSpdT = G.t + 12;
+    for (let i = 0; i < 3; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 20); if (r) r.ldrSpdT = G.t + 12; }
+    (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 95, t: G.t + 10 });
+    FXE('smoke', [u.x | 0, u.y | 0, 95], team);
   } else if (fac === 'DE') {
-    addUnit(team, 'tank', u.x + 25, u.y);
+    _asSpawn(team, 'tank', u.x + 26, u.y);
+    _asSpawn(team, 'dozer', u.x - 26, u.y);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && e.team === team && e.s && isVeh(e.s)) { e.hp = Math.min(e.max, e.hp + e.max * 0.25); e.crit = 0; }
+    }
   } else if (fac === 'IL') {
     (G.shields = G.shields || []).push({ team, x: u.x, y: u.y, r: 220, t: G.t + 12, k: 0.25 });
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 18);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && e.team === team && e.kind === 'jet' && e.s) { e.ammo = e.s.ammo; e.rt = 0; }
+    }
   } else if (fac === 'UA') {
-    for (let i = 0; i < 4; i++) addUnit(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && e.kind === 'drone' && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) <= 360 * 360) {
+        if (typeof applyDmg === 'function') applyDmg(e, 999, 'flak', team, u);
+      }
+    }
   } else if (fac === 'RU') {
+    _asSpawn(team, 'tank', u.x + 28, u.y);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'inf', u.x + (i ? 16 : -16), u.y + 20);
     for (let i = 0; i < 3; i++) if (G.asymDecoy.length < ASYM_DECOY_MAX) G.asymDecoy.push({ id: G.asymId++, team, k: 'tank', x: Math.round(u.x + (i - 1) * 30), y: Math.round(u.y + 20), hp: 1 });
+    (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 120, t: G.t + 14 });
+    FXE('smoke', [u.x | 0, u.y | 0, 120], team);
+    if (typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 72, 220, team, ''); addStrike(clamp(tx + 36, MAPW), clamp(ty - 24, MAPH), 1.8, 72, 220, team, ''); }
   } else if (fac === 'CN') {
-    for (const e of G.ents) if (!e.dead && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) < 320 * 320) e.stun = Math.max(e.stun || 0, G.t + 5);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) < 320 * 320) e.stun = Math.max(e.stun || 0, G.t + 5);
+    }
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 20);
+    _asSpawn(team, 'apc', u.x + 28, u.y);
   } else if (fac === 'KP') {
-    if (typeof addStrike === 'function') addStrike(tx, ty, 1.4, 80, 250, team, '');
+    FXE('txt', [u.x | 0, u.y | 0, 'LAST STAND SIREN!', team, -2]);
+    for (let i = 0; i < 6; i++) _asSpawn(team, 'inf', u.x + (i - 2.5) * 14, u.y + (i % 2 ? 16 : -16));
   } else if (fac === 'IN') {
-    addUnit(team, 'tank', u.x + 22, u.y);
+    for (let i = 0; i < 4; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 18); if (r) { r.insT = G.t + 16; r.ldrSpdT = G.t + 16; } }
+    const tk = _asSpawn(team, 'tank', u.x + 26, u.y);
+    if (tk) { tk.insT = G.t + 16; tk.ldrSpdT = G.t + 16; }
   } else if (fac === 'JP') {
-    if (G.asymToy.length < ASYM_TOY_MAX) G.asymToy.push({ id: G.asymId++, k: 'radar', x: Math.round(u.x + 30), y: Math.round(u.y), owner: team, hp: 420, max: 420, dead: 0, cap: 0, pingT: 0 });
+    if (G.asymToy.length < ASYM_TOY_MAX) G.asymToy.push({ id: G.asymId++, k: 'radar', x: Math.round(clamp(u.x + 30, MAPW)), y: Math.round(u.y), owner: team, hp: 420, max: 420, dead: 0, cap: 0, pingT: 0 });
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'at', u.x + (i ? 18 : -18), u.y + 20);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) <= 460 * 460) e.mark = Math.max(e.mark || 0, G.t + 16);
+    }
   } else if (fac === 'KR') {
-    addUnit(team, 'arty', u.x + 28, u.y);
+    _asSpawn(team, 'arty', u.x + 28, u.y);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
   } else if (fac === 'PK') {
-    for (let i = 0; i < 4; i++) (G.mines = G.mines || []).push({ x: Math.round(u.x + Math.cos(i * 1.57) * 44), y: Math.round(u.y + Math.sin(i * 1.57) * 44), team, arm: G.t + 1, dt: {} });
+    G.mines = G.mines || [];
+    for (let i = 0; i < 4; i++) G.mines.push({ x: Math.round(u.x + Math.cos(i * 1.57) * 44), y: Math.round(u.y + Math.sin(i * 1.57) * 44), team, arm: G.t + 1, dt: {} });
+    G.mineV = (G.mineV | 0) + 1;
+    for (let i = 0; i < 3; i++) { const a = _asSpawn(team, 'at', u.x + (i - 1) * 18, u.y + 22); if (a) a.stlT = G.t + 14; }
   } else if (fac === 'SA') {
-    G.teams[team].credits += 800;
-    addUnit(team, 'aa', u.x + 28, u.y);
+    T.credits += 800;
+    _asSpawn(team, 'aa', u.x + 28, u.y);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
   } else if (fac === 'AE') {
-    addUnit(team, 'tank', u.x + 24, u.y);
-    for (const b of G.ents) if (b.isB && !b.dead && b.team === team && b.q && b.q.length) b.q[0].t += 8;
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'tank', u.x + (i ? 26 : -26), u.y + 18);
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && b.q && b.q.length) {
+        const bf = (b.ofac && FACTIONS[b.ofac]) ? b.ofac : T.fac, st = stats(bf, b.q[0].kind);
+        if (st && typeof prodTime === 'function') b.q[0].t += prodTime(T, st) * 0.35;
+      }
+    }
   } else if (fac === 'TR') {
-    for (let i = 0; i < 2; i++) addUnit(team, 'drone', u.x + _asRndRange(-20, 20), u.y - 20);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-20, 20), u.y - 20);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && (e.x - tx) * (e.x - tx) + (e.y - ty) * (e.y - ty) <= 320 * 320) e.mark = Math.max(e.mark || 0, G.t + 20);
+    }
   } else if (fac === 'EG') {
-    addUnit(team, 'tank', u.x + 24, u.y);
+    for (let i = -1; i <= 1; i++) {
+      const sx = clamp(u.x + i * 75, MAPW);
+      (G.smokes = G.smokes || []).push({ team, x: sx, y: u.y, r: 95, t: G.t + 16 });
+      FXE('smoke', [sx | 0, u.y | 0, 95], team);
+    }
+    const tk = _asSpawn(team, 'tank', u.x + 26, u.y);
+    if (tk) { tk.insT = G.t + 20; tk.ldrDmgT = G.t + 20; tk.ldrDmgK = 1.2; }
+    for (let i = 0; i < 4; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 20); if (r) { r.insT = G.t + 20; r.ldrDmgT = G.t + 20; r.ldrDmgK = 1.2; } }
   }
   asymBump();
 }
@@ -21292,13 +21291,12 @@ function spoofBtn(u){const V=ewMine(),cd=MODE==='client'?((V&&V.cd||[]).find(r=>
   b.title='For 20 seconds 3-4 fake contacts appear on enemy radar near this truck and move toward them like an attacking column. Enemies with a Strike Center see they are fake. Recharges in 60 s.';
   b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)doAct({t:'spoof',tid:u.id});};return b;}
 /* hero squad ability button (command card); E does the same. The cooldown is host-synced (hc in the team message). */
-/* leader buttons (03i-leaders): the active ability and the ultimate, plain-word tooltips; E / Shift+E */
-function ldrBtns(u){const k=ldKind(G.teams[ME].fac);if(!k)return[];const S=LDS[k],L=G.teams[ME].ld||{c1:0,c2:0},out=[];
-  for(const w of ['a','u']){const A=S[w],left=Math.ceil((w==='u'?L.c2:L.c1)-G.t),b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
-    b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [${w==='u'?'Shift+E':'E'}]`);b.disabled=left>0;b.title=LD_TIPS[k][w]+' '+LD_TIPS[k].p;
-    b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)ldrUse(w);};out.push(b);}return out;}
-function ldrUse(w){const k=ldKind(G.teams[ME].fac);if(!k)return;if(w==='a'&&LDS[k]&&LDS[k].a&&LDS[k].a.aim){const L=G.teams[ME].ld||{c1:0};if(L.c1>G.t){log(ME,`${LDS[k].a.n}: ready in ${Math.ceil(L.c1-G.t)} s.`,'w');return;}G.place=null;G.aim=null;G.amove=false;G.defm=false;G.lgM=null;G._supDrag=null;G.uaim='ldrA';updateUI();return;}doAct({t:'ldr',k:w});}
-function ldrKey(ult){ldrUse(ult?'u':'a');}
+/* leader button (03i-leaders): one Last Stand [E] ability with army-wide passive perks in tooltip */
+function ldrBtns(u){const k=ldKind(G.teams[ME].fac);if(!k)return[];const S=LDS[k],L=G.teams[ME].ld||{c1:0},A=S.a,left=Math.ceil((L.c1||0)-G.t),b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
+  b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [E]`);b.disabled=left>0;b.title=LD_TIPS[k].a+' '+LD_TIPS[k].p;
+  b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)ldrUse();};return[b];}
+function ldrUse(){const k=ldKind(G.teams[ME].fac);if(!k)return;doAct({t:'ldr',k:'a'});}
+function ldrKey(){ldrUse();}
 function habBtn(u){const A=HAB[u.s.hab]||{n:'Ability',d:''},left=Math.ceil((u.habT||0)-G.t);const b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
   b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [E]`);b.disabled=left>0;b.title=A.d+` Cooldown ${HERO_CD} s.`;b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)doAct({t:'hab',tid:u.id});};return b;}
 function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=performance.now()/1000,c=mx;
@@ -22343,7 +22341,7 @@ const KEYTAB=[
   {id:'ret',ctx:'battle',grp:'Orders',name:'Retreat (selected units fall back to base)',def:'r'},
   {id:'sell',ctx:'battle',grp:'Orders',name:'Sell the selected building (press twice to confirm; half its price back)',def:'v'},
   {id:'rep',ctx:'battle',grp:'Orders',name:'Repair the selected building (toggle; costs money while it heals)',def:'o'},
-  {id:'abil',ctx:'battle',grp:'Orders',name:'Unit or leader ability, sonar ping, radar scan, Recon power (with Shift: leader\'s ultimate)',def:'e'},
+  {id:'abil',ctx:'battle',grp:'Orders',name:'Unit ability or leader Last Stand, sonar ping, radar scan, Recon power',def:'e'},
   {id:'smoke',ctx:'battle',grp:'Orders',name:'Pop defensive smoke (tanks, armored vehicles, landing craft)',def:'k'},
   {ctx:'battle',grp:'Orders',name:'Cancel the last item being built or trained',fix:'Backspace · Delete'},
   {id:'p_para',ctx:'battle',grp:'General\'s powers',name:'Airborne drop',def:'c'},
@@ -24376,7 +24374,7 @@ window.addEventListener('keydown',e=>{if(e.target&&(e.target.tagName==='INPUT'||
   if(k==='v'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)sellSel();
   if(k==='o'&&!e.ctrlKey&&!e.metaKey&&!e.altKey)repairSel();
   if((k==='Backspace'||k==='Delete')&&doCancel(e.shiftKey))e.preventDefault();
-  if(k==='e'||k==='E'){const lu=G.sel.find(u=>!u.isB&&u.kind==='cleric'&&u.team===ME&&!u.dead);if(lu){ldrKey(e.shiftKey||k==='E');return;}}
+  if(k==='e'){const lu=G.sel.find(u=>!u.isB&&u.kind==='cleric'&&u.team===ME&&!u.dead);if(lu){ldrKey();return;}}
   if(k==='e'){const hu=G.sel.find(u=>!u.isB&&u.kind==='champ'&&u.team===ME&&!u.dead);if(hu)doAct({t:'hab',tid:hu.id});else{const ps=G.sel.filter(u=>!u.isB&&u.team===ME&&!u.dead&&u.s&&u.s.dom==='naval'&&u.s.sonar);if(ps.length)doAct({t:'ping',ids:ps.map(u=>u.id)});else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='sapper')){if(G.lgd&&G.lgd.ch&&G.lgd.ch.some(c=>c.team===ME))doAct({t:'lg',k:'det'});else if(typeof lgMode==='function')lgMode('demo');}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='ammot'&&!u.smug)){if(typeof amDropPileSel==='function')amDropPileSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&(u.kind==='airlift'||u.kind==='heavylift'))){if(typeof airdropSel==='function')airdropSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='heli'&&!u.landed)){if(typeof swarmSel==='function')swarmSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='arty')){if(typeof wpSel==='function')wpSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='ew')){if(typeof ewJamSel==='function')ewJamSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='cbr'&&!(u.dis>G.t))){if(typeof radScanSel==='function')radScanSel();}else if(G.sel.some(e=>e.isB&&e.team===ME&&!e.dead&&e.built>=1&&!(e.dis>G.t)&&CATS.includes(e.kind))){if(typeof surgeSel==='function')surgeSel();}else if(G.sel.some(u=>!u.isB&&u.team===ME&&!u.dead&&u.kind==='jet')){if(typeof airpatSel==='function')airpatSel();}}}
   if(k==='x'){const ids=G.sel.filter(u=>!u.isB&&u.team===ME).map(u=>u.id);if(ids.length)doAct({t:'stop',ids});}
   if(k==='k'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&typeof popSmokeSel==='function')popSmokeSel();
@@ -26992,7 +26990,7 @@ const ENC_NOTE={
   hacker:'Electronic-warfare and cyber specialists disrupt enemy sensors, radios and networks. Armies keep small teams near the front to blind or disable equipment rather than to destroy it.',
   hero:'A marksman or sniper team: a trained shooter and a spotter pick off officers and crews from long range, using concealment rather than firepower.',
   champ:'Elite special forces are small, highly trained units used for raids, ambushes and high-value-target operations. They are expensive and few, and punch far above their numbers.',
-  cleric:'Each of the 22 playable factions deploys its own unique Leader or Force Commander from the Barracks (including Mojtaba Khamenei, Sheikh Naim Qassem, Abdul-Malik al-Houthi, Ahmad al-Hamidawi, Khalil al-Hayya, and Kim Jong Un alongside national military chiefs of staff). Every leader carries army-wide passive perks that stay active while he is alive, one active command ability [E] (120 s cooldown), and one ultimate power [Shift+E] (300 s cooldown). Only one leader can command your army at a time, and losing him is PERMANENT for the rest of the battle. Zealous factions rally in 40 seconds of mourning (+15% damage, -10% damage taken) if their leader falls; other armies suffer a brief local morale shock near the spot.',
+  cleric:'Each of the 22 playable factions deploys its own unique Leader or Force Commander from the Barracks (including Mojtaba Khamenei, Sheikh Naim Qassem, Abdul-Malik al-Houthi, Ahmad al-Hamidawi, Khalil al-Hayya, and Kim Jong Un alongside national military chiefs of staff). Every leader carries army-wide passive perks that stay active while he is alive and one Last Stand command ability [E] (120 s cooldown). Only one leader can command your army at a time, and losing him is PERMANENT for the rest of the battle. Zealous factions rally in 40 seconds of mourning (+15% damage, -10% damage taken) if their leader falls; other armies suffer a brief local morale shock near the spot.',
   tank:'Main battle tanks combine a stabilized high-velocity gun, thick composite armor and a powerful engine. They lead armored assaults and break enemy lines, but need infantry and air-defence cover in towns and against anti-tank missiles.',
   arty:'Self-propelled guns and rocket launchers shell targets many kilometers away, then move before counter-battery fire arrives. Superb against massed troops and buildings, nearly helpless once the enemy reaches them.',
   aa:'Mobile air-defence vehicles carry radar-guided guns or short-range missiles to protect columns and bases from helicopters, jets and drones.',
@@ -39072,7 +39070,7 @@ const CAMPAIGN=[
   if(CH.has('IR','cleric'))c.ayatollah=CH.unit(0,'cleric',B[0]+90,B[1]+60);
   const dp=CH.pt(.06,260);c.depot=CH.depot(dp[0],dp[1],0,'Valley depot');
   CH.base(1,BASES[1][0],BASES[1][1]);G.teams[1].credits=0;c.wave=0;c.next=45;c.bb=[[500,525],[640,665]];c.bbDone=0;
-  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. E and Shift+E use Mojtaba Khamenei.','g');},
+  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. Press E for Mojtaba Khamenei\'s Last Stand.','g');},
  tick(c,dt){const d=c.mul,hq=CH.blds(0).find(b=>b.kind==='hq');
   if(c.t>=c.next&&c.t<c.T-30){c.wave++;c.next+=Math.round(62/Math.max(.75,d));const k=c.wave,s=CH.pt(.88,0);let us=[...CH.units(1,'inf',(5+k*1.7)*d,s[0],s[1],100)];if(k>=2)us.push(...CH.units(1,'at',k*.5*d,s[0],s[1],70));if(k>=3)us.push(...CH.units(1,'tank',(k-1)*.9*d,s[0],s[1],80));if(k>=7)us.push(...CH.units(1,'arty',2,s[0],s[1],70));if(k>=8)us.push(...CH.units(1,'heli',d>1?3:2,s[0],s[1],70));
    const T0=hq||{x:BASES[0][0],y:BASES[0][1]};CH.go(1,us,T0.x,T0.y,true);CH.flash('Wave '+k+': enemy column approaching from the plains.','w');

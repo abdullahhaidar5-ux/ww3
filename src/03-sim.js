@@ -1366,7 +1366,7 @@ function act(team,a){if(!G||G.over)return;const own=ids=>(ids||[]).map(i=>G.byId
       if(cn&&tr.s.dom==='air'&&cargoLoad(tr)<tr.s.cap){tr.bWait=G.t+1.5;const gx=sx/cn,gy=sy/cn,lz=(passXY('ground',tr.x,tr.y)&&Math.hypot(tr.x-gx,tr.y-gy)<120)?[tr.x,tr.y]:(nearestPassXY('ground',gx,gy)||nearestPassXY('ground',tr.x,tr.y)||[tr.x,tr.y]);tr.order={type:'pickup',x:lz[0],y:lz[1]};tr.wq=null;tr.ulO=0;}break;}
     case 'spoof':{const u=G.byId.get(a.tid);if(u&&u.team===team)doSpoof(u);break;}
     case 'ping':{for(const u of own(a.ids))sonarPing(u);break;}
-    case 'ldr':{if(a.k==='a'||a.k==='u')ldCast(team,a.k,+a.x||0,+a.y||0);break;}
+    case 'ldr':{if(a.k==='a')ldCast(team,'a',+a.x||0,+a.y||0);break;}
     case 'hab':{const u=G.byId.get(a.tid);if(u&&u.team===team&&!u.dead)heroAbility(u);break;}
     case 'stance':{const v=a.v|0;if(v>=0&&v<=3)for(const u of own(a.ids))if(!u.s.noAttack)u.st=v;break;}
     case 'lg':{lgCmd(team,a);break;}

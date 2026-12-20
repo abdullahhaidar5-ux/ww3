@@ -53,8 +53,8 @@ try {
       const arty = []; for (let i = 0; i < 3; i++) arty.push(addUnit(ME, 'arty', L.x - 60, L.y + i * 20));
       const far = addUnit(ME, 'inf', L.x + 900, L.y);
       const tg = { x: L.x + 300, y: L.y };
-      out.cast = S.a.aim ? ldCast(ME, 'a', tg.x, tg.y) : ldCast(ME, 'a');
-      out.cast2 = S.a.aim ? ldCast(ME, 'a', tg.x, tg.y) : ldCast(ME, 'a');
+      out.cast = ldCast(ME, 'a', tg.x, tg.y);
+      out.cast2 = ldCast(ME, 'a', tg.x, tg.y);
       out.cd = T.ld.c1 - G.t;
       out.ult = ldCast(ME, 'u');
       out.ultCd = T.ld.c2 - G.t;
@@ -69,25 +69,25 @@ try {
       } else if (n === 'RV') {
         near[1].hp = 1; applyDmg(near[1], 999, 'gun', foe, null); out.ph = T.ld.ph.length; out.tk = ldTaken(near[2], 'shell', null);
       } else if (n === 'KP') {
-        out.ord = arty.every(u => u.ordT > G.t); out.mm = T.ld.mm > G.t;
+        out.ord = arty.every(u => u.ordT > G.t);
         const v = addUnit(ME, 'tank', L.x + 30, L.y); v.hp = v.max * .3; v.crit = 3; const h0 = v.hp; for (let i = 0; i < 6; i++) ldTick(.6);
         out.heal = v.hp > h0; out.critCleared = !(v.crit & 3);
       }
-      out.drawn = (() => { try { G.sel = [L]; updateUI(); return [...document.querySelectorAll('button.btn.wide')].map(b => b.textContent).filter(t => t.includes(S.a.n) || t.includes(S.u.n)); } catch (e) { return String(e); } })();
+      out.drawn = (() => { try { G.sel = [L]; updateUI(); return [...document.querySelectorAll('button.btn.wide')].map(b => b.textContent).filter(t => t.includes(S.a.n)); } catch (e) { return String(e); } })();
       kill(L, null, null); ldTick(.2); if (n === 'IR') { out.tkDead = ldTaken(far, 'shell', null); out.supDead = ldSupp(far); } out.ldDead = !!T.ldDead; out.rebuyBlocked = enqueue(ME, 'cleric') === false;
       cam.x = hq.x; cam.y = hq.y; return out; }, nat);
     console.log(nat, JSON.stringify(r));
     ck(r.hasLeader && r.kind === nat, nat + ': leader not found / wrong kind: ' + r.kind);
     ck(!r.aura, nat + ': old never-break morale aura is still on the leader');
-    ck(r.cast && !r.cast2 && r.cd > 0, nat + ': active ability or cooldown failed');
-    ck(r.ult && r.ultCd > 0, nat + ': ultimate failed');
+    ck(r.cast && !r.cast2 && r.cd > 0, nat + ': Last Stand ability or cooldown failed');
+    ck(r.ult === false, nat + ': removed Shift+E ultimate still fired');
     ck(r.ldDead && r.rebuyBlocked, nat + ': permanent death did not block rebuy');
-    ck(Array.isArray(r.drawn) && r.drawn.length === 2, nat + ': the two leader buttons are not shown: ' + JSON.stringify(r.drawn));
+    ck(Array.isArray(r.drawn) && r.drawn.length === 1, nat + ': the leader Last Stand button is not shown: ' + JSON.stringify(r.drawn));
     if (nat === 'IR') { ck(r.ins && r.ph >= 1 && r.mban >= 1 && Math.abs(r.tk - .85) < 1e-6 && Math.abs(r.tkFar - .85) < 1e-6 && r.sup2 === 2 && r.sup1 === 2 && r.tkDead === 1 && r.supDead === 1, 'IR twist checks failed'); }
     if (nat === 'RS') { ck(r.sup2 === 2, 'RS Steadfast suppression recovery wrong'); }
     if (nat === 'DW') { ck(r.spd >= 1.14 && r.tk <= .87, 'DW raider tempo wrong: ' + JSON.stringify([r.spd, r.tk])); }
     if (nat === 'RV') { ck(r.ph >= 1 && Math.abs(r.tk - .85) < 1e-6, 'RV banner/blast resist wrong'); }
-    if (nat === 'KP') { ck(r.ord && r.mm && r.heal && r.critCleared, 'KP checks failed'); }
+    if (nat === 'KP') { ck(r.ord && r.heal && r.critCleared, 'KP checks failed'); }
     if (nat === 'IR' || nat === 'KP' || nat === 'US') {
       await ev(() => { for (let i = 0; i < 3; i++) simUpdate(1 / 60); G.paused = false; });
       await page.waitForTimeout(500); await shot('leaders-' + nat);

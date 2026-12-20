@@ -853,13 +853,12 @@ function spoofBtn(u){const V=ewMine(),cd=MODE==='client'?((V&&V.cd||[]).find(r=>
   b.title='For 20 seconds 3-4 fake contacts appear on enemy radar near this truck and move toward them like an attacking column. Enemies with a Strike Center see they are fake. Recharges in 60 s.';
   b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)doAct({t:'spoof',tid:u.id});};return b;}
 /* hero squad ability button (command card); E does the same. The cooldown is host-synced (hc in the team message). */
-/* leader buttons (03i-leaders): the active ability and the ultimate, plain-word tooltips; E / Shift+E */
-function ldrBtns(u){const k=ldKind(G.teams[ME].fac);if(!k)return[];const S=LDS[k],L=G.teams[ME].ld||{c1:0,c2:0},out=[];
-  for(const w of ['a','u']){const A=S[w],left=Math.ceil((w==='u'?L.c2:L.c1)-G.t),b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
-    b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [${w==='u'?'Shift+E':'E'}]`);b.disabled=left>0;b.title=LD_TIPS[k][w]+' '+LD_TIPS[k].p;
-    b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)ldrUse(w);};out.push(b);}return out;}
-function ldrUse(w){const k=ldKind(G.teams[ME].fac);if(!k)return;if(w==='a'&&LDS[k]&&LDS[k].a&&LDS[k].a.aim){const L=G.teams[ME].ld||{c1:0};if(L.c1>G.t){log(ME,`${LDS[k].a.n}: ready in ${Math.ceil(L.c1-G.t)} s.`,'w');return;}G.place=null;G.aim=null;G.amove=false;G.defm=false;G.lgM=null;G._supDrag=null;G.uaim='ldrA';updateUI();return;}doAct({t:'ldr',k:w});}
-function ldrKey(ult){ldrUse(ult?'u':'a');}
+/* leader button (03i-leaders): one Last Stand [E] ability with army-wide passive perks in tooltip */
+function ldrBtns(u){const k=ldKind(G.teams[ME].fac);if(!k)return[];const S=LDS[k],L=G.teams[ME].ld||{c1:0},A=S.a,left=Math.ceil((L.c1||0)-G.t),b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
+  b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [E]`);b.disabled=left>0;b.title=LD_TIPS[k].a+' '+LD_TIPS[k].p;
+  b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)ldrUse();};return[b];}
+function ldrUse(){const k=ldKind(G.teams[ME].fac);if(!k)return;doAct({t:'ldr',k:'a'});}
+function ldrKey(){ldrUse();}
 function habBtn(u){const A=HAB[u.s.hab]||{n:'Ability',d:''},left=Math.ceil((u.habT||0)-G.t);const b=document.createElement('button');b.className='btn wide';b.style.marginTop='6px';
   b.textContent=(left>0?`★ ${A.n} (ready in ${left} s)`:`★ ${A.n} [E]`);b.disabled=left>0;b.title=A.d+` Cooldown ${HERO_CD} s.`;b.onpointerdown=ev=>{ev.preventDefault();if(!b.disabled)doAct({t:'hab',tid:u.id});};return b;}
 function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=performance.now()/1000,c=mx;

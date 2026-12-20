@@ -106,7 +106,7 @@ const CAMPAIGN=[
   if(CH.has('IR','cleric'))c.ayatollah=CH.unit(0,'cleric',B[0]+90,B[1]+60);
   const dp=CH.pt(.06,260);c.depot=CH.depot(dp[0],dp[1],0,'Valley depot');
   CH.base(1,BASES[1][0],BASES[1][1]);G.teams[1].credits=0;c.wave=0;c.next=45;c.bb=[[500,525],[640,665]];c.bbDone=0;
-  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. E and Shift+E use Mojtaba Khamenei.','g');},
+  CH.say('Briefing: build the Mountain Fortress, hold '+campClock(c.T)+'. Press E for Mojtaba Khamenei\'s Last Stand.','g');},
  tick(c,dt){const d=c.mul,hq=CH.blds(0).find(b=>b.kind==='hq');
   if(c.t>=c.next&&c.t<c.T-30){c.wave++;c.next+=Math.round(62/Math.max(.75,d));const k=c.wave,s=CH.pt(.88,0);let us=[...CH.units(1,'inf',(5+k*1.7)*d,s[0],s[1],100)];if(k>=2)us.push(...CH.units(1,'at',k*.5*d,s[0],s[1],70));if(k>=3)us.push(...CH.units(1,'tank',(k-1)*.9*d,s[0],s[1],80));if(k>=7)us.push(...CH.units(1,'arty',2,s[0],s[1],70));if(k>=8)us.push(...CH.units(1,'heli',d>1?3:2,s[0],s[1],70));
    const T0=hq||{x:BASES[0][0],y:BASES[0][1]};CH.go(1,us,T0.x,T0.y,true);CH.flash('Wave '+k+': enemy column approaching from the plains.','w');

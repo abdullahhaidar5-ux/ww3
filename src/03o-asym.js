@@ -1039,59 +1039,186 @@ function asymSig(team, x, y, tid) {
   return true;
 }
 
+function _asSpawn(team, kind, px, py) {
+  if (typeof addUnit !== 'function') return null;
+  const T = G && G.teams && G.teams[team];
+  if (!T || T.out) return null;
+  const st = typeof stats === 'function' ? stats(T.fac, kind) : null;
+  if (!st) return null;
+  if (st.dom === 'ground' && typeof nearestPassXY === 'function') {
+    const p = nearestPassXY('ground', px, py);
+    if (!p) return null;
+    return addUnit(team, kind, p[0], p[1]);
+  }
+  return addUnit(team, kind, px, py);
+}
+
 function asymOnLastStand(team, fac, u, x, y) {
   if (!G || !u) return;
-  const tx = x > 0 ? x : u.x + 120, ty = y > 0 ? y : u.y;
+  const T = G.teams[team];
+  if (!T || T.out) return;
+  const clamp = (v, lim) => Math.max(60, Math.min(lim - 60, v));
+  const tx = clamp(x > 0 ? x : u.x + 120, MAPW), ty = clamp(y > 0 ? y : u.y, MAPH);
+  const foeVeh = () => {
+    let best = null, bd = 1e18;
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (e.dead || e.isB || ally(e.team, team) || !e.s || e.s.dom !== 'ground' || !isVeh(e.s)) continue;
+      const d = (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y);
+      if (d < bd) { bd = d; best = e; }
+    }
+    return best;
+  };
   if (fac === 'IR') {
-    for (let i = 0; i < 4; i++) addUnit(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
-    _tmPush(1.8, () => { if (typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 80, 260, team, ''); addStrike(tx + 35, ty - 25, 1.7, 80, 260, team, ''); } });
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', u.x + (i - 1.5) * 18, u.y + 22);
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    _tmPush(1.8, () => { if (G && !G.over && typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 80, 260, team, ''); addStrike(clamp(tx + 35, MAPW), clamp(ty - 25, MAPH), 1.7, 80, 260, team, ''); } });
   } else if (fac === 'RS') {
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 18);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'at', u.x + (i ? 20 : -20), u.y - 18);
     (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 110, t: G.t + 14 });
     FXE('smoke', [u.x | 0, u.y | 0, 110], team);
-    const tn = G.ents.find(b => b.isB && !b.dead && b.team === team && b.kind === 'tunnel');
-    if (tn) { u.x = tn.x; u.y = tn.y + 30; }
+    let tn = null;
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && b.kind === 'tunnel') { tn = b; if (Math.hypot(b.x - u.x, b.y - u.y) > 90) break; }
+    }
+    if (tn) { u.x = clamp(tn.x, MAPW); u.y = clamp(tn.y + 30, MAPH); }
   } else if (fac === 'DW') {
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'tank', u.x + (i ? 26 : -26), u.y + 20);
     if (typeof addStrike === 'function') addStrike(tx, ty, 1.6, 85, 290, team, '');
   } else if (fac === 'RV') {
-    if (typeof addBld === 'function') addBld(team, 'bunker', u.x, u.y, true);
+    if (typeof addBld === 'function') {
+      const p = typeof nearestPassXY === 'function' ? nearestPassXY('ground', u.x, u.y) : [u.x, u.y];
+      if (p) addBld(team, 'bunker', p[0], p[1], true);
+    }
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 22);
+    _asSpawn(team, 'at', u.x, u.y - 22);
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && (b.x - u.x) * (b.x - u.x) + (b.y - u.y) * (b.y - u.y) <= 360 * 360) b.ldrRofT = G.t + 12;
+    }
   } else if (fac === 'OB') {
+    for (let i = -1; i <= 1; i++) {
+      const sx = clamp(u.x + i * 70, MAPW);
+      (G.smokes = G.smokes || []).push({ team, x: sx, y: u.y, r: 90, t: G.t + 14 });
+      FXE('smoke', [sx | 0, u.y | 0, 90], team);
+    }
     for (let i = 0; i < 4; i++) if (G.asymTrap.length < 24) G.asymTrap.push({ id: G.asymId++, team, x: Math.round(u.x + (i - 1.5) * 35), y: Math.round(u.y + 35), dmg: 160, r: 58, arm: G.t + 1 });
+    const fv = foeVeh(), ax = fv ? clamp(fv.x - Math.cos(fv.ang || 0) * 44, MAPW) : u.x, ay = fv ? clamp(fv.y - Math.sin(fv.ang || 0) * 44, MAPH) : u.y;
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', ax + (i - 1.5) * 14, ay + (i % 2 ? 12 : -12));
   } else if (fac === 'US') {
-    if (typeof addUnit === 'function') addUnit(team, 'ac130', tx, ty);
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', tx + (i - 1.5) * 18, ty + (i % 2 ? 14 : -14));
+    FXE('txt', [tx | 0, ty | 0, 'AC-130 OVERWATCH', team, -2]);
+    for (let i = 0; i < 4; i++) {
+      const ox = clamp(tx + _asRndRange(-48, 48), MAPW), oy = clamp(ty + _asRndRange(-48, 48), MAPH);
+      _tmPush(2 + i * 3, () => { if (G && !G.over && typeof addStrike === 'function') addStrike(ox, oy, 1.1, 68, 220, team, ''); });
+    }
   } else if (fac === 'GB') {
-    if (typeof addStrike === 'function') addStrike(tx, ty, 1.4, 70, 240, team, '');
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'recon', u.x + (i ? 22 : -22), u.y - 16);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'inf', u.x + (i ? 18 : -18), u.y + 18);
+    (T.reveals = T.reveals || []).push({ x: tx, y: ty, r: 380, t: 15 });
+    let struck = 0;
+    for (let i = 0; i < G.ents.length && struck < 3; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !ally(e.team, team) && e.s && (e.x - tx) * (e.x - tx) + (e.y - ty) * (e.y - ty) <= 420 * 420) {
+        if (typeof addStrike === 'function') addStrike(e.x, e.y, 1.2 + struck * 0.25, 58, 190, team, '');
+        struck++;
+      }
+    }
   } else if (fac === 'FR') {
-    addUnit(team, 'tank', u.x + 25, u.y);
+    const tk = _asSpawn(team, 'tank', u.x + 25, u.y);
+    if (tk) tk.ldrSpdT = G.t + 12;
+    for (let i = 0; i < 3; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 20); if (r) r.ldrSpdT = G.t + 12; }
+    (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 95, t: G.t + 10 });
+    FXE('smoke', [u.x | 0, u.y | 0, 95], team);
   } else if (fac === 'DE') {
-    addUnit(team, 'tank', u.x + 25, u.y);
+    _asSpawn(team, 'tank', u.x + 26, u.y);
+    _asSpawn(team, 'dozer', u.x - 26, u.y);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && e.team === team && e.s && isVeh(e.s)) { e.hp = Math.min(e.max, e.hp + e.max * 0.25); e.crit = 0; }
+    }
   } else if (fac === 'IL') {
     (G.shields = G.shields || []).push({ team, x: u.x, y: u.y, r: 220, t: G.t + 12, k: 0.25 });
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 18, u.y + 18);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && e.team === team && e.kind === 'jet' && e.s) { e.ammo = e.s.ammo; e.rt = 0; }
+    }
   } else if (fac === 'UA') {
-    for (let i = 0; i < 4; i++) addUnit(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-30, 30), u.y + _asRndRange(-30, 30));
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && e.kind === 'drone' && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) <= 360 * 360) {
+        if (typeof applyDmg === 'function') applyDmg(e, 999, 'flak', team, u);
+      }
+    }
   } else if (fac === 'RU') {
+    _asSpawn(team, 'tank', u.x + 28, u.y);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'inf', u.x + (i ? 16 : -16), u.y + 20);
     for (let i = 0; i < 3; i++) if (G.asymDecoy.length < ASYM_DECOY_MAX) G.asymDecoy.push({ id: G.asymId++, team, k: 'tank', x: Math.round(u.x + (i - 1) * 30), y: Math.round(u.y + 20), hp: 1 });
+    (G.smokes = G.smokes || []).push({ team, x: u.x, y: u.y, r: 120, t: G.t + 14 });
+    FXE('smoke', [u.x | 0, u.y | 0, 120], team);
+    if (typeof addStrike === 'function') { addStrike(tx, ty, 1.5, 72, 220, team, ''); addStrike(clamp(tx + 36, MAPW), clamp(ty - 24, MAPH), 1.8, 72, 220, team, ''); }
   } else if (fac === 'CN') {
-    for (const e of G.ents) if (!e.dead && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) < 320 * 320) e.stun = Math.max(e.stun || 0, G.t + 5);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) < 320 * 320) e.stun = Math.max(e.stun || 0, G.t + 5);
+    }
+    for (let i = 0; i < 4; i++) _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 20);
+    _asSpawn(team, 'apc', u.x + 28, u.y);
   } else if (fac === 'KP') {
-    if (typeof addStrike === 'function') addStrike(tx, ty, 1.4, 80, 250, team, '');
+    FXE('txt', [u.x | 0, u.y | 0, 'LAST STAND SIREN!', team, -2]);
+    for (let i = 0; i < 6; i++) _asSpawn(team, 'inf', u.x + (i - 2.5) * 14, u.y + (i % 2 ? 16 : -16));
   } else if (fac === 'IN') {
-    addUnit(team, 'tank', u.x + 22, u.y);
+    for (let i = 0; i < 4; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 18); if (r) { r.insT = G.t + 16; r.ldrSpdT = G.t + 16; } }
+    const tk = _asSpawn(team, 'tank', u.x + 26, u.y);
+    if (tk) { tk.insT = G.t + 16; tk.ldrSpdT = G.t + 16; }
   } else if (fac === 'JP') {
-    if (G.asymToy.length < ASYM_TOY_MAX) G.asymToy.push({ id: G.asymId++, k: 'radar', x: Math.round(u.x + 30), y: Math.round(u.y), owner: team, hp: 420, max: 420, dead: 0, cap: 0, pingT: 0 });
+    if (G.asymToy.length < ASYM_TOY_MAX) G.asymToy.push({ id: G.asymId++, k: 'radar', x: Math.round(clamp(u.x + 30, MAPW)), y: Math.round(u.y), owner: team, hp: 420, max: 420, dead: 0, cap: 0, pingT: 0 });
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'at', u.x + (i ? 18 : -18), u.y + 20);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && (e.x - u.x) * (e.x - u.x) + (e.y - u.y) * (e.y - u.y) <= 460 * 460) e.mark = Math.max(e.mark || 0, G.t + 16);
+    }
   } else if (fac === 'KR') {
-    addUnit(team, 'arty', u.x + 28, u.y);
+    _asSpawn(team, 'arty', u.x + 28, u.y);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
   } else if (fac === 'PK') {
-    for (let i = 0; i < 4; i++) (G.mines = G.mines || []).push({ x: Math.round(u.x + Math.cos(i * 1.57) * 44), y: Math.round(u.y + Math.sin(i * 1.57) * 44), team, arm: G.t + 1, dt: {} });
+    G.mines = G.mines || [];
+    for (let i = 0; i < 4; i++) G.mines.push({ x: Math.round(u.x + Math.cos(i * 1.57) * 44), y: Math.round(u.y + Math.sin(i * 1.57) * 44), team, arm: G.t + 1, dt: {} });
+    G.mineV = (G.mineV | 0) + 1;
+    for (let i = 0; i < 3; i++) { const a = _asSpawn(team, 'at', u.x + (i - 1) * 18, u.y + 22); if (a) a.stlT = G.t + 14; }
   } else if (fac === 'SA') {
-    G.teams[team].credits += 800;
-    addUnit(team, 'aa', u.x + 28, u.y);
+    T.credits += 800;
+    _asSpawn(team, 'aa', u.x + 28, u.y);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
   } else if (fac === 'AE') {
-    addUnit(team, 'tank', u.x + 24, u.y);
-    for (const b of G.ents) if (b.isB && !b.dead && b.team === team && b.q && b.q.length) b.q[0].t += 8;
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'tank', u.x + (i ? 26 : -26), u.y + 18);
+    for (let i = 0; i < G.ents.length; i++) {
+      const b = G.ents[i];
+      if (b.isB && !b.dead && b.team === team && b.q && b.q.length) {
+        const bf = (b.ofac && FACTIONS[b.ofac]) ? b.ofac : T.fac, st = stats(bf, b.q[0].kind);
+        if (st && typeof prodTime === 'function') b.q[0].t += prodTime(T, st) * 0.35;
+      }
+    }
   } else if (fac === 'TR') {
-    for (let i = 0; i < 2; i++) addUnit(team, 'drone', u.x + _asRndRange(-20, 20), u.y - 20);
+    for (let i = 0; i < 2; i++) _asSpawn(team, 'drone', u.x + _asRndRange(-20, 20), u.y - 20);
+    for (let i = 0; i < 3; i++) _asSpawn(team, 'inf', u.x + (i - 1) * 16, u.y + 20);
+    for (let i = 0; i < G.ents.length; i++) {
+      const e = G.ents[i];
+      if (!e.dead && !e.isB && !ally(e.team, team) && (e.x - tx) * (e.x - tx) + (e.y - ty) * (e.y - ty) <= 320 * 320) e.mark = Math.max(e.mark || 0, G.t + 20);
+    }
   } else if (fac === 'EG') {
-    addUnit(team, 'tank', u.x + 24, u.y);
+    for (let i = -1; i <= 1; i++) {
+      const sx = clamp(u.x + i * 75, MAPW);
+      (G.smokes = G.smokes || []).push({ team, x: sx, y: u.y, r: 95, t: G.t + 16 });
+      FXE('smoke', [sx | 0, u.y | 0, 95], team);
+    }
+    const tk = _asSpawn(team, 'tank', u.x + 26, u.y);
+    if (tk) { tk.insT = G.t + 20; tk.ldrDmgT = G.t + 20; tk.ldrDmgK = 1.2; }
+    for (let i = 0; i < 4; i++) { const r = _asSpawn(team, 'inf', u.x + (i - 1.5) * 16, u.y + 20); if (r) { r.insT = G.t + 20; r.ldrDmgT = G.t + 20; r.ldrDmgK = 1.2; } }
   }
   asymBump();
 }
