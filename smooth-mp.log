@@ -1,0 +1,20 @@
+[0s] mp: opening 3 pages
+[9s] mp: pages open
+[11s] mp: lobby yf0791
+[16s] mp: clients joined
+[165s] mp: battle loaded on all pages
+[165s] mp: playing 40s
+[205s] mp: checking sync
+[210s] mp attempt 1: ok
+
+                       mp        
+snap interval p95      141       
+snap jitter sd         48.33     
+order latency p95      116       
+client frame p95       36.9      
+client snaps           0         
+biggest snap (units)   0         
+desyncs                0         
+runtime 3.5 min
+
+SMOOTH PASS
