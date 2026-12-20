@@ -201,18 +201,35 @@ function tlStreets(B,c){
   const tier=c.tier||(c.ham?'village':'town');
   if(tier==='village'&&c.ham&&!c.tier)return;
   const kind=TL_KIND[c.style]||'me';
-  const isGreen=(G&&G.map&&G.map.theme==='green')||c.style==='lebanon';
   const M=G.map,sx=Math.floor(c.x/CELL),sy=Math.floor(c.y/CELL),Rn=Math.max(2,Math.ceil(c.r/CELL));
   const R=mulberry(((c.x*7+c.y*3)|0)+5);
-  const ok=(x,y)=>Math.hypot(x-c.x,y-c.y)<=c.r&&M.edge(x,y)<-50&&M.mtn(x,y)<-40;
-  const snow=G.map.theme==='snow';
+  const snow=M.theme==='snow';
+  const bio=M&&M.gmTopo&&M.gmTopo.bio;
+  const isGreen=!snow&&((M&&(M.theme==='green'||M.theme==='temperate'))||c.style==='lebanon'||bio==='euro_green'||bio==='levant_karst'||bio==='east_asia');
+  const rm=G.roadMask;
+  const onRoad=(x,y)=>{
+    if(!rm||!rm.d)return false;
+    const rx=(x/rm.C)|0,ry=(y/rm.C)|0;
+    return rx>=0&&ry>=0&&rx<rm.w&&ry<rm.h&&rm.d[ry*rm.w+rx]>0;
+  };
+  const ok=(x,y)=>Math.hypot(x-c.x,y-c.y)<=c.r&&M.edge(x,y)<-50&&M.mtn(x,y)<-40&&!onRoad(x,y);
+  const okRaw=(x,y)=>Math.hypot(x-c.x,y-c.y)<=c.r&&M.edge(x,y)<-50&&M.mtn(x,y)<-40;
   const pickTree=(tx,ty,g)=>{
     if(kind==='me'){
       if(isGreen){const r=R();if(r<.42)tlCypress(B,tx,ty,g,R);else if(r<.82)tlOlive(B,tx,ty,g,R);else tlTree(B,tx,ty,g,R,false);}
       else tlPalm(B,tx,ty,g,R);
     }else tlTree(B,tx,ty,g,R,snow);
   };
+  const drawCar=(x,y,g,yw,cc,pickup)=>{
+    tlPut(B,TL.box,4.2,.5,2.2,x,g+.8,y,'#16161a',yw);
+    tlPut(B,TL.box,4.6,1.1,2.0,x,g+1.3,y,cc,yw);
+    const cs=Math.cos(yw),sn=Math.sin(yw);
+    const cabOff=pickup?-.8:-.2,cabL=pickup?1.7:2.4;
+    tlPut(B,TL.box,cabL,.9,1.8,x+cs*cabOff,g+2.2,y-sn*cabOff,tlShade(cc,.82),yw);
+  };
   const nTrees=tier==='city'?12:tier==='suburb'?10:tier==='town'?6:8;
+  const carPal=['#d9d9d6','#2c2f33','#7a2a26','#6e7a82','#b9a77a','#3d4f63'];
+
   if(tier==='village'){
     for(let k=0;k<nTrees;k++){
       const a=k*Math.PI*2/nTrees+.25+R()*.45,r=Math.max(24,c.r*(.50+R()*.42));
@@ -220,50 +237,151 @@ function tlStreets(B,c){
       if(!ok(tx,ty))continue;
       pickTree(tx,ty,groundH(tx,ty));
     }
-    // Short low limestone terrace retaining wall segments along village hillside margins
-    if(c.style==='lebanon'||kind==='eu'){
-      const nw=3+((R()*2)|0);
+    // Stepped limestone hillside retaining walls with stone end piers
+    if(c.style==='lebanon'||kind==='eu'||bio==='levant_karst'){
+      const nw=3+(R()<.5?1:0);
       for(let k=0;k<nw;k++){
         const a=k*Math.PI*2/nw+R()*.8,r=Math.max(32,c.r*(.62+R()*.28));
         const wx=c.x+Math.cos(a)*r,wy=c.y+Math.sin(a)*r;
-        if(!ok(wx,wy))continue;const g=groundH(wx,wy);
-        tlPut(B,TL.box,18+R()*14,2.8,1.2,wx,g+.4,wy,'#a39c8d',a+Math.PI/2);
+        if(!ok(wx,wy))continue;const g=groundH(wx,wy),wl=18+R()*14,yaw=a+Math.PI/2;
+        tlPut(B,TL.box,wl,2.8,1.2,wx,g+.4,wy,'#a39c8d',yaw);
+        const cs=Math.cos(yaw),sn=Math.sin(yaw);
+        tlPut(B,TL.box,1.8,3.6,1.8,wx+cs*(wl*.5),g+.8,wy-sn*(wl*.5),'#948d7e',yaw);
+        tlPut(B,TL.box,1.8,3.6,1.8,wx-cs*(wl*.5),g+.8,wy+sn*(wl*.5),'#948d7e',yaw);
+      }
+    }
+    // Wooden roadside utility / telephone poles along village perimeter curb
+    const nPoles=3+(R()<.5?1:0);
+    for(let k=0;k<nPoles;k++){
+      const a=k*Math.PI*2/nPoles+.65+R()*.35,r=Math.max(26,c.r*(.44+R()*.32));
+      const px=c.x+Math.cos(a)*r,py=c.y+Math.sin(a)*r;
+      if(!ok(px,py))continue;const g=groundH(px,py),yaw=a;
+      tlPut(B,TL.cyl5,.20,10.5,.20,px,g+5.25,py,'#654d38');
+      tlPut(B,TL.box,3.4,.24,.26,px,g+9.9,py,'#5b4532',yaw);
+      const cs=Math.cos(yaw),sn=Math.sin(yaw);
+      tlPut(B,TL.cyl5,.14,.42,.14,px+cs*1.3,g+10.2,py-sn*1.3,'#88a4a8');
+      tlPut(B,TL.cyl5,.14,.42,.14,px-cs*1.3,g+10.2,py+sn*1.3,'#88a4a8');
+    }
+    // 1-2 parked pickup trucks tucked beside courtyard edges
+    const nPk=1+(R()<.6?1:0);
+    for(let k=0;k<nPk;k++){
+      const a=R()*Math.PI*2,r=Math.max(26,c.r*(.34+R()*.22));
+      const px=c.x+Math.cos(a)*r,py=c.y+Math.sin(a)*r;
+      if(!ok(px,py))continue;
+      drawCar(px,py,groundH(px,py),a+Math.PI/2,carPal[(R()*carPal.length)|0],true);
+    }
+    return;
+  }
+
+  // Street trees aligned cleanly to sidewalk curbs
+  for(let k=0;k<nTrees;k++){
+    const hor=k&1,off=((k%3)-1)*3;
+    const tx=hor?(sx+((R()*Rn*2|0)-Rn))*CELL+CELL/2:(sx+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.44;
+    const ty=hor?(sy+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.44:(sy+((R()*Rn*2|0)-Rn))*CELL+CELL/2;
+    if(!ok(tx,ty))continue;
+    pickTree(tx,ty,groundH(tx,ty));
+  }
+
+  if(tier==='city'){
+    // Traffic signal gantries (up to 4) at inner boulevard × cross-street sidewalk corners
+    const corners=[[3,3,-1,0],[-3,3,0,-1],[-3,-3,1,0],[3,-3,0,1]];
+    for(let k=0;k<corners.length;k++){
+      const [ox,oy,ax,az]=corners[k];
+      const gx=(sx+ox)*CELL+CELL*.5+(ox>0?-1:1)*12,gy=(sy+oy)*CELL+CELL*.5+(oy>0?-1:1)*12;
+      if(!ok(gx,gy))continue;
+      const g=groundH(gx,gy),yaw=Math.atan2(-az,ax),cs=Math.cos(yaw),sn=Math.sin(yaw);
+      tlPut(B,TL.cyl5,.26,10.5,.26,gx,g+5.25,gy,'#30353b');
+      tlPut(B,TL.box,6.5,.24,.24,gx+cs*3.2,g+10.0,gy-sn*3.2,'#363c42',yaw);
+      const bx=gx+cs*5.6,bz=gy-sn*5.6;
+      tlPut(B,TL.box,.65,1.8,.55,bx,g+9.4,bz,'#22262b',yaw);
+      tlPut(B,TL.box,.22,.28,.62,bx,g+9.95,bz,'#d84434',yaw);
+      tlPut(B,TL.box,.22,.28,.62,bx,g+9.4,bz,'#e4b83a',yaw);
+      tlPut(B,TL.box,.22,.28,.62,bx,g+8.85,bz,'#3ec068',yaw);
+    }
+    // Double-arm boulevard streetlamps (up to 6) along main cross-avenue curbs
+    let lamps=0;
+    for(const [dx,dy,yaw] of [[-CELL*2.2,11,0],[CELL*2.2,-11,0],[-CELL*4.6,11,0],[CELL*4.6,-11,0],[11,-CELL*2.2,Math.PI/2],[-11,CELL*2.2,Math.PI/2]]){
+      if(lamps>=6)break;
+      const px=sx*CELL+CELL*.5+dx,py=sy*CELL+CELL*.5+dy;
+      if(!ok(px,py))continue;
+      const g=groundH(px,py),cs=Math.cos(yaw),sn=Math.sin(yaw);
+      tlPut(B,TL.cyl5,.22,10.2,.22,px,g+5.1,py,'#3f454b');
+      tlPut(B,TL.box,3.8,.22,.24,px,g+10.1,py,'#525860',yaw);
+      tlPut(B,TL.box,.8,.22,.42,px+cs*1.8,g+9.95,py-sn*1.8,'#d6dbe0',yaw);
+      tlPut(B,TL.box,.8,.22,.42,px-cs*1.8,g+9.95,py+sn*1.8,'#d6dbe0',yaw);
+      lamps++;
+    }
+    // Bus shelter / sidewalk kiosks (up to 2) near central avenue curbs
+    let shelters=0;
+    for(const [dx,dy,yaw] of [[CELL*1.6,14,0],[-CELL*1.6,-14,Math.PI]]){
+      if(shelters>=2)break;
+      const bx=sx*CELL+CELL*.5+dx,by=sy*CELL+CELL*.5+dy;
+      if(!ok(bx,by))continue;
+      const g=groundH(bx,by),cs=Math.cos(yaw),sn=Math.sin(yaw);
+      for(const s of [-2.4,2.4])tlPut(B,TL.cyl5,.14,3.4,.14,bx+cs*s,g+2.4,by-sn*s,'#484f56');
+      tlPut(B,TL.box,5.4,.28,2.6,bx,g+4.2,by,'#5a646e',yaw);
+      tlPut(B,TL.box,5.0,2.6,.18,bx-sn*1.0,g+2.4,by-cs*1.0,'#8ea4b0',yaw);
+      tlPut(B,TL.box,3.8,.25,.8,bx-sn*.4,g+1.3,by-cs*.4,'#6d5a46',yaw);
+      shelters++;
+    }
+    // Concrete median Jersey barriers (4) framing N/S/E/W boulevard approaches
+    for(const [dx,dy,yaw] of [[0,-56,Math.PI/2],[0,56,Math.PI/2],[-56,0,0],[56,0,0]]){
+      const jx=c.x+dx,jy=c.y+dy;
+      if(!okRaw(jx,jy))continue;
+      const g=groundH(jx,jy);
+      tlPut(B,TL.box,9.5,1.4,1.3,jx,g+.9,jy,'#aaa69c',yaw);
+      tlPut(B,TL.box,9.3,.5,.65,jx,g+1.7,jy,'#bcb8ae',yaw);
+    }
+    // Curb-aligned parallel-parked vehicles (up to 8) along 3*CELL avenue curbs
+    let cars=0;
+    for(let k=0;k<16&&cars<8;k++){
+      const hor=(k&1)===0,line=(((k>>1)%3)-1)*3,sg=(k&2)?1:-1,q=((R()*Rn*2)|0)-Rn;
+      const x=hor?(sx+q)*CELL+CELL/2:(sx+line)*CELL+CELL/2+sg*CELL*.42;
+      const y=hor?(sy+line)*CELL+CELL/2+sg*CELL*.42:(sy+q)*CELL+CELL/2;
+      if(!ok(x,y)||Math.hypot(x-c.x,y-c.y)<48)continue;
+      drawCar(x,y,groundH(x,y),hor?0:Math.PI/2,carPal[(R()*carPal.length)|0],R()<.28);
+      cars++;
+    }
+    // Market stalls in plaza edge for Middle Eastern Big Cities
+    if(kind==='me'){
+      for(let k=0;k<4;k++){
+        const x=c.x+(R()-.5)*CELL*2.4,y=c.y+(R()-.5)*CELL*2.4;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
+        for(const [dx,dz] of[[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]])tlPut(B,TL.cyl5,.12,3,.12,x+dx,g+2.1,y+dz,'#5a4a3a');
+        tlPut(B,TL.box,4,.2,3.2,x,g+3.7,y,aw[k&1],0,.1);tlPut(B,TL.box,3.4,1,1.2,x,g+1.5,y,'#8a6a3c');tlPut(B,TL.sph,.7,.5,.7,x-.8,g+2.2,y,['#c6422b','#d9a21b','#5f8a3c'][k%3]);
       }
     }
     return;
   }
-  const nCars=tier==='city'?8:tier==='suburb'?4:3;
-  const nStalls=kind!=='me'?0:tier==='city'?4:tier==='town'?2:0;
-  const nLamps=tier==='city'?8:4;
-  // Street trees along boulevards
-  for(let k=0;k<nTrees;k++){
-    const hor=k&1,off=((k%3)-1)*3;
-    const tx=hor?(sx+((R()*Rn*2|0)-Rn))*CELL+CELL/2:(sx+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.42;
-    const ty=hor?(sy+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.42:(sy+((R()*Rn*2|0)-Rn))*CELL+CELL/2;
-    if(!ok(tx,ty))continue;
-    pickTree(tx,ty,groundH(tx,ty));
-  }
-  // Corner street lamp posts
+
+  // Suburbs & Towns: curb lamps, parked vehicles, market stalls / cafe parasols
+  const nLamps=tier==='suburb'?5:4,nCars=tier==='suburb'?4:3;
   for(let k=0;k<nLamps;k++){
-    const a=k*Math.PI*2/nLamps+.4,r=Math.min(c.r*.65,58+(k&1)*38);
+    const a=k*Math.PI*2/nLamps+.4,r=Math.min(c.r*.68,54+(k&1)*32);
     const px=c.x+Math.cos(a)*r,py=c.y+Math.sin(a)*r;
     if(!ok(px,py))continue;const g=groundH(px,py);
-    tlPut(B,TL.cyl5,.24,9.5,.24,px,g+4.75,py,'#42464a');
-    tlPut(B,TL.box,2.0,.28,.36,px+Math.cos(a)*.8,g+9.4,py+Math.sin(a)*.8,'#565c62',a);
+    tlPut(B,TL.cyl5,.22,9.2,.22,px,g+4.6,py,'#42464a');
+    tlPut(B,TL.box,1.8,.26,.34,px+Math.cos(a)*.75,g+9.1,py+Math.sin(a)*.75,'#565c62',a);
   }
-  // Parked cars along main avenues
   for(let k=0;k<nCars;k++){
-    const q=((R()*Rn*2)|0)-Rn,line=(((R()*3)|0)-1)*3,hor=R()<.5;
-    const x=hor?(sx+q)*CELL+CELL/2:(sx+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18;
-    const y=hor?(sy+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18:(sy+q)*CELL+CELL/2;
-    if(!ok(x,y))continue;const g=groundH(x,y),yw=hor?0:Math.PI/2,cc=['#d9d9d6','#2c2f33','#7a2a26','#6e7a82','#b9a77a'][(R()*5)|0];
-    tlPut(B,TL.box,4.6,1.1,2,x,g+1.3,y,cc,yw);tlPut(B,TL.box,2.4,.9,1.8,x-.2*(hor?1:0),g+2.2,y-.2*(hor?0:1),tlShade(cc,.8),yw);tlPut(B,TL.box,4.2,.5,2.2,x,g+.8,y,'#16161a',yw);
+    const a=k*Math.PI*2/nCars+.9+R()*.4,r=Math.min(c.r*.66,44+R()*38);
+    const x=c.x+Math.cos(a)*r,y=c.y+Math.sin(a)*r;
+    if(!ok(x,y))continue;
+    drawCar(x,y,groundH(x,y),a+Math.PI/2,carPal[(R()*carPal.length)|0],R()<.3);
   }
-  // Market stalls in the plaza edge for Middle Eastern towns/cities
-  for(let k=0;k<nStalls;k++){
-    const x=c.x+(R()-.5)*CELL*3,y=c.y+(R()-.5)*CELL*3;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
-    for(const [dx,dz] of[[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]])tlPut(B,TL.cyl5,.12,3,.12,x+dx,g+2.1,y+dz,'#5a4a3a');
-    tlPut(B,TL.box,4,.2,3.2,x,g+3.7,y,aw[k&1],0,.1);tlPut(B,TL.box,3.4,1,1.2,x,g+1.5,y,'#8a6a3c');tlPut(B,TL.sph,.7,.5,.7,x-.8,g+2.2,y,['#c6422b','#d9a21b','#5f8a3c'][k%3]);
+  if(tier==='town'){
+    if(kind==='me'){
+      for(let k=0;k<2;k++){
+        const x=c.x+(R()-.5)*CELL*2.2,y=c.y+(R()-.5)*CELL*2.2;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
+        for(const [dx,dz] of[[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]])tlPut(B,TL.cyl5,.12,3,.12,x+dx,g+2.1,y+dz,'#5a4a3a');
+        tlPut(B,TL.box,4,.2,3.2,x,g+3.7,y,aw[k&1],0,.1);tlPut(B,TL.box,3.4,1,1.2,x,g+1.5,y,'#8a6a3c');
+      }
+    }else{
+      for(let k=0;k<2;k++){
+        const x=c.x+(k?16:-16)+(R()-.5)*8,y=c.y+(R()-.5)*18;if(!ok(x,y))continue;const g=groundH(x,y);
+        tlPut(B,TL.cyl5,.12,3.2,.12,x,g+2.2,y,'#4a443c');
+        tlPut(B,TL.cone,2.6,1.1,2.6,x,g+4.0,y,k?'#2f5d7a':'#9c3e32');
+      }
+    }
   }
 }
 // map-wide: pick one mosque per non-hamlet town (the biggest building nearest the centre) - returns Set of building indices

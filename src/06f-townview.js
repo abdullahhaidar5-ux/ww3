@@ -2,7 +2,7 @@
    View-only layer (zero sim writes, zero Math.random, zero getBoundingClientRect per frame).
    Wraps syncScene, drawHUD, and drawMini once. Uses Bld() B.box/B.cyl/B.cone (never B.rbox). */
 
-const TCV={G:null,v:-1,grps:[],line:null,lineMat:null,hooked:0,ringGeo:null,flagGeo:null,monGeos:{},mastGeo:null,p3:null,hov:-1};
+const TCV={G:null,v:-1,grps:[],line:null,lineMat:null,hooked:0,ringGeo:null,flagGeo:null,monGeos:{},mastGeo:null,p3:null,p3b:null,hov:-1};
 
 function _tcvClear(){
   for(let i=0;i<TCV.grps.length;i++){
@@ -345,7 +345,8 @@ function tcvDrawInfraPlate(c,o,p,cp,capT){
 function _tcvDrawHUD(){
   if(!G||!G.tcap||!G.tcap.length||typeof hx==='undefined'||!hx||!cam)return;
   if(!TCV.p3&&typeof THREE!=='undefined')TCV.p3=new THREE.Vector3();
-  if(!TCV.p3)return;
+  if(!TCV.p3b&&typeof THREE!=='undefined')TCV.p3b=new THREE.Vector3();
+  if(!TCV.p3||!TCV.p3b)return;
   const c=hx,now=performance.now()/1000;
   let hovIdx=-1,hovBox=null,hovT=null;
 
@@ -499,8 +500,9 @@ function _tcvDrawHUD(){
       c.restore();
     }
 
-    // Highway route shields (green motorway pill badges)
+    // Highway route shields (region-authentic Interstate / Autobahn / Gulf / Levant pill badges)
     if(cam.dist>=700&&cam.dist<=2500&&M.hwyShields&&M.hwyShields.length){
+      const st=(M.gmMeta&&M.gmMeta.style)||'mideast';
       c.save();c.font='700 9.5px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
       for(let i=0;i<M.hwyShields.length;i++){
         const s=M.hwyShields[i],h0=groundH(s.x,s.y);
@@ -509,10 +511,54 @@ function _tcvDrawHUD(){
         const pw=Math.max(26,Math.ceil(c.measureText(s.code).width)+10),ph=15;
         const x0=Math.round(p.x-pw/2),y0=Math.round(p.y-ph/2);
         if(!boxFree(x0,y0,x0+pw,y0+ph))continue;
-        c.fillStyle='#1b6e3c';c.strokeStyle='#eaf6ee';c.lineWidth=1;
-        _tcvRR(c,x0,y0,pw,ph,4);c.fill();c.stroke();
-        c.fillStyle='#ffffff';c.fillText(s.code,p.x,p.y+.5);
+        const isEuY=st==='europe'&&/^B\d/i.test(s.code);
+        const bg=st==='america'?'#1c4c8c':(st==='europe'&&!isEuY)?'#1a5496':isEuY?'#e4be36':(st==='russia'||st==='gulfcity')?'#1a548e':'#1b6e3c';
+        const fg=isEuY?'#181c20':'#ffffff';
+        const bd=isEuY?'#181c20':'#eaf6ee';
+        c.fillStyle=bg;_tcvRR(c,x0,y0,pw,ph,4);c.fill();
+        if(st==='america'){
+          c.save();_tcvRR(c,x0,y0,pw,ph,4);c.clip();
+          c.fillStyle='#b82c2c';c.fillRect(x0,y0,pw,3.5);
+          c.restore();
+        }
+        c.strokeStyle=bd;c.lineWidth=1;_tcvRR(c,x0,y0,pw,ph,4);c.stroke();
+        c.fillStyle=fg;c.fillText(s.code,p.x,p.y+(st==='america'?1.6:.5));
         addBox(x0,y0,x0+pw,y0+ph);
+      }
+      c.restore();
+    }
+
+    // Rotated Google Street Maps road & highway names aligned along road angles (close zoom)
+    if(cam.dist<1450&&M.streetLabels&&M.streetLabels.length){
+      c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+      let drawn=0;
+      for(let i=0;i<M.streetLabels.length&&drawn<10;i++){
+        const sl=M.streetLabels[i];
+        if(sl.tier===2&&cam.dist>980)continue;
+        if(sl.tier<=1&&cam.dist>640)continue;
+        const h0=groundH(sl.x,sl.y);
+        const p1=toScreen0(sl.x-sl.dx*22,h0+2,sl.y-sl.dy*22,TCV.p3);
+        const p2=toScreen0(sl.x+sl.dx*22,h0+2,sl.y+sl.dy*22,TCV.p3b);
+        if(p1.z>1||p2.z>1)continue;
+        const mx=(p1.x+p2.x)*0.5,my=(p1.y+p2.y)*0.5;
+        if(mx<24||mx>VW-24||my<24||my>VH-24)continue;
+        const dx=p2.x-p1.x,dy=p2.y-p1.y;
+        if(Math.hypot(dx,dy)<6)continue;
+        let ang=Math.atan2(dy,dx);
+        if(ang>Math.PI*0.5)ang-=Math.PI;
+        else if(ang<-Math.PI*0.5)ang+=Math.PI;
+        c.font=sl.tier>=3?'700 9.5px system-ui,sans-serif':sl.tier===2?'600 9px system-ui,sans-serif':'600 8.5px system-ui,sans-serif';
+        const tw=c.measureText(sl.name).width;
+        const ca=Math.abs(Math.cos(ang)),sa=Math.abs(Math.sin(ang));
+        const bw=ca*tw+sa*12,bh=sa*tw+ca*12;
+        if(!boxFree(mx-bw*0.5,my-bh*0.5,mx+bw*0.5,my+bh*0.5))continue;
+        const lim=sl.tier>=3?1450:sl.tier===2?980:640;
+        const alpha=Math.max(0.28,Math.min(0.95,(lim-cam.dist)/240));
+        addBox(mx-bw*0.5,my-bh*0.5,mx+bw*0.5,my+bh*0.5);
+        c.save();c.translate(mx,my);c.rotate(ang);c.globalAlpha=alpha;
+        c.lineWidth=3.2;c.strokeStyle='rgba(8,14,16,.88)';c.strokeText(sl.name,0,0);
+        c.fillStyle=sl.tier>=3?'#fff0c4':sl.tier===2?'#f0f5f2':'#dfe6de';c.fillText(sl.name,0,0);
+        c.restore();drawn++;
       }
       c.restore();
     }
