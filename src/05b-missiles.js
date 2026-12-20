@@ -48,17 +48,18 @@ function mslFree(M){if(!M||!M.g)return;M.g.visible=false;M.g.scale.setScalar(1);
 function mslFlicker(M,k){if(!M.fl)return;const f=k*(.88+Math.random()*.24);M.fl[0].scale.set(M.R*1.8,M.L*.9*f,M.R*1.8);M.fl[1].scale.set(M.R*1.0,M.L*.55*f,M.R*1.0);}
 // smoke + fire along the stretch the missile covered this frame (spaced by distance, so fast missiles keep a solid trail)
 const _MT_S0=[.92,.91,.89],_MT_S1=[.6,.59,.56],_MT_S2=[.98,.97,.94],_MT_S3=[.93,.92,.89],_MT_SF0=[3.2,1.55,.45],_MT_SF1=[1,.28,.08],_MT_CR=[3,2.6,1.8],_MT_RE0=[3,1.4,.45],_MT_RE1=[1,.25,.08],_MT_HYP=[1.8,2.8,4.0],_ML_FL=[3.8,2.8,1.5],_ML_S0=[.97,.96,.93],_ML_S1=[.68,.67,.64],_ML_S2=[.96,.95,.92],_ML_S3=[.66,.65,.62];
-function mslTrail(m,px,py,ph,x,y,h,u,kind){const dx=x-px,dy=y-py,dh=h-ph,len=Math.hypot(dx,dy,dh);if(len<1e-3)return;m.acc=(m.acc||0)+len;const ST=m.sub?20:kind==='bomb'?22:16;let n=0;const ph_=fxPH();
+function mslTrail(m,px,py,ph,x,y,h,u,kind){const dx=x-px,dy=y-py,dh=h-ph,len=Math.hypot(dx,dy,dh);if(len<1e-3)return;m.acc=(m.acc||0)+len;const ST=m.sub?20:kind==='bomb'?22:16;let n=0;const ph_=fxPH(),fc=m.fac||'';
+  const resS=fc==='IR'||fc==='KP'||fc==='RS'||fc==='DW'||fc==='RV'||fc==='OB',wstS=fc==='US'||fc==='IL'||fc==='GB'||fc==='FR'||fc==='DE';
   while(m.acc>=ST&&n<9){m.acc-=ST;n++;const k=1-m.acc/len,tx=px+dx*k,ty=py+dy*k,th=ph+dh*k,early=u<.18;
     if(m.sub){
       part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-2,2),vy:rnd(-2,2),vh:rnd(-1,1),c:_MT_S0,c2:_MT_S1,ck:.7,s:rnd(2.2,3.6),g:rnd(1.4,2.2),d:rnd(1.1,1.8),a:.28,rise:.5,fxk:1,prio:2});
-      part({x:tx,y:ty,h:th,add:true,c:_MT_SF0,c2:_MT_SF1,ck:.5,s:rnd(7,11),d:.24,a:.85});
+      part({x:tx,y:ty,h:th,add:true,c:fc==='CN'?[1.0,2.8,2.4]:_MT_SF0,c2:_MT_SF1,ck:.5,s:rnd(7,11),d:.24,a:.85});
     }else{
-      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?_MT_S2:_MT_S3,c2:_MT_S1,ck:.75,s:rnd(3.2,5.4)+(early?2:0),g:rnd(1.8,3),d:rnd(2,3.4),a:early?.34:.24,rise:.6,fxk:1,prio:2});
-      if(kind!=='bomb'){part({x:tx,y:ty,h:th,add:true,c:C_FIRE2,s:rnd(8,11),d:.16});if(!ph_||Math.random()<.5)part({x:tx,y:ty,h:th,add:true,c:_MT_CR,s:rnd(4,6),d:.09});}
-      if(kind==='ball'&&u>.7){part({x:tx,y:ty,h:th,add:true,c:_MT_RE0,c2:_MT_RE1,ck:.5,s:rnd(11,16)*(.6+u*.6),d:rnd(.25,.4),a:.8});if(Math.random()<.4)part({x:tx,y:ty,h:th,vx:rnd(-30,30),vy:rnd(-30,30),vh:rnd(-20,20),add:true,c:C_SPARK,s:2,d:rnd(.3,.6),grav:1});}
+      part({x:tx+rnd(-1,1),y:ty+rnd(-1,1),h:th,vx:rnd(-3,3),vy:rnd(-3,3),vh:rnd(-1,2),c:early?(resS?[1,.96,.84]:_MT_S2):_MT_S3,c2:_MT_S1,ck:.75,s:rnd(resS?4.4:wstS?2.4:3.2,resS?7.0:wstS?3.8:5.4)+(early?2:0),g:rnd(1.8,3),d:rnd(resS?2.6:wstS?1.4:2,resS?4.2:wstS?2.2:3.4),a:wstS?.18:early?.36:.26,rise:.6,fxk:1,prio:2});
+      if(kind!=='bomb'){part({x:tx,y:ty,h:th,add:true,c:fc==='US'||fc==='IL'?[2.0,2.8,3.6]:fc==='CN'?[1.4,3.1,2.2]:C_FIRE2,s:rnd(8,11),d:.16});if(!ph_||Math.random()<.5)part({x:tx,y:ty,h:th,add:true,c:_MT_CR,s:rnd(4,6),d:.09});}
+      if(kind==='ball'&&u>.7){part({x:tx,y:ty,h:th,add:true,c:fc==='RU'?[3.6,1.8,.55]:_MT_RE0,c2:_MT_RE1,ck:.5,s:rnd(11,16)*(.6+u*.6),d:rnd(.25,.4),a:.8});if(Math.random()<.4)part({x:tx,y:ty,h:th,vx:rnd(-30,30),vy:rnd(-30,30),vh:rnd(-20,20),add:true,c:C_SPARK,s:2,d:rnd(.3,.6),grav:1});}
     }
-    if(m.hyp&&u>.25)part({x:tx,y:ty,h:th,add:true,c:_MT_HYP,s:rnd(10,15),d:.18,a:.85});}}
+    if(m.hyp&&u>.25)part({x:tx,y:ty,h:th,add:true,c:fc==='RU'?[3.6,2.0,.6]:_MT_HYP,s:rnd(10,15),d:.18,a:.85});}}
 // C2-smooth trajectories: zero derivative kinks at launch/pitch-over so missiles lift off vertically, arc smoothly, and stay visible all the way to impact
 function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
   if(m.sub)return out.set(m.sx+(m.tx-m.sx)*k,m.sh+(m.th-m.sh)*k+m.peak*4*k*(1-k),m.sy+(m.ty-m.sy)*k);
@@ -71,12 +72,14 @@ function mslPos(m,u,out){const k=Math.max(0,Math.min(1,u));
   const arc=Math.sin(Math.PI*k);
   out.set(m.sx+(m.tx-m.sx)*e,m.sh+(m.th-m.sh)*k+m.peak*arc*Math.pow(1-k*.15,.6),m.sy+(m.ty-m.sy)*e);return out;}
 // launch burst at the cell / truck: motor flash, a billow of white smoke along the ground, a rising column
-function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy;sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,4.6,420,.09);
+function mslLaunch(m){const ph=fxPH(),g=groundH(m.sx,m.sy),k=ph?.5:1,x=m.sx,y=m.sy,fc=m.fac||'';sfxLaunch(x,y,m.cruise,m.hyp);mlight(x,y,m.sh,4.6,420,.09);
   if(!inView(x,y,.6))return;
   if(SHOCKS.length){const S=SHOCKS[shockI++%SHOCKS.length];S.t=0;S.d=.52;S.r0=8;S.r1=64;S.a0=.48;S.x=x;S.y=y;S.m.position.set(x,g+2.5,y);S.m.visible=true;}
-  part({x,y,h:g+m.sh-g,s:34,d:.16,add:true,c:_ML_FL,a:.9});
-  for(let i=0;i<Math.round(12*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22),g:rnd(9,16),d:rnd(2.2,3.6),a:.36,fxk:1,prio:2});}
-  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14),g:rnd(7,11),d:rnd(1.8,3.0),a:.30,fxk:1,prio:2});
+  const lCol=fc==='US'||fc==='IL'?[2.4,3.1,4.0]:fc==='CN'?[1.6,3.4,2.4]:_ML_FL;
+  part({x,y,h:g+m.sh-g,s:34,d:.16,add:true,c:lCol,a:.9});
+  const sc=fc==='IR'||fc==='KP'?1.35:fc==='US'||fc==='IL'?.75:1;
+  for(let i=0;i<Math.round(12*k);i++){const a=rnd(0,6.28),v=rnd(30,95);part({x:x+Math.cos(a)*3,y:y+Math.sin(a)*3,h:g+rnd(1,5),vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(0,5),f:.22,rise:rnd(1,3),c:_ML_S0,c2:_ML_S1,ck:.85,s:rnd(13,22)*sc,g:rnd(9,16),d:rnd(2.2,3.6)*sc,a:.36,fxk:1,prio:2});}
+  for(let i=0;i<Math.round(6*k);i++)part({x:x+rnd(-4,4),y:y+rnd(-4,4),h:g+rnd(2,(m.sh-g)),vx:rnd(-8,8),vy:rnd(-8,8),vh:rnd(10,40),f:.4,rise:rnd(4,10),c:_ML_S2,c2:_ML_S3,ck:.8,s:rnd(9,14)*sc,g:rnd(7,11),d:rnd(1.8,3.0)*sc,a:.30,fxk:1,prio:2});
   for(let i=0;i<Math.round(6*k);i++){const a=rnd(0,6.28),v=rnd(40,120);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(20,90),add:true,c:C_SPARK,s:1.8,f:.6,grav:1,d:rnd(.4,.9)});}}
 const MSHAD_MAX=160,MSHAD={im:null,geo:null,mat:null,al:null,tex:null,scn:null};
 const _msP=new THREE.Vector3(),_msS=new THREE.Vector3(),_msQ=new THREE.Quaternion(),_msQ2=new THREE.Quaternion(),_msN=new THREE.Vector3(),_msM=new THREE.Matrix4(),_msUp=new THREE.Vector3(0,1,0);
@@ -168,20 +171,21 @@ function mslSpawn(sx,sy,tx,ty,T,i,mid,hyp){let up=null,bd=1e9;for(const e of G.e
   const stag=.06+Math.min(.64,Math.max(0,(i|0)*.16)),FD=Math.max(1.1,T-.04-stag);
   const peak=cruise?0:Math.max(260,Math.min(680,d*.28));
   M.g.visible=(i|0)===0;M.g.position.set(sx,sh,sy);
-  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-stag,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6)});
+  BMIS.push({g:M.g,M,sx,sy,sh,tx,ty,th:groundH(tx,ty),T:FD,t:-stag,peak,d,cruise,kind,mid:mid||0,hyp:hyp?1:0,sub:0,killAt:null,px:sx,py:sy,ph:sh,started:0,acc:0,spin:rnd(0,6),fac:fac||''});
   if(hyp&&typeof MARKERS!=='undefined')for(let q=MARKERS.length-1;q>=0;q--){const mk=MARKERS[q];if(!mk.hyp&&Math.hypot(mk.x-tx,mk.y-ty)<26){mk.hyp=1;break;}}}
 function mslSplit(mid,mx,my,mh,subs,hyp){
+  let pFac='';
   if(typeof sfxSplit==='function')sfxSplit(mx,my,hyp);
-  if(mid)for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){mslFree(BMIS[i].M);BMIS.splice(i,1);}
+  if(mid)for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){pFac=BMIS[i].fac||'';mslFree(BMIS[i].M);BMIS.splice(i,1);}
   if(inView(mx,my,.4)){
-    if(typeof PINGS!=='undefined'&&PINGS.length<22)PINGS.push({x:mx,y:my,r:85,t:0,d:.7,c:0x9ce8ff});
-    part({x:mx,y:my,h:mh,s:28,d:.16,add:true,c:[3.8,3.3,2.2]});
+    if(typeof PINGS!=='undefined'&&PINGS.length<22)PINGS.push({x:mx,y:my,r:85,t:0,d:.7,c:pFac==='CN'?0x68f0b8:pFac==='RU'?0xffa838:0x9ce8ff});
+    part({x:mx,y:my,h:mh,s:28,d:.16,add:true,c:pFac==='CN'?[1.6,3.5,2.6]:[3.8,3.3,2.2]});
     for(let k=0;k<10;k++){const a=rnd(0,6.28),sp=rnd(10,36);part({x:mx+rnd(-3,3),y:my+rnd(-3,3),h:mh+rnd(-3,3),vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-10,16),f:.2,rise:rnd(1,4),c:[.96,.96,.98],c2:[.7,.72,.75],ck:.55,s:rnd(7,12),g:6,d:rnd(.9,1.6),a:.55,fxk:1});}
     for(let k=0;k<18;k++){const a=rnd(0,6.28),sp=rnd(45,145);part({x:mx,y:my,h:mh,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,vh:rnd(-55,85),f:.65,grav:1,add:true,c:[3.6,2.7,1.0],s:rnd(1.5,2.8),d:rnd(.45,.95),a:.95});}
   }
   for(let q=0;q+3<subs.length;q+=4){const subMid=subs[q],tx=subs[q+1],ty=subs[q+2],subT=subs[q+3];
     const M=mslMake('ball',true);M.g.scale.setScalar(.58);M.g.visible=true;
-    BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(20,52),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null});}}
+    BMIS.push({g:M.g,M,sx:mx,sy:my,sh:mh,tx,ty,th:groundH(tx,ty),T:Math.max(.45,subT),t:0,peak:rnd(20,52),d:Math.hypot(tx-mx,ty-my),cruise:false,kind:'ball',sub:1,hyp:hyp?1:0,mid:subMid,px:mx,py:my,ph:mh,started:1,acc:0,spin:rnd(0,6),killAt:null,fac:pFac});}}
 function mslCancel(mid){if(!mid)return;for(let i=BMIS.length-1;i>=0;i--)if(BMIS[i].mid===mid){mslFree(BMIS[i].M);BMIS.splice(i,1);}}
 function mslCancelMarker(tx,ty){let best=null,bd=24.001;for(let i=0;i<MARKERS.length;i++){const m=MARKERS[i];if(m.t>0){const d=Math.hypot(m.x-tx,m.y-ty);if(d<=24&&d<bd){bd=d;best=m;}}}if(best)best.t=-1;}
 function bmTick(dt){mshadTick();repStTickFX(dt);beamTick(dt);if(!BMIS.length)return;let w=0;
