@@ -400,17 +400,10 @@ function _tcvDrawHUD(){
   }
 }
 
-function _tcvDrawMini(){
-  if(!G||!G.tcap||!G.tcap.length||typeof mm==='undefined'||!mm||typeof mx==='undefined'||!mx)return;
-  const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,c=mx;
+function tcvDrawMini(c,sx,sy){
+  if(!G||!G.tcap||!G.tcap.length||!c)return;
   c.save();
-  // Subtle micro-village pinpoint dots on minimap
-  const MP=(G.map&&G.map.microPlaces)||[];
-  if(MP.length){
-    c.fillStyle='rgba(232,226,208,.45)';
-    for(let i=0;i<MP.length;i++)c.fillRect(MP[i].x*sx-.6,MP[i].y*sy-.6,1.2,1.2);
-  }
-  // Road supply lines on minimap
+  // Clean thin supply links drawn underneath all settlement badges, bases, and units
   for(let i=0;i<G.tcap.length;i++){
     const t=G.tcap[i];if(t.owner<0)continue;
     let tx=null,ty=null;
@@ -422,38 +415,54 @@ function _tcvDrawMini(){
     if(tx==null)continue;
     const T=G.teams[t.owner];
     c.strokeStyle=t.cut?'#ff8a3c':(T&&T.color)||'#f2c94c';
-    c.lineWidth=t.cut?1.1:1.4;
-    c.globalAlpha=t.cut?.8:.56;
+    c.lineWidth=1.1;
+    c.globalAlpha=t.cut?.72:.36;
     if(t.cut)c.setLineDash([3,3]);else c.setLineDash([]);
     c.beginPath();c.moveTo(t.x*sx,t.y*sy);c.lineTo(tx*sx,ty*sy);c.stroke();
   }
   c.setLineDash([]);c.globalAlpha=1;
-  // Tier-sized settlement markers (Big City largest, Suburb/Town medium, Village small diamond)
+  // Clear neutral warm-ivory vs owned team-color badges with distinct shapes by tier and role glyph inside
   for(let i=0;i<G.tcap.length;i++){
-    const t=G.tcap[i],x=t.x*sx,y=t.y*sy,T=t.owner>=0&&G.teams[t.owner],R=TC_ROLE[t.role]||TC_ROLE.market;
-    const col=T?T.color:R.col;
-    if(t.cont||t.capP>0){c.strokeStyle=t.cont?'#ff6b58':(t.capTeam>=0&&G.teams[t.capTeam]?G.teams[t.capTeam].color:'#fff');c.lineWidth=1.4;c.beginPath();c.arc(x,y,t.tier==='city'?7.5:5.5,0,7);c.stroke();}
-    if(t.tier==='city'){
-      c.fillStyle='#080d0b';c.fillRect(x-6.2,y-6.2,12.4,12.4);
-      c.fillStyle=col;c.fillRect(x-4.6,y-4.6,9.2,9.2);
-      c.strokeStyle='#ffe89c';c.lineWidth=.9;c.strokeRect(x-5.2,y-5.2,10.4,10.4);
-    }else if(t.tier==='village'){
-      c.fillStyle='#080d0b';c.beginPath();c.moveTo(x,y-4.4);c.lineTo(x+4.4,y);c.lineTo(x,y+4.4);c.lineTo(x-4.4,y);c.closePath();c.fill();
-      c.fillStyle=col;c.beginPath();c.moveTo(x,y-3.1);c.lineTo(x+3.1,y);c.lineTo(x,y+3.1);c.lineTo(x-3.1,y);c.closePath();c.fill();
+    const t=G.tcap[i],x=t.x*sx,y=t.y*sy,T=t.owner>=0&&G.teams[t.owner];
+    const fill=T?T.color:'#dfe4dc',ink=T?'#ffffff':'#18201c';
+    const isCity=t.tier==='city',isVil=t.tier==='village',rad=isCity?6.8:isVil?4.5:5.2;
+    if(t.cont){c.strokeStyle='#ff5a40';c.lineWidth=1.6;c.beginPath();c.arc(x,y,rad+2.4,0,6.2832);c.stroke();}
+    else if(t.capP>0){c.strokeStyle=t.capTeam>=0&&G.teams[t.capTeam]?G.teams[t.capTeam].color:'#fff';c.lineWidth=1.7;c.beginPath();c.arc(x,y,rad+2.3,-1.5708,-1.5708+6.2832*Math.min(1,t.capP));c.stroke();}
+    c.fillStyle=fill;c.strokeStyle=isCity?'#ffe07a':'#090e0c';c.lineWidth=isCity?1.6:1.5;
+    if(isVil){
+      // Small pitched-roof house pentagon: immediately reads as a village
+      c.beginPath();c.moveTo(x,y-rad);c.lineTo(x+rad,y-.6);c.lineTo(x+rad*.76,y+rad*.88);c.lineTo(x-rad*.76,y+rad*.88);c.lineTo(x-rad,y-.6);c.closePath();
+      c.fill();c.stroke();
+      c.fillStyle=ink;c.fillRect(x-1.2,y+.4,2.4,2.6);
     }else{
-      c.fillStyle='#080d0b';c.fillRect(x-4.8,y-4.8,9.6,9.6);
-      c.fillStyle=col;c.fillRect(x-3.5,y-3.5,7,7);
+      c.beginPath();c.arc(x,y,rad,0,6.2832);c.fill();
+      if(isCity){c.strokeStyle='#090e0c';c.lineWidth=2.6;c.stroke();c.strokeStyle='#ffe07a';c.lineWidth=1.1;c.stroke();}
+      else c.stroke();
+      c.fillStyle=ink;c.strokeStyle=ink;
+      if(isCity){
+        if(typeof _mmStar==='function'){_mmStar(c,x,y,3.6,1.6);c.fill();}
+        else{c.beginPath();c.arc(x,y,2,0,6.2832);c.fill();}
+      }else if(t.role==='market'){
+        c.font='900 7.2px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('$',x,y+.5);
+      }else if(t.role==='crossroads'){
+        c.lineWidth=1.3;c.beginPath();c.moveTo(x-2.6,y);c.lineTo(x+2.6,y);c.moveTo(x,y-2.6);c.lineTo(x,y+2.6);c.stroke();
+      }else if(t.role==='industrial'){
+        c.lineWidth=1.2;c.beginPath();c.arc(x,y,2.1,0,6.2832);c.stroke();c.beginPath();c.arc(x,y,.8,0,6.2832);c.fill();
+      }else{
+        c.beginPath();c.moveTo(x-2.4,y-1.7);c.lineTo(x,y-2.9);c.lineTo(x+2.4,y-1.7);c.lineTo(x+1.9,y+1.2);c.lineTo(x,y+2.9);c.lineTo(x-1.9,y+1.2);c.closePath();c.fill();
+      }
     }
-    if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=1.2;c.strokeRect(x-4.5,y-4.5,9,9);}
+    if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=1.3;c.setLineDash([2.5,2]);c.beginPath();c.arc(x,y,rad+2.2,0,6.2832);c.stroke();c.setLineDash([]);}
   }
+  c.textAlign='left';c.textBaseline='alphabetic';
   c.restore();
 }
+function _tcvDrawMini(){}
 
 function _tcvHook(){
   if(TCV.hooked)return;TCV.hooked=1;
   if(typeof buildWorld==='function'){const _bw=buildWorld;buildWorld=function(){const r=_bw.apply(this,arguments);try{_tcvEnsure();}catch(_){}return r;};}
   if(typeof syncScene==='function'){const _ss=syncScene;syncScene=function(dt){_ss.apply(this,arguments);try{_tcvSync();}catch(_){}};}
   if(typeof drawHUD==='function'){const _dh=drawHUD;drawHUD=function(){_dh.apply(this,arguments);try{_tcvDrawHUD();}catch(_){}};}
-  if(typeof drawMini==='function'){const _dm=drawMini;drawMini=function(){_dm.apply(this,arguments);try{_tcvDrawMini();}catch(_){}};}
 }
 _tcvHook();
