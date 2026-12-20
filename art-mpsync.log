@@ -1,0 +1,23 @@
+artifact page written: orch/out/artifact/index.html (7436697 bytes, game 6590301 chars), 160 audio files + 82 model files (14.7 MB); publish arguments in orch/out/artifact/publish.json
+[5s] both pages loaded (menu model downloads done after 1s / 1s)
+[7s] host lobby open, code 9euvnu
+[7s] client joining
+[24s] battle: US vs RU on bm_splitridge; client is slot 1
+[114s] both pages finished loading
+[114s] conditions: host picked Overcast; host shows Overcast, client shows Overcast
+[114s] client owns hq,harv,dozer,inf,inf; ordering 2 units to attack-move on the host base
+[116s] client order: 2/2 of the client's units moved on the host
+[118s] check @1.0 min t=60s: host 25 entities, client side sees 9 (own 9); client has 9 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 10275 client 10275
+[121s] check @2.5 min t=150s: host 42 entities, client side sees 12 (own 10); client has 12 (own 10); missing 0, extra 0, off-position 0, mismatched 0; credits host 13525 client 13525
+[131s] check @4.0 min t=240s: host 56 entities, client side sees 17 (own 9); client has 18 (own 9); missing 0, extra 0, off-position 0, mismatched 0; credits host 17900 client 17900
+[138s] traffic host->client 2047 KB in 3904 messages, client->host 0 KB in 2; client lag max 0.10 game-s; 13 ms per 0.5 s step
+[138s] 24 live checks, 0 out of tolerance; up to 8 enemy entities were in the client's view at once
+[138s] host room sends: 3906 messages, peak 31 in one game-second
+[138s] client room sends: 2 messages, peak 0 in one game-second
+peak memory (node + browser, summed RSS): 4300 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: client console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: host console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+  warn: client console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+
+MPSYNC PASS (artifact edition) (138s) — screenshots orch/out/art-mp-host.png, orch/out/art-mp-client.png (this run: orch/out/runs/20261220-181103-mpsync-art/)
