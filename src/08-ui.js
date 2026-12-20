@@ -1566,7 +1566,21 @@ function prevMarks(){try{condUI();}catch(e){}const cv=$('mapCv'),k=setup.map;if(
 /* the Conquest setup box's map preview (a full map generation, ~0.6 s) is drawn a few seconds after page load, never during a battle (orch/loadF) */
 function mapPrevWhenSeen(cv,fn){cv._pv=fn;if(cv._pt)return;const t=()=>{cv._pt=0;if(typeof G!=='undefined'&&G&&!G.over){cv._pt=setTimeout(t,2000);return;}const f=cv._pv;cv._pv=null;if(f)f();};cv._pt=setTimeout(t,Math.max(20,4500-performance.now()));}
 function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.height;const old=srand;const M=(()=>{const keepB=BASES,keepS=BASE_SLOTS;setBases(MAPS[k].max,k);NO_TOWNS=!!MAPS[k].bm;const m=mkMap(4242,k);NO_TOWNS=false;const sl=BASES.slice();BASES=keepB;BASE_SLOTS=keepS;return{m,sl};})();srand=old;
-  const id=c.createImageData(W,H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const wx=(i+.5)/W*MAPW,wy=(j+.5)/H*MAPH,e=M.m.edge(wx,wy),mt=M.m.mtn(wx,wy),q=(j*W+i)*4,sn=M.m.theme==='snow',gr=!sn&&M.m.theme==='green'&&!!MAPS[k].bm;const v=e>0?(sn?[150,180,196]:[44,92,102]):mt>0?(mt>(sn?20:75)?[236,240,246]:sn?[150,156,166]:[112,102,90]):e>-30?(sn?[220,226,234]:gr?[150,160,104]:[201,174,124]):(sn?[206,214,224]:gr?[112,140,84]:[168,130,90]);id.data.set([...v,255],q);}c.putImageData(id,0,0);
+  const id=c.createImageData(W,H),tp=M.m.gmTopo,bio=tp&&tp.bio,sn=M.m.theme==='snow',wp=(typeof GM_WATER_PAL!=='undefined'&&tp&&GM_WATER_PAL[tp.water])||null;
+  const isGr=!sn&&(M.m.theme==='green'||M.m.theme==='temperate'||bio==='euro_green'||bio==='levant_karst'||bio==='marsh_wetland'||bio==='east_asia');
+  const hBuf=new Float32Array(W*H),eBuf=new Float32Array(W*H),mBuf=new Float32Array(W*H);
+  let wa=0,mo=0;
+  for(let j=0;j<H;j++){const wy=(j+.5)/H*MAPH,row=j*W;for(let i=0;i<W;i++){const wx=(i+.5)/W*MAPW,e=M.m.edge(wx,wy),mt=M.m.mtn(wx,wy);eBuf[row+i]=e;mBuf[row+i]=mt;if(e>0){wa++;hBuf[row+i]=-4;continue;}if(mt>0)mo++;const ed=-e,far=Math.max(0,Math.min(1,(ed-90)/260));let h=tp&&typeof gmTopoHeight==='function'?gmTopoHeight(M.m,wx,wy,ed,far,1,0):6;if(mt>-110){const kk=Math.max(0,Math.min(1,(mt+110)/145)),sk=kk*kk*(3-2*kk),ms=typeof gmMtnScale==='function'?gmMtnScale(tp):1;h+=(sk*(64+.68*Math.min(Math.max(mt,0),240)))*ms;}hBuf[row+i]=h;}}
+  const spX=2*MAPW/W,spY=2*MAPH/H,lx=-0.58,ly=-0.58,lz=0.57;
+  for(let j=0;j<H;j++){const row=j*W,jm=j>0?j-1:0,jp=j+1<H?j+1:H-1;for(let i=0;i<W;i++){const im=i>0?i-1:0,ip=i+1<W?i+1:W-1,e=eBuf[row+i],mt=mBuf[row+i],h=hBuf[row+i],q=(row+i)*4;let r,g,b;
+    if(e>0){const wc=wp?(e>75?wp.w2:e>25?wp.w1:wp.w0):(sn?[150,180,196]:[44,92,102]);r=wc[0];g=wc[1];b=wc[2];}
+    else if(mt>0){const cap=sn?20:bio==='alpine_granite'?56:75;if(mt>cap){r=234;g=238;b=244;}else if(sn){r=148;g=156;b=168;}else if(bio==='golan_basalt'){r=68;g=64;b=60;}else if(bio==='red_canyon'){r=146;g=92;b=66;}else if(bio==='levant_karst'){r=132;g=128;b=116;}else{r=112;g=102;b=90;}}
+    else if(e>-30){const sc=wp?wp.s1:(sn?[220,226,234]:isGr?[150,160,104]:[201,174,124]);r=sc[0];g=sc[1];b=sc[2];}
+    else{if(sn){r=206;g=214;b=224;}else if((bio==='riparian_desert'||bio==='marsh_wetland')&&M.m.hasWater&&-e<190){r=84;g=116;b=66;}else if(bio==='levant_karst'){r=116;g=126;b=84;}else if(bio==='red_canyon'){r=174;g=126;b=92;}else if(bio==='golan_basalt'){r=108;g=102;b=90;}else if(isGr){r=104;g=132;b=80;}else{r=176;g=146;b=104;}}
+    if(e<=0){const dhx=(hBuf[row+ip]-hBuf[row+im])/spX,dhy=(hBuf[jp*W+i]-hBuf[jm*W+i])/spY,il=1/Math.hypot(dhx,dhy,0.45),sh=((-dhx*il)*lx+(-dhy*il)*ly+(0.45*il)*lz-0.57)*1.4;const mul=Math.max(0.68,Math.min(1.26,1+sh*0.85));r*=mul;g*=mul;b*=mul;
+      if(h>4&&mt<=0){const m14=Math.abs(((h+7)%14)-7);if(m14<0.55){r*=0.84;g*=0.84;b*=0.82;}}}
+    id.data[q]=r<0?0:r>255?255:r;id.data[q+1]=g<0?0:g>255?255:g;id.data[q+2]=b<0?0:b>255?255:b;id.data[q+3]=255;}}
+  c.putImageData(id,0,0);
   c.fillStyle='#8a7b63';for(const b of M.m.bridges){c.save();c.translate(b.x/MAPW*W,b.y/MAPH*H);c.rotate(Math.atan2(b.n[1]*H/MAPH,b.n[0]*W/MAPW));c.fillRect(-b.h/MAPW*W,-1,b.h*2/MAPW*W,2);c.restore();}
   {const X=x=>x/MAPW*W,Y=y=>y/MAPH*H,RN=M.m.roadNet||[],SS=M.m.settlements||[];
     c.save();c.lineCap='round';c.lineJoin='round';
@@ -1602,6 +1616,14 @@ function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.he
         boxes.push([x0,y0,x1,y1]);drawn++;
       }
     }
+    if(W>=240&&tp){
+      const kmW=tp.km||40,scKm=kmW>=60?20:kmW>=30?10:5,barW=Math.max(26,Math.min(72,Math.round((scKm/kmW)*W)));
+      const txt=scKm+' km',y0=H-10;
+      c.font='700 8.5px system-ui,sans-serif';const tw=c.measureText(txt).width,bx=W-barW-tw-14;
+      c.fillStyle='rgba(8,12,14,.74)';c.fillRect(bx-4,H-18,barW+tw+14,14);
+      c.strokeStyle='#eef4f0';c.lineWidth=1.2;c.beginPath();c.moveTo(bx,y0-3);c.lineTo(bx,y0);c.lineTo(bx+barW,y0);c.lineTo(bx+barW,y0-3);c.stroke();
+      c.textAlign='left';c.textBaseline='middle';c.fillStyle='#ffe89c';c.fillText(txt,bx+barW+4,H-11);
+    }
     c.restore();}
   if(MAPS[k].bm){/* a Battle map's picture also shows what the map is about: supply sources (green), oil derricks (black), start spots (red) */
     const X=x=>x/MAPW*W,Y=y=>y/MAPH*H,u=Math.max(1.5,W/130);c.fillStyle='rgba(60,48,40,.8)';for(const b of M.m.cityBlds||[]){const w=Math.max(1,(b.w||30)/MAPW*W),h=Math.max(1,(b.d||30)/MAPH*H);c.fillRect(X(b.x)-w/2,Y(b.y)-h/2,w,h);}
@@ -1609,7 +1631,7 @@ function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.he
     for(const o of M.m.oil){c.beginPath();c.moveTo(X(o.x),Y(o.y)-u*1.5);c.lineTo(X(o.x)-u*1.3,Y(o.y)+u);c.lineTo(X(o.x)+u*1.3,Y(o.y)+u);c.closePath();c.fillStyle='#151515';c.fill();c.strokeStyle='#ffd23c';c.lineWidth=Math.max(.6,u/3);c.stroke();}
     for(const [x,y] of M.sl){c.beginPath();c.arc(X(x),Y(y),u*1.7,0,6.283);c.fillStyle='#c62828';c.fill();c.strokeStyle='#fff';c.lineWidth=Math.max(.8,u/2.5);c.stroke();}}
   if(!PREV[k]||W>=PREV[k].img.width)PREV[k]={img:c.getImageData(0,0,W,H),sl:M.sl};if(!noMarks)prevMarks();
-  let wa=0,mo=0;for(let q=0;q<id.data.length;q+=4){const r=id.data[q],g=id.data[q+1],b=id.data[q+2];if(b>r+20&&g<200||r===150&&g===180)wa++;else if(r===112&&g===102||r===236&&g===240||r===150&&g===156)mo++;}const n=W*H;
+  const n=W*H;
   return{water:wa/n,mtn:mo/n,bridges:M.m.bridges.length};}
 function syncAiN(){const mx=(MAPS[setup.map]||MAPS.strait).max-1;if($('aiN'))$('aiN').querySelectorAll('button').forEach(b=>{b.disabled=+b.dataset.n>mx;});if(setup.n>mx){setup.n=mx;if($('aiN'))$('aiN').querySelectorAll('button').forEach(x=>x.classList.toggle('on',+x.dataset.n===setup.n));if($('start'))$('start').textContent=setup.n>1?`Deploy vs ${setup.n} AI`:'Deploy vs AI';}}
 /* ---- Battlefield picker window ---- */
@@ -1673,7 +1695,7 @@ function mapCards(){const el=$('pickMap');if(!el)return;if(!setup.map)setup.map=
     sel.style.display='none';const pb=document.createElement('button');pb.type='button';pb.id='mapPick';pb.className='rndmap';pb.style.cssText='display:block;width:100%;text-align:left;margin:0 0 6px;padding:7px 9px;font-size:14px';
     const upd=()=>{pb.textContent='▾ '+(MAPS[setup.map]?MAPS[setup.map].name:mapBattleMode()?'Choose a Battle map':'Choose a battlefield');};upd();pb.onclick=()=>mapPickerOpen(sel,upd);right.append(pb);box.addEventListener('mapchanged',upd);sel.addEventListener('change',upd);}
   const pl=document.createElement('div');pl.className='pl';const dc=document.createElement('div');dc.className='dc';const sn=document.createElement('div');sn.className='dc';sn.id='slotNote';right.append(sel,pl,dc,sn);box.append(cv,right);el.append(box);
-  const show=()=>{const D=MAPS[setup.map];const base=D.bm?mapFacts(setup.map).replace(' · '+D.tag,''):(D.min===D.max?`${D.max} players`:`${D.min}–${D.max} players`)+(D.theme==='snow'?' · snow & ice':'');pl.textContent=base+(D.tag?' · '+D.tag:'');dc.textContent=D.desc;
+  const show=()=>{const D=MAPS[setup.map];const tp=(typeof GM_TOPO!=='undefined'&&GM_TOPO[setup.map])||null;const geo=tp?` · ${tp.km} km wide · ${tp.el[0].toLocaleString()}–${tp.el[1].toLocaleString()} m`:'';const base=(D.bm?mapFacts(setup.map).replace(' · '+D.tag,''):(D.min===D.max?`${D.max} players`:`${D.min}–${D.max} players`)+(D.theme==='snow'?' · snow & ice':''))+geo;pl.textContent=base+(D.tag?' · '+D.tag:'');dc.textContent=D.desc;
     mapPrevWhenSeen(cv,()=>{try{const r=mapPreview(setup.map,cv);if(r){const t=[base];if(D.tag)t.push(D.tag);else if(r.water>.28)t.push('naval-heavy');else if(r.water>.06)t.push('rivers & coast');else t.push(r.bridges?'rivers':'open land');if(!D.tag&&r.mtn>.05)t.push('mountain passes');if(r.bridges)t.push(r.bridges+(r.bridges>1?' bridges':' bridge'));pl.textContent=t.join(' · ');}}catch(e){}},20);};
   const rb=document.createElement('button');rb.type='button';rb.className='rndmap';rb.textContent='Random battlefield';rb.title='Pick a random map that fits your player count';rb.onclick=()=>{const need=(setup.n||1)+1;const ks=mapListKeys().filter(k=>k!==setup.map&&(mapBattleMode()?MAPS[k].min<=Math.min(need,8)&&MAPS[k].max>=Math.min(need,Math.max(...BM_KEYS.map(q=>MAPS[q].max))):MAPS[k].max>=Math.min(need,8)));const k=ks[Math.floor(Math.random()*ks.length)]||setup.map;sel.value=k;sel.onchange();};right.insertBefore(rb,pl);
   sel.onchange=()=>{setup.map=sel.value;setup.slot=-1;setup.st=[];setup.stK=null;try{if(MAPS[setup.map]&&(MAPS[setup.map].bm||(typeof BM_KEYS!=='undefined'&&mapBattleMode()&&BM_KEYS.includes(setup.map))))SET.bmap=setup.map;else SET.map=setup.map;saveSet();}catch(e){}show();syncAiN();renderTeams();if(typeof renderLobby==='function')renderLobby();};show();syncAiN();}

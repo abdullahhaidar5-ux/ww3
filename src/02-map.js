@@ -604,6 +604,8 @@ function mkMap(seed,mk,ssn){
   // geometry on the ground grid (no random numbers), so host and clients lay identical roads; units move faster on them.
   // BATTLE has no towns (Abdullah 2026-11-13 19:55 "I thought we removed towns in battle", 19:57 "...buildings where units could garrison in
   // around the map like generals but not named towns"): the Battle game (Generals rules) gets no cities, hamlets or town roads on ANY map; newGame sets NO_TOWNS for a Battle build only. Conquest is unchanged.
+  M.gmSym=typeof gmSymOf==='function'?gmSymOf(M,D):(D.sym||'none');
+  M.gmTopo=typeof gmTopoFor==='function'?gmTopoFor(M,D):null;
   if(typeof gmBuildSettlements==='function')gmBuildSettlements(M,D);
   M.roadNet=[];
   if(typeof gmBuildRoads==='function')gmBuildRoads(M,D);
@@ -825,17 +827,20 @@ function groundH0(x,y){if(!G||!G.map)return 0;const M=G.map,ed=-M.edge(x,y);
   let h=0;if(ed<50){const k=Math.max(0,Math.min(1,(ed+30)/80));h=-18+18*k*k*(3-2*k);}
   const far=Math.max(0,Math.min(1,(ed-90)/260));let bf=1;
   if(far>0){for(let bi=0;bi<BASES.length;bi++){const b=BASES[bi],dx=x-b[0],dy=y-b[1];if(dx>-580&&dx<580&&dy>-580&&dy<580){const d2=dx*dx+dy*dy;if(d2<336400){const v=(Math.sqrt(d2)-330)/250;if(v<=0){bf=0;break;}if(v<bf)bf=v;}}}
-  if(bf>0){h+=far*bf*(6+9.5*Math.sin(x*.0024+1.1)*Math.cos(y*.0028+.5)+5*Math.sin(x*.0052-y*.0037+.8)+2.4*Math.sin(x*.0105+y*.0074));
-  let onR=0;
-  if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
-  if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
-  if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
-  const fv=far*bf*mask;if(fv>.45){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.45,.8,fv);
-  const rr1=1-Math.pow(Math.abs(Math.sin(x*.0068+y*.0032+n1*2.6)),1.55),rr2=1-Math.pow(Math.abs(Math.sin(x*.0145-y*.0098+n1*1.9)),1.7),e=rr1*(.68+.32*rr2);
-  const rawH=(sm(.18,.92,e)*23+sm(.50,1.0,e)*13)*(M.rough||1),terrStep=Math.sin(rawH*.48)*.85*sm(.22,.75,e);
-  const cap=sm(.42,.82,e)*(Math.sin(x*.042+y*.031)*1.4+Math.sin(x*.085-y*.061)*.75);
-  h+=gate*(1-onR)*(rawH+terrStep+cap+sm(.28,.52,e)*5);}}}}}}
-  if(ed>=50)h=Math.max(h,-1);if(M.hasMtn){const m=M.mf(x,y);if(m>-110){const k=Math.max(0,Math.min(1,(m+110)/145)),sk=k*k*(3-2*k);const nn=.84+.11*Math.sin(x*.019+y*.015)+.07*Math.sin(x*.051-y*.043);const cr1=Math.pow(1-Math.abs(Math.sin(x*.026+Math.sin(y*.018)*2.4)),1.6),cr2=Math.pow(1-Math.abs(Math.sin(y*.041+Math.sin(x*.024)*1.9)),1.8),gully=Math.abs(Math.sin(x*.019-y*.023+Math.sin(x*.007)*2.2));h+=sk*(64+.68*Math.min(Math.max(m,0),240))*nn+sk*(cr1*24+cr2*13-(1-gully)*7)+Math.max(0,m)*.08*Math.abs(Math.sin(x*.075+y*.062));}}return h;}
+  if(bf>0){
+    let onR=0;const rm=G&&G.roadMask;
+    if(rm&&rm.f){const rx=(x/rm.C)|0,ry=(y/rm.C)|0;if(rx>=0&&ry>=0&&rx<rm.w&&ry<rm.h)onR=rm.f[ry*rm.w+rx]||0;}
+    if(M.gmTopo&&typeof gmTopoHeight==='function'){h+=gmTopoHeight(M,x,y,ed,far,bf,onR);}
+    else{h+=far*bf*(6+9.5*Math.sin(x*.0024+1.1)*Math.cos(y*.0028+.5)+5*Math.sin(x*.0052-y*.0037+.8)+2.4*Math.sin(x*.0105+y*.0074));
+    if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
+    if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
+    if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
+    const fv=far*bf*mask;if(fv>.45){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.45,.8,fv);
+    const rr1=1-Math.pow(Math.abs(Math.sin(x*.0068+y*.0032+n1*2.6)),1.55),rr2=1-Math.pow(Math.abs(Math.sin(x*.0145-y*.0098+n1*1.9)),1.7),e=rr1*(.68+.32*rr2);
+    const rawH=(sm(.18,.92,e)*23+sm(.50,1.0,e)*13)*(M.rough||1),terrStep=Math.sin(rawH*.48)*.85*sm(.22,.75,e);
+    const cap=sm(.42,.82,e)*(Math.sin(x*.042+y*.031)*1.4+Math.sin(x*.085-y*.061)*.75);
+    h+=gate*(1-onR)*(rawH+terrStep+cap+sm(.28,.52,e)*5);}}}}}}}
+  if(ed>=50)h=Math.max(h,-1);if(M.hasMtn){const m=M.mf(x,y);if(m>-110){const k=Math.max(0,Math.min(1,(m+110)/145)),sk=k*k*(3-2*k),ms=typeof gmMtnScale==='function'?gmMtnScale(M.gmTopo):1;const nn=.84+.11*Math.sin(x*.019+y*.015)+.07*Math.sin(x*.051-y*.043);const cr1=Math.pow(1-Math.abs(Math.sin(x*.026+Math.sin(y*.018)*2.4)),1.6),cr2=Math.pow(1-Math.abs(Math.sin(y*.041+Math.sin(x*.024)*1.9)),1.8),gully=Math.abs(Math.sin(x*.019-y*.023+Math.sin(x*.007)*2.2));h+=(sk*(64+.68*Math.min(Math.max(m,0),240))*nn+sk*(cr1*24+cr2*13-(1-gully)*7)+Math.max(0,m)*.08*Math.abs(Math.sin(x*.075+y*.062)))*ms;}}return h;}
 function terrTexMax(){let m=3072;try{const s=typeof SET!=='undefined'&&SET?SET.gfx:'auto';if(s==='low'||s==='med'||(s!=='high'&&matchMedia('(pointer:coarse)').matches))m=2048;}catch(e){}
   return Math.min(m,(typeof R3!=='undefined'&&R3&&R3.capabilities)?R3.capabilities.maxTextureSize:4096);}
 // Battle start splits the terrain in two: paintTerrain() inside newGame only plans it (everything the simulation needs,
@@ -866,23 +871,29 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
   if(CK)for(let q=1;q<=8;q++){if(CK[0][q]){t.strokeStyle=`rgba(86,66,44,${.4*q/8})`;t.lineWidth=1.3;t.stroke(CK[0][q]);}if(CK[1][q]){t.strokeStyle=`rgba(226,208,166,${.22*q/8})`;t.lineWidth=1;t.stroke(CK[1][q]);}}
   // water and shore, painted from the edge field at half resolution then scaled up smoothly
   if(draw&&M.hasWater){const SP=2/TS,hSP=SP*.5,W2=Math.ceil(MAPW/SP),H2=Math.ceil(MAPH/SP),wc=document.createElement('canvas');wc.width=W2;wc.height=H2;const wx=wc.getContext('2d'),wi=wx.createImageData(W2,H2),wd=wi.data,invWH=6/(MAPW+MAPH),edgeFn=M.edge;
+    const wp=(typeof GM_WATER_PAL!=='undefined'&&M.gmTopo&&GM_WATER_PAL[M.gmTopo.water])||null;
+    const s0=wp?wp.s0:[214,192,140],s1=wp?wp.s1:[201,174,124],s2=wp?wp.s2:[156,133,96],s3=wp?wp.s3:[122,102,73];
+    const w0=wp?wp.w0:[44,92,102],w1=wp?wp.w1:[28,66,80],w2=wp?wp.w2:[18,50,66],w3=wp?wp.w3:[12,40,56];
     const inv12=1/12,inv3=1/3,inv30=1/30,inv40=1/40,inv35=1/35;
     for(let j=0;j<H2;j++){const y=j*SP+hSP,y037=y*.037,row=j*W2;for(let i=0;i<W2;i++){const x=i*SP+hSP,e=edgeFn(x,y);if(e<-62)continue;let r=0,g=0,b=0,al=0,a,ia,na,u;
       const wav=.85+.15*Math.sin(x*.05+y037);
-      if(e>-66){u=(e+66)*inv12;if(u>0){if(u>1)u=1;a=.45*u*u*(3-2*u)*wav;if(a>0){r=214;g=192;b=140;al=a;}}}
-      if(e>-36){u=(e+36)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(201*a+r*al*ia)/na;g=(174*a+g*al*ia)/na;b=(124*a+b*al*ia)/na;al=na;}}}
-      if(e>-22){u=(e+22)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(156*a+r*al*ia)/na;g=(133*a+g*al*ia)/na;b=(96*a+b*al*ia)/na;al=na;}}}
-      if(e>-13){u=(e+13)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(122*a+r*al*ia)/na;g=(102*a+g*al*ia)/na;b=(73*a+b*al*ia)/na;al=na;}}}
-      if(e>-1.5){u=(e+1.5)*inv3;if(u>0){if(u>1)u=1;a=u*u*(3-2*u);if(a>0){const su=Math.sin((x+y)*invWH);ia=1-a;na=a+al*ia;r=((44-4*su)*a+r*al*ia)/na;g=((92-6*su)*a+g*al*ia)/na;b=((102-3*su)*a+b*al*ia)/na;al=na;}}}
-      if(e>25){u=(e-25)*inv30;if(u>0){if(u>1)u=1;a=.55*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(28*a+r*al*ia)/na;g=(66*a+g*al*ia)/na;b=(80*a+b*al*ia)/na;al=na;}}}
-      if(e>75){u=(e-75)*inv40;if(u>0){if(u>1)u=1;a=.55*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(18*a+r*al*ia)/na;g=(50*a+g*al*ia)/na;b=(66*a+b*al*ia)/na;al=na;}}}
-      if(e>125){u=(e-125)*inv35;if(u>0){if(u>1)u=1;a=.5*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(12*a+r*al*ia)/na;g=(40*a+g*al*ia)/na;b=(56*a+b*al*ia)/na;al=na;}}}
+      if(e>-66){u=(e+66)*inv12;if(u>0){if(u>1)u=1;a=.45*u*u*(3-2*u)*wav;if(a>0){r=s0[0];g=s0[1];b=s0[2];al=a;}}}
+      if(e>-36){u=(e+36)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(s1[0]*a+r*al*ia)/na;g=(s1[1]*a+g*al*ia)/na;b=(s1[2]*a+b*al*ia)/na;al=na;}}}
+      if(e>-22){u=(e+22)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(s2[0]*a+r*al*ia)/na;g=(s2[1]*a+g*al*ia)/na;b=(s2[2]*a+b*al*ia)/na;al=na;}}}
+      if(e>-13){u=(e+13)*inv12;if(u>0){if(u>1)u=1;a=u*u*(3-2*u)*wav;if(a>0){ia=1-a;na=a+al*ia;r=(s3[0]*a+r*al*ia)/na;g=(s3[1]*a+g*al*ia)/na;b=(s3[2]*a+b*al*ia)/na;al=na;}}}
+      if(e>-1.5){u=(e+1.5)*inv3;if(u>0){if(u>1)u=1;a=u*u*(3-2*u);if(a>0){const su=Math.sin((x+y)*invWH);ia=1-a;na=a+al*ia;r=((w0[0]-4*su)*a+r*al*ia)/na;g=((w0[1]-6*su)*a+g*al*ia)/na;b=((w0[2]-3*su)*a+b*al*ia)/na;al=na;}}}
+      if(e>25){u=(e-25)*inv30;if(u>0){if(u>1)u=1;a=.55*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(w1[0]*a+r*al*ia)/na;g=(w1[1]*a+g*al*ia)/na;b=(w1[2]*a+b*al*ia)/na;al=na;}}}
+      if(e>75){u=(e-75)*inv40;if(u>0){if(u>1)u=1;a=.55*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(w2[0]*a+r*al*ia)/na;g=(w2[1]*a+g*al*ia)/na;b=(w2[2]*a+b*al*ia)/na;al=na;}}}
+      if(e>125){u=(e-125)*inv35;if(u>0){if(u>1)u=1;a=.5*u*u*(3-2*u);if(a>0){ia=1-a;na=a+al*ia;r=(w3[0]*a+r*al*ia)/na;g=(w3[1]*a+g*al*ia)/na;b=(w3[2]*a+b*al*ia)/na;al=na;}}}
       const k=(row+i)<<2;wd[k]=r;wd[k+1]=g;wd[k+2]=b;wd[k+3]=al*255;}}
     wx.putImageData(wi,0,0);t.imageSmoothingEnabled=true;t.imageSmoothingQuality='high';t.drawImage(wc,0,0,W2*SP,H2*SP);}
-  // mountains: rock faces, scree at the foot, olive/maquis scrub on green foothills, snow on peaks
-  if(draw&&M.hasMtn){const SP=2/TS,hSP=SP*.5,W2=Math.ceil(MAPW/SP),H2=Math.ceil(MAPH/SP),mc=document.createElement('canvas');mc.width=W2;mc.height=H2;const mx2=mc.getContext('2d'),mi=mx2.createImageData(W2,H2),md=mi.data,snow=M.theme==='snow',green=M.theme==='green',cap=snow?20:88,inv90=1/90,inv34=1/34,mfFn=M.mf;
+  // mountains: rock faces, scree at the foot, olive/maquis scrub on green foothills, snow on peaks (biome-tuned)
+  if(draw&&M.hasMtn){const SP=2/TS,hSP=SP*.5,W2=Math.ceil(MAPW/SP),H2=Math.ceil(MAPH/SP),mc=document.createElement('canvas');mc.width=W2;mc.height=H2;const mx2=mc.getContext('2d'),mi=mx2.createImageData(W2,H2),md=mi.data,snow=M.theme==='snow',bio=M.gmTopo&&M.gmTopo.bio,green=!snow&&(M.theme==='green'||M.theme==='temperate'||bio==='euro_green'||bio==='levant_karst'||bio==='east_asia'||bio==='marsh_wetland'),isAlp=bio==='alpine_granite',isBas=bio==='golan_basalt',isRed=bio==='red_canyon',cap=snow?20:isAlp?56:88,inv90=1/90,inv34=1/34,mfFn=M.mf;
     for(let j=0;j<H2;j++){const y=j*SP+hSP,y1=y*.031,y2=-y*.11,y3=y*.29,y4=y*.0225,row=j*W2;for(let i=0;i<W2;i++){const x=i*SP+hSP,m=mfFn(x,y);if(m<-90)continue;const n=Math.sin(x*.05+y1)*.5+Math.sin(x*.13+y2)*.3+Math.sin(x*.37+y3)*.2;const str=Math.sin(x*.054+y4+n*3);
-      let r,g,b,a;if(green){if(m<14){const k=(m+90)/(104);const sk=k*k*(3-2*k);if(str>.28&&m>-32){r=148+16*n;g=144+14*n;b=134+14*n;a=sk*222;}else{r=74+14*n;g=84+14*n;b=58+10*n;a=sk*218;}}else{const v=.76+.18*n+.12*str;if(str>.24){r=150+14*n;g=146+14*n;b=136+12*n;}else{r=104*v;g=102*v;b=92*v;}a=244;}}
+      let r,g,b,a;if(isBas){if(m<0){const k=(m+90)*inv90;r=68+12*n;g=64+10*n;b=60+10*n;a=k*k*204;}else{const v=.72+.20*n+.12*str;r=72*v;g=68*v;b=64*v;a=246;}}
+      else if(isRed){if(m<0){const k=(m+90)*inv90;r=142+16*n;g=88+12*n;b=64+10*n;a=k*k*200;}else{const v=.76+.18*n+.14*str;r=148*v;g=92*v;b=66*v;a=246;}}
+      else if(isAlp&&!snow){if(m<0){const k=(m+90)*inv90;r=94+14*n;g=98+14*n;b=92+12*n;a=k*k*198;}else{const v=.76+.18*n+.12*str;r=108*v;g=112*v;b=118*v;a=246;}}
+      else if(green){if(m<14){const k=(m+90)/(104);const sk=k*k*(3-2*k);if(str>.28&&m>-32){r=148+16*n;g=144+14*n;b=134+14*n;a=sk*222;}else{r=74+14*n;g=84+14*n;b=58+10*n;a=sk*218;}}else{const v=.76+.18*n+.12*str;if(str>.24){r=150+14*n;g=146+14*n;b=136+12*n;}else{r=104*v;g=102*v;b=92*v;}a=244;}}
       else if(m<0){const k=(m+90)*inv90;r=106+16*n;g=94+14*n;b=78+12*n;a=k*k*196;}else{const v=.74+.18*n+.12*str;r=108*v;g=94*v;b=78*v;a=244;if(snow){r=r*.55+58;g=g*.55+64;b=b*.55+76;}}
       if(m>cap){const k=(m-cap)*inv34;const kk=(k>1?1:k)*(.72+.28*(str>0?str:0)),ik=1-kk;r=r*ik+232*kk;g=g*ik+236*kk;b=b*ik+242*kk;}
       const q=(row+i)<<2;md[q]=r;md[q+1]=g;md[q+2]=b;md[q+3]=a;}}
@@ -939,7 +950,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
   if(draw)for(const f of M.fields){const g=t.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*1.8);g.addColorStop(0,'rgba(120,96,60,.6)');g.addColorStop(1,'rgba(120,96,60,0)');t.fillStyle=g;t.beginPath();t.arc(f.x,f.y,f.r*1.8,0,7);t.fill();}
   if(typeof gmFillRoadPts==='function')gmFillRoadPts(M,RP);
   if(draw&&typeof gmPaintUrbanAndRoads==='function')gmPaintUrbanAndRoads(t,M,TERR_RD);
-  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h),f=new Float32Array(w*h);G.roadMask={C,w,h,d,f};G.roadDraw=[];if(typeof gmStampRoadMask==='function')gmStampRoadMask(M);}
+  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h),f=new Float32Array(w*h);G.roadMask={C,w,h,d,f};G.roadDraw=[];if(typeof gmStampRoadMask==='function')gmStampRoadMask(M);buildHGrid();}
   const roadD=(x,y)=>{let m=1e12;for(const [a,b] of RP){const d=(a-x)**2+(b-y)**2;if(d<m)m=d;}return Math.sqrt(m);};
   const clear=(x,y,pad=0)=>!M.cityNear(x,y,30+pad)&&Math.abs(M.depth(x,y))>M.hw(x)+60+pad&&M.mtn(x,y)<-30-pad&&BASES.every(([bx,by])=>Math.hypot(x-bx,y-by)>340)&&M.fields.every(f=>Math.hypot(f.x-x,f.y-y)>f.r+60)&&M.oil.every(o=>Math.hypot(o.x-x,o.y-y)>70)&&(M.tech||[]).every(o=>Math.hypot(o.x-x,o.y-y)>100);   // no trees, rocks or scrub on a capturable building's pad
   const AR=Math.min(3,Math.max(1,MAPW*MAPH/(3200*2200)));
@@ -964,9 +975,12 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
     const stMd=_mkSt(64,[[0,'rgba(92,100,106,.8)'],[.6,'rgba(40,34,26,.62)'],[1,'rgba(40,34,26,0)']]);
     const np=Math.round(MAPW*MAPH/38000);for(let k=0;k<np;k++){const x=srand()*MAPW,y=srand()*MAPH;if(M.edge(x,y)>-50)continue;const r=26+srand()*70,sq=.35+srand()*.4,rot=srand()*3.14;
       t.save();t.translate(x,y);t.rotate(rot);t.scale(1,sq);t.drawImage(stMd,-r,-r,r*2,r*2);t.restore();}}
-  {const CW=c.width,CH=c.height,id=t.getImageData(0,0,CW,CH),d=id.data,total=CW*CH;const SN=M.theme==='snow',GR=M.theme==='green',MUD=!!M.mud;
-    const isMed=!!(M.gmMeta&&(M.gmMeta.style==='lebanon'||M.gmMeta.style==='turkey'||M.gmMeta.style==='mideast'||M.gmMeta.style==='southasia'));
-    const gMR=isMed?475:435,gMG=isMed?498:505,gMB=isMed?365:348,gWR=isMed?18:16,gAR=isMed?26:22,gAG=isMed?34:38,gAB=isMed?20:18;
+  {const CW=c.width,CH=c.height,id=t.getImageData(0,0,CW,CH),d=id.data,total=CW*CH;const bio=M.gmTopo&&M.gmTopo.bio,SN=M.theme==='snow',GR=!SN&&(M.theme==='green'||M.theme==='temperate'||bio==='euro_green'||bio==='levant_karst'||bio==='marsh_wetland'||bio==='east_asia'),MUD=!!M.mud;
+    const isMed=!!(bio==='levant_karst'||(M.gmMeta&&(M.gmMeta.style==='lebanon'||M.gmMeta.style==='turkey'||M.gmMeta.style==='mideast'||M.gmMeta.style==='southasia')));
+    const gMR=bio==='marsh_wetland'?385:bio==='euro_green'?420:isMed?475:435,gMG=bio==='marsh_wetland'?488:bio==='euro_green'?516:isMed?498:505,gMB=bio==='marsh_wetland'?328:bio==='euro_green'?336:isMed?365:348,gWR=isMed?18:16,gAR=bio==='marsh_wetland'?14:isMed?26:22,gAG=bio==='marsh_wetland'?28:isMed?34:38,gAB=bio==='marsh_wetland'?16:isMed?20:18;
+    const aR=bio==='red_canyon'?1106:bio==='golan_basalt'?860:bio==='erg_sand'?1065:bio==='alpine_granite'?960:1024;
+    const aG=bio==='red_canyon'?920:bio==='golan_basalt'?850:bio==='erg_sand'?1032:bio==='alpine_granite'?972:1024;
+    const aB=bio==='red_canyon'?840:bio==='golan_basalt'?840:bio==='erg_sand'?968:bio==='alpine_granite'?1014:1024;
     const isLE=new Uint8Array(new Uint32Array([1]).buffer)[0]===1;
     let ns=((M.seed|0)^0x5a17)|0;
     const satI=Math.round(TERR_SAT*1024),sat1I=1024-satI;
@@ -997,7 +1011,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
       else{for(let p=0;p<total;p++){ns=(Math.imul(ns,1664525)+1013904223)|0;const ni=(ns>>>24)-128;
         const pix=u32[p],r=pix&255,g=(pix>>>8)&255,b=(pix>>>16)&255;let or,og,ob;
         if(b>r+10){const n0=(ni+8)>>4,n8=(ni*51+512)>>10;or=r+n0;og=g+n0;ob=b+n8;}
-        else{const l=(r*307+g*604+b*113)>>10,ls=l*sat1I+512,q=(ni*22+512)>>10,q8=(ni*18+512)>>10;or=((ls+r*satI)>>10)+q;og=((ls+g*satI)>>10)+q;ob=((ls+b*satI)>>10)+q8;}
+        else{const l=(r*307+g*604+b*113)>>10,ls=l*sat1I+512,q=(ni*22+512)>>10,q8=(ni*18+512)>>10;or=((((ls+r*satI)>>10)*aR)>>10)+q;og=((((ls+g*satI)>>10)*aG)>>10)+q;ob=((((ls+b*satI)>>10)*aB)>>10)+q8;}
         if((or|og|ob)&~255){if(or<0)or=0;else if(or>255)or=255;if(og<0)og=0;else if(og>255)og=255;if(ob<0)ob=0;else if(ob>255)ob=255;}
         u32[p]=(pix&0xff000000)|(ob<<16)|(og<<8)|or;}}}
     else{const WS=new Float32Array(CW),WC=new Float32Array(CH);for(let x=0;x<CW;x++)WS[x]=Math.sin(x/TS*.0021);for(let y=0;y<CH;y++)WC[y]=Math.cos(y/TS*.0017);
@@ -1007,14 +1021,15 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
         if(GR&&!MUD){const gy=Math.max(Math.abs(r-g),Math.abs(g-b)*.72),gk=Math.max(0,Math.min(1,(gy-5)/13));if(gk>0){const w=WS[px]*cy*.5+.5;d[i]=r*(1-gk)+(l*(gMR/1024)+gAR+gWR*w+n)*gk;d[i+1]=g*(1-gk)+(l*(gMG/1024)+gAG+10*w+n)*gk;d[i+2]=b*(1-gk)+(l*(gMB/1024)+gAB+n*.6)*gk;continue;}}
         if(SN){d[i]=l*.42+128+n*.6;d[i+1]=l*.44+134+n*.6;d[i+2]=l*.45+146+n*.6;continue;}
         if(MUD){d[i]=r*.12+(l*.4+34)*.88+n;d[i+1]=g*.12+(l*.32+25)*.88+n;d[i+2]=b*.12+(l*.2+15)*.88+n*.8;continue;}
-        const q=n*.35;d[i]=l+(r-l)*TERR_SAT+q;d[i+1]=l+(g-l)*TERR_SAT+q;d[i+2]=l+(b-l)*TERR_SAT+q*.8;}}}
+        const q=n*.35;d[i]=(l+(r-l)*TERR_SAT)*(aR/1024)+q;d[i+1]=(l+(g-l)*TERR_SAT)*(aG/1024)+q;d[i+2]=(l+(b-l)*TERR_SAT)*(aB/1024)+q*.8;}}}
     t.putImageData(id,0,0);
+  if(!G.hgrid)buildHGrid();
   if(typeof gmPaintPostGrade==='function')gmPaintPostGrade(t,M);
   if(typeof gmPaintMarkings==='function')gmPaintMarkings(t,M);
   const e=t.createRadialGradient(MAPW/2,MAPH/2,MAPH*.55,MAPW/2,MAPH/2,MAPW*.72);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.35)');t.fillStyle=e;t.fillRect(0,0,MAPW,MAPH);
   G.terrain=c;G.tctx=t;G.roadDraw=TERR_RD;  // the painted road curves (rendering only: 04-gfx draws the road mask from them, smooth at any angle)
   const th=document.createElement('canvas');th.width=mm.width;th.height=mm.height;th.getContext('2d',{willReadFrequently:true}).drawImage(c,0,0,th.width,th.height);G.thumb=th;}}
-  if(sim){buildHGrid();if(!draw&&typeof document!=='undefined'){const th=document.createElement('canvas');th.width=mm.width;th.height=mm.height;const q=th.getContext('2d',{willReadFrequently:true});q.fillStyle='#a8825a';q.fillRect(0,0,th.width,th.height);G.thumb=th;}}
+  if(sim&&!draw&&typeof document!=='undefined'){const th=document.createElement('canvas');th.width=mm.width;th.height=mm.height;const q=th.getContext('2d',{willReadFrequently:true});q.fillStyle='#a8825a';q.fillRect(0,0,th.width,th.height);G.thumb=th;}
   srand=Math.random;
 }
 

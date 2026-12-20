@@ -1670,10 +1670,11 @@ function gmStampRoadMask(M){
 
 // ---------- Satellite Agricultural Patchwork (post-grade true-color; local PRNG) ----------
 function gmPaintFarm(t,M){
-  const farm=(M.gmMeta&&M.gmMeta.farm)|0;
+  const bio=M.gmTopo&&M.gmTopo.bio;
+  const farm=(M.gmMeta&&M.gmMeta.farm)|0||(bio==='euro_green'?2:0);
   if(!farm||M.theme==='snow')return;
   const R=mulberry(((M.seed|0)*97+13)>>>0);
-  const green=M.theme==='green'||M.theme==='temperate';
+  const green=M.theme==='green'||M.theme==='temperate'||bio==='euro_green'||bio==='levant_karst'||bio==='marsh_wetland'||bio==='east_asia';
   const pals=green
     ?['rgba(116,104,76,.22)','rgba(92,102,62,.24)','rgba(128,114,82,.20)','rgba(74,88,52,.24)','rgba(106,92,68,.20)']
     :['rgba(116,108,74,.20)','rgba(128,120,82,.18)','rgba(92,102,62,.20)','rgba(136,120,84,.18)'];
@@ -1784,8 +1785,10 @@ function gmPaintUrbanAndRoads(t,M,rdOut){
 
 // ---------- True-Color Post-Grade Satellite Layer (called AFTER putImageData; local PRNG) ----------
 function gmPaintPostGrade(t,M){
+  if(typeof gmPaintTopoOverlay==='function')gmPaintTopoOverlay(t,M);
   gmPaintFarm(t,M);
-  const isGreen=M.theme==='green'||M.theme==='temperate';
+  const bio=M.gmTopo&&M.gmTopo.bio;
+  const isGreen=M.theme!=='snow'&&(M.theme==='green'||M.theme==='temperate'||bio==='euro_green'||bio==='levant_karst'||bio==='marsh_wetland'||bio==='east_asia');
   const st=(M.gmMeta&&M.gmMeta.style)||'mideast';
   const wk=typeof WK!=='undefined'?WK:1;
   t.save();t.lineCap='round';t.lineJoin='round';
@@ -1943,3 +1946,540 @@ function gmPaintMarkings(t,M){
   }
   t.restore();
 }
+
+/* ================= HYPER-REALISTIC GOOGLE MAPS TOPOGRAPHY, DISTANCES & BIOMES (ALL 128 MAPS) =================
+   Pure deterministic module (zero Math.random, zero srand/srnd, zero DOM at top level).
+   Gives every map authentic real-world km span, GPS coordinates, elevation range (meters),
+   geomorphology (9 landforms), satellite biome (11 regional geology palettes), and water optics. */
+
+const GM_TOPO={
+  /* ---- Core & Classic World Theaters (src/02-map.js) ---- */
+  strait:{km:30,lat:30.60,lon:32.35,el:[0,95],topo:'alluvial_delta',bio:'riparian_desert',water:'med',dir:[0,0]},
+  rivers:{km:58,lat:35.55,lon:43.25,el:[140,340],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  delta:{km:88,lat:31.05,lon:30.85,el:[0,28],topo:'alluvial_delta',bio:'riparian_desert',water:'med',dir:[0,0]},
+  oasis:{km:42,lat:29.20,lon:25.52,el:[-18,125],topo:'crater_caldera',bio:'erg_sand',water:'salt',dir:[0,0]},
+  gulf:{km:52,lat:27.18,lon:56.28,el:[0,310],topo:'coastal_climb',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  plateau:{km:56,lat:30.05,lon:33.75,el:[240,780],topo:'basalt_plateau',bio:'red_canyon',water:'salt',dir:[0,0]},
+  hormuz:{km:68,lat:26.58,lon:56.25,el:[0,640],topo:'coastal_climb',bio:'erg_sand',water:'gulf',dir:[0,-1]},
+  arctic:{km:44,lat:68.97,lon:33.08,el:[0,480],topo:'alpine_range',bio:'boreal_snow',water:'arctic',dir:[0,0]},
+  islands:{km:64,lat:36.42,lon:28.18,el:[0,620],topo:'coral_atoll',bio:'levant_karst',water:'med',dir:[0,0]},
+  zagros:{km:76,lat:34.31,lon:47.06,el:[1100,3250],topo:'alpine_range',bio:'alpine_granite',water:'river_silt',dir:[0,0]},
+  lebanon:{km:38,lat:33.34,lon:35.42,el:[0,1180],topo:'coastal_climb',bio:'levant_karst',water:'med',dir:[1,-0.12]},
+  persia:{km:110,lat:34.10,lon:51.40,el:[820,2480],topo:'basalt_plateau',bio:'erg_sand',water:'salt',dir:[0,-1]},
+  mesopotamia:{km:95,lat:32.85,lon:44.80,el:[2,85],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[-0.3,-0.6]},
+  yemen:{km:85,lat:15.10,lon:43.65,el:[0,2650],topo:'coastal_climb',bio:'red_canyon',water:'gulf',dir:[1,0]},
+  volga:{km:56,lat:48.70,lon:44.52,el:[-8,185],topo:'rolling_hills',bio:'boreal_snow',water:'arctic',dir:[0.4,0]},
+  heartland:{km:68,lat:38.62,lon:-90.20,el:[115,245],topo:'alluvial_delta',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  bosphorus:{km:26,lat:41.05,lon:29.04,el:[0,240],topo:'rift_gorge',bio:'levant_karst',water:'med',dir:[0,0]},
+  golan:{km:32,lat:32.98,lon:35.72,el:[-210,2240],topo:'basalt_plateau',bio:'golan_basalt',water:'med',dir:[0.85,-0.55]},
+  fulda:{km:38,lat:50.55,lon:9.68,el:[210,590],topo:'rolling_hills',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  dnipro:{km:48,lat:48.46,lon:35.04,el:[48,175],topo:'alluvial_delta',bio:'euro_green',water:'river_silt',dir:[-0.4,0]},
+  rubalkhali:{km:95,lat:22.40,lon:48.20,el:[260,590],topo:'dune_erg',bio:'erg_sand',water:'salt',dir:[0,0]},
+  emirates:{km:58,lat:24.85,lon:55.15,el:[0,190],topo:'dune_erg',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  indus:{km:82,lat:30.20,lon:71.47,el:[65,240],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0.2,-0.8]},
+  kashmir:{km:64,lat:34.08,lon:74.79,el:[1580,4450],topo:'alpine_range',bio:'alpine_granite',water:'arctic',dir:[0,0]},
+  taiwan:{km:135,lat:24.25,lon:119.55,el:[0,2450],topo:'coastal_climb',bio:'east_asia',water:'med',dir:[0.9,0.1]},
+  honshu:{km:52,lat:35.42,lon:139.68,el:[0,980],topo:'coastal_climb',bio:'east_asia',water:'med',dir:[0,0]},
+  dmz:{km:34,lat:37.95,lon:126.78,el:[20,620],topo:'rolling_hills',bio:'east_asia',water:'river_silt',dir:[0,0]},
+  nile:{km:75,lat:30.08,lon:31.78,el:[0,290],topo:'alluvial_delta',bio:'riparian_desert',water:'med',dir:[0,0]},
+  caribbean:{km:66,lat:21.52,lon:-77.78,el:[0,560],topo:'coral_atoll',bio:'east_asia',water:'coral',dir:[0,0]},
+  khyber:{km:36,lat:34.09,lon:71.15,el:[520,1680],topo:'rift_gorge',bio:'alpine_granite',water:'river_silt',dir:[0,0]},
+  euphrates:{km:48,lat:35.33,lon:40.14,el:[185,340],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  caspian:{km:56,lat:39.85,lon:49.55,el:[-28,280],topo:'coastal_climb',bio:'erg_sand',water:'salt',dir:[0,0]},
+  aleppo:{km:26,lat:36.20,lon:37.16,el:[360,540],topo:'basalt_plateau',bio:'erg_sand',water:'river_silt',dir:[0,0]},
+  gaza:{km:14,lat:31.42,lon:34.38,el:[0,105],topo:'coastal_climb',bio:'levant_karst',water:'med',dir:[0,0]},
+  anatolia:{km:84,lat:39.35,lon:32.85,el:[780,1750],topo:'basalt_plateau',bio:'erg_sand',water:'salt',dir:[0,0]},
+  babelmandeb:{km:48,lat:12.58,lon:43.42,el:[0,520],topo:'coastal_climb',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  taiga:{km:90,lat:61.25,lon:73.40,el:[28,165],topo:'rolling_hills',bio:'boreal_snow',water:'arctic',dir:[0,0]},
+  hawizeh:{km:48,lat:31.65,lon:47.62,el:[2,24],topo:'alluvial_delta',bio:'marsh_wetland',water:'river_silt',dir:[0,0]},
+  sahara:{km:110,lat:18.90,lon:9.40,el:[380,820],topo:'dune_erg',bio:'erg_sand',water:'salt',dir:[0,0]},
+  caucasus:{km:62,lat:43.18,lon:45.65,el:[240,3680],topo:'alpine_range',bio:'alpine_granite',water:'arctic',dir:[0,0]},
+  crimea:{km:58,lat:46.12,lon:33.75,el:[0,115],topo:'alluvial_delta',bio:'euro_green',water:'med',dir:[0,0]},
+  punjab:{km:76,lat:31.15,lon:73.90,el:[155,260],topo:'alluvial_delta',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  tihama:{km:56,lat:14.80,lon:43.25,el:[0,1850],topo:'coastal_climb',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  najd:{km:78,lat:24.71,lon:46.68,el:[540,1080],topo:'basalt_plateau',bio:'erg_sand',water:'salt',dir:[0,0]},
+  ural:{km:72,lat:56.85,lon:59.65,el:[280,1420],topo:'alpine_range',bio:'boreal_snow',water:'arctic',dir:[0,0]},
+  aegean:{km:78,lat:38.35,lon:26.45,el:[0,640],topo:'coral_atoll',bio:'levant_karst',water:'med',dir:[0,0]},
+  yangtze:{km:64,lat:30.72,lon:111.28,el:[45,1120],topo:'rift_gorge',bio:'east_asia',water:'river_silt',dir:[0,0]},
+  kuwait:{km:48,lat:29.18,lon:47.92,el:[0,145],topo:'dune_erg',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  rhine:{km:52,lat:50.94,lon:6.96,el:[36,240],topo:'rolling_hills',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  hindukush:{km:72,lat:35.30,lon:69.10,el:[1650,4680],topo:'alpine_range',bio:'alpine_granite',water:'arctic',dir:[0,0]},
+  gulfoil:{km:52,lat:26.80,lon:51.90,el:[0,65],topo:'coral_atoll',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  coral:{km:32,lat:7.34,lon:134.48,el:[0,210],topo:'coral_atoll',bio:'coral_reef',water:'coral',dir:[0,0]},
+  harbour:{km:24,lat:51.91,lon:4.36,el:[-3,18],topo:'alluvial_delta',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  atoll:{km:54,lat:9.18,lon:167.42,el:[0,12],topo:'coral_atoll',bio:'coral_reef',water:'coral',dir:[0,0]},
+
+  /* ---- 02b-realmaps.js (quad-symmetric real places) ---- */
+  donbas:{km:46,lat:48.74,lon:37.56,el:[65,245],topo:'rolling_hills',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  golanplateau:{km:30,lat:33.00,lon:35.78,el:[-200,1180],topo:'basalt_plateau',bio:'golan_basalt',water:'med',dir:[0,0]},
+  dmziron:{km:30,lat:38.20,lon:127.22,el:[150,760],topo:'rolling_hills',bio:'east_asia',water:'river_silt',dir:[0,0]},
+  beqaa:{km:44,lat:33.85,lon:35.90,el:[860,2150],topo:'rift_gorge',bio:'levant_karst',water:'med',dir:[0,0]},
+  hormuzgate:{km:58,lat:26.62,lon:56.30,el:[0,540],topo:'coastal_climb',bio:'erg_sand',water:'gulf',dir:[0,0]},
+
+  /* ---- 02c-memaps.js (Middle East & Levant quad-symmetric theaters) ---- */
+  negev:{km:38,lat:30.61,lon:34.81,el:[360,920],topo:'crater_caldera',bio:'red_canyon',water:'salt',dir:[0,0]},
+  galileehills:{km:30,lat:32.88,lon:35.50,el:[-210,890],topo:'rolling_hills',bio:'levant_karst',water:'med',dir:[0,0]},
+  jordanvalley:{km:32,lat:32.12,lon:35.55,el:[-410,520],topo:'rift_gorge',bio:'riparian_desert',water:'salt',dir:[0,0]},
+  carmelcoast:{km:24,lat:32.78,lon:34.99,el:[0,545],topo:'coastal_climb',bio:'levant_karst',water:'med',dir:[0,0]},
+  coastalplain:{km:28,lat:32.08,lon:34.80,el:[0,85],topo:'alluvial_delta',bio:'levant_karst',water:'med',dir:[0,0]},
+  eilatgulf:{km:26,lat:29.55,lon:34.95,el:[0,860],topo:'coastal_climb',bio:'red_canyon',water:'coral',dir:[0,0]},
+  mosulcity:{km:24,lat:36.34,lon:43.13,el:[210,320],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  tigristowns:{km:46,lat:34.60,lon:43.68,el:[95,245],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  anbardesert:{km:62,lat:33.42,lon:42.85,el:[55,340],topo:'dune_erg',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  basraport:{km:32,lat:30.51,lon:47.82,el:[0,24],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  marshes:{km:46,lat:31.02,lon:47.18,el:[1,16],topo:'alluvial_delta',bio:'marsh_wetland',water:'river_silt',dir:[0,0]},
+  euphratesvalley:{km:54,lat:35.85,lon:38.58,el:[220,460],topo:'rift_gorge',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  homsgap:{km:36,lat:34.72,lon:36.38,el:[180,820],topo:'rift_gorge',bio:'levant_karst',water:'med',dir:[0,0]},
+  latakiamtns:{km:38,lat:35.53,lon:36.02,el:[0,1480],topo:'coastal_climb',bio:'levant_karst',water:'med',dir:[0,0]},
+  ghouta:{km:24,lat:33.51,lon:36.38,el:[640,980],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  palmyra:{km:54,lat:34.56,lon:38.28,el:[380,860],topo:'dune_erg',bio:'erg_sand',water:'salt',dir:[0,0]},
+  amman:{km:26,lat:31.95,lon:35.93,el:[680,1090],topo:'basalt_plateau',bio:'levant_karst',water:'river_silt',dir:[0,0]},
+  petra:{km:28,lat:30.33,lon:35.44,el:[780,1520],topo:'rift_gorge',bio:'red_canyon',water:'salt',dir:[0,0]},
+  aqabagulf:{km:26,lat:29.53,lon:35.01,el:[0,940],topo:'coastal_climb',bio:'red_canyon',water:'coral',dir:[0,0]},
+  yarmouk:{km:30,lat:32.72,lon:35.86,el:[-120,640],topo:'basalt_plateau',bio:'golan_basalt',water:'river_silt',dir:[0,0]},
+  erbil:{km:36,lat:36.19,lon:44.01,el:[360,820],topo:'rolling_hills',bio:'erg_sand',water:'river_silt',dir:[0,0]},
+  sulaymaniyah:{km:42,lat:35.56,lon:45.43,el:[680,1980],topo:'alpine_range',bio:'alpine_granite',water:'river_silt',dir:[0,0]},
+  duhok:{km:40,lat:36.87,lon:43.00,el:[490,2140],topo:'alpine_range',bio:'alpine_granite',water:'arctic',dir:[0,0]},
+  zabriver:{km:34,lat:36.68,lon:44.18,el:[380,1560],topo:'rift_gorge',bio:'levant_karst',water:'river_silt',dir:[0,0]},
+  kirkukfields:{km:40,lat:35.47,lon:44.39,el:[260,510],topo:'rolling_hills',bio:'erg_sand',water:'river_silt',dir:[0,0]},
+  dhofar:{km:44,lat:17.08,lon:54.10,el:[0,1480],topo:'coastal_climb',bio:'levant_karst',water:'gulf',dir:[0,0]},
+  hajar:{km:48,lat:23.08,lon:57.54,el:[380,2680],topo:'rift_gorge',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  muscatbay:{km:30,lat:23.59,lon:58.41,el:[0,960],topo:'coastal_climb',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  sanaa:{km:32,lat:15.37,lon:44.19,el:[2150,3100],topo:'basalt_plateau',bio:'red_canyon',water:'salt',dir:[0,0]},
+  hodeidah:{km:28,lat:14.80,lon:42.95,el:[0,115],topo:'alluvial_delta',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  marib:{km:44,lat:15.46,lon:45.32,el:[1020,1620],topo:'dune_erg',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  saada:{km:42,lat:16.94,lon:43.76,el:[1580,2850],topo:'rift_gorge',bio:'red_canyon',water:'salt',dir:[0,0]},
+  adenport:{km:22,lat:12.78,lon:45.03,el:[0,560],topo:'crater_caldera',bio:'golan_basalt',water:'gulf',dir:[0,0]},
+  babmandeb:{km:42,lat:12.60,lon:43.38,el:[0,440],topo:'coastal_climb',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  suezcanal:{km:22,lat:30.58,lon:32.33,el:[0,65],topo:'alluvial_delta',bio:'riparian_desert',water:'med',dir:[0,0]},
+  cairo:{km:28,lat:30.04,lon:31.24,el:[18,165],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  sinaipeninsula:{km:64,lat:29.55,lon:33.55,el:[0,1850],topo:'rift_gorge',bio:'red_canyon',water:'gulf',dir:[0,0]},
+  alexandria:{km:26,lat:31.20,lon:29.92,el:[0,45],topo:'alluvial_delta',bio:'levant_karst',water:'med',dir:[0,0]},
+  redseahills:{km:54,lat:25.85,lon:34.25,el:[0,1420],topo:'coastal_climb',bio:'red_canyon',water:'coral',dir:[0,0]},
+  taurus:{km:48,lat:37.28,lon:34.78,el:[240,2640],topo:'alpine_range',bio:'alpine_granite',water:'med',dir:[0,0]},
+  euphratesfront:{km:56,lat:38.90,lon:39.40,el:[960,2950],topo:'alpine_range',bio:'boreal_snow',water:'arctic',dir:[0,0]},
+  aegeancoast:{km:36,lat:38.42,lon:27.14,el:[0,820],topo:'coastal_climb',bio:'levant_karst',water:'med',dir:[0,0]},
+  konyaplain:{km:68,lat:38.25,lon:33.15,el:[905,1280],topo:'basalt_plateau',bio:'erg_sand',water:'salt',dir:[0,0]},
+  blacksea:{km:46,lat:41.00,lon:39.72,el:[0,2180],topo:'coastal_climb',bio:'euro_green',water:'med',dir:[0,0]},
+  amarah:{km:36,lat:31.84,lon:47.14,el:[4,22],topo:'alluvial_delta',bio:'marsh_wetland',water:'river_silt',dir:[0,0]},
+  samawa:{km:42,lat:31.32,lon:45.29,el:[8,48],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  rumaila:{km:46,lat:30.22,lon:47.34,el:[6,64],topo:'dune_erg',bio:'erg_sand',water:'gulf',dir:[0,0]},
+  rafahborder:{km:10,lat:31.29,lon:34.25,el:[0,78],topo:'dune_erg',bio:'erg_sand',water:'med',dir:[0,0]},
+  gazaorchard:{km:12,lat:31.50,lon:34.46,el:[0,88],topo:'rolling_hills',bio:'levant_karst',water:'med',dir:[0,0]},
+  gazaharbour:{km:11,lat:31.52,lon:34.43,el:[0,65],topo:'alluvial_delta',bio:'levant_karst',water:'med',dir:[0,0]},
+  deirez:{km:44,lat:35.34,lon:40.14,el:[185,375],topo:'alluvial_delta',bio:'riparian_desert',water:'river_silt',dir:[0,0]},
+  jazira:{km:64,lat:36.22,lon:41.35,el:[260,690],topo:'basalt_plateau',bio:'golan_basalt',water:'salt',dir:[0,0]},
+  sinjardesert:{km:58,lat:36.32,lon:41.86,el:[340,1460],topo:'basalt_plateau',bio:'erg_sand',water:'salt',dir:[0,0]},
+  gazanorth:{km:13,lat:31.55,lon:34.50,el:[0,96],topo:'rolling_hills',bio:'levant_karst',water:'med',dir:[0,0]},
+  gazawadi:{km:14,lat:31.44,lon:34.41,el:[0,82],topo:'dune_erg',bio:'erg_sand',water:'med',dir:[0,0]},
+  najafplain:{km:38,lat:32.00,lon:44.32,el:[22,95],topo:'alluvial_delta',bio:'erg_sand',water:'river_silt',dir:[0,0]},
+  hamadesert:{km:56,lat:35.02,lon:38.20,el:[360,790],topo:'basalt_plateau',bio:'golan_basalt',water:'salt',dir:[0,0]},
+
+  /* ---- 12 Battle Maps (src/02d-battlemaps.js) ---- */
+  bm_tarbasin:{km:36,lat:35.46,lon:44.38,el:[240,560],topo:'rolling_hills',bio:'erg_sand',water:'river_silt',dir:[0,0]},
+  bm_splitridge:{km:26,lat:35.32,lon:69.04,el:[1780,3880],topo:'alpine_range',bio:'alpine_granite',water:'arctic',dir:[0,0]},
+  bm_ferryquarter:{km:16,lat:50.36,lon:7.60,el:[62,215],topo:'rift_gorge',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  bm_breakwater:{km:20,lat:30.60,lon:32.28,el:[0,75],topo:'alluvial_delta',bio:'riparian_desert',water:'med',dir:[0,0]},
+  bm_fourmills:{km:34,lat:50.56,lon:9.68,el:[225,620],topo:'rolling_hills',bio:'euro_green',water:'river_silt',dir:[0,0]},
+  bm_sixroads:{km:42,lat:46.88,lon:17.95,el:[104,340],topo:'rolling_hills',bio:'euro_green',water:'med',dir:[0,0]},
+  bm_coralstep:{km:24,lat:16.70,lon:42.12,el:[0,72],topo:'coral_atoll',bio:'coral_reef',water:'coral',dir:[0,0]},
+  bm_redreef:{km:30,lat:15.72,lon:40.08,el:[0,85],topo:'coral_atoll',bio:'coral_reef',water:'coral',dir:[0,0]},
+  bm_emeraldchain:{km:48,lat:26.42,lon:127.85,el:[0,455],topo:'coral_atoll',bio:'east_asia',water:'coral',dir:[0,0]},
+  bm_frostfjords:{km:46,lat:68.22,lon:14.55,el:[0,860],topo:'alpine_range',bio:'boreal_snow',water:'arctic',dir:[0,0]},
+  bm_pacificring:{km:54,lat:15.18,lon:145.75,el:[0,460],topo:'coral_atoll',bio:'east_asia',water:'coral',dir:[0,0]},
+  bm_bushehrport:{km:28,lat:28.92,lon:50.84,el:[0,95],topo:'coastal_climb',bio:'erg_sand',water:'gulf',dir:[0,0]}
+};
+
+const GM_WATER_PAL={
+  coral:{s0:[230,224,196],s1:[222,214,180],s2:[178,166,132],s3:[138,128,100],w0:[34,142,148],w1:[18,106,126],w2:[10,68,96],w3:[6,44,72],uDeep:[0.016,0.125,0.22],uShal:[0.13,0.62,0.60]},
+  med:{s0:[214,196,154],s1:[201,180,136],s2:[156,138,104],s3:[118,104,78],w0:[30,104,126],w1:[18,76,102],w2:[11,52,78],w3:[8,38,62],uDeep:[0.02,0.10,0.20],uShal:[0.14,0.44,0.48]},
+  river_silt:{s0:[196,178,136],s1:[172,150,112],s2:[128,112,84],s3:[96,84,64],w0:[52,96,90],w1:[34,74,76],w2:[22,56,64],w3:[16,44,52],uDeep:[0.035,0.115,0.125],uShal:[0.22,0.38,0.30]},
+  arctic:{s0:[208,216,222],s1:[188,198,208],s2:[148,158,170],s3:[116,126,138],w0:[42,88,108],w1:[28,64,86],w2:[18,46,66],w3:[12,34,54],uDeep:[0.02,0.085,0.15],uShal:[0.18,0.36,0.44]},
+  salt:{s0:[232,226,210],s1:[224,216,196],s2:[196,184,160],s3:[164,150,126],w0:[66,138,142],w1:[42,102,114],w2:[28,74,88],w3:[20,54,70],uDeep:[0.035,0.145,0.18],uShal:[0.30,0.56,0.54]},
+  gulf:{s0:[218,198,148],s1:[204,180,128],s2:[160,138,98],s3:[126,108,76],w0:[34,118,120],w1:[20,82,94],w2:[14,56,72],w3:[10,42,58],uDeep:[0.022,0.11,0.17],uShal:[0.16,0.48,0.44]}
+};
+
+const GM_BIO_LABEL={
+  levant_karst:'Limestone Hills',
+  golan_basalt:'Basalt Plateau',
+  red_canyon:'Sandstone Canyon',
+  riparian_desert:'Irrigated Valley',
+  erg_sand:'Sand Dunes',
+  euro_green:'Rolling Farmland',
+  marsh_wetland:'Marsh Wetlands',
+  east_asia:'Forested Highlands',
+  alpine_granite:'Alpine Ridge',
+  boreal_snow:'Frozen Taiga',
+  coral_reef:'Coral Archipelago'
+};
+
+function gmSymOf(M,D){
+  if(D&&D.sym==='quad')return 'q';
+  if(D&&D.sym==='point')return 'r';
+  if(D&&D.sym==='mirrorX')return 'x';
+  if(D&&D.sym==='mirrorY')return 'y';
+  if(D&&D.bm&&typeof BM!=='undefined'&&BM[M.key]&&BM[M.key].S){
+    const s=BM[M.key].S.sym;
+    if(s==='q'||s==='r'||s==='x'||s==='y')return s;
+  }
+  return 'none';
+}
+
+function gmTopoFor(M,D){
+  const t=GM_TOPO[M.key];
+  if(t)return t;
+  const th=(D&&D.theme)||M.theme||'desert';
+  if(th==='snow')return {km:50,lat:60.0,lon:45.0,el:[120,1850],topo:'alpine_range',bio:'boreal_snow',water:'arctic',dir:[0,0]};
+  if(th==='green'||th==='temperate')return {km:42,lat:46.0,lon:14.0,el:[60,720],topo:'rolling_hills',bio:'euro_green',water:'river_silt',dir:[0,0]};
+  return {km:46,lat:28.0,lon:44.0,el:[20,680],topo:'dune_erg',bio:'erg_sand',water:'gulf',dir:[0,0]};
+}
+
+function gmMtnScale(tp){
+  if(!tp)return 1;
+  switch(tp.topo){
+    case 'alpine_range':return 1.24;
+    case 'rift_gorge':return 1.16;
+    case 'coastal_climb':return 1.10;
+    case 'basalt_plateau':return 1.05;
+    case 'crater_caldera':return 1.04;
+    case 'alluvial_delta':return 0.85;
+    case 'coral_atoll':return 0.78;
+    default:return 1.0;
+  }
+}
+
+// Smoothstep helper local to topography math
+function _gmSm(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);}
+
+function _gmWave(isR,dx,dy,fx,fy,a,b,c){
+  if(isR)return Math.cos(dx*a+dy*b)*Math.cos(c)+Math.cos(dx*a-dy*b)*Math.sin(c);
+  return Math.sin(fx*a+c)*Math.cos(fy*b+c*0.5);
+}
+function _gmRidgeW(isR,dx,dy,fx,fy,a,b,c){
+  if(isR)return 1-Math.abs(Math.sin(dx*a+dy*b))*0.65-Math.abs(Math.sin(dx*a-dy*b))*0.35;
+  return 1-Math.abs(Math.sin(fx*a+fy*b+c));
+}
+
+// Pure symmetry-invariant geomorphology height for open ground (keeps bases, oil, supply, plazas, and roads smooth & buildable)
+function gmTopoHeight(M,x,y,ed,far,bf,onR){
+  const tp=M.gmTopo;
+  if(!tp||far<=0||bf<=0)return 0;
+  const sym=M.gmSym||'none';
+  const hw=MAPW*0.5,hh=MAPH*0.5;
+  const dx=x-hw,dy=y-hh;
+  // Symmetry-preserving continuous coordinates (no seam/crease along symmetry axes!)
+  let fx,fy;
+  if(sym==='q'){fx=Math.abs(dx);fy=Math.abs(dy);}
+  else if(sym==='x'){fx=Math.abs(dx);fy=dy;}
+  else if(sym==='y'){fx=dx;fy=Math.abs(dy);}
+  else{fx=dx;fy=dy;}
+
+  const isR=(sym==='r');
+
+  // Gentle flattening around settlement plazas & roads (never destroys overall elevation climb!)
+  let sFlat=1;
+  const SS=M.settlements;
+  if(SS&&SS.length){
+    for(let i=0;i<SS.length;i++){
+      const s=SS[i],sx=x-s.x,sy=y-s.y,lim=(s.r||80)*1.18;
+      if(sx>-lim&&sx<lim&&sy>-lim&&sy<lim){
+        const d2=sx*sx+sy*sy;
+        if(d2<lim*lim){
+          const d=Math.sqrt(d2),r0=(s.r||80)*0.48;
+          const v=d<=r0?0.24:0.24+0.76*((d-r0)/(lim-r0));
+          if(v<sFlat)sFlat=v;
+        }
+      }
+    }
+  }
+  const rdFlat=1-Math.min(1,onR||0)*0.72;
+  const detK=rdFlat*sFlat;
+
+  // Preserve oil derrick & supply field pad flatness
+  let mask=1;
+  const oils=M.oil;
+  if(oils)for(let oi=0;oi<oils.length;oi++){
+    const q=oils[oi],ox=x-q.x,oy=y-q.y;
+    if(ox>-160&&ox<160&&oy>-160&&oy<160){
+      const d2=ox*ox+oy*oy;
+      if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}
+    }
+  }
+  if(mask>0){
+    const flds=M.fields;
+    if(flds)for(let fi=0;fi<flds.length;fi++){
+      const q=flds[fi],lim=q.r+140,ox=x-q.x,oy=y-q.y;
+      if(ox>-lim&&ox<lim&&oy>-lim&&oy<lim){
+        const d2=ox*ox+oy*oy;
+        if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}
+      }
+    }
+  }
+
+  const rg=Math.min(1.45,Math.max(0.75,M.rough||1));
+  const wk=typeof WK!=='undefined'&&WK>0?WK:1;
+  const uInv=1/Math.max(1,wk);
+  const w1=_gmWave(isR,dx,dy,fx,fy,0.0021*uInv,0.0026*uInv,1.1);
+  const w2=_gmWave(isR,dx,dy,fx,fy,0.0044*uInv,-0.0033*uInv,0.7);
+  const w3=_gmWave(isR,dx,dy,fx,fy,0.0082*uInv,0.0061*uInv,2.0);
+  let baseH=0;
+  let relief=0;
+  const gx=(sym==='none'&&tp.dir)?tp.dir[0]:0;
+  const gy=(sym==='none'&&tp.dir)?tp.dir[1]:0;
+  const hasDir=(gx!==0||gy!==0);
+
+  if(tp.topo==='coastal_climb'){
+    let climb;
+    if(hasDir){
+      const proj=(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy));
+      climb=_gmSm(-0.85,0.95,proj);
+    }else{
+      climb=_gmSm(80,980*wk,ed);
+    }
+    const valleyDip=M.hasWater?_gmSm(60,340,ed):1;
+    baseH=(3+climb*28*(0.35+0.65*valleyDip)+Math.sin(climb*16.0)*0.85*detK);
+    relief=(w1*5.8+w2*3.0+w3*1.2)*rg*detK*(0.45+0.55*climb);
+  }else if(tp.topo==='rift_gorge'){
+    const wall=_gmSm(120,860*wk,ed);
+    const terrace=Math.sin(wall*9.4)*0.8;
+    baseH=2+wall*24+terrace*detK;
+    relief=(w1*4.5+w2*2.4)*rg*detK*(0.35+0.65*wall);
+  }else if(tp.topo==='basalt_plateau'){
+    let pFrac;
+    if(hasDir){
+      const proj=(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy));
+      pFrac=_gmSm(-0.55,0.12,proj);
+    }else if(M.hasWater){
+      pFrac=_gmSm(140,680*wk,ed);
+    }else{
+      const rn=Math.hypot(fx/hw,fy/hh);
+      pFrac=1-_gmSm(0.45,0.88,rn)*0.55;
+    }
+    baseH=2+pFrac*20;
+    const dome=Math.max(0,_gmWave(isR,dx,dy,fx,fy,0.0032*uInv,0.0029*uInv,0.4));
+    relief=(w1*3.2+dome*dome*4.5*rg)*detK;
+  }else if(tp.topo==='crater_caldera'){
+    const rn=Math.hypot(dx/hw,dy/hh);
+    const rim=_gmSm(0.32,0.72,rn)*(1-_gmSm(0.84,1.18,rn)*0.35);
+    baseH=2+rim*22;
+    relief=(w1*3.8+w2*2.1)*rg*detK;
+  }else if(tp.topo==='alluvial_delta'){
+    const levee=M.hasWater?_gmSm(75,180,ed)*(1-_gmSm(180,360,ed))*2.4:0;
+    baseH=2.0+levee;
+    relief=(w1*2.4+w2*1.1)*detK;
+  }else if(tp.topo==='dune_erg'){
+    const d1=isR?0.5+0.5*Math.cos(dx*0.0046*uInv+dy*0.0022*uInv):0.5+0.5*Math.sin(fx*0.0046*uInv+fy*0.0018*uInv+0.6);
+    const d2=isR?0.5+0.5*Math.cos(dx*0.0024*uInv-dy*0.0052*uInv):0.5+0.5*Math.cos(fx*0.0028*uInv-fy*0.0042*uInv);
+    const dune=Math.pow(d1,1.35)*6.2+Math.pow(d2,1.25)*3.4;
+    baseH=3.5+dune*detK;
+    relief=w2*1.6*detK;
+  }else if(tp.topo==='alpine_range'){
+    const edgeLift=Math.pow(Math.min(1,Math.hypot(dx/hw,dy/hh)*0.92),1.5)*14;
+    const valley=M.hasWater?_gmSm(90,520*wk,ed):1;
+    baseH=3+(edgeLift*0.75+w1*3.5)*valley;
+    relief=(w1*5.2+w2*3.0+_gmRidgeW(isR,dx,dy,fx,fy,0.0048*uInv,0.0036*uInv,1.3)*5.5)*rg*detK*0.72;
+  }else if(tp.topo==='coral_atoll'){
+    const crown=M.hasWater?_gmSm(120,420*wk,ed)*8.5:4;
+    baseH=1.8+crown;
+    relief=(w1*2.2+w2*1.2)*detK;
+  }else{
+    // rolling_hills
+    baseH=4.5;
+    relief=(w1*7.2+w2*3.8+w3*1.4)*rg*detK;
+  }
+
+  let h=far*bf*(baseH+relief);
+  // Subtle mesa/ridge benches on open ground away from bases/oil/supply/roads (respects sym!)
+  const fv=far*bf*mask*detK;
+  if(fv>0.48&&tp.topo!=='alluvial_delta'&&tp.topo!=='coral_atoll'){
+    const n1=isR?Math.cos(dx*0.0028+dy*0.0016)*Math.cos(dy*0.0034-dx*0.0012):Math.sin(fx*0.0031+fy*0.0017+0.7)*Math.cos(fy*0.0041-fx*0.0012+1.9);
+    const mMask=_gmSm(-0.18,0.48,n1);
+    if(mMask>0){
+      const gate=_gmSm(0.48,0.82,fv)*mMask;
+      const e=Math.pow(_gmRidgeW(isR,dx,dy,fx,fy,0.0046,0.0028,n1*1.4),1.45);
+      const amp=(tp.topo==='dune_erg'?5.5:tp.topo==='basalt_plateau'?12.0:tp.topo==='alpine_range'?17.5:13.5)*rg;
+      const bench=(_gmSm(0.22,0.88,e)*amp)+Math.sin(e*11)*0.55*_gmSm(0.3,0.8,e);
+      h+=gate*bench;
+    }
+  }
+  return h;
+}
+
+// Real-world conversion helpers (safe in both browser & headless Node)
+function gmMetersAt(M,x,y){
+  const tp=M&&M.gmTopo;
+  const lo=tp?tp.el[0]:0,hi=tp?tp.el[1]:600;
+  if(M&&M.hasWater&&M.edge(x,y)>0)return Math.round(lo);
+  const gh=Math.max(0,typeof groundH==='function'?groundH(x,y):0);
+  const frac=gh<=32?Math.pow(gh/32,1.15)*0.68:(0.68+Math.min(1,(gh-32)/130)*0.32);
+  return Math.round(lo+frac*(hi-lo));
+}
+
+function gmCoordsAt(M,x,y){
+  const tp=M&&M.gmTopo;if(!tp)return '';
+  const kmW=tp.km||40,kmH=kmW*(MAPH/MAPW);
+  const dLat=((MAPH*0.5-y)/MAPH)*(kmH/111.32);
+  const cosLat=Math.max(0.2,Math.cos(tp.lat*Math.PI/180));
+  const dLon=((x-MAPW*0.5)/MAPW)*(kmW/(111.32*cosLat));
+  const la=tp.lat+dLat,lo=tp.lon+dLon;
+  return Math.abs(la).toFixed(2)+'°'+(la>=0?'N':'S')+' '+Math.abs(lo).toFixed(2)+'°'+(lo>=0?'E':'W');
+}
+
+function gmKmDist(M,dWorld){
+  const tp=M&&M.gmTopo;
+  const km=(dWorld/Math.max(1,MAPW))*(tp?tp.km:40);
+  if(km<1)return Math.max(50,Math.round(km*100)*10)+' m';
+  return km.toFixed(km<10?1:0)+' km';
+}
+
+function gmTerrainTag(M,x,y){
+  if(!M)return '';
+  if(M.hasWater&&M.edge(x,y)>0)return 'Water';
+  const rm=typeof G!=='undefined'&&G&&G.roadMask;
+  if(rm&&rm.d){
+    const ix=(x/rm.C)|0,iy=(y/rm.C)|0;
+    if(ix>=0&&iy>=0&&ix<rm.w&&iy<rm.h){
+      const rt=rm.d[iy*rm.w+ix];
+      if(rt>=3)return 'Highway · Fast';
+      if(rt===2)return 'Regional Road';
+    }
+  }
+  const tp=M.gmTopo;
+  if(typeof groundH==='function'&&groundH(x,y)>26)return 'High Ground (+15% Dmg)';
+  return (tp&&GM_BIO_LABEL[tp.bio])||'Open Ground';
+}
+
+// ---------- Fast True-Color Google Maps Hillshade, Elevation Contour & Biome Satellite Layer ----------
+// Runs once per battle inside gmPaintPostGrade (draw-only, ~10-15 ms on desktop, zero RNG, zero M.grid writes).
+function gmPaintTopoOverlay(t,M){
+  if(typeof document==='undefined'||!M||!M.gmTopo||!t)return;
+  const tp=M.gmTopo,bio=tp.bio,wMode=tp.water;
+  const HG=(typeof G!=='undefined'&&G&&G.hgrid)||null;
+  const W2=Math.min(640,Math.max(160,Math.ceil(MAPW/16)));
+  const H2=Math.max(110,Math.round(W2*MAPH/MAPW));
+  const oc=document.createElement('canvas');oc.width=W2;oc.height=H2;
+  const ox=oc.getContext('2d'),img=ox.createImageData(W2,H2),data=img.data;
+  const sx=MAPW/W2,sy=MAPH/H2,spX=sx*2,spY=sy*2;
+  const snow=M.theme==='snow';
+  const hasW=!!M.hasWater;
+  const edgeFn=M.edge;
+  const HAt=(x,y)=>{
+    if(HG){
+      const fx=Math.max(0,Math.min(HG.w-1.001,x/HG.R)),fy=Math.max(0,Math.min(HG.h-1.001,y/HG.R));
+      const i=fx|0,j=fy|0,tx=fx-i,ty=fy-j,k=j*HG.w+i,a=HG.a;
+      return (a[k]*(1-tx)+a[k+1]*tx)*(1-ty)+(a[k+HG.w]*(1-tx)+a[k+HG.w+1]*tx)*ty;
+    }
+    return typeof groundH0==='function'?groundH0(x,y):0;
+  };
+  const baseRows=typeof BASES!=='undefined'&&BASES?BASES:[];
+  const minR=M.amphib?240:280;
+  const isRip=bio==='riparian_desert',isMarsh=bio==='marsh_wetland',isSalt=wMode==='salt'&&!snow;
+  const isRed=bio==='red_canyon',isBas=bio==='golan_basalt',isKarst=bio==='levant_karst'&&!snow;
+  const isAlp=bio==='alpine_granite',isErg=bio==='erg_sand',isCoral=bio==='coral_reef';
+  const isLush=(bio==='euro_green'||bio==='east_asia')&&!snow;
+  // Sun direction normalized from NW (~315 deg azimuth, ~36 deg elevation)
+  const lx=-0.58,ly=-0.58,lz=0.57;
+
+  // Row height cache for crisp zero-redundant central differences
+  const hGrid=new Float32Array(W2*H2);
+  for(let j=0;j<H2;j++){const wy=(j+0.5)*sy,row=j*W2;for(let i=0;i<W2;i++)hGrid[row+i]=HAt((i+0.5)*sx,wy);}
+
+  for(let j=0;j<H2;j++){
+    const wy=(j+0.5)*sy,row=j*W2,jm=j>0?j-1:0,jp=j+1<H2?j+1:H2-1;
+    for(let i=0;i<W2;i++){
+      const wx=(i+0.5)*sx,im=i>0?i-1:0,ip=i+1<W2?i+1:W2-1;
+      const e=hasW?edgeFn(wx,wy):-999;
+      if(e>0)continue;
+      const ed=-e;
+      const h=hGrid[row+i];
+      const dhx=(hGrid[row+ip]-hGrid[row+im])/spX;
+      const dhy=(hGrid[jp*W2+i]-hGrid[jm*W2+i])/spY;
+      const invL=1/Math.hypot(dhx,dhy,0.42);
+      const nx=-dhx*invL,ny=-dhy*invL,nz=0.42*invL;
+      const slope=1-nz;
+      const shade=nx*lx+ny*ly+nz*lz;
+      const hs=(shade-0.57)*1.45; // neutral at flat ground (0,0,1) -> 0
+
+      // Soften contour/hillshade inside concrete base pads
+      let bFade=1;
+      for(let bi=0;bi<baseRows.length;bi++){
+        const dx=wx-baseRows[bi][0],dy=wy-baseRows[bi][1];
+        if(dx>-minR&&dx<minR&&dy>-minR&&dy<minR){
+          const d=Math.hypot(dx,dy);if(d<minR){const v=Math.max(0,(d-200)/80);if(v<bFade)bFade=v;}
+        }
+      }
+
+      let r=128,g=128,b=128,a=0;
+      const blend=(cr,cg,cb,ca)=>{
+        if(ca<=0)return;
+        if(a<=0){r=cr;g=cg;b=cb;a=ca;return;}
+        const ia=1-ca,na=ca+a*ia;
+        r=(cr*ca+r*a*ia)/na;g=(cg*ca+g*a*ia)/na;b=(cb*ca+b*a*ia)/na;a=na;
+      };
+
+      // 1. Biome-specific satellite geology & vegetation coloration
+      if(isRip&&hasW&&ed>4&&ed<210&&h<24){
+        const k=_gmSm(210,36,ed)*_gmSm(24,8,h);
+        blend(66,94,48,k*0.42);
+      }else if(isMarsh&&hasW&&ed>4&&ed<250){
+        const k=_gmSm(250,24,ed);
+        blend(54,84,48,k*0.44);
+      }else if(isSalt&&hasW&&ed>2&&ed<92){
+        const k=_gmSm(92,10,ed);
+        blend(226,222,208,k*0.48);
+      }else if(isCoral&&hasW&&ed>2&&ed<46){
+        const k=_gmSm(46,6,ed);
+        blend(224,218,186,k*0.32);
+      }else if(isRed){
+        const band=0.5+0.5*Math.sin(h*0.36);
+        const k=_gmSm(0.06,0.28,slope)*0.34+_gmSm(16,64,h)*0.16;
+        blend(166+band*20,96+band*16,68+band*10,k);
+      }else if(isBas){
+        const k=Math.max(_gmSm(0.08,0.28,slope)*0.36,_gmSm(18,75,h)*0.18);
+        blend(62,58,54,k);
+      }else if(isKarst){
+        if(h>28||slope>0.12)blend(192,186,170,Math.min(0.28,_gmSm(0.10,0.26,slope)*0.22+_gmSm(32,78,h)*0.18));
+        else if(h>8&&slope>0.03)blend(78,94,58,0.14);
+      }else if(isAlp&&!snow){
+        if(h>68)blend(228,234,242,_gmSm(68,108,h)*0.48);
+        else if(h>22)blend(114,118,124,_gmSm(22,68,h)*0.24);
+        else blend(54,74,52,0.14);
+      }else if(isErg&&slope>0.02){
+        blend(hs>0?214:132,hs>0?180:104,hs>0?130:74,Math.min(0.24,Math.abs(hs)*0.36));
+      }else if(isLush&&h>10){
+        blend(52,74,44,_gmSm(10,48,h)*0.16);
+      }
+
+      // 2. NW directional topographic hillshade (warm highlights / cool slate shadows)
+      if(Math.abs(hs)>0.025&&bFade>0){
+        const strength=Math.min(0.32,Math.abs(hs)*0.44)*bFade;
+        if(hs>0)blend(snow?244:238,snow?248:228,snow?255:204,strength*0.62);
+        else blend(22,28,36,strength);
+      }
+
+      // 3. Google Maps–style topographic contour lines (minor every 7.5u, index every 22.5u)
+      if(h>3&&slope>0.018&&bFade>0.15){
+        const m7=Math.abs(((h+3.75)%7.5)-3.75);
+        const m22=Math.abs(((h+11.25)%22.5)-11.25);
+        const gMag=Math.hypot(dhx,dhy)*sx;
+        if(gMag>0.04){
+          const cW=Math.max(0.45,Math.min(1.6,gMag*0.85));
+          if(m22<cW*0.58)blend(snow?68:54,snow?76:48,snow?88:38,0.23*bFade);
+          else if(m7<cW*0.42)blend(snow?78:66,snow?86:58,snow?98:46,0.12*bFade);
+        }
+      }
+
+      if(a>0.008){
+        const q=(row+i)<<2;
+        data[q]=r;data[q+1]=g;data[q+2]=b;data[q+3]=Math.min(255,a*255);
+      }
+    }
+  }
+  ox.putImageData(img,0,0);
+  t.save();
+  t.imageSmoothingEnabled=true;
+  t.imageSmoothingQuality='high';
+  t.drawImage(oc,0,0,MAPW,MAPH);
+  t.restore();
+}
+

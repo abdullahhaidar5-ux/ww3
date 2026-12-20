@@ -556,7 +556,17 @@ function _tcvDrawHUD(){
     const {by,p,col,R,TM,T,effInc,req,capT,curPow}=hovBox;
     c.save();c.textAlign='left';c.textBaseline='alphabetic';
     const hd=hovT.name+' — '+TM.label+' · '+R.name;
-    const noteLn=hovT.note?hovT.note:'';
+    let geoTag='';
+    if(M&&M.gmTopo){
+      const elTxt=typeof gmMetersAt==='function'?'Elev '+gmMetersAt(M,hovT.x,hovT.y)+' m':'';
+      let dTxt='';
+      if(typeof gmKmDist==='function'&&typeof G!=='undefined'&&G.ents){
+        let bd=1e18;for(let j=0;j<G.ents.length;j++){const e=G.ents[j];if(!e.dead&&e.isB&&e.kind==='hq'&&e.team===ME){const d=Math.hypot(e.x-hovT.x,e.y-hovT.y);if(d<bd)bd=d;}}
+        if(bd<1e17)dTxt=gmKmDist(M,bd)+' from HQ';
+      }
+      geoTag=[elTxt,dTxt].filter(Boolean).join(' · ');
+    }
+    const noteLn=[hovT.note||'',geoTag].filter(Boolean).join('  ·  ');
     const owLine=T?('Held by '+T.F.name+' · '+(hovT.cut?'Supply Cut (-50%)':'Connected to HQ')+' · +$'+effInc+'/s'):'Neutral — Walk units in with no enemies present to raise your flag.';
     const reqLine='Force Needed: '+req+'+ ('+capT+'s) · Infantry/Technical = 1, Tank/APC/Hero = 2'+(curPow>0?' · Present: '+curPow+'/'+req:'');
     c.font='11px system-ui,sans-serif';
@@ -597,7 +607,8 @@ function _tcvDrawHUD(){
   }else if(hovMicro){
     const {mp,px,py}=hovMicro;
     const kindLbl=mp.kind==='l'?'Landmark':mp.kind==='d'?'District':'Village';
-    const l1=mp.name+' · '+kindLbl,l2=mp.sub||'Local Area';
+    const elSub=(M&&M.gmTopo&&typeof gmMetersAt==='function')?' · Elev '+gmMetersAt(M,mp.x,mp.y)+' m':'';
+    const l1=mp.name+' · '+kindLbl,l2=(mp.sub||'Local Area')+elSub;
     c.save();c.textAlign='left';c.textBaseline='alphabetic';
     c.font='700 11px system-ui,sans-serif';const w1=c.measureText(l1).width;
     c.font='600 9.5px system-ui,sans-serif';const w2=c.measureText(l2).width;
@@ -609,6 +620,51 @@ function _tcvDrawHUD(){
     c.font='700 11px system-ui,sans-serif';c.fillStyle='#f8f9f4';c.fillText(l1,tx+9,ty+13);
     c.font='600 9.5px system-ui,sans-serif';c.fillStyle='#b6cec0';c.fillText(l2,tx+9,ty+25);
     c.restore();
+  }
+
+  // Google Maps live dynamic scale bar, elevation, GPS coords & terrain readout (bottom-left above #side)
+  if(M&&M.gmTopo&&typeof screenToWorld==='function'&&typeof gmMetersAt==='function'){
+    const tp=M.gmTopo;
+    const ck=cam.x.toFixed(1)+'|'+cam.y.toFixed(1)+'|'+cam.dist.toFixed(1)+'|'+((cam.yaw||0).toFixed(3))+'|'+((cam.pitch||0).toFixed(3))+'|'+VW+'|'+VH;
+    if(TCV.sck!==ck){
+      TCV.sck=ck;
+      const wL=screenToWorld(VW*0.5-60,VH*0.5),wR=screenToWorld(VW*0.5+60,VH*0.5);
+      let pxPerKm=30;
+      if(wL&&wR){const dW=Math.hypot(wR.x-wL.x,wR.y-wL.y);const km=(dW/Math.max(1,MAPW))*(tp.km||40);if(km>0.001)pxPerKm=120/km;}
+      const steps=[0.1,0.2,0.5,1,2,5,10,20,50];
+      let bestK=1;
+      for(let si=0;si<steps.length;si++){const px=steps[si]*pxPerKm;bestK=steps[si];if(px>=54&&px<=122)break;if(px>122)break;}
+      TCV.scPx=Math.max(36,Math.min(126,Math.round(bestK*pxPerKm)));
+      TCV.scLbl=bestK<1?Math.round(bestK*1000)+' m':bestK+' km';
+    }
+    const sd=(typeof document!=='undefined'&&document.getElementById('side'))||null;
+    const gbH=(sd&&sd.classList.contains('min'))?26:Math.min(226,Math.max(176,VH*0.20));
+    const py=Math.round(VH-gbH-34);
+    if(py>50){
+      let wx=cam.x,wy=cam.y;
+      if(typeof mouse!=='undefined'&&mouse&&mouse.in){
+        const mw=screenToWorld(mouse.x,mouse.y);
+        if(mw&&mw.x>=0&&mw.y>=0&&mw.x<=MAPW&&mw.y<=MAPH){wx=mw.x;wy=mw.y;}
+      }
+      const elTxt='Elev '+gmMetersAt(M,wx,wy)+' m';
+      const coTxt=gmCoordsAt(M,wx,wy);
+      const tgTxt=gmTerrainTag(M,wx,wy);
+      const metaStr=elTxt+'  ·  '+coTxt+(tgTxt?'  ·  '+tgTxt:'');
+      c.save();c.font='600 10px system-ui,sans-serif';
+      const sw=TCV.scPx||72,lbl=TCV.scLbl||'2 km';
+      const lw=Math.ceil(c.measureText(lbl).width);
+      const mw=Math.ceil(c.measureText(metaStr).width);
+      const bw=Math.min(VW-24,sw+lw+mw+34),bh=22,bx=12;
+      _tcvGlass(c,bx,py,bw,bh,5,'rgba(195,222,208,.28)',null);
+      const bx0=bx+8,by0=py+13;
+      c.strokeStyle='#eef4f0';c.lineWidth=1.6;
+      c.beginPath();c.moveTo(bx0,by0-4);c.lineTo(bx0,by0);c.lineTo(bx0+sw,by0);c.lineTo(bx0+sw,by0-4);c.stroke();
+      c.textAlign='left';c.textBaseline='middle';
+      c.fillStyle='#ffe89c';c.fillText(lbl,bx0+sw+6,py+11.5);
+      c.fillStyle='rgba(255,255,255,.22)';c.fillRect(bx0+sw+lw+12,py+5,1,12);
+      c.fillStyle='#dcebe2';c.fillText(metaStr,bx0+sw+lw+19,py+11.5,Math.max(40,bw-(sw+lw+32)));
+      c.restore();
+    }
   }
 }
 
@@ -665,6 +721,19 @@ function tcvDrawMini(c,sx,sy){
       }
     }
     if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=1.3;c.setLineDash([2.5,2]);c.beginPath();c.arc(x,y,rad+2.2,0,6.2832);c.stroke();c.setLineDash([]);}
+  }
+  // Compact real-world Google Maps scale bar bottom-left of minimap (opposite bottom-right GRID / CONTACTS readout)
+  if(G.map&&G.map.gmTopo&&typeof mm!=='undefined'&&mm){
+    const tp=G.map.gmTopo,kmW=tp.km||40,pxPerKm=(MAPW*sx)/kmW;
+    const steps=[2,5,10,20,50];let sk=10;
+    for(let i=0;i<steps.length;i++){sk=steps[i];if(sk*pxPerKm>=28&&sk*pxPerKm<=64)break;}
+    const barW=Math.max(20,Math.min(68,Math.round(sk*pxPerKm))),yB=mm.height-5,xB=6,lbl=sk+' km';
+    c.font='700 8px IBM Plex Mono, monospace';
+    const lw=Math.ceil(c.measureText(lbl).width);
+    c.fillStyle='rgba(5,8,7,.72)';c.fillRect(xB-2,mm.height-15,barW+lw+10,13);
+    c.strokeStyle='#dcebe2';c.lineWidth=1.2;
+    c.beginPath();c.moveTo(xB,yB-3);c.lineTo(xB,yB);c.lineTo(xB+barW,yB);c.lineTo(xB+barW,yB-3);c.stroke();
+    c.fillStyle='#ffe89c';c.textAlign='left';c.textBaseline='alphabetic';c.fillText(lbl,xB+barW+4,yB);
   }
   c.textAlign='left';c.textBaseline='alphabetic';
   c.restore();

@@ -445,7 +445,7 @@ const ROAD_W=1.3,ROAD_T=1.15;
 // Seasons: Autumn mud slows wheeled vehicles (a lot) and tracked ones (a little) off the roads; Winter snow slows infantry (and a little the
 // vehicles) off the roads. Roads are never slowed, so they matter more. Deterministic: depends only on G.ssn and the road mask.
 function ssnK(u,whl,foot){const s=G.ssn;if(s!==2&&s!==3)return 1;return s===2?(whl?.72:foot?1:.9):(foot?.84:whl?.88:.94);}
-function roadK(){return 1;}
+function roadK(u,whl,foot){const rm=G&&G.roadMask;if(!rm||!rm.d)return 1;const ix=(u.x/rm.C)|0,iy=(u.y/rm.C)|0;if(ix<0||iy<0||ix>=rm.w||iy>=rm.h)return 1;const t=rm.d[iy*rm.w+ix];if(!t)return 1;if(t>=3)return whl?1.20:foot?1.08:1.10;if(t===2)return whl?1.12:foot?1.04:1.06;return whl?1.05:1.02;}
 function stepTo(u,x,y,dt,fin,dPre){if(u.s.dom==='air'&&(u.fw!==undefined?u.fw:isFW(u))){const t=u.target;let gx=x,gy=y,term=false;
     if(t&&!t.dead){const tx=t.x-u.x,ty=t.y-u.y,td2=tx*tx+ty*ty;if(t.x===x&&t.y===y&&td2>176400){const dd=Math.sqrt(td2),a=Math.atan2(ty,tx)+Math.PI/2,off=((u.id%5)-2)*Math.min(90,(dd-260)*.35);gx=t.x+Math.cos(a)*off;gy=t.y+Math.sin(a)*off;}term=u.s.wpn==='boom'&&td2<67600;}
     flyFW(u,gx,gy,dt,term);return;}
