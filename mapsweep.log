@@ -1,0 +1,127 @@
+browser lock: skipped (--no-lock)
+map sweep: 43 maps, players 2/4/8, 1 game-min each, seed 1234 (boot 5s)
+
+STATIC  604 map/player-count/seed combinations (4 seeds), 0 with issues
+  oasis        8p ok   1.0min 0.84ms/step peak 24/20/18/18/19/18/19/22 earn 2275/2925/1420/2400/2976/2275/2400/1200 1st 10/10/10/10/10/10/10/11s (95s, start 92s)
+  zagros       2p ok   1.0min 0.17ms/step peak 21/20 earn 1300/2275 1st 10/10s (15s, start 15s)
+  mesopotamia  4p ok   1.0min 0.29ms/step peak 16/20/18/20 earn 3000/2400/1200/3375 1st 10/9/10/9s (16s, start 15s)
+  taiwan       2p ok   1.0min 0.17ms/step peak 19/20 earn 2400/3375 1st 10/9s (10s, start 9s)
+  euphrates    2p ok   1.0min 0.17ms/step peak 20/21 earn 1300/3000 1st 10/10s (10s, start 9s)
+  taiga        4p ok   1.0min 0.31ms/step peak 18/18/19/18 earn 1200/3000/2200/1320 1st 11/10/11/11s (11s, start 9s)
+  tihama       2p ok   1.0min 0.27ms/step peak 18/19 earn 2400/3375 1st 10/9s (82s, start 81s)
+  aegean       6p ok   1.0min 0.44ms/step peak 19/19/20/20/18/21 earn 2275/2976/1200/1200/2400/3375 1st 10/10/10/10/10/9s (16s, start 14s)
+  rhine        8p ok   1.0min 0.35ms/step peak 18/20/18/18/18/18/22/22 earn 3224/1200/3000/2700/2400/1320/2100/3000 1st 10/10/10/10/10/10/10/10s (12s, start 10s)
+  donbas       4p ok   1.0min 0.25ms/step peak 18/18/15/24 earn 2480/1000/3000/1575 1st 12/12/11/13s (10s, start 9s)
+  marshes      2p ok   1.0min 0.07ms/step peak 15/23 earn 3000/2100 1st 9/10s (7s, start 7s)
+  blacksea     2p ok   1.0min 0.10ms/step peak 15/20 earn 2700/3000 1st 10/9s (7s, start 6s)
+  bm_ferryquarter 2p ok   1.0min 0.14ms/step peak 19/20 earn 1800/2475 1st 14/13s (51s, start 51s)
+  bm_sixroads  2p ok   1.0min 0.08ms/step peak 17/17 earn 2000/1000 1st 14/13s (4s, start 4s)
+  bm_sixroads  4p ok   1.0min 0.17ms/step peak 18/19/17/19 earn 2475/2500/1000/900 1st 12/13/14/14s (5s, start 4s)
+  bm_emeraldchain 2p ok   1.0min 0.09ms/step peak 17/28 earn 2750/1400 1st 14/16s (4s, start 3s)
+  bm_emeraldchain 4p ok   1.0min 0.14ms/step peak 16/28/20/19 earn 2750/1400/2500/1800 1st 14/15/13/14s (5s, start 4s)
+  bm_bushehrport 2p ok   1.0min 0.08ms/step peak 18/21 earn 1000/2750 1st 13/13s (5s, start 4s)
+
+BATTLES
+map          pl  min  ms/st  peak ents         harvest earned        result
+oasis         8  1.0   0.84  24/20/18/18/19/18/19/22 2k/3k/1k/2k/3k/2k/2k/1k ok
+zagros        2  1.0   0.17  21/20             1k/2k                 ok
+mesopotamia   4  1.0   0.29  16/20/18/20       3k/2k/1k/3k           ok
+taiwan        2  1.0   0.17  19/20             2k/3k                 ok
+euphrates     2  1.0   0.17  20/21             1k/3k                 ok
+taiga         4  1.0   0.31  18/18/19/18       1k/3k/2k/1k           ok
+tihama        2  1.0   0.27  18/19             2k/3k                 ok
+aegean        6  1.0   0.44  19/19/20/20/18/21 2k/3k/1k/1k/2k/3k     ok
+rhine         8  1.0   0.35  18/20/18/18/18/18/22/22 3k/1k/3k/3k/2k/1k/2k/3k ok
+donbas        4  1.0   0.25  18/18/15/24       2k/1k/3k/2k           ok
+marshes       2  1.0   0.07  15/23             3k/2k                 ok
+blacksea      2  1.0   0.10  15/20             3k/3k                 ok
+bm_ferryquarter  2  1.0   0.14  19/20             2k/2k                 ok
+bm_sixroads   2  1.0   0.08  17/17             2k/1k                 ok
+bm_sixroads   4  1.0   0.17  18/19/17/19       2k/3k/1k/900          ok
+bm_emeraldchain  2  1.0   0.09  17/28             3k/1k                 ok
+bm_emeraldchain  4  1.0   0.14  16/28/20/19       3k/1k/3k/2k           ok
+bm_bushehrport  2  1.0   0.08  18/21             1k/3k                 ok
+peak memory (node + browser): 4128 MB
+
+MAPSWEEP PASS (657s): 604 static checks, 18 battles — overviews in orch/out/maps/
+browser lock: skipped (--no-lock)
+map sweep: 42 maps, players 2/4/8, 1 game-min each, seed 1234 (boot 9s)
+
+STATIC  612 map/player-count/seed combinations (4 seeds), 0 with issues
+  gulf         2p ok   1.0min 0.31ms/step peak 16/18 earn 3224/1200 1st 9/10s (93s, start 92s)
+  gulf         4p ok   1.0min 0.34ms/step peak 21/19/18/16 earn 1300/3000/2400/3000 1st 10/10/10/10s (17s, start 15s)
+  arctic       2p ok   1.0min 0.14ms/step peak 24/17 earn 1750/2976 1st 11/11s (12s, start 12s)
+  lebanon      2p ok   1.0min 0.19ms/step peak 18/21 earn 2976/1200 1st 10/10s (12s, start 11s)
+  lebanon      4p ok   1.0min 0.28ms/step peak 18/17/21/17 earn 1200/3000/2976/3000 1st 10/10/10/9s (12s, start 11s)
+  yemen        4p ok   1.0min 0.24ms/step peak 18/20/14/14 earn 1200/2275/3250/2750 1st 10/10/10/11s (11s, start 10s)
+  hawizeh      4p ok   1.0min 0.19ms/step peak 17/16/18/20 earn 1200/3000/2750/1350 1st 9/10/11/10s (10s, start 9s)
+  yangtze      8p ok   1.0min 0.43ms/step peak 21/17/20/20/16/20/18/19 earn 2700/3000/1200/1200/2600/2400/1320/2976 1st 10/10/10/10/10/10/10/9s (19s, start 17s)
+  hindukush    8p ok   1.0min 0.69ms/step peak 23/18/18/17/19/17/19/21 earn 1925/2475/3250/3000/2976/1200/1225/2750 1st 11/11/10/11/10/11/11/11s (90s, start 87s)
+  hormuzgate   2p ok   1.0min 0.16ms/step peak 19/15 earn 1400/3000 1st 9/10s (7s, start 7s)
+  hajar        2p ok   1.0min 0.09ms/step peak 18/19 earn 2400/3375 1st 10/9s (6s, start 6s)
+  bm_breakwater 2p ok   1.0min 0.12ms/step peak 18/18 earn 2250/2750 1st 15/17s (8s, start 7s)
+  bm_breakwater 4p ok   1.0min 0.17ms/step peak 19/20/18/18 earn 2500/1750/2500/1200 1st 15/15/13/13s (9s, start 9s)
+  bm_coralstep 2p ok   1.0min 0.07ms/step peak 15/18 earn 2750/2000 1st 13/13s (5s, start 4s)
+  bm_frostfjords 2p ok   1.0min 0.13ms/step peak 18/18 earn 2232/800 1st 15/15s (5s, start 4s)
+  bm_frostfjords 4p ok   1.0min 0.18ms/step peak 18/15/20/19 earn 900/2000/1800/1800 1st 14/16/14/14s (6s, start 6s)
+
+BATTLES
+map          pl  min  ms/st  peak ents         harvest earned        result
+gulf          2  1.0   0.31  16/18             3k/1k                 ok
+gulf          4  1.0   0.34  21/19/18/16       1k/3k/2k/3k           ok
+arctic        2  1.0   0.14  24/17             2k/3k                 ok
+lebanon       2  1.0   0.19  18/21             3k/1k                 ok
+lebanon       4  1.0   0.28  18/17/21/17       1k/3k/3k/3k           ok
+yemen         4  1.0   0.24  18/20/14/14       1k/2k/3k/3k           ok
+hawizeh       4  1.0   0.19  17/16/18/20       1k/3k/3k/1k           ok
+yangtze       8  1.0   0.43  21/17/20/20/16/20/18/19 3k/3k/1k/1k/3k/2k/1k/3k ok
+hindukush     8  1.0   0.69  23/18/18/17/19/17/19/21 2k/2k/3k/3k/3k/1k/1k/3k ok
+hormuzgate    2  1.0   0.16  19/15             1k/3k                 ok
+hajar         2  1.0   0.09  18/19             2k/3k                 ok
+bm_breakwater  2  1.0   0.12  18/18             2k/3k                 ok
+bm_breakwater  4  1.0   0.17  19/20/18/18       3k/2k/3k/1k           ok
+bm_coralstep  2  1.0   0.07  15/18             3k/2k                 ok
+bm_frostfjords  2  1.0   0.13  18/18             2k/800                ok
+bm_frostfjords  4  1.0   0.18  18/15/20/19       900/2k/2k/2k          ok
+peak memory (node + browser): 4082 MB
+
+MAPSWEEP PASS (610s): 612 static checks, 16 battles — overviews in orch/out/maps/
+browser lock: skipped (--no-lock)
+map sweep: 42 maps, players 2/4/8, 1 game-min each, seed 1234 (boot 9s)
+
+STATIC  628 map/player-count/seed combinations (4 seeds), 0 with issues
+  plateau      8p ok   1.0min 0.97ms/step peak 18/18/16/17/19/17/20/17 earn 1200/2275/2600/3250/1500/2976/1200/2400 1st 10/10/10/10/9/10/10/10s (90s, start 86s)
+  islands      4p ok   1.0min 0.31ms/step peak 20/20/16/15 earn 2400/3375/3250/2600 1st 10/9/10/10s (10s, start 9s)
+  persia       4p ok   1.0min 0.25ms/step peak 17/18/22/18 earn 2600/1200/3000/1200 1st 10/10/10/10s (9s, start 8s)
+  rubalkhali   6p ok   1.0min 0.27ms/step peak 15/21/19/20/21/21 earn 3500/2100/1200/1200/3150/3000 1st 9/10/10/10/9/10s (13s, start 12s)
+  khyber       2p ok   1.0min 0.18ms/step peak 18/20 earn 2275/2976 1st 10/10s (7s, start 6s)
+  kuwait       8p ok   1.0min 0.43ms/step peak 14/18/19/20/19/17/20/20 earn 2400/1200/1200/2100/1200/2400/2275/3000 1st 10/10/10/10/10/10/10/10s (17s, start 15s)
+  atoll        8p ok   1.0min 0.69ms/step peak 19/21/16/16/16/18/17/19 earn 1350/2275/3000/3000/3500/3000/2976/3150 1st 12/10/11/10/9/10/10/9s (88s, start 85s)
+  dmziron      6p ok   1.0min 0.39ms/step peak 19/20/18/18/21/18 earn 2925/3000/1200/1225/1200/2200 1st 9/10/11/11/11/11s (13s, start 11s)
+  bm_splitridge 2p ok   1.0min 0.17ms/step peak 17/17 earn 2000/1800 1st 15/14s (10s, start 9s)
+  bm_fourmills 2p ok   1.0min 0.14ms/step peak 25/18 earn 1750/1800 1st 15/18s (8s, start 8s)
+  bm_fourmills 4p ok   1.0min 0.21ms/step peak 15/18/18/17 earn 2500/1800/2232/1600 1st 16/15/14/15s (11s, start 10s)
+  bm_redreef   2p ok   1.0min 0.15ms/step peak 21/18 earn 1800/1000 1st 15/17s (11s, start 11s)
+  bm_pacificring 2p ok   1.0min 0.07ms/step peak 24/16 earn 1750/2480 1st 14/13s (8s, start 8s)
+  bm_pacificring 4p ok   1.0min 0.29ms/step peak 20/19/18/16 earn 1800/1100/1600/2232 1st 14/12/16/15s (9s, start 8s)
+
+BATTLES
+map          pl  min  ms/st  peak ents         harvest earned        result
+plateau       8  1.0   0.97  18/18/16/17/19/17/20/17 1k/2k/3k/3k/2k/3k/1k/2k ok
+islands       4  1.0   0.31  20/20/16/15       2k/3k/3k/3k           ok
+persia        4  1.0   0.25  17/18/22/18       3k/1k/3k/1k           ok
+rubalkhali    6  1.0   0.27  15/21/19/20/21/21 4k/2k/1k/1k/3k/3k     ok
+khyber        2  1.0   0.18  18/20             2k/3k                 ok
+kuwait        8  1.0   0.43  14/18/19/20/19/17/20/20 2k/1k/1k/2k/1k/2k/2k/3k ok
+atoll         8  1.0   0.69  19/21/16/16/16/18/17/19 1k/2k/3k/3k/4k/3k/3k/3k ok
+dmziron       6  1.0   0.39  19/20/18/18/21/18 3k/3k/1k/1k/1k/2k     ok
+bm_splitridge  2  1.0   0.17  17/17             2k/2k                 ok
+bm_fourmills  2  1.0   0.14  25/18             2k/2k                 ok
+bm_fourmills  4  1.0   0.21  15/18/18/17       3k/2k/2k/2k           ok
+bm_redreef    2  1.0   0.15  21/18             2k/1k                 ok
+bm_pacificring  2  1.0   0.07  24/16             2k/2k                 ok
+bm_pacificring  4  1.0   0.29  20/19/18/16       2k/1k/2k/2k           ok
+peak memory (node + browser): 4570 MB
+
+MAPSWEEP PASS (543s): 628 static checks, 14 battles — overviews in orch/out/maps/
+MAPSWEEP PASS (3 shards)
