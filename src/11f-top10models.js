@@ -55,6 +55,7 @@ function _t10Merge(list) {
 }
 
 function _t10MatVC() {
+  if (typeof MAT !== 'undefined' && MAT.std) return MAT.std;
   if (_T10_MAT.vc) return _T10_MAT.vc;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.34 });
   m.userData.gcKeep = 1;
@@ -65,16 +66,48 @@ function t10MakeModel(e) {
   if (!e || e.isB) return null;
   const k = e.kind;
   if (k !== 'overlord' && k !== 'ac130' && k !== 'dcarrier' && k !== 'c17' && k !== 'btrain') return null;
+  if (typeof mats === 'function') mats();
   const T = (typeof G !== 'undefined' && G && G.teams && G.teams[e.team]) || { color: '#5a7890', fac: 'US' };
   const col = T.color || '#5a7890';
   const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
   g.userData.parts = {};
   g.userData.t10k = k;
-  const tmKey = 'tm_' + col;
-  const tmMat = _t10Mat(tmKey, col, 0.55, 0.25);
+  g.userData.model = true;
+  g.userData.ofac = e.ofac || '';
   const vcMat = _t10MatVC();
+  const bandG = (name, w, h, d, x, y, z) => _t10Geo(name + '_' + col, () => _t10Merge([
+    { t: 'box', w, h, d, x, y, z, c: col }
+  ]));
+  const addGroundDecals = (ringSz) => {
+    if (typeof decal !== 'function') return;
+    const ring = decal('ringV', new THREE.Color(col));
+    ring.scale.setScalar(ringSz);
+    ring.position.y = 1.2;
+    g.add(ring);
+    g.userData.parts.tring = ring;
+    const bs = ringSz * 0.62;
+    const bl = decal('blob');
+    bl.scale.set(bs, 1, bs);
+    bl.position.y = 0.35;
+    g.add(bl);
+    const lp = decal('lamp');
+    lp.scale.set(bs * 1.9, 1, bs * 1.05);
+    lp.position.set(bs * 1.35, 0.5, 0);
+    g.add(lp);
+  };
+  const addAirShadow = (bs) => {
+    if (typeof decal !== 'function') return;
+    const sh = decal('blob');
+    sh.scale.set(bs * 1.15, 1, bs * 0.95);
+    sh.userData.bScale = bs;
+    g.add(sh);
+    g.userData.parts.ashadow = sh;
+  };
 
   if (k === 'overlord') {
+    body.scale.setScalar(2.65);
     const hullG = _t10Geo('ov_hull', () => _t10Merge([
       // Heavy wide tracks
       { t: 'box', w: 22, h: 4.4, d: 3.4, x: 0, y: 2.2, z: -6.8, c: '#262928' },
@@ -90,11 +123,11 @@ function t10MakeModel(e) {
     ]));
     const hull = new THREE.Mesh(hullG, vcMat);
     hull.castShadow = true; hull.receiveShadow = true;
-    g.add(hull);
-    const band = new THREE.Mesh(_t10Geo('ov_band', () => _t10Box(2.2, 0.7, 13.0, -2.5, 6.65, 0)), tmMat);
-    g.add(band);
+    body.add(hull);
+    const band = new THREE.Mesh(bandG('ov_band', 2.2, 0.7, 13.0, -2.5, 6.65, 0), vcMat);
+    body.add(band);
 
-    // Turret group (rotates independently via parts.tur)
+    // Turret group (rotates independently via parts.turret / parts.tur)
     const tur = new THREE.Group();
     const turG = _t10Geo('ov_tur', () => _t10Merge([
       { t: 'box', w: 12.5, h: 4.0, d: 10.6, x: -0.6, y: 8.5, z: 0, c: '#676d63' },
@@ -118,6 +151,7 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad1.visible = (e.bossAdd === 1);
     ad1.userData.ovAdd = 1;
+    ad1.userData.noRig = 1;
     tur.add(ad1);
 
     // Roof Add-On 2: Twin SAM Pod
@@ -128,6 +162,7 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad2.visible = (e.bossAdd === 2);
     ad2.userData.ovAdd = 2;
+    ad2.userData.noRig = 1;
     tur.add(ad2);
 
     // Roof Add-On 3: Command Speaker / Comms Tower
@@ -139,12 +174,16 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad3.visible = (e.bossAdd === 3);
     ad3.userData.ovAdd = 3;
+    ad3.userData.noRig = 1;
     tur.add(ad3);
 
-    g.add(tur);
+    body.add(tur);
     g.userData.parts.tur = tur;
+    g.userData.parts.turret = tur;
     g.userData.ovAds = [ad1, ad2, ad3];
+    addGroundDecals(62);
   } else if (k === 'ac130') {
+    body.scale.setScalar(1.95);
     const bodyG = _t10Geo('ac130_g', () => _t10Merge([
       // Heavy fuselage
       { t: 'cyl', rt: 2.6, rb: 2.6, h: 28, x: 0, y: 0, z: 0, rz: Math.PI / 2, c: '#545b61', seg: 10 },
@@ -165,35 +204,64 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true;
-    g.add(m);
-    const fin = new THREE.Mesh(_t10Geo('ac130_fin', () => _t10Box(5.9, 1.4, 1.0, -12.5, 8.2, 0)), tmMat);
-    g.add(fin);
+    body.add(m);
+    const fin = new THREE.Mesh(bandG('ac130_fin', 5.9, 1.4, 1.0, -12.5, 8.2, 0), vcMat);
+    body.add(fin);
     g.userData.fly = true;
+    addAirShadow(44);
   } else if (k === 'dcarrier') {
-    const bodyG = _t10Geo('dcarr_g', () => _t10Merge([
-      // Heavy 8x8 chassis
-      { t: 'box', w: 22, h: 3.0, d: 9.6, x: 0, y: 3.2, z: 0, c: '#4a4e46' },
-      // Armored cab
-      { t: 'box', w: 6.4, h: 4.8, d: 9.2, x: 7.4, y: 6.2, z: 0, c: '#65695b' },
-      // Angled 8-cell drone launcher rack
-      { t: 'box', w: 13.0, h: 4.2, d: 9.0, x: -3.2, y: 7.5, z: 0, rz: 0.42, c: '#545b51' },
-      { t: 'box', w: 13.4, h: 0.5, d: 9.2, x: -3.2, y: 9.6, z: 0, rz: 0.42, c: '#2a2e29' },
-      // 8 heavy wheels
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 7.5, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 7.5, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 2.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 2.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -3.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -3.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -8.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -8.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 }
-    ]));
+    body.scale.setScalar(2.45);
+    const bodyG = _t10Geo('dcarr_g', () => {
+      const P = [
+        // Heavy 8x8 armored chassis & front bumper
+        { t: 'box', w: 22.0, h: 2.8, d: 9.4, x: 0, y: 3.1, z: 0, c: '#464a42' },
+        { t: 'box', w: 1.2, h: 2.2, d: 10.2, x: 11.1, y: 2.9, z: 0, c: '#272a26' },
+        // Rear flatbed armored deck
+        { t: 'box', w: 14.2, h: 0.8, d: 9.8, x: -3.7, y: 4.8, z: 0, c: '#393e36' },
+        { t: 'box', w: 14.0, h: 0.9, d: 0.6, x: -3.7, y: 5.4, z: -4.8, c: '#545a4f' },
+        { t: 'box', w: 14.0, h: 0.9, d: 0.6, x: -3.7, y: 5.4, z: 4.8, c: '#545a4f' },
+        // Armored cab, dark windshield, side windows, roof hatch & light bar
+        { t: 'box', w: 6.4, h: 4.8, d: 9.2, x: 7.4, y: 6.2, z: 0, c: '#65695b' },
+        { t: 'box', w: 0.5, h: 1.8, d: 7.8, x: 10.5, y: 7.1, z: 0, c: '#182229' },
+        { t: 'box', w: 2.6, h: 1.5, d: 0.4, x: 8.1, y: 7.1, z: -4.55, c: '#182229' },
+        { t: 'box', w: 2.6, h: 1.5, d: 0.4, x: 8.1, y: 7.1, z: 4.55, c: '#182229' },
+        { t: 'box', w: 1.8, h: 0.5, d: 1.8, x: 6.9, y: 8.85, z: -2.0, c: '#3b4037' },
+        { t: 'box', w: 0.8, h: 0.5, d: 4.4, x: 9.4, y: 8.85, z: 0, c: '#d8aa38' },
+        // Hydraulic lift struts under the angled launcher rack
+        { t: 'cyl', rt: 0.35, rb: 0.45, h: 5.2, x: -0.2, y: 6.2, z: -3.2, rz: -0.25, c: '#2e332f', seg: 6 },
+        { t: 'cyl', rt: 0.35, rb: 0.45, h: 5.2, x: -0.2, y: 6.2, z: 3.2, rz: -0.25, c: '#2e332f', seg: 6 },
+        // Angled 8-cell drone launcher rack frame
+        { t: 'box', w: 12.6, h: 1.1, d: 9.2, x: -3.2, y: 5.9, z: 0, rz: 0.42, c: '#484f45' },
+        // Rear comms / datalink dish mast
+        { t: 'cyl', rt: 0.22, rb: 0.32, h: 5.8, x: -9.8, y: 7.8, z: -3.6, c: '#323632', seg: 6 },
+        { t: 'cyl', rt: 1.35, rb: 0.35, h: 0.8, x: -9.5, y: 10.6, z: -3.6, rz: -1.1, c: '#8b9288', seg: 10 }
+      ];
+      // 2 rows x 4 distinct launch canisters/tubes with dark launch muzzles
+      const cA = Math.cos(0.42), sA = Math.sin(0.42);
+      for (const lz of [-3.15, -1.05, 1.05, 3.15]) {
+        for (const ly of [1.55, 3.35]) {
+          const cx = -3.2 - ly * sA, cy = 5.9 + ly * cA;
+          P.push({ t: 'box', w: 11.4, h: 1.55, d: 1.72, x: cx, y: cy, z: lz, rz: 0.42, c: '#5c6358' });
+          P.push({ t: 'box', w: 0.45, h: 1.2, d: 1.36, x: cx + 5.65 * cA, y: cy + 5.65 * sA, z: lz, rz: 0.42, c: '#161917' });
+        }
+      }
+      // 8 heavy wheels with rim hubs
+      for (const wx of [7.5, 2.2, -3.2, -8.2]) {
+        for (const wz of [-5.1, 5.1]) {
+          P.push({ t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#1d1f1e', seg: 10 });
+          P.push({ t: 'cyl', rt: 0.92, rb: 0.92, h: 1.78, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#6e7366', seg: 8 });
+        }
+      }
+      return _t10Merge(P);
+    });
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true; m.receiveShadow = true;
-    g.add(m);
-    const band = new THREE.Mesh(_t10Geo('dc_band', () => _t10Box(6.8, 1.0, 9.6, 7.4, 8.7, 0)), tmMat);
-    g.add(band);
+    body.add(m);
+    const band = new THREE.Mesh(bandG('dc_band', 6.6, 0.75, 9.4, 7.4, 8.65, 0), vcMat);
+    body.add(band);
+    addGroundDecals(56);
   } else if (k === 'c17') {
+    body.scale.setScalar(2.05);
     const bodyG = _t10Geo('c17_g', () => _t10Merge([
       // Wide strategic fuselage
       { t: 'cyl', rt: 3.1, rb: 3.1, h: 30, x: 0, y: 0, z: 0, rz: Math.PI / 2, c: '#6f777d', seg: 10 },
@@ -213,11 +281,13 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true;
-    g.add(m);
-    const fin = new THREE.Mesh(_t10Geo('c17_fin', () => _t10Box(6.4, 1.5, 1.2, -13.5, 9.2, 0)), tmMat);
-    g.add(fin);
+    body.add(m);
+    const fin = new THREE.Mesh(bandG('c17_fin', 6.4, 1.5, 1.2, -13.5, 9.2, 0), vcMat);
+    body.add(fin);
     g.userData.fly = true;
+    addAirShadow(48);
   } else if (k === 'btrain') {
+    body.scale.setScalar(2.25);
     const bodyG = _t10Geo('bt_g', () => _t10Merge([
       // Armored locomotive chassis
       { t: 'box', w: 30, h: 6.4, d: 10.6, x: 0, y: 4.2, z: 0, c: '#414542' },
@@ -230,18 +300,23 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true; m.receiveShadow = true;
-    g.add(m);
-    const band = new THREE.Mesh(_t10Geo('bt_band', () => _t10Box(30.4, 1.1, 10.9, 0, 6.2, 0)), tmMat);
-    g.add(band);
+    body.add(m);
+    const band = new THREE.Mesh(bandG('bt_band', 30.4, 1.1, 10.9, 0, 6.2, 0), vcMat);
+    body.add(band);
     const tur = new THREE.Group();
+    tur.position.set(-7.0, 0, 0);
     const turG = _t10Geo('bt_tur', () => _t10Merge([
-      { t: 'box', w: 6.5, h: 2.6, d: 6.2, x: -7.0, y: 8.6, z: 0, c: '#585d57' },
-      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: -1.5, y: 8.8, z: -1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 },
-      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: -1.5, y: 8.8, z: 1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 }
+      { t: 'box', w: 6.5, h: 2.6, d: 6.2, x: 0, y: 8.6, z: 0, c: '#585d57' },
+      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: 5.5, y: 8.8, z: -1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 },
+      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: 5.5, y: 8.8, z: 1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 }
     ]));
-    tur.add(new THREE.Mesh(turG, vcMat));
-    g.add(tur);
+    const turM = new THREE.Mesh(turG, vcMat);
+    turM.castShadow = true; turM.receiveShadow = true;
+    tur.add(turM);
+    body.add(tur);
     g.userData.parts.tur = tur;
+    g.userData.parts.turret = tur;
+    addGroundDecals(66);
   }
 
   return g;

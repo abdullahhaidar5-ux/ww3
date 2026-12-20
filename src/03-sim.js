@@ -280,9 +280,9 @@ function hiddenNow(e,anySmk){if((e.detT||0)>G.t)return false;if(e.isB)return (is
 /* ---------- production, research, building ---------- */
 function unitCount(team,kind){let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&e.team===team&&e.kind===kind)n++;}const Q=qItems(G.teams[team],BASE[kind].from);for(let i=0;i<Q.length;i++)if(Q[i].kind===kind)n++;return n;}
 /* Population cap (Battle, Generals-style): infantry 1, light vehicles 2, tanks/heavy 3, aircraft 3 (small drones 1), boats 2, ships 3. Supply trucks and construction vehicles are free. Derived from live units + queues, so it needs no saved state and stays identical on host, clients and after a checkpoint. */
-const POP_CAP=300,POP_CAP_SMALL=500;   /* Abdullah 2026-11-14 14:38 "Raise unit cap to 300"; 2026-11-19 05:58 500 per player in battles of up to 4 players (8 players at 500 not smooth yet) */
+const POP_CAP=Infinity,POP_CAP_SMALL=Infinity;   /* Abdullah 2026-12-20: remove all building/unit caps except leaders */
 function popOf(s){if(!s||s.cls==='harv'||s.cls==='dozer')return 0;if(s.dom==='air')return s.uav?2:s.cls==='drone'?1:3;if(s.dom==='naval')return s.cls==='boat'?2:3;if(isInf(s))return 1;return(s.cls==='tank'||s.cls==='arty'||s.cost>=800)?3:2;}
-function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb&&!ts[i].neutral)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
+function popCap(){return Infinity;}   /* Abdullah 2026-12-20: no global unit cap */
 function popUsed(team,noQ){const T=G.teams[team];let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&!e.dead&&e.team===team&&!e.popFree)n+=popOf(e.s);}if(!noQ){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.team===team&&b.built>=1&&!b.dead&&b.q)for(let j=0;j<b.q.length;j++)n+=popOf(stats(b.ofac||T.fac,b.q[j].kind));}}return n;}
 function popFull(T,kind,noQ,fac){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(fac||T.fac,kind))>c;}
 function popWarn(T){if(T.ai)return;if((T._popMsg||-99)>G.t-8)return;T._popMsg=G.t;log(T.id,'Unit limit reached ('+popCap()+').','w');}
@@ -1874,8 +1874,9 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   const wantAir=!!DIFF[T.ai.d??1].air&&!thin&&G.t>300&&done(id,'airfield')&&armyN>=10&&airN<Math.max(1,Math.min(Math.round(3*(G.bs||1)),Math.floor(armyN/8)));let aSv=0;
   const catOrd=wantAir?_AI_CAT_R:wantVeh?_AI_CAT_A:_AI_CAT_B;
   const persMix=aiPers(T).mix;
+  const _AI_ONCE={cbr:1,overlord:1,ac130:1,dcarrier:1,carrier:1,hero:1,cleric:1,idome:2,ew:2,recon:2,officer:2,commissar:2,raidlead:2,tb2:2,medic:3,sapper:3,mortar:3,krb:3,atgm:4,saka:4,atk:4,fpvt:4};
   for(let coi=0;coi<4;coi++){const cat=catOrd[coi],qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac),rCat=RQ[cat];
-    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot'||k==='c17')continue;const sk=stats(qbFac,k);if(sk.limit&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
+    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot'||k==='c17')continue;if(_AI_ONCE[k]&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
     _AI_OPTS.length=on;let opts=hasBmt?_AI_OPTS.filter(k=>k!=='bmt'||T.credits>2600):_AI_OPTS;
     if(cat==='factory'){if(enemyAir>=2){opts.unshift('aa','aa');}else{let w=0;for(let i=0;i<opts.length;i++){const k=opts[i];if(k!=='aa'||simRand()<.2)opts[w++]=k;}opts.length=w;}
       if(DC.barrage&&opts.includes('arty')&&(uc.arty||0)<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts.unshift('arty','arty','arty');
@@ -2395,7 +2396,7 @@ function incMul(T){return (T.sanc>G.t?(T.upg.smug?.92:.8):1)*econUp(T.fac)*(type
 let _EC_PER=new Uint16Array(16);
 function econTick(dt){G.ecT=(G.ecT||0)+dt;if(G.ecT<2)return;G.ecT-=2;smugTick();for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T.sanc>G.t&&T.upg.smug&&!T.dummy)T.credits+=6;}  // smuggling trickle: 3 cash/s while sanctioned
 vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Uint16Array(tn));per.fill(0,0,tn);const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.kind!=='econ'||b.built<1)continue;const k=++per[b.team];const T=G.teams[b.team];if(T.dummy)continue;
-  const v=b.s.inc*2*(ECON_RATE[k-1]||0)*((b.dis||0)>G.t?0:1)*incMul(T);b.acc=(b.acc||0)+v;const w=Math.floor(b.acc);if(w>0){b.acc-=w;T.credits+=w;}}}
+  const v=b.s.inc*2*ECON_RATE[Math.min(k-1,ECON_RATE.length-1)]*((b.dis||0)>G.t?0:1)*incMul(T);b.acc=(b.acc||0)+v;const w=Math.floor(b.acc);if(w>0){b.acc-=w;T.credits+=w;}}}
 
 /* ---------- Test Range: unlimited money, everything unlocked and fast to build, and a passive target enemy ---------- */
 function sbSpot(team,kind,anchor,r0,r1){for(let k=0;k<160;k++){const a=simRnd(0,6.28),r=simRnd(r0,r1),x=anchor.x+Math.cos(a)*r,y=anchor.y+Math.sin(a)*r;if(validSpot(team,kind,x,y))return[x,y];}return null;}

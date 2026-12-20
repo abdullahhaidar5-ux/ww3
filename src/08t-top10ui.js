@@ -67,8 +67,11 @@ function t10FireAim(k, w) {
   else if (k === 't10_hijack' && tgt && !tgt.isB) doAct({ t: 't10', op: 'hijack', ids: uIds, tid: tgt.id });
   else if (k === 't10_cap' && tgt && tgt.isB) doAct({ t: 't10', op: 'capBld', ids: uIds, tid: tgt.id });
   else if (k === 't10_dw') {
-    const dc = sel.find(u => !u.isB && u.team === ME && !u.dead && u.kind === 'dcarrier');
-    if (dc) doAct({ t: 't10', op: 'droneWave', tid: dc.id, x: w.x, y: w.y });
+    const dcs = sel.filter(u => !u.isB && u.team === ME && !u.dead && u.kind === 'dcarrier');
+    const rdy = dcs.filter(u => (u.dwCd || 0) <= G.t);
+    for (const u of (rdy.length ? rdy : dcs.slice(0, 1))) {
+      doAct({ t: 't10', op: 'droneWave', tid: u.id, x: w.x, y: w.y });
+    }
   } else if (k === 't10_drop') {
     const tr = sel.find(u => !u.isB && u.team === ME && !u.dead && u.s && u.s.airdrop);
     if (tr) doAct({ t: 't10', op: 'airdrop', tid: tr.id, x: w.x, y: w.y });
@@ -213,7 +216,8 @@ function _t10UiTick() {
   const hasHijack = sel.some(u => !u.isB && (u.kind === 'hero' || u.kind === 'champ' || u.kind === 'spy'));
   const hasInfCap = sel.some(u => !u.isB && ((u.s && isInf(u.s) && !u.s.noAttack) || u.kind === 'spy'));
   const ov = sel.find(u => !u.isB && u.kind === 'overlord' && !u.bossAdd);
-  const dc = sel.find(u => !u.isB && u.kind === 'dcarrier');
+  const dcs = sel.filter(u => !u.isB && u.kind === 'dcarrier');
+  const dc = dcs.length ? dcs.reduce((a, b) => (a.dwCd || 0) <= (b.dwCd || 0) ? a : b) : null;
   const tr = sel.find(u => !u.isB && u.s && u.s.airdrop && u.cargo && u.cargo.length);
   const hq = sel.find(b => b.isB && (b.kind === 'hq' || b.kind === 'uplink'));
   const fac = sel.find(b => b.isB && b.kind === 'factory');

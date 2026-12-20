@@ -75,10 +75,20 @@ const ck = (c, m) => { if (!c) fails.push(m); };
   else if (!/'src\/02\*\.js'/.test(m[0])) fails.push('gate.yml: mapsweep skip condition must watch \'src/02*.js\' (every map file: ' + mapFiles.join(', ') + ')'); }
 const srcFiles = fs.readdirSync(path.join(ROOT, 'src')).filter(f => f.endsWith('.js')).sort();
 const SRC = Object.fromEntries(srcFiles.map(f => [f, fs.readFileSync(path.join(ROOT, 'src', f), 'utf8')]));
-{ /* unit limit (Abdullah 2026-11-19 05:58): 500 per player up to 4 players, 300 for 5-8 */
+{ /* unit/building limits (Abdullah 2026-12-20): no caps on buildings or units except leaders (cleric: 1 per battle, permanent loss); all Top-10 boss models added to SCN */
   const sm = SRC['03-sim.js'], m = sm.match(/const POP_CAP=[^;]*;/), f = sm.match(/function popCap\(\)\{[^\n]*\}/);
   ck(m && f, 'unitlimit: POP_CAP/popCap not found');
-  if (m && f) { const pc = n => new Function('G', m[0] + f[0] + ';return popCap();')({ battle: true, teams: Array.from({ length: n }, () => ({})).concat([{ reb: true }]) }); ck(pc(2) === 500 && pc(4) === 500 && pc(5) === 300 && pc(8) === 300, 'unitlimit: battles of up to 4 players must allow 500 units each, 5-8 players 300'); }
+  if (m && f) { const pc = n => new Function('G', m[0] + f[0] + ';return popCap();')({ battle: true, teams: Array.from({ length: n }, () => ({})).concat([{ reb: true }]) }); ck(pc(2) === Infinity && pc(4) === Infinity && pc(5) === Infinity && pc(8) === Infinity, 'unitlimit: popCap() must return Infinity (no global unit cap)'); }
+  const d0 = SRC['01-data.js'] || '', limFiles = ['01-data.js', '01d-signatures.js', '01e-ob.js', '01g-top10data.js'];
+  ck(/cleric:\{[^\n]*\blimit:1\b/.test(d0), 'unitlimit: BASE.cleric must keep limit:1');
+  const extraLim = limFiles.flatMap(fn => {
+    const s = (SRC[fn] || '').replace(/cleric:\{[^\n]*\}/g, '').replace(/\blimit:0\b/g, '');
+    return [...s.matchAll(/\blimit\s*[:=]\s*[^,};\s]+/g)].map(x => fn + ':' + x[0]);
+  });
+  ck(!extraLim.length, 'unitlimit: unexpected non-leader limits remain: ' + extraLim.join(', '));
+  const gfx = SRC['04-gfx.js'] || '', t10m = SRC['11f-top10models.js'] || '';
+  ck(/const t10m=t10MakeModel\(e\);if\(t10m\)\{if\(typeof rigbAdopt==='function'\)rigbAdopt\(t10m\);SCN\.add\(t10m\);return t10m;\}/.test(gfx), 'boss models: makeObj must rigbAdopt and SCN.add t10MakeModel output');
+  ck(['overlord', 'ac130', 'dcarrier', 'c17', 'btrain'].every(k => t10m.includes("'" + k + "'")) && /MAT\.std/.test(t10m) && /g\.userData\.model\s*=\s*true/.test(t10m), 'boss models: 11f-top10models must handle all 5 Top-10 kinds with MAT.std and userData.model=true');
 }
 // weathergfx 2026-11-14 (Abdullah: weather "Pick in setup + Random", graphics "Low/Med/High/Ultra"): ONE Conditions table (CONDS in 01-data) drives the setup/lobby picker and the Test range picker; Random and unfitting picks resolve through condFit (deterministic from the seed); ONE graphics row (GFX_PRESETS: Low/Medium/High/Ultra), no second quality setting.
 // redfixE (2026-11-17): the battle servers (server/build-sim.mjs) and the headless test run the simulation from SIM_FILES in orch/headless.mjs - every

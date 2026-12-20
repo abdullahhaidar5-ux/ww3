@@ -4,9 +4,8 @@
 
 function heroOk(team,s){const T=G.teams[team];
   if(T.rank<HERO_RANK){if(!T.ai)log(team,`${s.name} unlock at general rank ${HERO_RANK}.`,'w');return false;}
-  if((T.hrb||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be trained in ${rebuyFmt(T.hrb-G.t)}.`,'w');return false;}
   return true;}
-function heroFell(e){const T=G.teams[e.team];if(!T)return;T.hrb=G.t+HERO_REBUY;log(e.team,`${e.s.name} lost. A new squad can be trained in ${rebuyFmt(HERO_REBUY)}.`,'bad');}
+function heroFell(e){const T=G.teams[e.team];if(!T)return;log(e.team,`${e.s.name} lost.`,'bad');}
 function heroSpawned(u){u.habT=G.t+20;if(G.t>5)log(u.team,`${u.s.name} ready.`,'r:hero',u.x,u.y);}
 
 /* nearest enemy (seen by us) matching f within R of (x,y) */
