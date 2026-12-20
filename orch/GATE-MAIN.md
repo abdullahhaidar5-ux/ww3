@@ -63,3 +63,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-19 23:29Z 5abdb456 **RED** (28 gates) failing: migrate-down,migrate-dual — Fix start spots casing in spotsNote for cfclient-startpick
 - 2026-12-20 02:21Z 2d7a6df4 **GREEN** (28 gates) — Keep boccS at end of CK_G for decisions checkpoint guard
 - 2026-12-20 02:51Z 1f153061 **GREEN** (28 gates) — Add Top 30 faction visual, audio, combat spectacle, and UI polish
+- 2026-12-20 03:48Z 7f862301 **GREEN** (28 gates) — Give all 22 playable factions unique adaptive YouTube soundtracks
