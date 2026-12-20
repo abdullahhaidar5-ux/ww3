@@ -7,15 +7,15 @@ const COSB=0.894,BT=[0.894,0.447],BN=[-0.447,0.894];
 function navGap(A,B){const dx=B.x-A.x,dy=B.y-A.y,L=Math.hypot(dx,dy),ux=dx/L,uy=dy/L,rim=I=>1/Math.hypot(ux/(I.r*(I.rx||1)),uy/I.r),tA=rim(A),tB=rim(B),m=tA+(L-tA-tB)/2;return [A.x+ux*m,A.y+uy*m,ux,uy];}
 function navIsle(M,I){M.islands.push({x:I.x,y:I.y,r:I.r,rx:I.rx||1,rot:0,wob:I.w||(()=>0)});}
 const MAPS={
-  strait:{name:'Straits of Thunder',min:2,max:8,sym:'point',tag:'desert · sea strait',desc:'A sea strait splits the desert. Three bridges.',
+  strait:{name:'Suez Strait: Port Said',min:2,max:8,sym:'point',tag:'desert · sea strait',desc:'The Suez shipping strait linking Port Said, Ismailia, and Suez. Three highway bridges span the channel.',
     slots:[[380,MAPH-360],[MAPW-380,360],[1150,MAPH-360],[MAPW-1150,360],[380,1150],[MAPW-380,MAPH-1150],[1780,MAPH-310],[MAPW-1780,310]],
     water(M,R){const p=[R()*6.28,R()*6.28,R()*6.28];const pts=[];for(let x=-200;x<=MAPW+200;x+=40)pts.push([x,300+.5*x+45*Math.sin(x*.0035+p[0])+22*Math.sin(x*.009+p[1])]);
       M.rivers.push({pts,hw:(t,x)=>178+24*Math.sin(x*.006+p[2])});M.bridgeAt=[[0,700],[0,1600],[0,2500]];}},
-  rivers:{home:['IR','RS'],name:'Twin Rivers Offensive',min:2,max:6,sym:'point',tag:'desert · two rivers',desc:'Two rivers cut the land into three bands. Four bridges.',
+  rivers:{home:['IR','RS'],name:'Tigris & Euphrates: Mosul',min:2,max:6,sym:'point',tag:'desert · two rivers',desc:'Northern Mesopotamia between the Tigris and Euphrates around Mosul, Tikrit, and Kirkuk. Four bridges link three bands.',
     slots:[[420,260],[MAPW-420,MAPH-260],[420,MAPH-260],[MAPW-420,260],[360,1100],[MAPW-360,1100]],
     water(M,R){const p=[R()*6.28,R()*6.28];for(const [yc,ph] of [[690,p[0]],[MAPH-690,p[1]]]){const pts=[];for(let x=-200;x<=MAPW+200;x+=40)pts.push([x,yc+28*Math.sin(x*.0042+ph)+12*Math.sin(x*.011+ph*2)]);M.rivers.push({pts,hw:(t,x)=>96+14*Math.sin(x*.007+ph)});}
       M.bridgeAt=[[0,900],[0,2300],[1,900],[1,2300]];}},
-  delta:{home:['EG','VN','TH'],name:'Delta Inferno',min:2,max:6,sym:'mirrorX',tag:'river delta & coast',desc:'A river forks into two arms on its way to the sea. Five bridges.',
+  delta:{home:['EG','VN','TH'],name:'Nile Delta: Alexandria',min:2,max:6,sym:'mirrorX',tag:'river delta & coast',desc:'The fertile Nile Delta between Alexandria, Tanta, Damietta, and Mansoura. Five bridges cross the forked branches.',
     slots:[[420,420],[MAPW-420,420],[420,1380],[MAPW-420,1380],[1150,1960],[MAPW-1150,1960]],
     water(M,R){const ph=R()*6.28,J=[1600,820];const wig=(a,b,amp)=>{const pts=[];const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/40);for(let i=0;i<=n;i++){const t=i/n,x=a[0]+(b[0]-a[0])*t,y=a[1]+(b[1]-a[1])*t,L=Math.hypot(b[0]-a[0],b[1]-a[1]),nx=-(b[1]-a[1])/L,ny=(b[0]-a[0])/L,w=amp*Math.sin(t*9+ph)*Math.sin(t*Math.PI);pts.push([x+nx*w,y+ny*w]);}return pts;};
       M.rivers.push({pts:wig([1600,-200],J,22),hw:()=>120});const L=wig(J,[260,MAPH+200],40),Rr=L.map(([x,y])=>[MAPW-x,y]);M.rivers.push({pts:L,hw:()=>100});M.rivers.push({pts:Rr,hw:()=>100});
@@ -218,7 +218,7 @@ const MAPS={
     slots:[[1250,330],[1950,1870],[1950,330],[1250,1870],[500,330],[2700,1870],[2700,330],[500,1870]],cities:mirrorList([[1300,760,80,'asia']],'p'),
     water(M,R){M.peaks.push({x:820,y:820,r:80,rx:1.8,rot:.1},{x:2350,y:780,r:70,rx:1.6,rot:-.1});mirrorMap(M,'p');
       const pts=[];for(let x=-200;x<=3400;x+=40)pts.push([x,1100+90*Math.sin((x-1600)*.0026)]);M.rivers.push({pts,hw:()=>105});M.bridgeAt=[[0,.2],[0,.4],[0,.6],[0,.8]];M.bridgeFrac=true;}},
-  kuwait:{name:'Burning Oil Fields: Inferno',min:8,max:8,sym:'quad',rough:.9,home:['SA','AE'],tag:'eight-way war · oil field in the middle',desc:'Eight armies around a great oil field in the open desert. The derricks in the middle pay the most; rock outcrops between the bases cover the approaches.',
+  kuwait:{name:'Kuwait: Burgan Oil Fields',min:8,max:8,sym:'quad',rough:.9,home:['SA','AE'],tag:'eight-way war · oil field in the middle',desc:'Eight armies around Kuwait\'s Burgan oil field between Kuwait City, Jahra, and Ahmadi. The central derricks pay the most.',
     slots:ring8(880),
     oilAt:[[1600,1100],...ring8(250)],
     water(M,R){for(const a of [-.39,-1.18])M.peaks.push({x:1600+Math.cos(a)*640,y:1100+Math.sin(a)*640,r:55,rx:1.5,rot:a+1.57});M.lakes.push({x:2150,y:1100,r:40,rx:1.3,wob:a=>.1*Math.cos(2*a)});mirrorMap(M,'x');mirrorMap(M,'y');}},
@@ -237,7 +237,7 @@ const MAPS={
       M.islands.push({x:1000,y:1100,r:110,rx:1.6,rot:0,wob:a=>.08*Math.sin(a*3)});M.bridgeAng.push([1000,850,0,1],[1000,1350,0,-1]);mirrorMap(M,'p');
       M.islands.push({x:1600,y:1100,r:120,rx:1.5,rot:0,wob:a=>.06*Math.cos(2*a)});M.bridgeAng.push([1600,850,0,1],[1600,1350,0,-1]);}},
 
-  coral:{name:'Coral Archipelago',min:2,max:2,sym:'point',fieldMinB:300,tag:'archipelago · straits · offshore oil · naval duel',desc:'Two island homes in a warm sea, with islets between them. Narrow straits for submarines and coastal missiles, bridges to fight over by land, and oil rigs out at sea for whoever rules the waves.',
+  coral:{name:'Palau: Coral Archipelago',min:2,max:2,sym:'point',fieldMinB:300,tag:'archipelago · straits · offshore oil · naval duel',desc:'Palau\'s coral islands around Koror, Airai, and Peleliu. Narrow straits, bridges, and offshore oil rigs decide who rules the waves.',
     slots:[[640,1100],[2560,1100]],oilAt:[[1600,1100],[1060,520],[2140,1680],[1060,1780],[2140,420],[1600,430,1],[1600,1770,1]],
     water(M,R){M.lakes.push({x:1600,y:1100,r:6000,rx:1,wob:()=>0});const w=R()*6.28;
       const H={x:640,y:1100,r:380,rx:1.3,w:a=>.07*Math.sin(a*3+w)},NW={x:1060,y:520,r:150,rx:1.2,w:a=>.05*Math.sin(a*2+w)},SW={x:1060,y:1780,r:150,rx:1.2,w:a=>.05*Math.cos(a*2+w)},C={x:1600,y:1100,r:150,rx:1.4};
@@ -248,7 +248,7 @@ const MAPS={
     water(M,R){const pts=[];for(let x=-200;x<=3400;x+=40)pts.push([x,1100+36*Math.sin((x-1600)*.003)]);M.rivers.push({pts,hw:()=>300});M.bridgeAt=[[0,.12],[0,.88]];M.bridgeFrac=true;
       navIsle(M,{x:1600,y:1100,r:130,rx:2.3,w:a=>.05*Math.sin(a*3)});M.bridgeAng.push([1600,885,0,1],[1600,1315,0,-1]);
       for(const x of [1000,2200])navIsle(M,{x,y:1100,r:75,rx:1});}},
-  harbour:{name:'Delta Harbor',min:2,max:4,sym:'point',fieldMinB:300,tag:'harbor city · channel · open bays · landings',desc:'A port city on a channel that runs between two open bays. Bridges and an island district tie the banks together by land; fleets and landing craft fight for the harbor from the bays.',
+  harbour:{name:'Rotterdam: Maas Harbor',min:2,max:4,sym:'point',fieldMinB:300,tag:'harbor city · channel · open bays · landings',desc:'Rotterdam, Europoort, and Dordrecht straddle the Maas shipping channel between two bays. Bridges link both banks while fleets contest the water.',
     slots:[[760,560],[2440,1640],[2440,560],[760,1640]],oilAt:[[1600,1100],[1600,520],[1600,1680],[300,1100,1],[2900,1100,1]],
     water(M,R){const pts=[];for(let x=-200;x<=3400;x+=40)pts.push([x,1100+30*Math.sin((x-1600)*.004)]);M.rivers.push({pts,hw:()=>190});M.bridgeAt=[[0,.347],[0,.653]];M.bridgeFrac=true;
       M.lakes.push({x:-100,y:1100,r:620,rx:1,wob:a=>.05*Math.sin(a*3)});M.lakes.push({x:3300,y:1100,r:620,rx:1,wob:a=>.05*Math.sin(-a*3)});
@@ -604,8 +604,9 @@ function mkMap(seed,mk,ssn){
   // geometry on the ground grid (no random numbers), so host and clients lay identical roads; units move faster on them.
   // BATTLE has no towns (Abdullah 2026-11-13 19:55 "I thought we removed towns in battle", 19:57 "...buildings where units could garrison in
   // around the map like generals but not named towns"): the Battle game (Generals rules) gets no cities, hamlets or town roads on ANY map; newGame sets NO_TOWNS for a Battle build only. Conquest is unchanged.
-  if(NO_TOWNS){M.cities=[];M.hamlets=[];}   /* the houses stay (neutral garrisonable buildings, Generals style): only the named-town layer goes; the roads between the bases stay (they carry the supply lines) */
+  if(typeof gmBuildSettlements==='function')gmBuildSettlements(M,D);
   M.roadNet=[];
+  if(typeof gmBuildRoads==='function')gmBuildRoads(M,D);
   // Season (look only; the layout above is identical in every season, so fairness doesn't change): winter = the snow theme,
   // autumn = mud (ground tint, puddles, orange leaves; the sim slows off-road wheels, G.ssn), summer = green/desert as the map says.
   ssn=ssn||seasonOf(mk);M.ssn=ssn;M.baseTheme=M.theme;if(ssn===3)M.theme='snow';else if(M.theme==='snow')M.theme='green';M.mud=ssn===2;
@@ -893,6 +894,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
      off(0,2);t.strokeStyle='rgba(168,146,104,.28)';t.lineWidth=w*.2;t.stroke();
      for(let i=0;i<P.length;i+=2){if(srand()>.35)continue;const [x,y]=P[i];t.fillStyle='rgba(66,54,38,.22)';t.beginPath();t.ellipse(x+srnd(-w*.35,w*.35),y+srnd(-w*.35,w*.35),srnd(2,6),srnd(1.5,4),srnd(0,3),0,7);t.fill();}}};
   /* roads removed */
+  if(draw&&typeof gmPaintFarm==='function')gmPaintFarm(t,M);
   if(!draw){const N0=Math.max(1,Math.round(2*276*TS0))**2,m=BASES.length*(3185+N0);for(let k=0;k<m;k++)srand();}
   else{const GRn=M.theme==='green',DC1=GRn?'146,144,138':'178,142,100',DC2=GRn?'146,144,138':'176,142,102',DA=GRn?.35:1;
     const stSl=[-8,-4,0,4,8].map(v=>{const gC=GRn?`${150+v},${149+v},${144+v}`:`${156+v},${143+v},${120+v}`;return _mkSt(32,[[0,`rgba(${gC},.22)`],[1,`rgba(${gC},0)`]]);});
@@ -930,7 +932,9 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
 
     t.restore();}}}
   if(draw)for(const f of M.fields){const g=t.createRadialGradient(f.x,f.y,0,f.x,f.y,f.r*1.8);g.addColorStop(0,'rgba(120,96,60,.6)');g.addColorStop(1,'rgba(120,96,60,0)');t.fillStyle=g;t.beginPath();t.arc(f.x,f.y,f.r*1.8,0,7);t.fill();}
-  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h),f=new Float32Array(w*h);G.roadMask={C,w,h,d,f};G.roadDraw=[];}
+  if(typeof gmFillRoadPts==='function')gmFillRoadPts(M,RP);
+  if(draw&&typeof gmPaintUrbanAndRoads==='function')gmPaintUrbanAndRoads(t,M,TERR_RD);
+  if(sim){const C=16,w=Math.ceil(MAPW/C),h=Math.ceil(MAPH/C),d=new Uint8Array(w*h),f=new Float32Array(w*h);G.roadMask={C,w,h,d,f};G.roadDraw=[];if(typeof gmStampRoadMask==='function')gmStampRoadMask(M);}
   const roadD=(x,y)=>{let m=1e12;for(const [a,b] of RP){const d=(a-x)**2+(b-y)**2;if(d<m)m=d;}return Math.sqrt(m);};
   const clear=(x,y,pad=0)=>!M.cityNear(x,y,30+pad)&&Math.abs(M.depth(x,y))>M.hw(x)+60+pad&&M.mtn(x,y)<-30-pad&&BASES.every(([bx,by])=>Math.hypot(x-bx,y-by)>340)&&M.fields.every(f=>Math.hypot(f.x-x,f.y-y)>f.r+60)&&M.oil.every(o=>Math.hypot(o.x-x,o.y-y)>70)&&(M.tech||[]).every(o=>Math.hypot(o.x-x,o.y-y)>100);   // no trees, rocks or scrub on a capturable building's pad
   const AR=Math.min(3,Math.max(1,MAPW*MAPH/(3200*2200)));
@@ -998,6 +1002,7 @@ function terrPaint(M,draw,sim){const TEXMAX=terrTexMax();TERR_RD=[];
         if(MUD){d[i]=r*.12+(l*.4+34)*.88+n;d[i+1]=g*.12+(l*.32+25)*.88+n;d[i+2]=b*.12+(l*.2+15)*.88+n*.8;continue;}
         const q=n*.35;d[i]=l+(r-l)*TERR_SAT+q;d[i+1]=l+(g-l)*TERR_SAT+q;d[i+2]=l+(b-l)*TERR_SAT+q*.8;}}}
     t.putImageData(id,0,0);
+  if(typeof gmPaintMarkings==='function')gmPaintMarkings(t,M);
   const e=t.createRadialGradient(MAPW/2,MAPH/2,MAPH*.55,MAPW/2,MAPH/2,MAPW*.72);e.addColorStop(0,'rgba(0,0,0,0)');e.addColorStop(1,'rgba(0,0,0,.35)');t.fillStyle=e;t.fillRect(0,0,MAPW,MAPH);
   G.terrain=c;G.tctx=t;G.roadDraw=TERR_RD;  // the painted road curves (rendering only: 04-gfx draws the road mask from them, smooth at any angle)
   const th=document.createElement('canvas');th.width=mm.width;th.height=mm.height;th.getContext('2d',{willReadFrequently:true}).drawImage(c,0,0,th.width,th.height);G.thumb=th;}}

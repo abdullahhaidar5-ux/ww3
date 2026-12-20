@@ -395,7 +395,7 @@ async function main() {
     await client.waitForTimeout(300); await clientRun(1);
     // --lossy: the keyframe may sit behind a resent message or a lag spike; give it up to 6 s to land
     if (LOSSY) { const ht = await host.evaluate(() => G.t), w = Date.now(); while (Date.now() - w < 6000) { const c = await clientRun(0); if (c.snapT >= ht - 0.05) break; await host.evaluate(() => netTick(0.1)); await client.waitForTimeout(150); }
-      await host.evaluate(() => netTick(0.1)); await client.waitForTimeout(LOSSY.lat * 3 + 400); await clientRun(0); }
+      await host.evaluate(() => { NET.teamT = 0; netTick(0.1); }); await client.waitForTimeout(LOSSY.lat * 3 + 400); await clientRun(0); }
     const H = await hostView(), C = await clientView();
     const cm = new Map(C.list.map(a => [a[0], a])), hm = new Map(H.list.map(a => [a[0], a]));
     let missing = [], moved = [], wrong = [], extra = [], ownMissing = 0, vis = 0;
