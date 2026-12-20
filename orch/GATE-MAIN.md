@@ -69,3 +69,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 05:41Z 70000e7e **RED** (28 gates) failing: decisions — feat(ammo): add smart ammo & resupply system with ammo trucks, caches,
 - 2026-12-20 06:01Z 9dbe6f7f **GREEN** (28 gates) — Drop 3: regional outposts, living garrisons, 3D studio cameos, rally p
 - 2026-12-20 06:20Z ce555aac **RED** (28 gates) failing: superfreeze — feat(towns): add Google Maps-based real-world maps, Battle town captur
+- 2026-12-20 14:54Z a285749f **GREEN** (28 gates) — feat(leaders): restore Axis & KP leaders, set OB to Khalil al-Hayya, a
