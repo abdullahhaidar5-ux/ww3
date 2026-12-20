@@ -1521,7 +1521,7 @@ const LDRLOOK={
   RS:{c:{top:'#33251c',arm:'#33251c',fore:'#33251c',leg:'#2a2926',shoe:'#191614',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#dbd9d2',tuck:1,sq:{dz:.22,r:.82,hy:.14}},skin:'#cca07e'},
   DW:{c:{top:'#788088',arm:'#788088',fore:'#788088',leg:'#cfd6df',shoe:'#1d1b18',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#161519',tuck:1,sq:{dz:.22,r:.84,hy:.04}},skin:'#c99a74'},
   RV:{c:{top:'#2b2e34',arm:'#2b2e34',fore:'#2b2e34',leg:'#23252a',shoe:'#161514',keep:['skin','head'],untex:['shoe','leg','fore','head'],fold:.3,hair2:'#171619',tuck:1,sq:{dz:.22,r:.83,hy:.05}},skin:'#c2926e'},
-  OB:_lkM('#384132','#2a3126','#151416','#c59876','hood','#4d5644','#3c4435',1,0),
+  OB:_lkM('#2a303a','#1f242c','#a6a29a','#cfa280','suit','#d8d4ca','#eceae2',2,'#8a8e94'),
   US:_lkM('#3a4134','#484237','#6c6862','#dfb596','cap','#d4af4c','#c6b992',0,0),
   GB:_lkM('#3c4752','#2b333c','#4a3b30','#e2baa0','cap','#c9a84c','#262f38',0,0),
   FR:_lkM('#2e3a4a','#232c38','#5d5955','#dfb69a','cap','#d4b154','#1f2836',0,0),
@@ -1804,26 +1804,32 @@ function leaderKit(B,attach,hand,hp,hv,cp,V,k,fac){
   mkSurf(14,3,(u,v)=>{const th=.18+u*(Math.PI*2-.36),y=4.34+v*.58-.14*Math.max(0,Math.cos(th)),r=.78+.08*(1-v);
     return[Math.sin(th)*r,y,zSp(4.55)+.06+Math.cos(th)*r,uD];},false,Cg);
   mk(box(.48,1.25,.10),L.tie||'#cfc6b2',0,3.88,tunZ(3.88)-.02,Cg);
-  mk(box(.16,1.15,.13),'#1a1e24',0,3.82,tunZ(3.82)+.02,Cg);
-  for(let i=0;i<4;i++){const yb=.65+i*.82;mk(sph(.068,6,4),'#d4b24e',0,yb,tunZ(yb)+.04,Cg).scale.set(1,1,.45);}
-  // Shoulder epaulettes & gold star pips
+  if(L.hg!=='suit')mk(box(.16,1.15,.13),'#1a1e24',0,3.82,tunZ(3.82)+.02,Cg);
+  for(let i=0;i<4;i++){const yb=.65+i*.82;mk(sph(.068,6,4),L.hg==='suit'?'#1a1e24':'#d4b24e',0,yb,tunZ(yb)+.04,Cg).scale.set(1,1,.45);}
+  // Shoulder epaulettes & gold star pips (skipped for civilian suit)
   for(const sx of[-1,1]){
-    const ep=mk(box(DL?.86:.68,.12,.40),DL?'#d4af4a':uD,sx*(DL?1.16:1.08),4.32,zSp(4.32)+.06,Cg);ep.rotation.z=-sx*.28;
-    mk(box(.56,.06,.24),'#dfb958',sx*(DL?1.16:1.08),4.40,zSp(4.32)+.06,Cg).rotation.z=-sx*.28;
-    // Breast pockets
-    for(const [yp,wp,hp0,ay] of [[2.88,.54,.52,.46],[.90,.58,.56,.48]]){const zf=tunZ(yp)-.15;
+    if(L.hg!=='suit'){
+      const ep=mk(box(DL?.86:.68,.12,.40),DL?'#d4af4a':uD,sx*(DL?1.16:1.08),4.32,zSp(4.32)+.06,Cg);ep.rotation.z=-sx*.28;
+      mk(box(.56,.06,.24),'#dfb958',sx*(DL?1.16:1.08),4.40,zSp(4.32)+.06,Cg).rotation.z=-sx*.28;
+    }
+    // Breast/side pockets
+    for(const [yp,wp,hp0,ay] of (L.hg==='suit'?[[.90,.58,.52,.48]]:[[2.88,.54,.52,.46],[.90,.58,.56,.48]])){const zf=tunZ(yp)-.15;
       mk(box(wp,hp0,.06),uD,sx*.72,yp,zf,Cg).rotation.y=sx*ay;
-      mk(box(wp+.04,.13,.08),uL,sx*.72,yp+hp0*.42,zf+.02,Cg).rotation.y=sx*ay;}
+      mk(box(wp+.04,.13,.08),L.hg==='suit'?uD:uL,sx*.72,yp+hp0*.42,zf+.02,Cg).rotation.y=sx*ay;}
   }
   // Chest medal ribbon bar (left breast)
-  const mcs=['#b3202a','#d9b24a','#2f6fb3','#4a8c57'];
-  for(let r=0;r<2;r++)for(let q=0;q<4;q++)mk(box(.16,.11,.06),mcs[(r+q)%4],.46+q*.17,3.38-r*.13,tunZ(3.38)+.04-.06*q,Cg);
-  // Yemeni draped shoulder shawl for DW / keffiyeh scarf for RV/OB
+  if(L.hg!=='suit'){
+    const mcs=['#b3202a','#d9b24a','#2f6fb3','#4a8c57'];
+    for(let r=0;r<2;r++)for(let q=0;q<4;q++)mk(box(.16,.11,.06),mcs[(r+q)%4],.46+q*.17,3.38-r*.13,tunZ(3.38)+.04-.06*q,Cg);
+  }
+  // Yemeni draped shoulder shawl for DW / keffiyeh scarf for RV/RS
   if(lf==='DW')mkSurf(10,10,(u,v)=>{const y=-.05+v*4.76,xs=.96+.28*Math.sin(v*Math.PI*.9)+(u-.5)*.78,zs=zSp(y)+.08+(v>.62?Math.cos((v-.62)/.38*Math.PI*.5)*1.08:-.18+1.26*ss(v/.62));return[xs,y,zs,u<.2||u>.8?'#23334c':'#7f8892'];},false,Cg);
-  if(lf==='RV'||lf==='OB'||lf==='RS')mkSurf(14,3,(u,v)=>{const th=u*Math.PI*2,y=4.05+v*.52-.24*Math.max(0,Math.cos(th)),r=.88+.06*(1-v);return[Math.sin(th)*r,y,zSp(4.3)+.08+Math.cos(th)*r*1.04,L.tie||'#4d5244'];},false,Cg);
+  if((lf==='RV'||lf==='RS')&&L.hg!=='suit')mkSurf(14,3,(u,v)=>{const th=u*Math.PI*2,y=4.05+v*.52-.24*Math.max(0,Math.cos(th)),r=.88+.06*(1-v);return[Math.sin(th)*r,y,zSp(4.3)+.08+Math.cos(th)*r*1.04,L.tie||'#4d5244'];},false,Cg);
   // Leather Sam Browne belt with brass buckle
-  mkSurf(16,2,(u,v)=>{const th=u*Math.PI*2,y=-.10+v*.46;return[Math.sin(th)*(tunRx(0)+.04),y,.05+Math.cos(th)*(tunRz(0)+.04),'#221c16'];},false,Cg);
-  mk(box(.36,.32,.10),'#d8b44c',0,.14,tunZ(.14)+.06,Cg);
+  if(L.hg!=='suit'){
+    mkSurf(16,2,(u,v)=>{const th=u*Math.PI*2,y=-.10+v*.46;return[Math.sin(th)*(tunRx(0)+.04),y,.05+Math.cos(th)*(tunRz(0)+.04),'#221c16'];},false,Cg);
+    mk(box(.36,.32,.10),'#d8b44c',0,.14,tunZ(.14)+.06,Cg);
+  }
   attach(B.chest,Cg,hv.clone());
   // Tunic lower skirt on hips
   mkSurf(18,4,(u,v)=>{const th=u*Math.PI*2,y=-1.52+v*1.76,rx=1.46+.16*(1-v),rz=1.18+.13*(1-v);
@@ -2627,6 +2633,7 @@ function clericModel0(e){const T=G.teams[e.team],fac=T?T.fac:'US',L=LDRLOOK[fac]
   if(L.hg==='beret'){B.cyl(1.42,1.36,.35,14,0,15.1,0,'#181a1e');B.sph(1.56,.05,15.55,-.25,suit,1.02,.52,1.12);B.sph(.22,1.25,15.55,.55,L.hb);}
   else if(L.hg==='keff'){B.sph(1.62,-.05,15.0,0,L.tie||'#f2ede4',1.05,.92,1.08);B.cyl(1.45,1.45,.32,16,0,15.65,0,'#151618');}
   else if(L.hg==='hood'){B.sph(1.58,-.05,15.0,0,suit,1.04,.88,1.06);}
+  else if(L.hg==='suit'){B.sph(1.42,-.06,14.65,0,hair,1.04,.74,1.04);}
   else{B.cyl(1.75,1.52,.62,16,0,15.35,0,suit);B.cyl(2.18,2.18,.42,16,.05,15.88,0,suit);B.cyl(1.54,1.54,.28,16,0,15.15,0,L.hb);B.box(1.25,.16,1.95,1.55,15.0,0,'#141414');B.box(.26,.45,.55,1.72,15.65,0,'#d9b24a');}
   const body=mesh(B.geo());body.material=rotM('ldr_body',()=>new THREE.MeshStandardMaterial({vertexColors:true,roughness:.9,metalness:.06}));body.castShadow=true;body.receiveShadow=true;yaw.add(body);yaw.scale.setScalar(.824);
   const ring=new THREE.Mesh(rotG('ldr_ring',()=>new THREE.RingGeometry(4.4,5,32).rotateX(-Math.PI/2)),rotM('ldr_r_'+T.color,()=>new THREE.MeshBasicMaterial({color:new THREE.Color(T.color),transparent:true,opacity:.32,depthWrite:false})));ring.position.y=1.2;ring.renderOrder=2;o.add(ring);o.userData.parts.tring=ring;

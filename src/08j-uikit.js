@@ -185,7 +185,7 @@ function drawUnit(c,k,W,H,col,st,fac,bg){const K=iconClass(k,st),fc=fac||curFac(
       RS:['#3f4634','#282d21','tact','#585e46','#cca07e','#1f1d1a',2,0,'#4d5244'],
       DW:['#6b6346','#49432e','shawl','#23334c','#c99a74','#161519',1,0,'#7f8892'],
       RV:['#46443a','#2e2d26','beret','#d2ad4a','#c2926e','#171619',2,0,'#4e5259'],
-      OB:['#384132','#22281f','hood','#4d5644','#c59876','#151416',1,0,'#3c4435'],
+      OB:['#2a303a','#1a1f26','suit','#d8d4ca','#cfa280','#a6a29a',2,'#8a8e94','#eceae2'],
       US:['#3a4134','#252a21','cap','#d4af4c','#dfb596','#6c6862',0,0,'#c6b992'],
       GB:['#3c4752','#283038','cap','#c9a84c','#e2baa0','#4a3b30',0,0,'#262f38'],
       FR:['#2e3a4a','#1e2632','cap','#d4b154','#dfb69a','#5d5955',0,0,'#1f2836'],
@@ -214,16 +214,18 @@ function drawUnit(c,k,W,H,col,st,fac,bg){const K=iconClass(k,st),fc=fac||curFac(
     c.fillStyle=gr(-20,4,24,38,u0,u1);c.beginPath();c.moveTo(-32,38);c.quadraticCurveTo(-30,8,-12,4);c.lineTo(12,4);c.quadraticCurveTo(30,8,32,38);c.closePath();c.fill();
     // Shirt V-neck and tie
     c.fillStyle=tie;c.beginPath();c.moveTo(-5.8,3.5);c.lineTo(5.8,3.5);c.lineTo(0,21);c.closePath();c.fill();
-    c.fillStyle='#1c2026';c.beginPath();c.moveTo(-2.1,5);c.lineTo(2.1,5);c.lineTo(1.2,18);c.lineTo(0,21.5);c.lineTo(-1.2,18);c.closePath();c.fill();
+    if(hg!=='suit'){c.fillStyle='#1c2026';c.beginPath();c.moveTo(-2.1,5);c.lineTo(2.1,5);c.lineTo(1.2,18);c.lineTo(0,21.5);c.lineTo(-1.2,18);c.closePath();c.fill();}
     // Lapels
     c.fillStyle=u1;c.beginPath();c.moveTo(-6,3.5);c.lineTo(-12,11);c.lineTo(-4,22);c.lineTo(-1,18);c.closePath();c.fill();
     c.beginPath();c.moveTo(6,3.5);c.lineTo(12,11);c.lineTo(4,22);c.lineTo(1,18);c.closePath();c.fill();
     // Shoulder epaulettes & gold stars
-    for(const sd of[-1,1]){c.fillStyle=u1;c.fillRect(sd>0?11:-23,5.5,12,4.4);c.fillStyle='#d8b44c';c.fillRect(sd>0?12:-22,6.2,10,2.8);for(let i=0;i<2;i++)el(sd*(14.5+i*4),7.6,1.1,1.1,'#fff0b0');}
-    // Medal ribbon rack
-    const mcs=['#b3202a','#d9b24a','#2f6fb3','#4a8c57'];
-    for(let r=0;r<2;r++)for(let q=0;q<4;q++){c.fillStyle=mcs[(r+q)%4];c.fillRect(6+q*3.2,15+r*2.6,2.8,2.1);}
-    for(let i=0;i<3;i++)el(0,23+i*5.2,1.1,1.1,'#d4b24e');
+    if(hg!=='suit'){
+      for(const sd of[-1,1]){c.fillStyle=u1;c.fillRect(sd>0?11:-23,5.5,12,4.4);c.fillStyle='#d8b44c';c.fillRect(sd>0?12:-22,6.2,10,2.8);for(let i=0;i<2;i++)el(sd*(14.5+i*4),7.6,1.1,1.1,'#fff0b0');}
+      // Medal ribbon rack
+      const mcs=['#b3202a','#d9b24a','#2f6fb3','#4a8c57'];
+      for(let r=0;r<2;r++)for(let q=0;q<4;q++){c.fillStyle=mcs[(r+q)%4];c.fillRect(6+q*3.2,15+r*2.6,2.8,2.1);}
+    }
+    for(let i=0;i<3;i++)el(0,23+i*5.2,1.1,1.1,hg==='suit'?'#1c2026':'#d4b24e');
     if(hg==='shawl'){c.fillStyle='#7f8892';c.beginPath();c.moveTo(7,4);c.lineTo(19,6);c.lineTo(22,38);c.lineTo(6,38);c.closePath();c.fill();c.fillStyle='#24344e';c.fillRect(9,5,2.4,33);c.fillRect(15.5,6,2.1,32);}
     // Neck & face
     c.fillStyle=sk;c.fillRect(-3.6,-2,7.2,7);el(0,-12,9.2,11.0,sk);

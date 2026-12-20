@@ -20,7 +20,7 @@ const LDS={
   RV:{n:'Ahmad al-Hamidawi',role:'Brigades Leader',col:0xd9c24e,
     short:'Blast-resistant troops, base-defense bonus & rallying banners · Shrine Guard & Brigade Call-Up',
     a:{n:'Shrine Guard',cd:120,r:320,dur:25},u:{n:'Brigade Call-Up',cd:300,k:4,cap:20}},
-  OB:{n:'Mohammed Deif',role:'Al-Qassam Brigades Commander',col:0x47c978,
+  OB:{n:'Khalil al-Hayya',role:'Chairman, Political Bureau',col:0x47c978,
     short:'Stealthy cover ambushes & self-mending tunnels · Alley Ambush & Underground Surge',
     a:{n:'Alley Ambush',cd:120,r:320,dur:22},u:{n:'Underground Surge',cd:300,k:5,cap:24}},
   // ---- Western & European ----
