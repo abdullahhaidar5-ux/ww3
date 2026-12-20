@@ -1,0 +1,17 @@
+battle   bm_splitridge stuck episodes   0  mover-seconds 9335
+battle   bm_ferryquarter stuck episodes   0  mover-seconds 9789
+ww3-sim.js:4023
+  if(team!=null&&!ally(team,e.team)){const T=G.teams[team],val=e.isB?(e.kind==='hq'?2000:Math.max(400,e.s.cost)):e.s.cost;T.kills++;stKill(T,e,val,src);T.gxp+=val;promoteGeneral(T);if(typeof ffOnKill==='function')ffOnKill(e,team,src,val);
+                                                                                                                          ^
+
+TypeError: Cannot read properties of undefined (reading 'kills')
+    at kill (ww3-sim.js:4023:123)
+    at applyDmg (ww3-sim.js:4018:96)
+    at asymTick (ww3-sim.js:10106:7)
+    at simUpdate (ww3-sim.js:5324:280)
+    at ww3-sim.js:10773:63
+    at sim (ww3-sim.js:10751:18)
+    at W.step (ww3-sim.js:10773:5)
+    at file:///home/runner/work/ww3/ww3/orch/stuckscan.mjs:32:17
+
+Node.js v22.24.0
