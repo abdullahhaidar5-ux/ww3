@@ -1565,6 +1565,21 @@ function mapPrevWhenSeen(cv,fn){cv._pv=fn;if(cv._pt)return;const t=()=>{cv._pt=0
 function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.height;const old=srand;const M=(()=>{const keepB=BASES,keepS=BASE_SLOTS;setBases(MAPS[k].max,k);NO_TOWNS=!!MAPS[k].bm;const m=mkMap(4242,k);NO_TOWNS=false;const sl=BASES.slice();BASES=keepB;BASE_SLOTS=keepS;return{m,sl};})();srand=old;
   const id=c.createImageData(W,H);for(let j=0;j<H;j++)for(let i=0;i<W;i++){const wx=(i+.5)/W*MAPW,wy=(j+.5)/H*MAPH,e=M.m.edge(wx,wy),mt=M.m.mtn(wx,wy),q=(j*W+i)*4,sn=M.m.theme==='snow',gr=!sn&&M.m.theme==='green'&&!!MAPS[k].bm;const v=e>0?(sn?[150,180,196]:[44,92,102]):mt>0?(mt>(sn?20:75)?[236,240,246]:sn?[150,156,166]:[112,102,90]):e>-30?(sn?[220,226,234]:gr?[150,160,104]:[201,174,124]):(sn?[206,214,224]:gr?[112,140,84]:[168,130,90]);id.data.set([...v,255],q);}c.putImageData(id,0,0);
   c.fillStyle='#8a7b63';for(const b of M.m.bridges){c.save();c.translate(b.x/MAPW*W,b.y/MAPH*H);c.rotate(Math.atan2(b.n[1]*H/MAPH,b.n[0]*W/MAPW));c.fillRect(-b.h/MAPW*W,-1,b.h*2/MAPW*W,2);c.restore();}
+  {const X=x=>x/MAPW*W,Y=y=>y/MAPH*H,RN=M.m.roadNet||[],SS=M.m.settlements||[];
+    c.save();c.lineCap='round';c.lineJoin='round';
+    const pathR=pts=>{c.beginPath();c.moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i++)c.lineTo(X(pts[i][0]),Y(pts[i][1]));};
+    for(const tier of [1,2,3])for(const r of RN){if(r.tier!==tier||!r.pts||r.pts.length<2)continue;
+      if(tier===3){pathR(r.pts);c.strokeStyle='rgba(40,34,26,.65)';c.lineWidth=2.6;c.stroke();pathR(r.pts);c.strokeStyle='#f2c66d';c.lineWidth=1.4;c.stroke();}
+      else if(tier===2){pathR(r.pts);c.strokeStyle='rgba(48,44,38,.45)';c.lineWidth=1.6;c.stroke();pathR(r.pts);c.strokeStyle='#e8e4da';c.lineWidth=.9;c.stroke();}
+      else{pathR(r.pts);c.strokeStyle='rgba(220,214,198,.48)';c.lineWidth=.65;c.stroke();}}
+    for(const s of SS){const sr=Math.max(2,(s.r||70)/MAPW*W);
+      c.fillStyle=s.tier==='city'?'rgba(232,196,110,.32)':s.tier==='suburb'?'rgba(148,196,232,.26)':'rgba(180,180,170,.22)';
+      c.beginPath();c.arc(X(s.x),Y(s.y),sr,0,6.283);c.fill();
+      c.fillStyle=s.tier==='city'?'#ffd460':s.tier==='suburb'?'#7ec8ff':s.tier==='town'?'#6ae6a4':'#d8b88a';
+      c.strokeStyle='#16181a';c.lineWidth=.7;
+      const dr=s.tier==='city'?2.8:s.tier==='suburb'?2.1:s.tier==='town'?1.8:1.3;
+      c.beginPath();c.arc(X(s.x),Y(s.y),dr,0,6.283);c.fill();c.stroke();}
+    c.restore();}
   if(MAPS[k].bm){/* a Battle map's picture also shows what the map is about: supply sources (green), oil derricks (black), start spots (red) */
     const X=x=>x/MAPW*W,Y=y=>y/MAPH*H,u=Math.max(1.5,W/130);c.fillStyle='rgba(60,48,40,.8)';for(const b of M.m.cityBlds||[]){const w=Math.max(1,(b.w||30)/MAPW*W),h=Math.max(1,(b.d||30)/MAPH*H);c.fillRect(X(b.x)-w/2,Y(b.y)-h/2,w,h);}
     for(const f of M.m.fields){c.fillStyle='#2fae4a';c.fillRect(X(f.x)-u,Y(f.y)-u,u*2,u*2);c.strokeStyle='#fff';c.lineWidth=Math.max(.6,u/3);c.strokeRect(X(f.x)-u,Y(f.y)-u,u*2,u*2);}

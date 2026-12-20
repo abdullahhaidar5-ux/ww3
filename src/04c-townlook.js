@@ -109,37 +109,51 @@ function tlMosque(b,g,w,dd,col,shia,wall,bx,P){
     P(TL.dome,r0*1.1,r0*1.1,r0*1.1,mx,g+Hm+1.5,mz,dc);P(TL.cone,.35,4,.35,mx,g+Hm+4.5,mz,gold);
     P(TL.cyl,r0*1.4,.6,r0*1.4,mx,g+12.5,mz,tlShade(cream,.92));}
 }
-// streets of one town: asphalt carriageway, kerbs/pavement, junction patches, power poles and cables, a few parked cars and market stalls.
-function tlStreets(B,c){const kind=TL_KIND[c.style]||'me';
-  const M=G.map,sx=Math.floor(c.x/CELL),sy=Math.floor(c.y/CELL),Rn=Math.ceil(c.r/CELL),R=mulberry(((c.x*7+c.y*3)|0)+5),seg=CELL/2;
+// 3D urban street dressing (asphalt streets/markings are now painted on the terrain texture & roadTex).
+// Lightweight tier-capped props keep frame cost low while giving Big Cities, Suburbs & Towns crisp street character.
+function tlStreets(B,c){
+  const tier=c.tier||(c.ham?'village':'town');
+  if(tier==='village'||c.ham)return;
+  const kind=TL_KIND[c.style]||'me';
+  const M=G.map,sx=Math.floor(c.x/CELL),sy=Math.floor(c.y/CELL),Rn=Math.max(2,Math.ceil(c.r/CELL));
+  const R=mulberry(((c.x*7+c.y*3)|0)+5);
   const ok=(x,y)=>Math.hypot(x-c.x,y-c.y)<=c.r&&M.edge(x,y)<-50&&M.mtn(x,y)<-40;
-  const strip=(x0,y0,x1,y1)=>{const gA=groundH(x0,y0),gB=groundH(x1,y1),mx=(x0+x1)/2,my=(y0+y1)/2,hor=Math.abs(x1-x0)>Math.abs(y1-y0),L=Math.hypot(x1-x0,y1-y0),sl=Math.atan2(gB-gA,L),yw=hor?0:Math.PI/2,ym=(gA+gB)/2;
-    const asph=tlShade(R()<.35?'#4b4a47':kind==='me'?'#58554f':'#4a4d50',.9+R()*.3);
-    tlPut(B,TL.box,L+.2,.5,CELL*.96,mx,ym+.2,my,tlShade('#8d8068',.85+R()*.2),yw,0,hor?sl:-sl);       // pavement / dirt shoulder
-    tlPut(B,TL.box,L+.2,.6,CELL*.56,mx,ym+.3,my,asph,yw,0,hor?sl:-sl);                                   // carriageway
-    if((x0*7+y0*3|0)%3===0)tlPut(B,TL.box,L*.6,.62,.35,mx,ym+.3,my,'#cfc7a8',yw,0,hor?sl:-sl);};       // centre dashes
-  for(let k=-Rn;k<=Rn;k++){if(((k%4)+4)%4!==0)continue;
-    for(let q=-Rn*2;q<Rn*2;q++){
-      // horizontal street at row sy+k, running along x
-      const hy=(sy+k)*CELL+CELL/2,hx0=(sx+q/2)*CELL+CELL/2,hx1=hx0+seg;if(ok((hx0+hx1)/2,hy))strip(hx0,hy,hx1,hy);
-      const vx=(sx+k)*CELL+CELL/2,vy0=(sy+q/2)*CELL+CELL/2,vy1=vy0+seg;if(ok(vx,(vy0+vy1)/2))strip(vx,vy0,vx,vy1);}}
-  // trees along the streets of green / snowy towns
-  if(kind!=='me'){const snow=G.map.theme==='snow';for(let k=0;k<Rn*5;k++){const x=c.x+(R()-.5)*c.r*1.9,y=c.y+(R()-.5)*c.r*1.9,ls=((Math.round((x-sx*CELL)/CELL)%4)+4)%4,lt=((Math.round((y-sy*CELL)/CELL)%4)+4)%4;if(ok(x,y)&&(ls===0||lt===0)&&R()<.6)tlTree(B,x+CELL*.37,y,groundH(x,y),R,snow);}}
-  // power poles + cables, parked cars, stalls
-  const poles=[];
-  for(let k=-Rn;k<=Rn;k++){if(((k%4)+4)%4!==0)continue;for(let q=-Rn;q<=Rn;q+=2){const hy=(sy+k)*CELL+CELL/2+CELL*.4,hx=(sx+q)*CELL+CELL/2;if(ok(hx,hy))poles.push([hx,hy,0]);
-      const vx=(sx+k)*CELL+CELL/2+CELL*.4,vy=(sy+q)*CELL+CELL/2;if(ok(vx,vy))poles.push([vx,vy,1]);}}
-  for(const [px,py,v] of poles){const g=groundH(px,py);tlPut(B,TL.cyl5,.28,10,.28,px,g+5,py,'#4a3d30');tlPut(B,TL.box,v?.25:3.2,.25,v?3.2:.25,px,g+9.6,py,'#3d3128');
-    // cable to the next pole of the same direction
-    const nx=v?px:px+CELL*2,ny=v?py+CELL*2:py;if(poles.some(p=>p[2]===v&&Math.abs(p[0]-nx)<1&&Math.abs(p[1]-ny)<1)){const g2=groundH(nx,ny),L=CELL*2;
-      for(const o of[-1.2,1.2])tlPut(B,TL.box,v?.06:L,.06,v?L:.06,(px+nx)/2+(v?o:0),(g+g2)/2+9.1,(py+ny)/2+(v?0:o),'#1f1f1f',0,0,0);}}
-  const nc=c.prize?7:4;for(let k=0;k<nc;k++){const q=((R()*Rn*2)|0)-Rn,line=(((R()*3)|0)-1)*4,hor=R()<.5,x=hor?(sx+q)*CELL+CELL/2:(sx+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18,y=hor?(sy+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18:(sy+q)*CELL+CELL/2;
+  const snow=G.map.theme==='snow';
+  const nTrees=tier==='city'?10:tier==='suburb'?8:6;
+  const nCars=tier==='city'?6:4;
+  const nStalls=tier==='suburb'?0:(kind!=='me'?0:(tier==='city'?4:2));
+  const nLamps=tier==='city'?6:4;
+  // Street trees along boulevards
+  for(let k=0;k<nTrees;k++){
+    const hor=k&1,off=((k%3)-1)*3;
+    const tx=hor?(sx+((R()*Rn*2|0)-Rn))*CELL+CELL/2:(sx+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.42;
+    const ty=hor?(sy+off)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.42:(sy+((R()*Rn*2|0)-Rn))*CELL+CELL/2;
+    if(!ok(tx,ty))continue;
+    if(kind==='me')tlPalm(B,tx,ty,groundH(tx,ty),R);
+    else tlTree(B,tx,ty,groundH(tx,ty),R,snow);
+  }
+  // Corner street lamp posts
+  for(let k=0;k<nLamps;k++){
+    const a=k*Math.PI*2/nLamps+.4,r=Math.min(c.r*.65,58+(k&1)*38);
+    const px=c.x+Math.cos(a)*r,py=c.y+Math.sin(a)*r;
+    if(!ok(px,py))continue;const g=groundH(px,py);
+    tlPut(B,TL.cyl5,.24,9.5,.24,px,g+4.75,py,'#42464a');
+    tlPut(B,TL.box,2.0,.28,.36,px+Math.cos(a)*.8,g+9.4,py+Math.sin(a)*.8,'#565c62',a);
+  }
+  // Parked cars along main avenues
+  for(let k=0;k<nCars;k++){
+    const q=((R()*Rn*2)|0)-Rn,line=(((R()*3)|0)-1)*3,hor=R()<.5;
+    const x=hor?(sx+q)*CELL+CELL/2:(sx+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18;
+    const y=hor?(sy+line)*CELL+CELL/2+(R()<.5?-1:1)*CELL*.18:(sy+q)*CELL+CELL/2;
     if(!ok(x,y))continue;const g=groundH(x,y),yw=hor?0:Math.PI/2,cc=['#d9d9d6','#2c2f33','#7a2a26','#6e7a82','#b9a77a'][(R()*5)|0];
-    tlPut(B,TL.box,4.6,1.1,2,x,g+1.3,y,cc,yw);tlPut(B,TL.box,2.4,.9,1.8,x-.2*(hor?1:0),g+2.2,y-.2*(hor?0:1),tlShade(cc,.8),yw);tlPut(B,TL.box,4.2,.5,2.2,x,g+.8,y,'#16161a',yw);}
-  // market stalls in the heart of the town
-  for(let k=0;k<(kind!=='me'?0:c.prize?6:3);k++){const x=c.x+(R()-.5)*CELL*3,y=c.y+(R()-.5)*CELL*3;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
+    tlPut(B,TL.box,4.6,1.1,2,x,g+1.3,y,cc,yw);tlPut(B,TL.box,2.4,.9,1.8,x-.2*(hor?1:0),g+2.2,y-.2*(hor?0:1),tlShade(cc,.8),yw);tlPut(B,TL.box,4.2,.5,2.2,x,g+.8,y,'#16161a',yw);
+  }
+  // Market stalls in the plaza edge for Middle Eastern towns/cities
+  for(let k=0;k<nStalls;k++){
+    const x=c.x+(R()-.5)*CELL*3,y=c.y+(R()-.5)*CELL*3;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
     for(const [dx,dz] of[[-1.6,-1.2],[1.6,-1.2],[-1.6,1.2],[1.6,1.2]])tlPut(B,TL.cyl5,.12,3,.12,x+dx,g+2.1,y+dz,'#5a4a3a');
-    tlPut(B,TL.box,4,.2,3.2,x,g+3.7,y,aw[k&1],0,.1);tlPut(B,TL.box,3.4,1,1.2,x,g+1.5,y,'#8a6a3c');tlPut(B,TL.sph,.7,.5,.7,x-.8,g+2.2,y,['#c6422b','#d9a21b','#5f8a3c'][k%3]);}
+    tlPut(B,TL.box,4,.2,3.2,x,g+3.7,y,aw[k&1],0,.1);tlPut(B,TL.box,3.4,1,1.2,x,g+1.5,y,'#8a6a3c');tlPut(B,TL.sph,.7,.5,.7,x-.8,g+2.2,y,['#c6422b','#d9a21b','#5f8a3c'][k%3]);
+  }
 }
 // map-wide: pick one mosque per non-hamlet town (the biggest building nearest the centre) - returns Set of building indices
 function tlMosques(){return [];const out=new Set(),M=G.map;if(!M.cities)return out;
