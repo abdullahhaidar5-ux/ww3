@@ -71,3 +71,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 06:20Z ce555aac **RED** (28 gates) failing: superfreeze — feat(towns): add Google Maps-based real-world maps, Battle town captur
 - 2026-12-20 14:54Z a285749f **GREEN** (28 gates) — feat(leaders): restore Axis & KP leaders, set OB to Khalil al-Hayya, a
 - 2026-12-20 15:31Z aeb11f08 **RED** (28 gates) failing: ew — fix(boss,caps): make all faction boss units visible in scene and remov
+- 2026-12-20 16:26Z a3bf56c3 **RED** (28 gates) failing: ew — feat(maps): Google Maps-level realism, settlement rings, 3-tier road n
