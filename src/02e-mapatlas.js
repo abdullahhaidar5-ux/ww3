@@ -6,10 +6,10 @@
    and subtle satellite agricultural field patchwork. */
 
 const GM_TIERS={
-  city:{label:'Big City',short:'CITY',r:122,capR:110,plaza:56,maxB:28,incMul:1.5,libMul:1.5,volT:45,col:'#ffd460'},
-  suburb:{label:'Suburb',short:'SUBURB',r:88,capR:96,plaza:48,maxB:16,incMul:1.15,libMul:1.1,volT:55,col:'#7ec8ff'},
-  town:{label:'Town',short:'TOWN',r:74,capR:90,plaza:46,maxB:12,incMul:1.0,libMul:1.0,volT:55,col:'#6ae6a4'},
-  village:{label:'Village',short:'VILLAGE',r:50,capR:82,plaza:38,maxB:5,incMul:0.75,libMul:0.6,volT:65,col:'#d8b88a'}
+  city:{label:'Big City',short:'CITY',r:138,capR:112,plaza:54,maxB:32,incMul:1.5,libMul:1.5,volT:45,col:'#ffd460'},
+  suburb:{label:'Suburb',short:'SUBURB',r:96,capR:96,plaza:44,maxB:18,incMul:1.15,libMul:1.1,volT:55,col:'#7ec8ff'},
+  town:{label:'Town',short:'TOWN',r:78,capR:90,plaza:44,maxB:14,incMul:1.0,libMul:1.0,volT:55,col:'#6ae6a4'},
+  village:{label:'Village',short:'VILLAGE',r:52,capR:82,plaza:34,maxB:6,incMul:0.75,libMul:0.6,volT:65,col:'#d8b88a'}
 };
 
 // Explicit Google Maps rings for all 40 BATTLE_MAPS + all major MAPS entries.
@@ -81,10 +81,18 @@ const GM_ATLAS={
 
   /* ---- Remaining 29 BATTLE_MAPS ---- */
   lebanon:{style:'lebanon',farm:2,ring:[
-    ['Sidon',1380,620,'city','crossroads',0],['Tyre',1550,1880,'city','market',0],
-    ['Nabatieh',2200,1500,'town','garrison',1],['Marjayoun',2440,860,'suburb','garrison',1],
-    ['Bint Jbeil',1880,1380,'town','crossroads',1],['Qana',1140,1660,'village','market',2],
-    ['Khiam',2580,520,'village','garrison',2],['Jezzine',1920,380,'village','industrial',2]]},
+    ['Sidon',580,260,'city','market',0,'South Governorate · Mediterranean Coast'],
+    ['Tyre',470,1430,'city','market',0,'Historic Coastal Port · South Lebanon'],
+    ['Nabatieh',1620,380,'suburb','crossroads',0,'Nabatieh Governorate Center'],
+    ['Jezzine',2350,330,'suburb','industrial',1,'Jezzine District · Mountain Pines'],
+    ['Arab Salim',2020,340,'village','garrison',1,'Iqlim al-Tuffah · Nabatieh District'],
+    ['Sarafand',560,620,'town','industrial',1,'Sidon Coast · M51 Corridor'],
+    ['Marjayoun',2520,920,'suburb','garrison',1,'Marjayoun Ridge · Litani Overlook'],
+    ['Bint Jbeil',1550,1880,'town','crossroads',1,'Bint Jbeil District Hub'],
+    ['Tebnine',1320,1560,'town','garrison',1,'Central Jabal Amel Highlands'],
+    ['Qana',1020,1660,'village','market',2,'Tyre District · Olive Hills'],
+    ['Khiam',2680,720,'village','garrison',2,'Khiam Plain · Hermon Foothills'],
+    ['Naqoura',480,1780,'village','crossroads',2,'Mediterranean Border Coast']]},
   gulf:{style:'gulfcity',farm:0,ring:[
     ['Bandar Abbas',1600,720,'city','market',0],['Minab',2400,900,'suburb','industrial',1],
     ['Bandar Lengeh',800,900,'suburb','crossroads',1],['Qeshm Ferry',1600,1220,'town','crossroads',1],
@@ -470,6 +478,499 @@ const GM_REG_BANK={
   latin:['Pinar','Matanzas','Santa Clara','Cienfuegos','Camagüey','Holguín','Trinidad','Bayamo']
 };
 
+// Micro-atlas cartography layer: authentic neighboring villages ('v'), districts ('d'), landmarks ('l'),
+// geographic water/ridge labels ('w'/'r'), and real highway route shields. Pure map data; never mutates M.grid.
+const GM_MICRO={
+  lebanon:{
+    m:[
+      // Iqlim al-Tuffah & Nabatieh surrounding Arab Salim
+      ['Habboush',1500,310,'v','Nabatieh District'],['Kfar Reman',1740,350,'v','Nabatieh District'],
+      ['Jarjouaa',2090,260,'v','Iqlim al-Tuffah'],['Jbaa',1900,220,'v','Iqlim al-Tuffah'],
+      ['Houmin al-Fawqa',1720,220,'v','Iqlim al-Tuffah'],['Houmin al-Tahta',1560,220,'v','Iqlim al-Tuffah'],
+      ['Ain Bouswar',1880,290,'v','Iqlim al-Tuffah'],['Mlita',2120,410,'l','Jabal Safi Ridge'],
+      ['Sajed',2210,430,'v','Iqlim al-Tuffah'],['Kfar Fila',1790,150,'v','Iqlim al-Tuffah'],
+      ['Deir al-Zahrani',1410,270,'v','Nabatieh District'],['Zefta',1180,340,'v','Nabatieh District'],
+      ['Toul',1460,420,'v','Nabatieh Suburb'],['Jibchit',1320,460,'v','Nabatieh District'],
+      ['Ansar',1120,480,'v','Nabatieh District'],['Kfar Tibnit',1850,470,'v','Nabatieh Heights'],
+      ['Arnoun',1960,510,'v','Litani Overlook'],['Beaufort Castle',2020,545,'l','Crusader Fortress'],
+      ['Nabeh al-Tase',2140,320,'l','Arab Salim Spring'],['Bkassine',2480,220,'v','Jezzine Pine Forest'],
+      ['Rihan',2520,440,'v','Mount al-Rihan'],['Kfar Houneh',2720,300,'v','Jezzine Highlands'],
+      ['Doueir',1340,360,'v','Nabatieh District'],['Adchit',1240,560,'v','Litani Valley'],
+      ['Mayfadoun',1520,490,'v','Nabatieh District'],
+      // Coast & Litani
+      ['Ghaziyeh',560,390,'d','South Sidon'],['Maghdouche',790,340,'v','Sidon Hills'],
+      ['Zahrani',550,510,'d','Coastal Junction'],['Adloun',530,770,'v','Phoenician Coast'],
+      ['Qasmieh',490,1040,'l','Litani Bridge'],['Aabbassiyeh',720,1260,'v','Tyre Suburb'],
+      ['Burj al-Shamali',680,1440,'d','East Tyre'],['Al-Mansouri',520,1620,'v','Tyre Coast'],
+      // South & East
+      ['Shaqra',1620,1450,'v','Bint Jbeil District'],['Khirbet Selm',1480,1360,'v','Bint Jbeil District'],
+      ['Aitaroun',1860,1960,'v','Border Town'],['Maroun al-Ras',1660,2040,'l','Southern Ridge'],
+      ['Yaroun',1420,2040,'v','Border Village'],['Rmeish',1180,2020,'v','Bint Jbeil District'],
+      ['Aita al-Shaab',1020,1960,'v','Border Village'],['Deir Mimas',2260,760,'v','Olive Groves'],
+      ['Kfar Kila',2440,1080,'v','Marjayoun Border'],['Taybeh',2120,1080,'v','Marjayoun District'],
+      ['Adaisseh',2320,1240,'v','Marjayoun Border'],['Houla',2160,1420,'v','Marjayoun District'],
+      ['Mays al-Jabal',2080,1640,'v','Marjayoun District'],['Blida',2020,1820,'v','Border Village'],
+      ['Hasbaya',2880,480,'v','Wadi al-Taym'],['Ebel el-Saqi',2660,600,'v','Marjayoun Plain']
+    ],
+    g:[['Mediterranean Sea',115,1080,'w'],['Litani River',1280,620,'w'],['Litani Bend',2260,610,'w'],
+      ['IQLIM AL-TUFFAH',1990,260,'r'],['JABAL SAFI',2240,460,'r'],['JABAL AMEL',1360,1700,'r'],
+      ['MOUNT AL-RIHAN',2640,390,'r'],['KHIAM PLAIN',2780,820,'r']],
+    h:['M51','Hwy 5','Rte 90','Iqlim Rd']
+  },
+  beqaa:{
+    m:[['Arab Salim',1960,1940,'v','Iqlim al-Tuffah'],['Machghara',1480,1520,'v','West Beqaa'],
+      ['Joub Jannine',1440,1280,'v','West Beqaa'],['Qaraoun',1560,1420,'l','Lake Dam'],
+      ['Sohmor',1660,1640,'v','Litani Gorge'],['Yohmor',1760,1760,'v','West Beqaa'],
+      ['Bar Elias',1420,760,'d','Central Beqaa'],['Rayak',1580,580,'v','Airfield Plain'],
+      ['Rachaya',1060,1480,'v','Hermon Foothills'],['Hasbaya',1260,1760,'v','Wadi al-Taym'],
+      ['Deir al-Qamar',2040,1420,'v','Chouf Mountains'],['Damour',2320,1360,'v','Coast Highway'],
+      ['Aley',2060,720,'d','Mount Lebanon'],['Bhamdoun',1860,680,'v','Mountain Pass'],
+      ['Barja',2360,1580,'v','Chouf Coast'],['Kfar Meshki',1200,1580,'v','West Beqaa']],
+    g:[['Beqaa Valley',1500,980,'r'],['Mount Lebanon',1980,1040,'r'],['Anti-Lebanon',960,720,'r'],
+      ['Qaraoun Lake',1600,1360,'w'],['Litani River',1640,1180,'w']],
+    h:['M51','Hwy 4','Beqaa Rd']
+  },
+  bm_splitridge:{
+    m:[['Qara Bagh',860,880,'v','Parwan Valley'],['Bagram Gate',1340,780,'l','Valley Approach'],
+      ['Mahmud Raqi',1420,500,'v','Kapisa Plain'],['Tagab',1860,540,'v','Tagab Valley'],
+      ['Ghorband',720,620,'v','Hindu Kush Pass'],['Nijrab',1680,820,'v','Kapisa Hills'],
+      ['Surubi',2260,1080,'v','Kabul Gorge'],['Pule Alam',2060,1380,'v','Logar Plain'],
+      ['Andarab',1780,1700,'v','Salang North'],['Banu',2480,1320,'v','Andarab Valley'],
+      ['Sayyad',1160,1320,'v','Parwan Foothills'],['Shinwari',920,1160,'v','West Pass']],
+    g:[['Salang River',1600,1100,'w'],['HINDU KUSH',1240,1100,'r'],['SALANG PASS',1600,560,'r']],
+    h:['AH76','Salang Hwy','Rte 1']
+  },
+  bm_ferryquarter:{
+    m:[['Metternich',920,880,'d','Mosel Bank'],['Güls',720,1060,'v','Mosel Valley'],
+      ['Niederwerth',1460,820,'l','Rhine Island'],['Mallendar',1460,1380,'v','East Bank'],
+      ['Urbar',1760,1340,'v','Rhine Terrace'],['Rhens',1140,1760,'v','Left Bank'],
+      ['Spay',1280,1920,'v','Rhine Bend'],['Stolzenfels',1140,1380,'l','Hillside Castle'],
+      ['Niederlahnstein',2080,860,'d','Lahn Mouth'],['Mülheim-Kärlich',760,520,'d','Rhine Plain'],
+      ['Braubach',2360,1180,'v','Marksburg Hills'],['Nievern',2460,720,'v','Lahn Valley']],
+    g:[['Rhine River',1600,880,'w'],['Mosel Confluence',1420,1100,'w'],['EIFEL HILLS',860,1120,'r'],['TAUNUS RIDGE',2340,1120,'r']],
+    h:['A3','A48','B9','B42']
+  },
+  bm_breakwater:{
+    m:[['Qantara West',1380,1260,'d','Canal West'],['El-Ballah',1340,940,'v','Bypass Canal'],
+      ['El-Ferdan',1380,1080,'l','Swing Bridge'],['Timsah Shore',1320,660,'d','Ismailia Lake'],
+      ['Ras el-Eish',1380,460,'v','Port Approach'],['Tina Plain',2160,940,'v','North Sinai'],
+      ['Bardaweel',2420,840,'l','Coastal Lagoon'],['Qatiya',2240,1180,'v','Oasis Road'],
+      ['Abu Khalifa',940,1080,'v','West Canal Rd'],['Kassassin',720,1360,'v','Wadi Tumilat'],
+      ['Tell el-Kebir',620,1120,'l','Desert Gate'],['Rabaa',2520,1480,'v','Sinai Corridor']],
+    g:[['Suez Canal',1600,1100,'w'],['Lake Timsah',1460,820,'w'],['NORTH SINAI',2340,1100,'r'],['WADI TUMILAT',820,1180,'r']],
+    h:['Hwy 15','Hwy 40','Canal Rd']
+  },
+  bm_fourmills:{
+    m:[['Schlitzbach',1360,920,'v','Fulda Valley'],['Großenlüder',880,760,'v','Vogelsberg Edge'],
+      ['Maberzell',1040,860,'d','West Fulda'],['Bronnzell',1280,1320,'v','South Fulda'],
+      ['Dipperz',1880,860,'v','Rhön Foothills'],['Ebersburg',1840,1320,'v','Rhön Slope'],
+      ['Tann',2320,760,'v','Ulster Valley'],['Hilders',2320,1440,'v','High Rhön'],
+      ['Flieden',1020,1440,'v','Kinzig Saddle'],['Schlüchtern',820,1520,'v','Main Corridor'],
+      ['Hauneck',1960,520,'v','Haune Valley'],['Rotenburg',1240,520,'v','Fulda Bend']],
+    g:[['Fulda River',1600,1100,'w'],['RHÖN HILLS',2160,1100,'r'],['VOGELSBERG',980,1100,'r']],
+    h:['A7','A66','B27','B454']
+  },
+  bm_sixroads:{
+    m:[['Alsóörs',1920,740,'v','North Shore'],['Csopak',1760,640,'v','Wine Hills'],
+      ['Balatonkenese',2240,780,'v','East Bay'],['Balatonvilágos',2240,1420,'v','South Shore'],
+      ['Szántód',1260,1340,'l','Ferry Point'],['Balatonszárszó',1060,1440,'v','South Shore'],
+      ['Zánka',1140,720,'v','North Basin'],['Ábrahámhegy',940,820,'v','Badacsony Hill'],
+      ['Boglár',960,1380,'v','South Vineyards'],['Veszprém Rd',1840,460,'d','Upland Pass'],
+      ['Marcali',720,1640,'v','Somogy Plain'],['Tab',1600,1680,'v','Inner Somogy']],
+    g:[['Lake Balaton',1600,1100,'w'],['BAKONY HILLS',1560,460,'r'],['SOMOGY PLAIN',1600,1740,'r']],
+    h:['M7','Rte 71','Rte 65']
+  },
+  bm_coralstep:{
+    m:[['Sajid North',1120,520,'v','Fishing Cove'],['Qummah',940,940,'v','Outer Cay'],
+      ['Dumsuk',1320,1480,'v','Coral Shelf'],['Zifaf Reef',2080,1560,'l','Marine Point'],
+      ['Kira',1880,740,'v','Channel Hamlet'],['Matir',2280,980,'v','East Lagoon'],
+      ['Saluba',680,1240,'v','West Reef'],['Gharb',2480,1660,'v','Outer Atoll']],
+    g:[['Red Sea',1600,320,'w'],['Farasan Bank',1600,1720,'w'],['CORAL REEF',1160,1100,'r']],
+    h:['Causeway 1','Harbor Rd']
+  },
+  bm_redreef:{
+    m:[['Dahlak Port',1320,1120,'d','Old Anchorage'],['Gubbet Mus',1840,1080,'l','Lagoon Gate'],
+      ['Nocra',1420,820,'v','Inner Isle'],['Erwa',1820,1380,'v','South Shoal'],
+      ['Harat',1180,560,'v','North Channel'],['Shumma',2060,1660,'l','Light Station'],
+      ['Howakil',2240,920,'v','East Strait'],['Umm es Sahrig',960,1380,'v','West Cay']],
+    g:[['Dahlak Sea',1600,260,'w'],['Massawa Channel',840,1060,'w'],['CORAL ARCH',2160,1100,'r']],
+    h:['Island Track','Pier Rd']
+  },
+  bm_emeraldchain:{
+    m:[['Okinawa City',1420,920,'d','Central Isle'],['Ginowan',1320,1180,'d','West Coast'],
+      ['Chatan',1180,1080,'l','Bay Overlook'],['Yomitan',1160,820,'v','Coastal Cliffs'],
+      ['Onna',1340,620,'v','Emerald Bay'],['Nakagusuku',1840,1080,'l','Stone Ruins'],
+      ['Yonabaru',1860,1340,'v','East Cove'],['Katsuren',2080,880,'v','Peninsula']],
+    g:[['East China Sea',660,1100,'w'],['Philippine Sea',2540,1100,'w'],['RYUKYU CHAIN',1600,1860,'r']],
+    h:['Rte 58','E58','Rte 329']
+  },
+  bm_frostfjords:{
+    m:[['Nusfjord',1040,1280,'v','Harbor Cove'],['Ramberg',920,1020,'v','Arctic Beach'],
+      ['Borge',1380,680,'v','Outer Ridge'],['Laukvik',1820,680,'v','North Sound'],
+      ['Digermulen',2180,880,'v','Raftsund Pass'],['Borg',1840,1480,'l','Fjord Lookout'],
+      ['Stamsund Quay',2240,1360,'d','Ferry Pier'],['Moskenes',880,1520,'l','Sea Landing']],
+    g:[['Vestfjorden',1600,1100,'w'],['Norwegian Sea',560,640,'w'],['LOFOTEN PEAKS',2480,1100,'r']],
+    h:['E10','Fv815']
+  },
+  bm_pacificring:{
+    m:[['Tanapag',880,820,'d','Lagoon Port'],['Susupe',840,1340,'v','West Shore'],
+      ['Kagman',2260,880,'v','East Plateau'],['Marpi',1560,680,'l','North Point'],
+      ['San Vicente',1980,1360,'v','Bay Terrace'],['San Jose',1220,1420,'v','Channel Cove'],
+      ['Dandan',1880,1120,'v','Inland Ridge'],['Afetna',1220,860,'v','Reef Flats']],
+    g:[['Philippine Sea',600,1100,'w'],['Pacific Ocean',2600,1100,'w'],['MARIANA ARC',1600,260,'r']],
+    h:['Rte 30','Rte 36','Beach Rd']
+  },
+  bm_bushehrport:{
+    m:[['Alishahr',1080,860,'d','Bushehr East'],['Delvar',1440,1420,'v','Gulf Coast'],
+      ['Shabankareh',1020,560,'v','Palm Plain'],['Abpakhsh',1360,480,'v','Date Groves'],
+      ['Khorr Moj',1860,1260,'v','Inland Valley'],['Kharg Jetty',2280,1160,'l','Oil Pier'],
+      ['Saadabad',740,560,'v','Dalaki River'],['Tangeh',2080,820,'v','Coast Highway']],
+    g:[['Persian Gulf',1600,1640,'w'],['BUSHEHR BAY',1120,1080,'w'],['ZAGROS FOOTHILLS',2360,520,'r']],
+    h:['Rte 94','Rte 96','Gulf Hwy']
+  },
+  bm_tarbasin:{
+    m:[['Yayci',1120,960,'v','Kirkuk West'],['Shwan',1440,660,'v','Foothill Rd'],
+      ['Qara Hanjir',1680,720,'v','East Ridge'],['Riyadh Town',1880,1420,'v','Hawija Plain'],
+      ['Al-Abbasi',1520,1520,'v','Zab Valley'],['Laylan',1480,1280,'v','Basin Plain'],
+      ['Rashad',2060,1420,'v','South Field'],['Mullaw',820,1180,'v','West Canal'],
+      ['Al-Zab',960,1480,'v','Lower Basin'],['Chamchamal',2240,720,'v','East Foothills']],
+    g:[['Lesser Zab',1600,520,'w'],['KIRKUK BASIN',1600,1100,'r'],['HAMRIN HILLS',2220,1740,'r']],
+    h:['Hwy 2','Hwy 80','Kirkuk Rd']
+  },
+  gulf:{
+    m:[['Qeshm Old Town',1420,1220,'d','Island Port'],['Laft',1180,1140,'v','Dhow Harbor'],
+      ['Dargahan',1720,1240,'d','Market Strip'],['Sarkhun',1580,520,'v','Inland Pass'],
+      ['Tiyab',2360,1060,'v','Minab Delta'],['Kulaghan',2220,760,'v','Palm Valley'],
+      ['Bostaneh',640,860,'v','Coast Hamlet'],['Duzey',960,640,'v','West Highway']],
+    g:[['Strait of Hormuz',1600,1580,'w'],['Bandar Bay',1600,980,'w'],['MAKRAN HILLS',2520,620,'r']],
+    h:['Rte 91','Rte 94','Coastal Hwy']
+  },
+  euphrates:{
+    m:[['Ayyash',1240,840,'v','West Bank'],['Muhasan',1780,1180,'v','Valley Strip'],
+      ['Shuhail',1520,1380,'v','River Bend'],['Dhiban',1260,580,'v','East Bank'],
+      ['Al-Quriya',1060,680,'v','Steppe Edge'],['Salo',1940,1480,'v','Farm Terrace'],
+      ['Tabni',2160,1580,'v','Highway Stop'],['Khasam',1420,980,'l','River Crossing']],
+    g:[['Euphrates River',1600,1100,'w'],['JEZIRA STEPPE',2140,760,'r'],['SHAMIYA DESERT',960,1420,'r']],
+    h:['M4','M7','Valley Hwy']
+  },
+  tihama:{
+    m:[['Al-Jarrahi',1280,1160,'v','Tihama Plain'],['Ad-Durayhimi',1520,1180,'v','Coast Farms'],
+      ['Al-Mansuriya',1620,760,'v','Date Belt'],['Al-Mighlaf',1880,940,'v','Hill Edge'],
+      ['Az-Zaydiyah',1740,660,'v','North Road'],['Al-Marawiah',1720,1020,'d','East Highway'],
+      ['Al-Tuhayta',1280,1560,'v','South Coast'],['As-Salif',840,720,'l','Salt Harbor']],
+    g:[['Red Sea',440,1100,'w'],['TIHAMA PLAIN',1480,1100,'r'],['SARAWAT ESCARPMENT',2540,1100,'r']],
+    h:['Hwy N3','Coast Hwy','N4']
+  },
+  zagros:{
+    m:[['Bisitun',1680,820,'l','Rock Relief'],['Harsin',1600,1260,'v','Kermanshah Hills'],
+      ['Sahneh',2040,1060,'v','Mountain Pass'],['Eslamabad',1220,960,'v','West Valley'],
+      ['Gilan-e Gharb',860,1180,'v','Border Ridge'],['Songhor',2120,560,'v','North Basin'],
+      ['Nurabad',1960,1480,'v','Lorestan Valley'],['Kuhdasht',1240,1680,'v','Zagros Gap']],
+    g:[['ZAGROS RANGE',1120,1100,'r'],['EAST ZAGROS',2120,1100,'r'],['Lake Basin',1600,1100,'w']],
+    h:['Rte 48','Rte 37','Hwy 19']
+  },
+  hormuzgate:{
+    m:[['Hormuz Fort',2260,720,'l','Old Fortress'],['Suzah',1440,1180,'v','Qeshm Coast'],
+      ['Hengam',1600,1360,'v','South Isle'],['Shamil',1940,420,'v','North Highway'],
+      ['Gachin',1240,420,'v','Salt Domes'],['Lima',1880,1760,'v','Musandam Cove'],
+      ['Kumzar',1600,1860,'v','Strait Hamlet'],['Tawiyan',1280,1800,'v','Wadi Road']],
+    g:[['Strait of Hormuz',1600,1100,'w'],['Persian Gulf',620,1100,'w'],['Gulf of Oman',2620,1100,'w']],
+    h:['Rte 91','E11','Khasab Rd']
+  },
+  taiwan:{
+    m:[['Beigang',2340,1560,'v','Coastal Plain'],['Zhunan',2480,1000,'d','Hsinchu South'],
+      ['Dajia',2380,1420,'v','River Bridge'],['Toufen',2620,1180,'v','Foothills'],
+      ['Jinjiang',880,1180,'d','Quanzhou South'],['Shishi',980,1360,'v','Coast Port'],
+      ['Tongan',840,680,'v','Xiamen North'],['Dongshan',560,1680,'v','South Cape']],
+    g:[['Taiwan Strait',1680,1100,'w'],['FUJIAN COAST',680,1100,'r'],['CENTRAL RANGE',2820,1100,'r']],
+    h:['N1','Fwy 3','G15','G324']
+  },
+  arctic:{
+    m:[['Severomorsk-3',2120,1260,'l','Air Strip'],['Tuloma',1020,1260,'v','River Bank'],
+      ['Rosta',1340,940,'d','Port Ward'],['Safonovo',1840,940,'v','Bay Shore'],
+      ['Zapolyarny',820,620,'v','Border Town'],['Nikel',680,480,'v','Smelter Valley'],
+      ['Kildin',1760,480,'v','Sea Island'],['Lovozero',2360,1640,'v','Tundra Basin']],
+    g:[['Kola Bay',1600,1100,'w'],['Barents Sea',1600,260,'w'],['KOLA TUNDRA',2420,1100,'r']],
+    h:['R-21','E105','M-18']
+  },
+  khyber:{
+    m:[['Shagai',1600,980,'l','Pass Fort'],['Shahgai Ridge',1820,1220,'v','Gorge Rim'],
+      ['Bara',2260,1240,'v','Khyber Valley'],['Michni',1480,1340,'v','Overlook'],
+      ['Chaknawar',1160,940,'v','Border Hamlet'],['Momand Dara',940,1040,'v','Nangarhar'],
+      ['Hayatabad',2540,1180,'d','West Peshawar'],['Mullagori',1760,640,'v','North Pass']],
+    g:[['KHYBER PASS',1600,1100,'r'],['SPIN GHAR',1120,1660,'r'],['Kabul River',2160,740,'w']],
+    h:['N-5','AH1','Khyber Rd']
+  },
+  hajar:{
+    m:[['Manah',1780,1280,'v','Oasis Town'],['Al-Hamra',1420,960,'v','Mudbrick Village'],
+      ['Birkat al-Mouz',1820,1020,'v','Palm Terrace'],['Nakhal',2160,940,'l','Cliff Fort'],
+      ['Adam',1560,1520,'v','Desert Gate'],['Dank',940,1180,'v','Wadi Town'],
+      ['Yanqul',1120,1220,'v','Copper Hills'],['Samail',2040,1220,'v','Mountain Gap']],
+    g:[['HAJAR MOUNTAINS',1600,1100,'r'],['JEBEL AKHDAR',1720,860,'r'],['BATINAH PLAIN',2680,1340,'r']],
+    h:['Rte 15','Rte 21','E44']
+  },
+  marshes:{
+    m:[['Al-Mdainah',1440,940,'v','Reed Village'],['Al-Sadiq',1660,1320,'v','Marsh Edge'],
+      ['Al-Islah',1180,1260,'v','Causeway'],['Al-Tar',1380,1520,'v','Lagoon Isle'],
+      ['Qalat Sukkar',1140,680,'v','Gharraf Bank'],['Al-Ghammas',1880,1480,'v','Rice Belt'],
+      ['Al-Uzayr',2020,1080,'l','River Shrine'],['Al-Majar',2260,1260,'v','East Canal']],
+    g:[['Hawizeh Marshes',1920,980,'w'],['Hammar Lake',1180,1340,'w'],['SHATT AL-ARAB',2280,1740,'w']],
+    h:['Hwy 6','Hwy 7','Causeway']
+  },
+  blacksea:{
+    m:[['Akçaabat',1420,1040,'d','West Coast'],['Araklı',1860,1160,'v','Tea Hills'],
+      ['Sürmene',1960,1020,'v','Coast Port'],['Çaykara',2060,1380,'v','Uzungöl Valley'],
+      ['Maçka',1600,1320,'v','Sumela Pass'],['Yomra',1740,1040,'d','East Trabzon'],
+      ['Fatsa',980,1140,'v','Shore Town'],['Pazar',2360,1140,'v','Rize East']],
+    g:[['Black Sea',1600,440,'w'],['PONTIC ALPS',1600,1640,'r']],
+    h:['D010','E70','D885']
+  },
+  yemen:{
+    m:[['Bani Matar',1560,960,'v','Highland Pass'],['Shibam Kawkaban',1440,640,'l','Cliff Town'],
+      ['Mabar',2060,1140,'v','Plateau Town'],['Yarim',2120,1420,'v','Mountain Gap'],
+      ['Thula',1640,580,'v','Stone Citadel'],['Al-Hauta',1080,1380,'v','Foothills'],
+      ['Al-Mahwit',1260,820,'v','Terraced Ridge'],['Al-Qaida',1860,1660,'v','Valley Rd']],
+    g:[['Red Sea',340,1100,'w'],['SARAWAT PEAKS',1680,1100,'r'],['TIHAMA PLAIN',740,1260,'r']],
+    h:['N1','N2','N3']
+  },
+  hawizeh:{
+    m:[['Al-Maymunah',1320,1280,'v','Marsh Canal'],['Ali al-Sharqi',1340,860,'v','Tigris Bank'],
+      ['Bostan East',1820,620,'v','Border Post'],['Rafieh',2040,1060,'v','Marsh Rim'],
+      ['Chazzabeh',2260,1240,'l','Crossings'],['Al-Halfaya',1920,1380,'v','Oil Plain'],
+      ['Kumayt South',940,1280,'v','West Canal'],['Sayyid Hasan',1680,1420,'v','Island Hamlet']],
+    g:[['Hawizeh Marsh',1600,1100,'w'],['Tigris River',1020,860,'w'],['KARKHEH PLAIN',2440,880,'r']],
+    h:['Hwy 6','Rte 41','Border Rd']
+  },
+  islands:{
+    m:[['Ialyssos',1420,980,'d','North Rhodes'],['Faliraki',1760,1020,'v','East Bay'],
+      ['Archangelos',1760,1240,'v','Olive Valley'],['Kalithea',1680,920,'l','Coastal Springs'],
+      ['Marmari',960,540,'v','Kos Shore'],['Antimachia',1160,640,'v','Airfield Plain'],
+      ['Pigadia',2260,1640,'d','Karpathos Port'],['Tilos',1280,1320,'v','Mid Island']],
+    g:[['Aegean Sea',1600,560,'w'],['Mediterranean Sea',1600,1740,'w'],['DODECANESE',1180,1100,'r']],
+    h:['EO95','Coastal Rd']
+  },
+  donbas:{
+    m:[['Chasiv Yar',1880,1460,'v','Canal Height'],['New York',1540,1480,'v','South Line'],
+      ['Avdiivka',1720,1820,'d','Rail Hub'],['Sviatohirsk',1140,660,'v','Forest Bend'],
+      ['Raihorodok',1320,840,'v','River Crossing'],['Mykolaivka',1480,740,'v','Power Town'],
+      ['Yampil',1020,960,'v','Pine Forest'],['Bilohorivka',1960,820,'v','Donets Bend']],
+    g:[['Siverskyi Donets',1320,760,'w'],['DONBAS STEPPE',1600,1100,'r']],
+    h:['M-03','H-20','T-0504']
+  },
+  mesopotamia:{
+    m:[['Taji',1340,700,'d','North Baghdad'],['Mahmudiyah',1280,1140,'v','South Belt'],
+      ['Suwayrah',1680,1120,'v','Tigris Bend'],['Hillah',1220,1420,'v','Babylon Plain'],
+      ['Amarah',2240,1360,'v','East Tigris'],['Al-Aziziyah',1840,1040,'v','Highway Stop'],
+      ['Al-Qurna',2420,1620,'l','River Fork'],['Khalis',1680,680,'v','Diyala Valley']],
+    g:[['Tigris River',1720,980,'w'],['Euphrates River',1020,1180,'w'],['Shatt al-Arab',2580,1820,'w']],
+    h:['Hwy 1','Hwy 6','Hwy 9']
+  },
+  persia:{
+    m:[['Natanz',1760,1260,'v','Foothills'],['Meybod',2020,1360,'v','Caravan Stop'],
+      ['Ardakan',1960,1020,'v','Salt Edge'],['Mahallat',1380,1260,'v','Mountain Valley'],
+      ['Garmsar',1940,620,'v','Pass Town'],['Varamin',1620,560,'d','South Tehran'],
+      ['Saveh East',1360,860,'v','Road Fork'],['Nain',2180,1280,'v','Desert Hub']],
+    g:[['Salt Lake',1700,1320,'w'],['ALBORZ RANGE',1600,320,'r'],['DASHT-E KAVIR',2420,960,'r']],
+    h:['Fwy 7','Rte 44','Rte 71']
+  },
+  taiga:{
+    m:[['Pokachi',1860,860,'v','Oil Town'],['Bely Yar',1420,1140,'d','Ob Bank'],
+      ['Lyantor',1260,960,'v','Taiga Road'],['Fedorovsky',1680,940,'v','North Field'],
+      ['Izluchinsk',2240,1180,'v','East Bank'],['Poykovsky',1380,1280,'v','South Fork'],
+      ['Sortym',1020,820,'v','Forest Camp'],['Lokosovo',1880,1240,'v','River Ferry']],
+    g:[['Ob River',1600,1100,'w'],['SIBERIAN TAIGA',1060,640,'r'],['OIL BASIN',2220,1480,'r']],
+    h:['R-404','Surgut Hwy']
+  },
+  aegean:{
+    m:[['Karşıyaka',2240,900,'d','North Bay'],['Bornova',2420,1040,'d','East Izmir'],
+      ['Urla',1980,1020,'v','Peninsula'],['Seferihisar',2080,1260,'v','South Bay'],
+      ['Foça',2060,720,'v','Harbor Town'],['Mytilene',1180,740,'d','Lesbos Port'],
+      ['Pythagoreio',1960,1560,'v','Samos Cove'],['Plomari',1020,760,'v','South Lesbos']],
+    g:[['Aegean Sea',1520,1100,'w'],['Gulf of Izmir',2140,1040,'w'],['ANATOLIA',2660,1100,'r']],
+    h:['O-30','O-32','D550']
+  },
+  dmziron:{
+    m:[['Dorasan',1080,820,'l','Rail Station'],['Imjingak',1120,1420,'l','Freedom Bridge'],
+      ['Munsan East',1340,1360,'d','Road Hub'],['Yeoncheon North',1980,680,'v','Valley Post'],
+      ['Chorwon Plain',1680,920,'v','Iron Triangle'],['Dongducheon',2040,1620,'d','South Gate'],
+      ['Gaepung',880,580,'v','West Basin'],['Jangdan',1320,660,'v','Truce Line']],
+    g:[['Imjin River',1320,1100,'w'],['IRON TRIANGLE',1600,1100,'r'],['TAEBAEK HILLS',2580,1100,'r']],
+    h:['M1','Rte 1','Rte 3']
+  },
+  rubalkhali:{
+    m:[['Al-Uyaynah',1420,860,'v','Wadi Hanifah'],['Diriyah',1480,1020,'d','Old Quarter'],
+      ['Al-Muzahmiyya',1260,1120,'v','West Pass'],['Al-Dilam',1180,1340,'v','Oasis Farms'],
+      ['Turaif',1680,1180,'v','Desert Track'],['Khurais',1960,920,'v','Oil Station'],
+      ['Hawtat Bani Tamim',1340,1540,'v','South Oasis'],['Hofuf Rd',2160,1260,'v','East Route']],
+    g:[['EMPTY QUARTER',1600,1740,'r'],['TUWAIQ ESCARPMENT',1120,1100,'r']],
+    h:['Hwy 10','Hwy 40','Hwy 65']
+  },
+  oasis:{
+    m:[['Shali Old',1520,1380,'l','Salt Citadel'],['Al-Maraqi',1080,1360,'v','West Palms'],
+      ['Khamisa',1260,1160,'v','Spring Basin'],['Abu Shuruf',1940,1060,'v','East Groves'],
+      ['Zaytun',2060,960,'v','Olive Oasis'],['Qasr Hassuna',1440,860,'v','North Ridge'],
+      ['Umm al-Soghayir',2180,680,'v','Gara Track'],['Ain al-Gara',1040,680,'v','Desert Well']],
+    g:[['Siwa Salt Lake',1600,1100,'w'],['GREAT SAND SEA',1600,1760,'r'],['QATTARA EDGE',2560,720,'r']],
+    h:['Oasis Rd','Rte 31']
+  },
+  atoll:{
+    m:[['Carlson',1420,1120,'v','Lagoon Isle'],['Gugeegue',1780,1080,'v','Causeway'],['Bigej',1960,1160,'v','East Reef'],
+      ['Ennubirr',2180,740,'v','North Rim'],['Meck',1720,860,'l','Inner Isle'],['Illeginni',1380,1360,'v','West Rim'],
+      ['Arno',1840,560,'v','East Atoll'],['Aur',2020,1480,'v','South Rim']],
+    g:[['Kwajalein Lagoon',1600,1100,'w'],['Pacific Ocean',640,340,'w'],['MARSHALL CHAIN',2520,1100,'r']],
+    h:['Causeway','Atoll Rd']
+  },
+  hindukush:{
+    m:[['Charikar',1620,1020,'d','North Kabul'],['Istalif',1460,1220,'v','Shomali Hills'],
+      ['Paghman',1340,1520,'v','West Valley'],['Sarobi',1940,1380,'v','Gorge Dam'],
+      ['Bazarak',1840,760,'v','Panjshir'],['Pol-e Khomri',1380,640,'v','Baghlan Rd'],
+      ['Gardez',1420,1780,'v','South Pass'],['Maidan Shahr',1220,1580,'v','West Gate']],
+    g:[['HINDU KUSH',1600,1100,'r'],['PANJSHIR VALLEY',1920,660,'r'],['Kabul River',1860,1520,'w']],
+    h:['AH1','AH76','Hwy 1']
+  },
+  kuwait:{
+    m:[['Salmiya',1760,1220,'d','Bay Coast'],['Farwaniya',1520,1260,'d','Airport Belt'],
+      ['Subhan',1680,1360,'d','Industrial Zone'],['Shuaiba',2260,1260,'l','Port Terminal'],
+      ['Sulaibikhat',1380,1060,'d','Bay West'],['Rawdatain',1380,640,'v','North Oil'],
+      ['Mutla Ridge',1140,860,'l','High Ground'],['Mina Abdullah',2220,1420,'v','South Port']],
+    g:[['Kuwait Bay',1600,920,'w'],['Persian Gulf',2520,1200,'w'],['BURGAN FIELD',2020,1480,'r']],
+    h:['Hwy 80','Hwy 30','Hwy 40']
+  },
+  rhine:{
+    m:[['Leverkusen Mitte',2080,960,'d','East Bank'],['Neuss',1740,560,'d','West Bank'],
+      ['Dormagen',1860,820,'v','Rhine Bend'],['Monheim',2040,820,'v','East Shore'],
+      ['Siegburg',1540,1480,'v','Sieg Valley'],['Brühl',1740,1620,'v','South Cologne'],
+      ['Worms',1160,860,'v','Rhine Plain'],['Rüsselsheim',1020,760,'d','Main Fork']],
+    g:[['Rhine River',1600,1100,'w'],['RUHR APPROACH',2440,560,'r'],['HUNSRÜCK',740,1380,'r']],
+    h:['A1','A3','A61','B9']
+  },
+  yangtze:{
+    m:[['Hanyang',1760,1480,'d','West Wuhan'],['Wuchang',2080,1480,'d','East Wuhan'],
+      ['Xianning North',1780,1640,'v','South Line'],['Huanggang',2220,1260,'d','North Bank'],
+      ['Jianli',1780,980,'v','River Bend'],['Songzi',1420,920,'v','South Bank'],
+      ['Yidu',1360,640,'v','Gorge Gate'],['Zigui',1120,680,'l','Dam Heights']],
+    g:[['Yangtze River',1600,1100,'w'],['THREE GORGES',1040,740,'r'],['JIANGHAN PLAIN',1820,1040,'r']],
+    h:['G42','G50','G4']
+  },
+  plateau:{
+    m:[['Sheikh Zuweid',1820,680,'v','Coast Rd'],['Bir al-Abd',1180,680,'v','North Sinai'],
+      ['Al-Qusaymah',1680,1180,'v','Border Pass'],['Kuntilla',1920,1360,'v','East Ridge'],
+      ['Nakhl Oasis',1240,1140,'v','Mid Sinai'],['Mitla Pass',940,1060,'l','West Gorge'],
+      ['Gidi Pass',880,880,'l','North Gorge'],['Ras Sidr',780,1420,'v','Gulf Coast']],
+    g:[['Mediterranean Sea',1600,280,'w'],['SINAI PLATEAU',1600,1100,'r'],['Gulf of Aqaba',2560,1480,'w']],
+    h:['Rte 40','Hwy 10','Sinai Hwy']
+  },
+  strait:{
+    m:[['Port Fuad',1760,680,'d','East Bank'],['Qantara West',1380,1220,'d','Canal Ferry'],
+      ['El-Ballah',1320,960,'v','West Canal'],['Abu Sultan',1220,1380,'v','Bitter Lake'],
+      ['Kabrit',1380,1460,'v','East Shore'],['Oyoun Musa',1880,1640,'v','Sinai Springs'],
+      ['Rabaa',2360,960,'v','North Sinai'],['Bir Gifgafa',2440,1320,'v','Sinai Pass']],
+    g:[['Suez Canal',1600,1100,'w'],['Great Bitter Lake',1520,1280,'w'],['SINAI DESERT',2380,1100,'r']],
+    h:['Hwy 15','Hwy 40','Hwy 12']
+  },
+  golan:{
+    m:[['Ein Gev',940,1480,'v','Galilee Shore'],['Gamla',1360,1360,'l','Ancient Ridge'],
+      ['Merom Golan',1860,920,'v','High Plateau'],['El-Rom',1840,760,'v','North Valley'],
+      ['Nov',1420,1620,'v','South Golan'],['Kuneitra Old',2240,1140,'l','Crossing Gate'],
+      ['Hader',2160,680,'v','Hermon Slope'],['Rafid',2020,1520,'v','East Plain']],
+    g:[['Sea of Galilee',740,1380,'w'],['GOLAN HEIGHTS',1580,1100,'r'],['MOUNT HERMON',2120,460,'r']],
+    h:['Rte 98','Rte 91','Hwy 90']
+  },
+  golanplateau:{
+    m:[['Al-Rafid',1880,1480,'v','South Basin'],['Gamla',1240,1120,'l','Basalt Cliff'],
+      ['Ein Zivan West',1460,920,'v','Orchard Row'],['Buqata North',2040,680,'v','Crater Pool'],
+      ['Sahem',2180,1540,'v','Yarmouk Side'],['Kfar Haruv',1080,1480,'v','Plateau Rim']],
+    g:[['BASALT PLATEAU',1600,1100,'r'],['Yarmouk Valley',2040,1740,'w'],['Jordan River',840,1100,'w']],
+    h:['Rte 98','Rte 91']
+  },
+  rivers:{
+    m:[['Qayyarah',1340,1420,'v','Oil Town'],['Hammam al-Alil',1460,1260,'v','South Mosul'],
+      ['Bashiqa',1820,960,'v','Nineveh Plain'],['Bartella',1780,1080,'v','East Mosul'],
+      ['Shirqat',1240,1580,'v','Tigris Bank'],['Hawija',2120,1320,'v','South Plain']],
+    g:[['Tigris River',1600,1100,'w'],['NINEVEH PLAIN',1960,980,'r']],
+    h:['Hwy 1','Hwy 2','Rte 80']
+  },
+  delta:{
+    m:[['Burg el-Arab',880,1260,'d','West Alex'],['Idku',1340,1540,'v','Coastal Lake'],
+      ['Damanhur',1380,1160,'d','Delta Hub'],['Banha',1860,1240,'d','South Fork'],
+      ['Samanoud',1820,960,'v','River Town'],['Desouk',1260,940,'v','West Branch']],
+    g:[['Mediterranean Sea',1600,320,'w'],['Nile Delta',1600,1100,'r'],['Rosetta Branch',1240,1100,'w']],
+    h:['Hwy 1','Hwy 75','Delta Rd']
+  },
+  harbour:{
+    m:[['Vlaardingen',1380,920,'d','Maas North'],['Maassluis',1180,780,'v','Waterway'],
+      ['Ridderkerk',1840,1240,'d','East Ring'],['Alblasserdam',1940,1360,'v','River Bank'],
+      ['Pernis',1340,1180,'l','Oil Terminal'],['Botlek',1240,1080,'l','Container Docks']],
+    g:[['Nieuwe Maas',1600,1100,'w'],['North Sea',740,520,'w'],['MAASPORT',1420,1120,'r']],
+    h:['A15','A16','A20']
+  },
+  coral:{
+    m:[['Ngerulmud',1820,820,'d','Capital Hill'],['Aimeliik',1320,1040,'v','West Bay'],
+      ['Ngarchelong',1620,560,'v','North Tip'],['Ngiwal',1860,980,'v','East Shore'],
+      ['Ngatpang',1380,820,'v','Lagoon Cove'],['Angaur',1980,1740,'v','South Isle']],
+    g:[['Philippine Sea',880,1100,'w'],['Pacific Ocean',2320,1100,'w'],['PALAU REEF',1600,1100,'r']],
+    h:['Compact Rd']
+  }
+};
+
+const GM_VILLAGE_BANK={
+  mideast:['Al-Mansoura','Al-Aziziya','Qalat al-Haji','Kafr al-Din','Al-Qurnah','Al-Muqdadiya','Dayr al-Noor','Tal al-Asmar',
+    'Al-Qasimiya','Umm al-Rabi','Al-Khalediya','Ayn al-Bayda','Al-Mushayrifa','Al-Rawda','Al-Fayhaa','Al-Tajiya',
+    'Al-Hamdaniya','Al-Badiya','Jisr al-Safa','Wadi al-Hajar','Al-Numaniya','Al-Kifl','Al-Qadisiyah','Al-Hawijah'],
+  lebanon:['Habboush','Kfar Reman','Jarjouaa','Jbaa','Ain Bouswar','Deir al-Zahrani','Zefta','Toul',
+    'Jibchit','Ansar','Kfar Tibnit','Arnoun','Houmin','Sajed','Kfar Fila','Doueir',
+    'Adchit','Mayfadoun','Maghdouche','Shaqra','Khirbet Selm','Rmeish','Deir Mimas','Taybeh'],
+  yemen:['Bani Matar','Mabar','Yarim','Al-Qaida','Al-Mahwit','Hajjah','Al-Bayda','Khamir',
+    'Raydah','Wadi Dhar','Jibla','Al-Udain','Al-Saddah','Bani Hashish','Sanhan','Lawdar',
+    'Radfan','Dhale','At-Taizziah','Al-Makhader','Qa\'tabah','Al-Husha','Dhi Sufal','Al-Misrakh'],
+  russia:['Zvenigorod','Mozhaysk','Kashira','Stupino','Voskresensk','Naro-Fominsk','Ruza','Istra',
+    'Dmitrov','Klin','Dubna','Taldom','Volokolamsk','Zaraysk','Ozery','Egorievsk',
+    'Shatura','Orekhovo','Pavlovsky','Noginsk','Electrostal','Balashikha','Chekhov','Podolsk'],
+  europe:['Hungen','Grünberg','Nidda','Büdingen','Schotten','Gedern','Herbstein','Grebenhain',
+    'Lich','Laubach','Butzbach','Friedberg','Bad Nauheim','Usingen','Melsungen','Homberg',
+    'Ziegenhain','Kirchhain','Gladenbach','Frankenberg','Battenberg','Gemünden','Wetter','Haina'],
+  america:['Staunton','Litchfield','Hillsboro','Carlinville','Jerseyville','Grafton','Troy','O\'Fallon',
+    'Mascoutah','Freeburg','Millstadt','Columbia','Waterloo','Red Bud','Sparta','Nashville',
+    'Carlyle','Breese','Highland','Greenville','Vandalia','Effingham','Salem','Centralia'],
+  turkey:['Hendek','Sapanca','Geyve','Pamukova','Karapürçek','Akyazı','Karasu','Kocaali',
+    'Kandıra','Şile','İznik','Orhangazi','Gemlik','Mudanya','Karacabey','Susurluk',
+    'Mustafakemalpaşa','İnegöl','Yenişehir','Bilecik','Söğüt','Osmaneli','Gölpazarı','Taraklı'],
+  gulfcity:['Al-Wakra','Al-Khor','Dukhan','Umm Said','Al-Ruways','Al-Zubarah','Mesaieed','Al-Shahaniya',
+    'Hatta','Al-Dhaid','Kalba','Dibba','Rams','Al-Hamra','Liwa','Madinat Zayed',
+    'Ghayathi','Ruwais','Mirfa','Sila','Al-Quaa','Sweihan','Al-Madam','Masafi'],
+  japan:['Hadano','Isehara','Chigasaki','Samukawa','Ebina','Ayase','Zama','Yamato',
+    'Sagamiko','Oiso','Ninomiya','Manazuru','Yugawara','Hakone','Gotemba','Oyama',
+    'Matsuda','Kaisei','Oi','Nakai','Yuki','Misaki','Hayama','Miura'],
+  korea:['Yangju','Dongducheon','Pocheon','Gapyeong','Yangpyeong','Yeoju','Icheon','Gwangju',
+    'Hanam','Guri','Gunpo','Uiwang','Gwacheon','Siheung','Ansan','Hwaseong',
+    'Anseong','Munsan','Paju','Yeoncheon','Cheorwon','Hwacheon','Chuncheon','Hongcheon'],
+  asia:['Kunshan','Taicang','Changshu','Zhangjiagang','Yixing','Danyang','Jurong','Liyang',
+    'Gaoyou','Yizheng','Jingjiang','Taixing','Haimen','Qidong','Rugao','Huaian',
+    'Wujin','Jiangyin','Tongzhou','Haian','Sheyang','Funing','Lianshui','Xuyi'],
+  southasia:['Chakwal','Jhelum','Kharian','Lalamusa','Wazirabad','Daska','Narowal','Shakargarh',
+    'Kamoke','Muridke','Pattoki','Okara','Renala','Depalpur','Arifwala','Burewala',
+    'Vehari','Mian Channu','Khanewal','Kabirwala','Jhang','Chiniot','Sargodha','Khushab'],
+  latin:['Artemisa','Güines','Bejucal','Jaruco','Mariel','Bauta','Caimito','San Antonio',
+    'Melena','Batabanó','Güira','Alquízar','Jovellanos','Colón','Cárdenas','Perico',
+    'Pedro Betancourt','Jagüey','Cruces','Palmira','Rodas','Cumanayagua','Remedios','Caibarién']
+};
+
+const GM_SHIELD_PREF={
+  lebanon:['M51','Hwy 5','Rte 90','Iqlim Rd'],
+  mideast:['Hwy 1','Hwy 4','Hwy 6','Rte 40'],
+  yemen:['N1','N2','N3','Coast Hwy'],
+  russia:['M-4','M-10','R-21','A-107'],
+  europe:['A3','A7','E40','B9'],
+  america:['I-55','I-70','US-50','I-64'],
+  turkey:['O-4','E80','D100','D010'],
+  gulfcity:['E11','E44','Rte 91','Rte 94'],
+  japan:['E1','Rte 58','E58','Rte 16'],
+  korea:['M1','Rte 1','Rte 3','E1'],
+  asia:['G4','G42','G50','G15'],
+  southasia:['N-5','M-2','AH1','N-55'],
+  latin:['A1','A4','Carr 2','Rte 1']
+};
+
 // Infer regional architectural style & satellite farmland tier from map definition
 function gmInferMeta(M,D){
   const a=GM_ATLAS[M.key];if(a)return{style:a.style,farm:a.farm};
@@ -578,19 +1079,15 @@ function gmClearPlaza(M,sx,sy,plaza){
 }
 
 function gmTallFor(style,core,tier,R){
-  if(tier==='village')return 5.5+R()*4.5;
-  if(tier==='suburb')return 8+R()*8;
-  if(tier==='town')return 9+core*10+R()*5;
+  if(tier==='village')return 4.8+R()*3.8;
+  if(tier==='suburb')return 6.8+R()*5.2;
+  if(tier==='town')return 10+core*11+R()*4.5;
   // Big City downtown skyline scaled by regional architecture
-  if(style==='gulfcity')return core>.42?34+core*40*R():12+R()*8;
-  if(style==='america')return core>.45?28+core*38*R():10+R()*7;
-  if(style==='korea')return core>.4?22+core*30*R():12+R()*6;
-  if(style==='russia')return 16+core*24*R();
-  if(style==='asia')return 14+core*24*R();
-  if(style==='yemen')return 14+R()*16;
-  if(style==='japan')return 11+core*14*R();
-  if(style==='europe'||style==='turkey')return 10+core*14*R();
-  return 10+core*16*R();
+  if(style==='gulfcity')return core>.35?46+core*54*R():20+R()*14;
+  if(style==='america')return core>.35?42+core*48*R():18+R()*14;
+  if(style==='korea'||style==='asia')return core>.35?36+core*42*R():18+R()*12;
+  if(style==='russia')return 24+core*36*R();
+  return core>.38?30+core*32*R():16+core*12+R()*8;
 }
 
 function gmBuildSettlements(M,D){
@@ -603,14 +1100,15 @@ function gmBuildSettlements(M,D){
   const baseSlots=(typeof BASE_SLOTS!=='undefined'&&BASE_SLOTS.length?BASE_SLOTS:BASES).concat(BASES);
   const grid=M.grid;
   const placed=[];
-  const GLOBAL_MAX=300;
+  let addedTotal=0;
+  const ADD_MAX=(D&&D.bm)?9999:280;
   // Tag existing M.cities/M.hamlets for reuse while preventing duplicate clutter
   const usedCity=new Set();
   const minB=M.amphib?340:420;
   const origR=[];for(let i=0;i<M.cities.length;i++)origR.push(M.cities[i]);
 
   for(let i=0;i<plan.length;i++){
-    const [name,dx,dy,tierRaw,role,ringRaw]=plan[i];
+    const [name,dx,dy,tierRaw,role,ringRaw,note]=plan[i];
     const tier=GM_TIERS[tierRaw]?tierRaw:'town',T=GM_TIERS[tier];
     const ring=ringRaw|0;
     const p=gmSnapSpot(M,dx,dy,placed,baseSlots);
@@ -629,6 +1127,7 @@ function gmBuildSettlements(M,D){
     if(cityObj){
       cityObj.name=name;cityObj.tier=tier;cityObj.role=role;cityObj.ring=ring;cityObj.ham=tier==='village';
       if(cityObj.r<realR*.75)cityObj.r=realR;
+      if(tier==='village'&&cityObj.r>realR*1.15)cityObj.r=realR;
     }else{
       cityObj={x:sx,y:sy,r:realR,style:meta.style,tier,role,ring,name,ham:tier==='village'};
       M.cities.push(cityObj);
@@ -637,26 +1136,49 @@ function gmBuildSettlements(M,D){
     // Keep central capture plaza open and clear of obstacles
     gmClearPlaza(M,sx,sy,T.plaza);
 
-    // Count existing buildings inside realR and add tier-matched blocks up to T.maxB (and GLOBAL_MAX)
+    // Reshape pre-existing buildings inside reshapeR so every city/suburb/town/village reads unmistakably
     let have=0;
+    const reshapeR=Math.max(realR*1.22,cityObj?cityObj.r*1.15:realR*1.22);
     for(let bi=0;bi<M.cityBlds.length;bi++){
-      const b=M.cityBlds[bi];
-      if(Math.hypot(b.x-sx,b.y-sy)<realR*1.05)have++;
+      const b=M.cityBlds[bi],d=Math.hypot(b.x-sx,b.y-sy);
+      if(d>=reshapeR)continue;
+      if(tier!=='city'&&b.tier==='city')continue;
+      if(d<realR*1.05)have++;
+      const RB=mulberry((((b.x|0)*73856093)^((b.y|0)*19349663))>>>0);
+      b.core=Math.max(0,1-d/realR);
+      b.tier=tier;
+      b.ham=tier==='village'?1:0;
+      if(tier==='city'){
+        b.h=Math.max(b.h,gmTallFor(b.style||meta.style,b.core,'city',RB));
+        b.w=Math.max(b.w,CELL*(.76+b.core*.18));
+        b.d=Math.max(b.d,CELL*(.76+b.core*.18));
+      }else if(tier==='suburb'){
+        b.h=Math.min(b.h,7+RB()*5.5);
+        b.w=Math.min(b.w,CELL*(.46+RB()*.12));
+        b.d=Math.min(b.d,CELL*(.46+RB()*.12));
+      }else if(tier==='town'){
+        b.h=Math.max(9.5,Math.min(b.h,23));
+      }else{
+        b.h=Math.min(b.h,4.8+RB()*4.0);
+        b.w=Math.min(b.w,CELL*(.46+RB()*.14));
+        b.d=Math.min(b.d,CELL*(.46+RB()*.14));
+      }
     }
-    if(have<T.maxB&&M.cityBlds.length<GLOBAL_MAX){
+    if(have<T.maxB&&addedTotal<ADD_MAX){
       // Position-seeded PRNG guarantees ground/grid determinism across seeds (battlemapfair same check!)
       const R=mulberry(((sx|0)*73856093^(sy|0)*19349663)>>>0);
       const gx0=Math.floor(sx/CELL),gy0=Math.floor(sy/CELL);
-      const i0=Math.floor((sx-realR)/CELL),i1=Math.ceil((sx+realR)/CELL);
-      const j0=Math.floor((sy-realR)/CELL),j1=Math.ceil((sy+realR)/CELL);
+      const fillR=tier==='village'?Math.max(Math.round(realR*.98),94):tier==='town'?Math.max(realR,96):realR;
+      const minD=tier==='village'?42:(T.plaza+8);
+      const i0=Math.floor((sx-fillR)/CELL),i1=Math.ceil((sx+fillR)/CELL);
+      const j0=Math.floor((sy-fillR)/CELL),j1=Math.ceil((sy+fillR)/CELL);
       const cand=[];
       for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){
         if(i<2||j<2||i>=GW-2||j>=GH-2)continue;
-        // Wide 3-cell cross-boulevards + 1-cell side streets every 3 cells
-        if(Math.abs(i-gx0)<=1||Math.abs(j-gy0)<=1)continue;
-        if(((i-gx0)%3+3)%3===0||((j-gy0)%3+3)%3===0)continue;
+        // 1-cell cross-boulevard + side streets aligned with gmPaintUrbanAndRoads; villages skip urban grid
+        if(tier!=='village'&&(((i-gx0)%3+3)%3===0||((j-gy0)%3+3)%3===0))continue;
         const x=i*CELL+CELL/2,y=j*CELL+CELL/2,d=Math.hypot(x-sx,y-sy);
-        if(d>realR||d<T.plaza+8)continue;
+        if(d>fillR||d<minD)continue;
         if(grid[j*GW+i]!==0)continue;
         if(M.edge(x,y)>-75||M.mtn(x,y)>-65)continue;
         let bad=false;
@@ -674,30 +1196,37 @@ function gmBuildSettlements(M,D){
       }
       // Fill inner lots first so Big Cities have a dense core and Villages cluster around the plaza
       cand.sort((a,b)=>a[0]-b[0]);
-      for(let ci=0;ci<cand.length&&have<T.maxB&&M.cityBlds.length<GLOBAL_MAX;ci++){
+      for(let ci=0;ci<cand.length&&have<T.maxB&&addedTotal<ADD_MAX;ci++){
         const [d,i,j,x,y]=cand[ci];
         if(!gmIsSimplePoint(grid,i,j))continue;
+        if(tier==='suburb'&&((i+j)&1)&&R()<.40)continue;
         const core=Math.max(0,1-d/realR);
-        const keepProb=tier==='city'?(.55+.4*core):tier==='suburb'?(.45+.35*core):tier==='town'?(.5+.3*core):.65;
+        const keepProb=tier==='city'?(.74+.24*core):tier==='suburb'?(.62+.28*core):tier==='town'?(.72+.24*core):.85;
         if(R()>keepProb)continue;
         grid[j*GW+i]=3;
         const st=tier==='village'&&meta.style==='gulfcity'?'yemen':meta.style;
         const h=gmTallFor(st,core,tier,R);
-        if((tier==='suburb'&&R()<.45)||(tier==='village'&&R()<.35)){
-          const subN=tier==='suburb'?2:1;
-          for(let q=0;q<subN&&have<T.maxB&&M.cityBlds.length<GLOBAL_MAX;q++){
-            const ox=(q===0?-1:1)*CELL*.22,oy=(R()<.5?-1:1)*CELL*.2;
-            M.cityBlds.push({x:x+ox,y:y+oy,w:CELL*(.38+R()*.1),d:CELL*(.38+R()*.1),h:h*(.75+R()*.45),style:st,core,v:R(),ham:tier==='village'?1:0});
-            have++;
+        if(tier==='suburb'){
+          const subN=R()<.55?2:1;
+          for(let q=0;q<subN&&have<T.maxB&&addedTotal<ADD_MAX;q++){
+            const ox=subN===2?(q===0?-1:1)*CELL*.24:0,oy=subN===2?(R()<.5?-1:1)*CELL*.18:0;
+            M.cityBlds.push({x:x+ox,y:y+oy,w:CELL*(.40+R()*.10),d:CELL*(.40+R()*.10),h:Math.min(12,h*(.85+R()*.28)),style:st,core,v:R(),tier,ham:0});
+            have++;addedTotal++;
           }
+        }else if(tier==='village'){
+          M.cityBlds.push({x,y,w:CELL*(.44+R()*.14),d:CELL*(.44+R()*.14),h,style:st,core,v:R(),tier,ham:1});
+          have++;addedTotal++;
+        }else if(tier==='city'){
+          M.cityBlds.push({x,y,w:CELL*(.80+R()*.18),d:CELL*(.80+R()*.18),h,style:st,core,v:R(),tier,ham:0});
+          have++;addedTotal++;
         }else{
-          M.cityBlds.push({x,y,w:CELL*(.72+R()*.18),d:CELL*(.72+R()*.18),h,style:st,core,v:R(),ham:tier==='village'?1:0});
-          have++;
+          M.cityBlds.push({x,y,w:CELL*(.64+R()*.16),d:CELL*(.64+R()*.16),h,style:st,core,v:R(),tier,ham:0});
+          have++;addedTotal++;
         }
       }
     }
 
-    const row={i:placed.length,name,tier,role,ring,x:sx,y:sy,r:realR,capR,style:meta.style};
+    const row={i:placed.length,name,tier,role,ring,x:sx,y:sy,r:realR,capR,style:meta.style,note:note||''};
     placed.push(row);
     M.settlements.push(row);
   }
@@ -921,6 +1450,179 @@ function gmBuildRoads(M,D){
   void D;
 }
 
+// ---------- Deterministic Micro-Atlas (Neighboring Villages, Landmarks, Geo Labels & Highway Shields) ----------
+// Zero M.grid mutation, zero srand/Math.random, zero 3D mesh overhead.
+function gmBuildMicroAtlas(M,D){
+  const MP=[],GL=[],HS=[];
+  M.microPlaces=MP;M.geoLabels=GL;M.hwyShields=HS;
+  const wk=typeof WK!=='undefined'?WK:1;
+  const meta=M.gmMeta||gmInferMeta(M,D);
+  const spec=GM_MICRO[M.key]||null;
+  const SS=M.settlements||[],RN=M.roadNet||[];
+  const usedNames=new Set();
+  for(let i=0;i<SS.length;i++)usedNames.add(String(SS[i].name||'').toLowerCase());
+
+  // Collect lightweight road anchor points for feeder-lane snapping
+  const anchors=[];
+  for(let i=0;i<RN.length;i++){
+    const P=RN[i].pts;if(!P||P.length<2)continue;
+    for(let j=0;j<P.length;j++)anchors.push(P[j]);
+  }
+  for(let i=0;i<SS.length;i++)anchors.push([SS[i].x,SS[i].y]);
+
+  const snapFeeder=(px,py)=>{
+    const maxD=260*wk;let bx=null,by=null,bd=maxD;
+    for(let i=0;i<anchors.length;i++){
+      const ax=anchors[i][0],ay=anchors[i][1],d=Math.hypot(ax-px,ay-py);
+      if(d<36||d>=bd)continue;
+      if(gmLineClear(M,px,py,ax,ay)||M.edge((px+ax)*.5,(py+ay)*.5)<-18){bd=d;bx=Math.round(ax);by=Math.round(ay);}
+    }
+    return bx!=null?[bx,by]:null;
+  };
+
+  const baseSlots=(typeof BASES!=='undefined'&&BASES.length?BASES:[]);
+  const okMicro=(px,py,kind,bMin,sMin,mMin,oMin)=>{
+    if(px<90||py<90||px>MAPW-90||py>MAPH-90)return false;
+    const isLand=kind==='l';
+    if(M.edge(px,py)>(isLand?12:-18))return false;
+    if(!isLand&&M.mtn(px,py)>-10)return false;
+    for(let i=0;i<baseSlots.length;i++)if(Math.hypot(px-baseSlots[i][0],py-baseSlots[i][1])<bMin)return false;
+    for(let i=0;i<SS.length;i++)if(Math.hypot(px-SS[i].x,py-SS[i].y)<sMin)return false;
+    for(let i=0;i<MP.length;i++)if(Math.hypot(px-MP[i].x,py-MP[i].y)<mMin)return false;
+    if(oMin>0){
+      for(let i=0;i<(M.oil||[]).length;i++)if(Math.hypot(px-M.oil[i].x,py-M.oil[i].y)<oMin)return false;
+      for(let i=0;i<(M.fields||[]).length;i++)if(Math.hypot(px-M.fields[i].x,py-M.fields[i].y)<oMin)return false;
+    }
+    return true;
+  };
+
+  const addMicro=(name,px,py,kind,sub)=>{
+    const low=String(name||'').toLowerCase();
+    if(!name||usedNames.has(low))return false;
+    usedNames.add(low);
+    const rx=Math.round(px),ry=Math.round(py);
+    const fd=snapFeeder(rx,ry);
+    MP.push({name,x:rx,y:ry,kind:kind||'v',sub:sub||'',tx:fd?fd[0]:null,ty:fd?fd[1]:null});
+    return true;
+  };
+
+  // 1. Hand-authored Google Maps micro-villages, districts & landmarks
+  if(spec&&spec.m&&spec.m.length){
+    const step=28*wk,maxR=140*wk;
+    for(let i=0;i<spec.m.length;i++){
+      const [nm,dx,dy,kind,sub]=spec.m[i];
+      if(usedNames.has(String(nm||'').toLowerCase()))continue;
+      const sx=dx*wk,sy=dy*wk;
+      let hit=null;
+      for(let r=0;r<=maxR&&!hit;r+=step){
+        const n=r===0?1:8;
+        for(let k=0;k<n;k++){
+          const a=k*Math.PI*2/n,px=sx+Math.cos(a)*r,py=sy+Math.sin(a)*r;
+          if(okMicro(px,py,kind,250,90,65,0)){hit=[px,py];break;}
+        }
+      }
+      if(hit)addMicro(nm,hit[0],hit[1],kind,sub);
+    }
+  }
+
+  // 2. Deterministic road-side satellite hamlets for maps without >= 12 explicit entries
+  // (Skip procedural jitter on Battle maps that already have >= 8 hand-authored entries.)
+  const skipProc=!!(D&&D.bm&&spec&&spec.m&&MP.length>=8);
+  if(!skipProc&&MP.length<12){
+    const bank=GM_VILLAGE_BANK[meta.style]||GM_VILLAGE_BANK.mideast;
+    const subLbl=meta.style==='lebanon'?'Hillside Village':meta.style==='europe'?'Rural Parish':meta.style==='america'?'Township':meta.style==='gulfcity'?'Coastal Settlement':'Local Village';
+    const R=mulberry((((M.seed|0)*31337)^1337)>>>0);
+    let bi=0;
+    const nextName=()=>{
+      for(let tries=0;tries<bank.length;tries++){
+        const nm=bank[(bi++)%bank.length];
+        if(!usedNames.has(nm.toLowerCase()))return nm;
+      }
+      return null;
+    };
+    const want=14;
+    for(let pass=0;pass<2&&MP.length<want;pass++){
+      const sMin=pass===0?135:105,mMin=pass===0?130:95,bMin=pass===0?300:260,oMin=pass===0?95:75;
+      for(let ri=0;ri<RN.length&&MP.length<want;ri++){
+        const P=RN[ri].pts;if(!P||P.length<2)continue;
+        for(let j=0;j<P.length-1&&MP.length<want;j++){
+          const a=P[j],b=P[j+1],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy);
+          if(L<80)continue;
+          const nx=-dy/L,ny=dx/L,t=(0.25+R()*0.5),sg=R()<.5?-1:1,off=75+R()*110;
+          const px=a[0]+dx*t+nx*sg*off,py=a[1]+dy*t+ny*sg*off;
+          if(!okMicro(px,py,'v',bMin,sMin,mMin,oMin))continue;
+          const nm=nextName();if(!nm)break;
+          addMicro(nm,px,py,'v',subLbl);
+        }
+      }
+    }
+    // Gentle settlement-orbit fallback for island/short-road maps so every map has >= 10 micro-places
+    for(let pass=0;pass<2&&MP.length<10;pass++){
+      const sMin=pass===0?115:85,mMin=pass===0?100:70,bMin=pass===0?250:190;
+      for(let si=0;si<SS.length&&MP.length<10;si++){
+        const s=SS[si];
+        for(let k=0;k<8&&MP.length<10;k++){
+          const a=k*Math.PI/4+R()*.25,r=(pass===0?165:125)+R()*95;
+          const px=s.x+Math.cos(a)*r,py=s.y+Math.sin(a)*r;
+          if(!okMicro(px,py,'v',bMin,sMin,mMin,pass===0?80:0))continue;
+          const nm=nextName();if(!nm)break;
+          addMicro(nm,px,py,'v',subLbl);
+        }
+      }
+    }
+  }
+
+  // 3. Geographic water & mountain/region labels
+  if(spec&&spec.g&&spec.g.length){
+    for(let i=0;i<spec.g.length;i++){
+      const [lbl,dx,dy,kind]=spec.g[i];
+      GL.push({label:lbl,x:Math.round(dx*wk),y:Math.round(dy*wk),kind:kind||'r'});
+    }
+  }else{
+    if(M.rivers&&M.rivers.length&&M.rivers[0].pts&&M.rivers[0].pts.length){
+      const P=M.rivers[0].pts,mid=P[(P.length/2)|0];
+      GL.push({label:'River Valley',x:Math.round(mid[0]),y:Math.round(mid[1]),kind:'w'});
+    }else if(M.lakes&&M.lakes.length){
+      const lk=M.lakes[0];
+      GL.push({label:'Inland Basin',x:Math.round(lk.x),y:Math.round(lk.y),kind:'w'});
+    }
+    if(M.ridges&&M.ridges.length&&M.ridges[0].pts&&M.ridges[0].pts.length){
+      const P=M.ridges[0].pts,mid=P[(P.length/2)|0];
+      GL.push({label:'HIGHLANDS',x:Math.round(mid[0]),y:Math.round(mid[1]),kind:'r'});
+    }
+    if(!GL.length){
+      const fb=M.theme==='snow'?'NORTHERN FRONT':M.theme==='green'?'CENTRAL VALLEY':'DESERT STEPPE';
+      GL.push({label:fb,x:Math.round(MAPW*.5),y:Math.round(MAPH*.5),kind:'r'});
+    }
+  }
+
+  // 4. Highway route shields along well-spaced Tier 3 (then Tier 2 fallback) road midpoints
+  const codes=(spec&&spec.h&&spec.h.length)?spec.h:(GM_SHIELD_PREF[meta.style]||GM_SHIELD_PREF.mideast);
+  const tryShieldPass=(minTier,sepD,sMin,bMin)=>{
+    for(let i=0;i<RN.length&&HS.length<5;i++){
+      const r=RN[i];if(r.tier<minTier||!r.pts||r.pts.length<2)continue;
+      const mid=r.pts[(r.pts.length/2)|0],px=mid[0],py=mid[1];
+      if(px<120||py<120||px>MAPW-120||py>MAPH-120)continue;
+      if(M.edge(px,py)>-12)continue;
+      let bad=false;
+      for(let j=0;j<HS.length;j++)if(Math.hypot(px-HS[j].x,py-HS[j].y)<sepD){bad=true;break;}
+      if(bad)continue;
+      for(let j=0;j<SS.length;j++)if(Math.hypot(px-SS[j].x,py-SS[j].y)<sMin){bad=true;break;}
+      if(bad)continue;
+      for(let j=0;j<baseSlots.length;j++)if(Math.hypot(px-baseSlots[j][0],py-baseSlots[j][1])<bMin){bad=true;break;}
+      if(bad)continue;
+      HS.push({code:codes[HS.length%codes.length],x:Math.round(px),y:Math.round(py)});
+    }
+  };
+  tryShieldPass(3,480*wk,180,320);
+  if(HS.length<3)tryShieldPass(2,420*wk,160,280);
+  if(!HS.length)tryShieldPass(1,220*wk,110,180);
+  if(!HS.length&&RN.length&&RN[0].pts&&RN[0].pts.length){
+    const P=RN[0].pts,mid=P[(P.length/2)|0];
+    HS.push({code:codes[0],x:Math.round(mid[0]),y:Math.round(mid[1])});
+  }
+}
+
 // ---------- Determinism-safe RP sampling (runs identically in sim=true and draw=true passes) ----------
 function gmFillRoadPts(M,RP){
   const RN=M&&M.roadNet;if(!RN||!RN.length||!RP)return;
@@ -997,23 +1699,43 @@ function gmPaintFarm(t,M){
     for(let r=1;r<rows;r++){const yy=-ph/2+ph*r/rows;t.beginPath();t.moveTo(-pw/2+4,yy);t.lineTo(pw/2-4,yy);t.stroke();}
     t.restore();
   }
+  // Subtle terraced olive/orchard groves on hillside margins near settlements & micro-villages
+  if(green&&farm>=1){
+    const anchors=(M.settlements||[]).concat(M.microPlaces||[]);
+    const maxG=Math.min(42,Math.max(18,anchors.length));
+    t.fillStyle='rgba(62,84,46,.34)';
+    for(let i=0;i<maxG&&i<anchors.length;i++){
+      const a=anchors[i],ox=a.x+(R()-.5)*210,oy=a.y+(R()-.5)*210;
+      if(Math.hypot(ox-a.x,oy-a.y)<68||M.edge(ox,oy)>-28||M.mtn(ox,oy)>-18)continue;
+      const gn=4+((R()*4)|0),sp=11+R()*4;
+      for(let gy=0;gy<2;gy++)for(let gx=0;gx<gn;gx++){
+        t.beginPath();t.arc(ox+gx*sp+(R()-.5)*3,oy+gy*sp+(R()-.5)*3,2.3+R()*1.2,0,Math.PI*2);t.fill();
+      }
+    }
+  }
   t.restore();
 }
 
 // ---------- Urban Aprons, Internal Street Grids & 3-Tier Asphalt Roads (draw=true; local PRNG) ----------
 function gmPaintUrbanAndRoads(t,M,rdOut){
-  // 1. Urban ground aprons & subtle internal street grids aligned per settlement
+  // 1. Urban ground aprons & tier-specific internal street grids aligned per settlement
   const cs=M.cities||[];
   for(let i=0;i<cs.length;i++){
     const c=cs[i],tier=c.tier||(c.ham?'village':'town');
-    const pad=tier==='city'?1.28:tier==='suburb'?1.22:tier==='town'?1.18:1.12;
-    const g=t.createRadialGradient(c.x,c.y,c.r*.25,c.x,c.y,c.r*pad);
-    const col=tier==='city'?'rgba(104,104,102,.62)':tier==='suburb'?'rgba(116,118,112,.48)':tier==='town'?'rgba(122,120,114,.42)':'rgba(124,116,102,.32)';
-    g.addColorStop(0,col);g.addColorStop(.7,col.replace(/\.[\d]+\)$/,'.28)'));g.addColorStop(1,'rgba(110,108,104,0)');
+    const isGreen=M.theme==='green'||M.theme==='temperate';
+    const pad=tier==='city'?1.3:tier==='suburb'?1.2:tier==='town'?1.18:1.1;
+    const g=t.createRadialGradient(c.x,c.y,c.r*.22,c.x,c.y,c.r*pad);
+    const col=tier==='city'?'rgba(92,94,96,.66)'
+      :tier==='suburb'?(isGreen?'rgba(104,116,96,.38)':'rgba(126,120,108,.38)')
+      :tier==='town'?'rgba(120,118,110,.44)'
+      :'rgba(128,120,104,.28)';
+    g.addColorStop(0,col);g.addColorStop(.7,col.replace(/\.[\d]+\)$/,'.22)'));g.addColorStop(1,'rgba(110,108,104,0)');
     t.fillStyle=g;t.beginPath();t.arc(c.x,c.y,c.r*pad,0,Math.PI*2);t.fill();
     // Neutral-grey block grid inside cities/suburbs/towns (survives green color grader as asphalt!)
     if(tier!=='village'){
-      t.save();t.strokeStyle='rgba(88,88,88,.48)';t.lineWidth=tier==='city'?9:7;
+      t.save();
+      t.strokeStyle=tier==='city'?'rgba(78,80,82,.56)':tier==='suburb'?'rgba(98,98,94,.38)':'rgba(88,88,88,.46)';
+      t.lineWidth=tier==='city'?10:tier==='suburb'?5.5:7;
       const sx=Math.floor(c.x/CELL)*CELL+CELL/2,sy=Math.floor(c.y/CELL)*CELL+CELL/2,Rn=Math.floor(c.r/CELL);
       for(let k=-Rn;k<=Rn;k+=3){
         const hy=sy+k*CELL,dx=Math.sqrt(Math.max(0,c.r*c.r-(hy-c.y)*(hy-c.y)));
@@ -1022,9 +1744,13 @@ function gmPaintUrbanAndRoads(t,M,rdOut){
         if(dy>CELL){t.beginPath();t.moveTo(vx,c.y-dy*.92);t.lineTo(vx,c.y+dy*.92);t.stroke();}
       }
       // Open plaza pad in the center
-      t.fillStyle=tier==='city'?'#969694':'#9d9c98';
-      t.beginPath();t.arc(c.x,c.y,tier==='city'?42:30,0,Math.PI*2);t.fill();
+      t.fillStyle=tier==='city'?'#8c8e90':tier==='suburb'?(isGreen?'#88947c':'#a49e90'):'#9c9b96';
+      t.beginPath();t.arc(c.x,c.y,tier==='city'?44:tier==='suburb'?26:30,0,Math.PI*2);t.fill();
       t.restore();
+    }else{
+      // Soft rural hamlet center clearing (no heavy downtown asphalt grid)
+      t.fillStyle='rgba(138,128,110,.36)';
+      t.beginPath();t.arc(c.x,c.y,20,0,Math.PI*2);t.fill();
     }
   }
 
@@ -1052,6 +1778,47 @@ function gmPaintUrbanAndRoads(t,M,rdOut){
     t.fillStyle=jt>=3?'#545454':'#666666';t.beginPath();t.arc(jx,jy,jr+5,0,Math.PI*2);t.fill();
     t.fillStyle=jt>=3?'#7e7e7e':'#8a8a8a';t.beginPath();t.arc(jx,jy,jr+1,0,Math.PI*2);t.fill();
     t.fillStyle=M.theme==='snow'?'#c8ced6':'#7b8472';t.beginPath();t.arc(jx,jy,Math.max(8,jr*.42),0,Math.PI*2);t.fill();
+  }
+  // 3. Satellite micro-villages, districts & landmarks (terrain texture only; zero M.grid / 3D overhead)
+  const MP=M.microPlaces||[];
+  if(MP.length){
+    const st=(M.gmMeta&&M.gmMeta.style)||'mideast';
+    const roofPal=(st==='lebanon'||st==='europe'||st==='turkey')
+      ?['#b56548','#c27554','#c9b99e','#a95c44','#d2c4aa']
+      :(st==='russia'||st==='asia'||st==='korea'||st==='japan')
+      ?['#6d747c','#80868e','#5f6d7c','#93928b']
+      :['#c4b08e','#b59e7c','#a99474','#cfc0a0'];
+    for(let i=0;i<MP.length;i++){
+      const p=MP[i];
+      if(p.tx!=null){
+        t.beginPath();t.moveTo(p.x,p.y);t.lineTo(p.tx,p.ty);
+        t.strokeStyle='rgba(74,70,62,.36)';t.lineWidth=11;t.stroke();
+        t.strokeStyle='#9c988f';t.lineWidth=7.5;t.stroke();
+      }
+      if(p.kind==='l'){
+        t.fillStyle='rgba(128,122,110,.55)';t.beginPath();t.arc(p.x,p.y,22,0,Math.PI*2);t.fill();
+        t.strokeStyle='rgba(72,66,56,.65)';t.lineWidth=2;t.strokeRect(p.x-9,p.y-9,18,18);
+        t.fillStyle='#c4baa4';t.fillRect(p.x-7,p.y-7,14,14);
+        continue;
+      }
+      const padR=p.kind==='d'?44:34;
+      const g=t.createRadialGradient(p.x,p.y,padR*.25,p.x,p.y,padR);
+      g.addColorStop(0,'rgba(122,118,108,.48)');g.addColorStop(.75,'rgba(124,118,104,.24)');g.addColorStop(1,'rgba(120,114,102,0)');
+      t.fillStyle=g;t.beginPath();t.arc(p.x,p.y,padR,0,Math.PI*2);t.fill();
+      t.strokeStyle='rgba(92,90,86,.45)';t.lineWidth=4.5;
+      t.beginPath();t.moveTo(p.x-padR*.65,p.y);t.lineTo(p.x+padR*.65,p.y);t.moveTo(p.x,p.y-padR*.65);t.lineTo(p.x,p.y+padR*.65);t.stroke();
+      const RP=mulberry((((p.x|0)*2654435761)^((p.y|0)*1597334677))>>>0);
+      const rn=p.kind==='d'?9:(5+((RP()*4)|0));
+      for(let q=0;q<rn;q++){
+        const a=RP()*Math.PI*2,rd=7+RP()*(padR*.58);
+        const bx=p.x+Math.cos(a)*rd,by=p.y+Math.sin(a)*rd;
+        const bw=6+RP()*7,bh=5+RP()*6,rot=RP()*.8-.4;
+        t.save();t.translate(bx,by);t.rotate(rot);
+        t.fillStyle='rgba(28,26,22,.34)';t.fillRect(-bw/2+1.8,-bh/2+1.8,bw,bh);
+        t.fillStyle=roofPal[(RP()*roofPal.length)|0];t.fillRect(-bw/2,-bh/2,bw,bh);
+        t.restore();
+      }
+    }
   }
   t.restore();
 }

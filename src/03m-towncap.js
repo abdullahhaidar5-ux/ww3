@@ -45,7 +45,7 @@ function tcInit(M,N){
     const s=src[i],tier=TC_TIER[s.tier]?s.tier:'town',TM=TC_TIER[tier];
     const sr=Math.max(120,(s.r||90)+45),civIdx=[];
     for(let j=0;j<civs.length;j++){const c=civs[j];if(!c||c.dug||c.dead)continue;if(Math.hypot(c.x-s.x,c.y-s.y)<=sr)civIdx.push(j);}
-    G.tcap.push({i:G.tcap.length,name:s.name||('Point '+(i+1)),tier,ring:s.ring|0,role:TC_ROLE[s.role]?s.role:'market',
+    G.tcap.push({i:G.tcap.length,name:s.name||('Point '+(i+1)),tier,ring:s.ring|0,role:TC_ROLE[s.role]?s.role:'market',note:s.note||'',
       x:Math.round(s.x),y:Math.round(s.y),r:Math.round(s.r||90),capR:Math.round(s.capR||TM.capR||TC_CAP_R),civIdx,
       owner:-1,capTeam:-1,capP:0,cut:0,linkTo:-2,damaged:0,repaired:0,fixP:0,holdT:0,volId:0,firstCap:0,locked:0,cont:0,reg:0});
   }

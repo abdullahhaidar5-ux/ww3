@@ -1574,6 +1574,7 @@ function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.he
       if(tier===3){pathR(r.pts);c.strokeStyle='rgba(40,34,26,.65)';c.lineWidth=2.6;c.stroke();pathR(r.pts);c.strokeStyle='#f2c66d';c.lineWidth=1.4;c.stroke();}
       else if(tier===2){pathR(r.pts);c.strokeStyle='rgba(48,44,38,.45)';c.lineWidth=1.6;c.stroke();pathR(r.pts);c.strokeStyle='#e8e4da';c.lineWidth=.9;c.stroke();}
       else{pathR(r.pts);c.strokeStyle='rgba(220,214,198,.48)';c.lineWidth=.65;c.stroke();}}
+    for(const mp of (M.m.microPlaces||[])){c.fillStyle='rgba(236,232,218,.52)';c.beginPath();c.arc(X(mp.x),Y(mp.y),.85,0,6.283);c.fill();}
     for(const s of SS){const sr=Math.max(2,(s.r||70)/MAPW*W);
       c.fillStyle=s.tier==='city'?'rgba(232,196,110,.32)':s.tier==='suburb'?'rgba(148,196,232,.26)':'rgba(180,180,170,.22)';
       c.beginPath();c.arc(X(s.x),Y(s.y),sr,0,6.283);c.fill();
@@ -1581,6 +1582,25 @@ function mapPreview(k,cv,noMarks){const c=cv.getContext('2d'),W=cv.width,H=cv.he
       c.strokeStyle='#16181a';c.lineWidth=.7;
       const dr=s.tier==='city'?2.8:s.tier==='suburb'?2.1:s.tier==='town'?1.8:1.3;
       c.beginPath();c.arc(X(s.x),Y(s.y),dr,0,6.283);c.fill();c.stroke();}
+    if(W>=260&&SS.length){
+      const boxes=[];
+      const okBox=(x0,y0,x1,y1)=>{for(let bi=0;bi<boxes.length;bi++){const b=boxes[bi];if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1])return false;}return true;};
+      const order=SS.slice().sort((a,b)=>{
+        const pa=a.name==='Arab Salim'?0:a.tier==='city'?1:a.tier==='suburb'?2:a.tier==='town'?3:4;
+        const pb=b.name==='Arab Salim'?0:b.tier==='city'?1:b.tier==='suburb'?2:b.tier==='town'?3:4;
+        return pa-pb;
+      });
+      c.font='700 8px system-ui,sans-serif';c.textAlign='center';c.textBaseline='bottom';c.lineWidth=2.2;c.strokeStyle='rgba(10,14,16,.88)';
+      let drawn=0;
+      for(let i=0;i<order.length&&drawn<6;i++){
+        const s=order[i],px=X(s.x),py=Y(s.y)-4,tw=c.measureText(s.name).width;
+        const x0=Math.max(2,Math.min(W-tw-2,px-tw/2))-2,y0=py-9,x1=x0+tw+4,y1=py+2;
+        if(y0<2||!okBox(x0,y0,x1,y1))continue;
+        const tx=x0+tw/2+2;
+        c.strokeText(s.name,tx,py);c.fillStyle=s.name==='Arab Salim'?'#ffe89c':'#f4f7f2';c.fillText(s.name,tx,py);
+        boxes.push([x0,y0,x1,y1]);drawn++;
+      }
+    }
     c.restore();}
   if(MAPS[k].bm){/* a Battle map's picture also shows what the map is about: supply sources (green), oil derricks (black), start spots (red) */
     const X=x=>x/MAPW*W,Y=y=>y/MAPH*H,u=Math.max(1.5,W/130);c.fillStyle='rgba(60,48,40,.8)';for(const b of M.m.cityBlds||[]){const w=Math.max(1,(b.w||30)/MAPW*W),h=Math.max(1,(b.d||30)/MAPH*H);c.fillRect(X(b.x)-w/2,Y(b.y)-h/2,w,h);}

@@ -175,11 +175,15 @@ function _tcvDrawHUD(){
     c.fillStyle='#ffe27a';c.fillText(txt,VW/2,y+11);c.restore();
   }
 
-  if(cam.dist>2100)return;
-  const compactZoom=cam.dist>1400;
+  if(cam.dist>2600)return;
+  const compactZoom=cam.dist>1400,highZoom=cam.dist>2000;
+  const usedBoxes=[];
+  const boxFree=(x0,y0,x1,y1)=>{for(let bi=0;bi<usedBoxes.length;bi++){const b=usedBoxes[bi];if(x0<b[2]&&x1>b[0]&&y0<b[3]&&y1>b[1])return false;}return true;};
+  const addBox=(x0,y0,x1,y1)=>usedBoxes.push([x0-5,y0-5,x1+5,y1+5]);
 
   for(let i=0;i<G.tcap.length;i++){
     const t=G.tcap[i],R=TC_ROLE[t.role]||TC_ROLE.market,TM=(typeof TC_TIER!=='undefined'&&TC_TIER[t.tier])||{label:'Town',short:'TOWN',incMul:1,volT:TC_VOL_T,col:'#6ae6a4'};
+    if(highZoom&&t.tier!=='city'&&!t.cont&&!t.locked&&!(t.capP>0))continue;
     const h0=groundH(t.x,t.y),sc=t.tier==='city'?1.2:t.tier==='suburb'?1.0:t.tier==='village'?0.78:0.92;
     const p=toScreen0(t.x,h0+42*sc,t.y,TCV.p3);
     if(p.z>1||p.x<-180||p.x>VW+180||p.y<-110||p.y>VH+110)continue;
@@ -191,7 +195,7 @@ function _tcvDrawHUD(){
     const compact=compactZoom&&(t.tier==='village'||t.tier==='suburb')&&!t.cont&&!t.locked&&!(t.capP>0);
 
     c.save();
-    let bw,bh,bx,by;
+    let bw,bh,bx,by,stH=0;
     if(compact){
       const lbl=t.name.toUpperCase()+rate;
       c.font='700 9.5px system-ui,sans-serif';
@@ -238,8 +242,10 @@ function _tcvDrawHUD(){
         if(t.capP>0&&CT){c.fillStyle=CT.color;c.globalAlpha=.34;c.fillRect(sx,sy,sw*Math.min(1,t.capP),14);c.globalAlpha=1;}
         c.strokeStyle=stCol;c.lineWidth=.8;c.strokeRect(sx+.5,sy+.5,sw-1,13);
         c.fillStyle=stCol;c.textAlign='center';c.fillText(stTxt,p.x,sy+7.5);
+        stH=16;
       }
     }
+    addBox(bx,by,bx+bw,by+bh+stH);
 
     // Hover detection over floating plate OR ground square
     if(typeof mouse!=='undefined'&&mouse&&mouse.in){
@@ -249,11 +255,100 @@ function _tcvDrawHUD(){
     c.restore();
   }
 
+  // Google Maps Zoom-Progressive Cartography Layer (geo water/ridge labels, highway route shields, micro-villages/landmarks)
+  const M=G.map;
+  let hovMicro=null;
+  if(M){
+    // Geographic water & region labels (visible when zoomed out past 680)
+    if(cam.dist>680&&M.geoLabels&&M.geoLabels.length){
+      c.save();c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+      for(let i=0;i<M.geoLabels.length;i++){
+        const g=M.geoLabels[i],h0=groundH(g.x,g.y);
+        const p=toScreen0(g.x,h0+(g.kind==='r'?28:4),g.y,TCV.p3);
+        if(p.z>1||p.x<-140||p.x>VW+140||p.y<-40||p.y>VH+40)continue;
+        if(g.kind==='w'){
+          c.font='italic 600 12px system-ui,sans-serif';
+          const tw=c.measureText(g.label).width;
+          if(!boxFree(p.x-tw/2,p.y-8,p.x+tw/2,p.y+8))continue;
+          c.lineWidth=3;c.strokeStyle='rgba(6,16,24,.75)';c.strokeText(g.label,p.x,p.y);
+          c.fillStyle='rgba(155,212,248,.78)';c.fillText(g.label,p.x,p.y);
+          addBox(p.x-tw/2,p.y-8,p.x+tw/2,p.y+8);
+        }else{
+          const txt=g.label.split('').join(' ');
+          c.font='700 10.5px system-ui,sans-serif';
+          const tw=c.measureText(txt).width;
+          if(!boxFree(p.x-tw/2,p.y-7,p.x+tw/2,p.y+7))continue;
+          c.lineWidth=2.8;c.strokeStyle='rgba(14,16,12,.68)';c.strokeText(txt,p.x,p.y);
+          c.fillStyle='rgba(232,226,208,.68)';c.fillText(txt,p.x,p.y);
+          addBox(p.x-tw/2,p.y-7,p.x+tw/2,p.y+7);
+        }
+      }
+      c.restore();
+    }
+
+    // Highway route shields (green motorway pill badges)
+    if(cam.dist>=700&&cam.dist<=2500&&M.hwyShields&&M.hwyShields.length){
+      c.save();c.font='700 9.5px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
+      for(let i=0;i<M.hwyShields.length;i++){
+        const s=M.hwyShields[i],h0=groundH(s.x,s.y);
+        const p=toScreen0(s.x,h0+6,s.y,TCV.p3);
+        if(p.z>1||p.x<-40||p.x>VW+40||p.y<-20||p.y>VH+20)continue;
+        const pw=Math.max(26,Math.ceil(c.measureText(s.code).width)+10),ph=15;
+        const x0=Math.round(p.x-pw/2),y0=Math.round(p.y-ph/2);
+        if(!boxFree(x0,y0,x0+pw,y0+ph))continue;
+        c.fillStyle='#1b6e3c';c.strokeStyle='#eaf6ee';c.lineWidth=1;
+        c.beginPath();
+        const r=4;c.moveTo(x0+r,y0);c.lineTo(x0+pw-r,y0);c.quadraticCurveTo(x0+pw,y0,x0+pw,y0+r);
+        c.lineTo(x0+pw,y0+ph-r);c.quadraticCurveTo(x0+pw,y0+ph,x0+pw-r,y0+ph);
+        c.lineTo(x0+r,y0+ph);c.quadraticCurveTo(x0,y0+ph,x0,y0+ph-r);
+        c.lineTo(x0,y0+r);c.quadraticCurveTo(x0,y0,x0+r,y0);c.closePath();
+        c.fill();c.stroke();
+        c.fillStyle='#ffffff';c.fillText(s.code,p.x,p.y+.5);
+        addBox(x0,y0,x0+pw,y0+ph);
+      }
+      c.restore();
+    }
+
+    // Micro-villages, districts & landmarks (fade in smoothly as you zoom closer!)
+    if(cam.dist<1600&&M.microPlaces&&M.microPlaces.length){
+      const vAlpha=Math.max(.25,Math.min(1,(1300-cam.dist)/260));
+      c.save();c.textAlign='center';c.textBaseline='bottom';c.lineJoin='round';
+      for(let i=0;i<M.microPlaces.length;i++){
+        const mp=M.microPlaces[i],isV=mp.kind==='v';
+        if(isV&&cam.dist>=1300)continue;
+        const h0=groundH(mp.x,mp.y),p=toScreen0(mp.x,h0+12,mp.y,TCV.p3);
+        if(p.z>1||p.x<-80||p.x>VW+80||p.y<-30||p.y>VH+30)continue;
+        c.globalAlpha=isV?vAlpha:1;
+        c.font=isV?'600 9.5px system-ui,sans-serif':'600 10px system-ui,sans-serif';
+        const tw=c.measureText(mp.name).width,ly=p.y-6;
+        const x0=p.x-tw/2,x1=p.x+tw/2,y0=ly-11,y1=p.y+4;
+        if(!boxFree(x0,y0,x1,y1))continue;
+        if(mp.kind==='l'){
+          c.fillStyle='#f2c94c';c.strokeStyle='#15181a';c.lineWidth=1;
+          c.beginPath();c.moveTo(p.x,p.y-4);c.lineTo(p.x+4,p.y);c.lineTo(p.x,p.y+4);c.lineTo(p.x-4,p.y);c.closePath();c.fill();c.stroke();
+        }else{
+          c.fillStyle=mp.kind==='d'?'#d8e2dc':'#dfd9cc';c.strokeStyle='#ffffff';c.lineWidth=1.1;
+          c.beginPath();c.arc(p.x,p.y,mp.kind==='d'?3.0:2.6,0,Math.PI*2);c.fill();c.stroke();
+        }
+        c.lineWidth=2.6;c.strokeStyle='rgba(8,14,12,.86)';c.strokeText(mp.name,p.x,ly);
+        c.fillStyle=mp.kind==='l'?'#ffe89c':mp.kind==='d'?'#f6faf6':'#eef2ea';c.fillText(mp.name,p.x,ly);
+        addBox(x0,y0,x1,y1);
+        if(hovIdx<0&&typeof mouse!=='undefined'&&mouse&&mouse.in){
+          if(Math.hypot(mouse.x-p.x,mouse.y-p.y)<20||(mouse.x>=x0-4&&mouse.x<=x1+4&&mouse.y>=y0-2&&mouse.y<=p.y+5)){
+            hovMicro={mp,px:p.x,py:ly};
+          }
+        }
+      }
+      c.restore();
+    }
+  }
+
   // Rich intuitive hover explanation card drawn last so it stays above all plates
   if(hovIdx>=0&&hovT&&hovBox){
     const {bx,by,bw,p,col,R,TM,T,effInc}=hovBox;
     c.save();c.textAlign='left';c.textBaseline='alphabetic';
     const hd=hovT.name+' — '+TM.label+' · '+R.name;
+    const noteLn=hovT.note?hovT.note:'';
     const owLine=T?('Held by '+T.F.name+' · '+(hovT.cut?'Supply Cut (-50%)':'Connected to HQ')+' · +$'+effInc+'/s'):'Neutral — Move any ground unit in for 8s to capture.';
     c.font='11.5px system-ui,sans-serif';
     const descLn=_tcvWrapLines(c,(TM.blur?TM.blur+' ':'')+R.desc,295);
@@ -267,7 +362,9 @@ function _tcvDrawHUD(){
 
     c.font='800 12px system-ui,sans-serif';const wHd=c.measureText(hd).width;
     c.font='700 11px system-ui,sans-serif';const wOw=c.measureText(owLine).width;
-    const tw=Math.max(315,Math.ceil(Math.max(wHd,wOw))+26),th=44+descLn.length*15+tipLn.length*14;
+    c.font='600 10px system-ui,sans-serif';const wNt=noteLn?c.measureText(noteLn).width:0;
+    const nOff=noteLn?14:0;
+    const tw=Math.max(315,Math.ceil(Math.max(wHd,wOw,wNt))+26),th=44+nOff+descLn.length*15+tipLn.length*14;
     const tx=Math.max(6,Math.min(VW-tw-6,Math.round(p.x-tw/2)));
     const ty=Math.max(6,by-th-8);
 
@@ -275,14 +372,31 @@ function _tcvDrawHUD(){
     c.strokeStyle=col;c.lineWidth=1;c.strokeRect(tx+.5,ty+.5,tw-1,th-1);
     c.fillStyle=col;c.fillRect(tx,ty,4,th);
     c.font='800 12px system-ui,sans-serif';c.fillStyle='#fff6d6';c.fillText(hd,tx+12,ty+16);
-    c.font='700 11px system-ui,sans-serif';c.fillStyle=T?T.color:'#f2c94c';c.fillText(owLine,tx+12,ty+31);
+    if(noteLn){c.font='600 10px system-ui,sans-serif';c.fillStyle='#bcd6c8';c.fillText(noteLn,tx+12,ty+29);}
+    c.font='700 11px system-ui,sans-serif';c.fillStyle=T?T.color:'#f2c94c';c.fillText(owLine,tx+12,ty+31+nOff);
     c.font='11.5px system-ui,sans-serif';c.fillStyle='#e5efe8';
-    let yy=ty+48;
+    let yy=ty+48+nOff;
     for(let li=0;li<descLn.length;li++){c.fillText(descLn[li],tx+12,yy);yy+=15;}
     c.font='italic 10.5px system-ui,sans-serif';c.fillStyle='#a8d0ba';
     for(let li=0;li<tipLn.length;li++){c.fillText(tipLn[li],tx+12,yy+2);yy+=14;}
     c.restore();
     void bx;void bw;void now;
+  }else if(hovMicro){
+    const {mp,px,py}=hovMicro;
+    const kindLbl=mp.kind==='l'?'Landmark':mp.kind==='d'?'District':'Village';
+    const l1=mp.name+' · '+kindLbl,l2=mp.sub||'Local Area';
+    c.save();c.textAlign='left';c.textBaseline='alphabetic';
+    c.font='700 11px system-ui,sans-serif';const w1=c.measureText(l1).width;
+    c.font='600 9.5px system-ui,sans-serif';const w2=c.measureText(l2).width;
+    const tw=Math.max(132,Math.ceil(Math.max(w1,w2))+20),th=32;
+    const tx=Math.max(6,Math.min(VW-tw-6,Math.round(px-tw/2))),ty=Math.max(6,Math.round(py-th-10));
+    const accent=mp.kind==='l'?'#f2c94c':'#c8d8cf';
+    c.fillStyle='rgba(7,12,11,.92)';c.fillRect(tx,ty,tw,th);
+    c.strokeStyle=accent;c.lineWidth=.9;c.strokeRect(tx+.5,ty+.5,tw-1,th-1);
+    c.fillStyle=accent;c.fillRect(tx,ty,3,th);
+    c.font='700 11px system-ui,sans-serif';c.fillStyle='#f8f9f4';c.fillText(l1,tx+9,ty+13);
+    c.font='600 9.5px system-ui,sans-serif';c.fillStyle='#b6cec0';c.fillText(l2,tx+9,ty+25);
+    c.restore();
   }
 }
 
@@ -290,6 +404,12 @@ function _tcvDrawMini(){
   if(!G||!G.tcap||!G.tcap.length||typeof mm==='undefined'||!mm||typeof mx==='undefined'||!mx)return;
   const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,c=mx;
   c.save();
+  // Subtle micro-village pinpoint dots on minimap
+  const MP=(G.map&&G.map.microPlaces)||[];
+  if(MP.length){
+    c.fillStyle='rgba(232,226,208,.45)';
+    for(let i=0;i<MP.length;i++)c.fillRect(MP[i].x*sx-.6,MP[i].y*sy-.6,1.2,1.2);
+  }
   // Road supply lines on minimap
   for(let i=0;i<G.tcap.length;i++){
     const t=G.tcap[i];if(t.owner<0)continue;

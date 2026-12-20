@@ -607,6 +607,7 @@ function mkMap(seed,mk,ssn){
   if(typeof gmBuildSettlements==='function')gmBuildSettlements(M,D);
   M.roadNet=[];
   if(typeof gmBuildRoads==='function')gmBuildRoads(M,D);
+  if(typeof gmBuildMicroAtlas==='function')gmBuildMicroAtlas(M,D);
   // Season (look only; the layout above is identical in every season, so fairness doesn't change): winter = the snow theme,
   // autumn = mud (ground tint, puddles, orange leaves; the sim slows off-road wheels, G.ssn), summer = green/desert as the map says.
   ssn=ssn||seasonOf(mk);M.ssn=ssn;M.baseTheme=M.theme;if(ssn===3)M.theme='snow';else if(M.theme==='snow')M.theme='green';M.mud=ssn===2;

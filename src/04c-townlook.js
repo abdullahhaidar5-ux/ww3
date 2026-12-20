@@ -24,55 +24,86 @@ function tlShade(c,f){const o=new THREE.Color(c);o.multiplyScalar(f);return '#'+
 // stage-1 builder for one Middle Eastern town building. B = detail mesh, W = wall mesh (with the window shader), BT = shader attributes.
 // Returns true when handled. mosque = this building becomes the town's mosque.
 function tlMEBuilding(B,W,BT,b,P,g,mosque,shia){
-  const R=mulberry(((b.x*13)^(b.y*7))|0),low=b.h<14,small=b.w<22;
+  const tier=b.tier||(b.ham?'village':b.h>=28?'city':'town');
+  const isCity=tier==='city',isSub=tier==='suburb',isVil=tier==='village'||!!b.ham;
+  const R=mulberry(((b.x*13)^(b.y*7))|0),low=b.h<14||isSub||isVil,small=b.w<22;
   let w=b.w*.95,dd=b.d*.95,h=b.h;const f=(R()*4)|0,yaw=(R()-.5)*.12+f*Math.PI/2;
   let col=P[Math.floor(b.v*P.length)%P.length];if(b.style!=='yemen'&&R()<.6)col=TL_PLASTER[(R()*TL_PLASTER.length)|0];
   const cs=Math.cos(yaw),sn=Math.sin(yaw),X=(lx,lz)=>b.x+lx*cs+lz*sn,Z=(lx,lz)=>b.y-lx*sn+lz*cs;
   const bx=(sw,sh,sd,lx,y,lz,c,tilt=0,ry=0,roll=0)=>tlPut(B,TL.box,sw,sh,sd,X(lx,lz),y,Z(lx,lz),c,yaw+ry,tilt,roll);
-  const pt=(g,sx,sy,sz,lx,y,lz,c,tilt=0,roll=0)=>tlPut(B,g,sx,sy,sz,X(lx,lz),y,Z(lx,lz),c,yaw,tilt,roll);
+  const pt=(g_,sx,sy,sz,lx,y,lz,c,tilt=0,roll=0,ry=0)=>tlPut(B,g_,sx,sy,sz,X(lx,lz),y,Z(lx,lz),c,yaw+ry,tilt,roll);
   const cy=(r,sh,lx,y,lz,c,hi=true)=>tlPut(B,hi?TL.cyl:TL.cyl5,r,sh,r,X(lx,lz),y,Z(lx,lz),c);
-  const dm=(r,sy,lx,y,lz,c)=>tlPut(B,TL.dome,r,r*sy,r,X(lx,lz),y,Z(lx,lz),c);
   const wall=(ww,hh,dd_,lx,yb,lz,type)=>{W.box(ww,hh,dd_,X(lx,lz),yb+hh/2,Z(lx,lz),col,0,yaw,0);BT.push([yb+1,yb+hh,type,mosque?.2:b.v]);};
   const wear=R()<.55?0:R();const T=4+Math.min(.99,wear)*.9;   // shader type 4.x = Middle East facade, fraction = war wear
-  // ground patch under the whole plot (beaten earth / paving) so the building sits in a yard, not on bare terrain
-  bx(w+7,.6,dd+7,0,g+1,0,tlShade(R()<.5?'#a8997c':'#9b9078',.9+R()*.15));
+  const isGreen=(G&&G.map&&G.map.theme==='green')||b.style==='lebanon';
+  // Plot ground: urban concrete for Big Cities, leafy yard/lawn for Suburbs, warm stone/earth for Towns & Villages
+  const plotCol=isCity?'#82807a':isSub?(isGreen?'#6c8252':'#a89c82'):tlShade(R()<.5?'#a8997c':'#9b9078',.9+R()*.15);
+  bx(w+7,.6,dd+7,0,g+1,0,plotCol);
   const ac=TL_ACC[(R()*TL_ACC.length)|0];
   if(mosque){col='#efe6d0';tlMosque(b,g,w,dd,col,shia,wall,bx,pt);return true;}
-  // body: tall blocks step back on the upper floors
-  let top;
-  if(h>=20&&R()<.6){const h1=Math.round(h*.6/10)*10||10,sx=.74+R()*.12;wall(w,h1,dd,0,g,0,T);
+  // body: Big City towers step back with mechanical penthouse & mast; Lebanese/Med suburbs & villages get pitched terracotta tile roofs
+  let top=g+h;
+  const tilePitched=(isSub&&(b.style==='lebanon'||R()<.55))||(isVil&&b.style==='lebanon');
+  if(isVil||isSub){
+    wall(w,h,dd,0,g,0,T);
+    if(tilePitched){
+      const rh=Math.max(3.6,Math.min(w,dd)*.34);
+      tlGable(pt,w,dd,top,rh,R()<.6?'#a84c34':'#8f3e2c',col,G.map&&G.map.theme==='snow');
+    }else{
+      // Simple flat roof with 1 small tank for desert/rural cottages & villas
+      const ph=.75;bx(w+.3,ph,.7,0,top+ph/2,dd/2,col);bx(w+.3,ph,.7,0,top+ph/2,-dd/2,col);bx(.7,ph,dd,-w/2,top+ph/2,0,col);bx(.7,ph,dd,w/2,top+ph/2,0,col);
+      cy(1.2,1.9,w*.18,top+1.3,dd*.12,R()<.5?'#e9e6df':'#2c2e31',false);
+    }
+  }else if(isCity&&h>=28){
+    const h1=Math.round(h*.58/10)*10||14,sx=.74+R()*.10;
+    wall(w,h1,dd,0,g,0,T);
+    const ox=(R()-.5)*w*.08,oz=-(1-sx)*dd*.42;
+    wall(w*sx,h-h1,dd*sx,ox,g+h1,oz,T);
+    bx(w,1.1,.7,0,g+h1+.55,dd/2-.35,col);bx(.7,1.1,dd,w/2-.35,g+h1+.55,0,col);bx(.7,1.1,dd,-w/2+.35,g+h1+.55,0,col);
+    tlRoof(B,bx,cy,R,w*sx,dd*sx,top,ox,oz,col,false,true);
+    // Dark mechanical penthouse + slim rooftop communications mast on tall city towers
+    bx(w*sx*.52,4.2,dd*sx*.52,ox,top+2.1,oz,'#52565c');
+    if(h>=38)cy(.32,12,ox+w*sx*.16,top+8.2,oz,'#bfc5ca',false);
+  }else if(h>=20&&R()<.6){
+    const h1=Math.round(h*.6/10)*10||10,sx=.74+R()*.12;wall(w,h1,dd,0,g,0,T);
     const ox=(R()-.5)*w*.12,oz=-(1-sx)*dd*.5*(R()<.5?1:-.4);wall(w*sx,h-h1,dd*sx,ox,g+h1,oz,T);
-    // terrace on the lower roof: parapet along the front edge + a pergola
     bx(w,1.1,.7,0,g+h1+.55,dd/2-.35,col);bx(.7,1.1,dd,w/2-.35,g+h1+.55,0,col);bx(.7,1.1,dd,-w/2+.35,g+h1+.55,0,col);
     if(R()<.5){for(const s of[-1,1])bx(.5,3,.5,s*w*.3,g+h1+1.5,dd*.38,'#5a4a3a');bx(w*.7,.4,.5,0,g+h1+3.1,dd*.38,'#5a4a3a');}
-    top=g+h;tlRoof(B,bx,cy,R,w*sx,dd*sx,top,ox,oz,col,low,true);}
-  else{wall(w,h,dd,0,g,0,T);top=g+h;tlRoof(B,bx,cy,R,w,dd,top,0,0,col,low,false);}
-  // plinth (grimy stone base), cornice under the roof
+    tlRoof(B,bx,cy,R,w*sx,dd*sx,top,ox,oz,col,low,true);
+  }else{
+    wall(w,h,dd,0,g,0,T);tlRoof(B,bx,cy,R,w,dd,top,0,0,col,low,false);
+  }
+  // plinth (grimy stone base), cornice under flat roof
   bx(w+.5,1.6,dd+.5,0,g+1.3,0,tlShade(col,.62));
-  bx(w+.9,.9,dd+.9,0,top-.7,0,tlShade(col,1.08));
+  if(!tilePitched)bx(w+.9,.9,dd+.9,0,top-.7,0,tlShade(col,1.08));
   // arched door with frame and steps on the front (+z)
   const dx=(R()-.5)*w*.45;
   bx(3.4,4.2,.5,dx,g+3.1,dd/2+.15,tlShade(col,1.15));pt(TL.cyl,1.7,.5,1.7,dx,g+5.2,dd/2+.15,tlShade(col,1.15),Math.PI/2);
   bx(2.6,4.2,.6,dx,g+3.1,dd/2+.3,ac);pt(TL.cyl,1.3,.6,1.3,dx,g+5.2,dd/2+.3,ac,Math.PI/2);
   bx(4.6,.5,1.6,dx,g+1.3,dd/2+.9,'#bdb29a');
-  // shop front with striped awning on the street side of bigger town blocks
-  if(!small&&!b.ham&&b.core>.3&&R()<.55){const aw=TL_AWN[(R()*TL_AWN.length)|0],sw=w*.5,sx0=-w*.12;
+  // shop front with striped awning on Big City / Town blocks ONLY (never Suburbs or Villages!)
+  if(!isSub&&!isVil&&!small&&(isCity||b.core>.3)&&R()<.6){const aw=TL_AWN[(R()*TL_AWN.length)|0],sw=w*.5,sx0=-w*.12;
     bx(sw,4.6,.5,sx0,g+3.4,dd/2+.2,'#2c2620');
     const ns=6;for(let k=0;k<ns;k++)bx(sw/ns,.28,2.8,sx0-sw/2+sw/ns*(k+.5),g+6.1,dd/2+1.5,aw[k&1],-.42);
     bx(sw*.8,1.3,.3,sx0,g+7.6,dd/2+.4,R()<.5?'#1f4f6a':'#6a1f1f');
-    for(let k=0;k<3;k++)bx(1.6,1.2,1.2,sx0-sw*.3+k*sw*.3,g+1.8,dd/2+2.2,['#8a6a3c','#6a8a3c','#a8442f'][k]);}   // crates of goods
-  // balcony on the upper floors
-  if(h>=15&&R()<.65){const by=g+(h>=25&&R()<.5?20:10.2),bxx=(R()-.5)*w*.4;
-    bx(7,.5,2.4,bxx,by,dd/2+1.2,tlShade(col,1.1));for(const s of[-1,0,1])bx(.3,1.2,.3,bxx+s*3.2,by+.9,dd/2+2.3,'#2c2c2a');bx(7,.25,.3,bxx,by+1.5,dd/2+2.3,'#2c2c2a');
-    bx(3.2,4.4,.4,bxx,by+2.4,dd/2+.1,ac);}
+    for(let k=0;k<3;k++)bx(1.6,1.2,1.2,sx0-sw*.3+k*sw*.3,g+1.8,dd/2+2.2,['#8a6a3c','#6a8a3c','#a8442f'][k]);}
+  // Multi-level balconies on Big City & taller Town blocks (never Villages)
+  if(!isVil&&h>=15&&R()<.7){
+    const lvls=isCity&&h>=28?[10.2,20.2]:[h>=25&&R()<.5?20:10.2];
+    for(let li=0;li<lvls.length;li++){const by=g+lvls[li],bxx=(R()-.5)*w*.35;
+      bx(7,.5,2.4,bxx,by,dd/2+1.2,tlShade(col,1.1));for(const s of[-1,0,1])bx(.3,1.2,.3,bxx+s*3.2,by+.9,dd/2+2.3,'#2c2c2a');bx(7,.25,.3,bxx,by+1.5,dd/2+2.3,'#2c2c2a');
+      bx(3.2,4.4,.4,bxx,by+2.4,dd/2+.1,ac);}
+  }
   // wall-mounted AC units and a drain pipe on the sides/back
-  {const n=(R()*3)|0;for(let k=0;k<n;k++){const wy=g+5+((R()*Math.max(1,Math.floor(h/10)))|0)*10;bx(2.2,1.5,1.2,(R()<.5?-1:1)*(w/2-3-R()*6),wy,-dd/2-.6,'#cfcfca');}
+  if(!isVil){const n=(R()*3)|0;for(let k=0;k<n;k++){const wy=g+5+((R()*Math.max(1,Math.floor(h/10)))|0)*10;bx(2.2,1.5,1.2,(R()<.5?-1:1)*(w/2-3-R()*6),wy,-dd/2-.6,'#cfcfca');}
     if(R()<.7)cy(.25,h,w/2+.35,g+h/2,-dd/2+2,'#6f6f69',false);}
-  // plot wall with a gate for the low houses, and a palm / garden
-  if(low||b.ham){const wc=tlShade(col,.95);bx(w+5,1.9,.6,0,g+2,-dd/2-3.2,wc);bx(.6,1.9,dd+5,-w/2-3.2,g+2,0,wc);bx(.6,1.9,dd+5,w/2+3.2,g+2,0,wc);
+  // plot wall with a gate for Suburbs and Villages / low houses
+  if(low||isSub||isVil){const wc=tlShade(col,isVil?.88:.95);bx(w+5,1.9,.6,0,g+2,-dd/2-3.2,wc);bx(.6,1.9,dd+5,-w/2-3.2,g+2,0,wc);bx(.6,1.9,dd+5,w/2+3.2,g+2,0,wc);
     bx((w+5)*.35,1.9,.6,-(w+5)*.325,g+2,dd/2+3.2,wc);bx((w+5)*.35,1.9,.6,(w+5)*.325,g+2,dd/2+3.2,wc);bx(3.4,.5,.9,0,g+3.1,dd/2+3.2,wc);}
-  if(b.style!=='yemen'&&R()<.45)tlPalm(B,X(w/2+1.5,dd/2+1),Z(w/2+1.5,dd/2+1),g+1.2,R);
-  else if(R()<.4){tlPut(B,TL.sph,2.2,1.6,2.2,X(-w/2-.5,dd/2+1.5),g+2.2,Z(-w/2-.5,dd/2+1.5),'#5f7a3c');}
+  if(b.style!=='yemen'&&(isSub||isVil?R()<.65:R()<.45)){
+    if(isGreen&&R()<.6)tlTree(B,X(w/2+1.8,dd/2+1.2),Z(w/2+1.8,dd/2+1.2),g+1.0,R,false);
+    else tlPalm(B,X(w/2+1.5,dd/2+1),Z(w/2+1.5,dd/2+1),g+1.2,R);
+  }else if(R()<.45){tlPut(B,TL.sph,2.2,1.6,2.2,X(-w/2-.5,dd/2+1.5),g+2.2,Z(-w/2-.5,dd/2+1.5),'#5f7a3c');}
   return true;}
 // flat roof: parapet (varied height), stair head, tank, dish, solar panels, rebar stubs for the unfinished next floor
 function tlRoof(B,bx,cy,R,w,dd,top,ox,oz,col,low,stepped){
@@ -113,16 +144,26 @@ function tlMosque(b,g,w,dd,col,shia,wall,bx,P){
 // Lightweight tier-capped props keep frame cost low while giving Big Cities, Suburbs & Towns crisp street character.
 function tlStreets(B,c){
   const tier=c.tier||(c.ham?'village':'town');
-  if(tier==='village'||c.ham)return;
+  if(tier==='village'&&c.ham&&!c.tier)return;
   const kind=TL_KIND[c.style]||'me';
   const M=G.map,sx=Math.floor(c.x/CELL),sy=Math.floor(c.y/CELL),Rn=Math.max(2,Math.ceil(c.r/CELL));
   const R=mulberry(((c.x*7+c.y*3)|0)+5);
   const ok=(x,y)=>Math.hypot(x-c.x,y-c.y)<=c.r&&M.edge(x,y)<-50&&M.mtn(x,y)<-40;
   const snow=G.map.theme==='snow';
-  const nTrees=tier==='city'?10:tier==='suburb'?8:6;
-  const nCars=tier==='city'?6:4;
-  const nStalls=tier==='suburb'?0:(kind!=='me'?0:(tier==='city'?4:2));
-  const nLamps=tier==='city'?6:4;
+  const nTrees=tier==='city'?12:tier==='suburb'?10:tier==='town'?6:4;
+  if(tier==='village'){
+    for(let k=0;k<nTrees;k++){
+      const a=k*Math.PI*2/nTrees+.35+R()*.5,r=Math.max(22,c.r*(.58+R()*.32));
+      const tx=c.x+Math.cos(a)*r,ty=c.y+Math.sin(a)*r;
+      if(!ok(tx,ty))continue;
+      if(kind==='me')tlPalm(B,tx,ty,groundH(tx,ty),R);
+      else tlTree(B,tx,ty,groundH(tx,ty),R,snow);
+    }
+    return;
+  }
+  const nCars=tier==='city'?8:tier==='suburb'?4:3;
+  const nStalls=kind!=='me'?0:tier==='city'?4:tier==='town'?2:0;
+  const nLamps=tier==='city'?8:4;
   // Street trees along boulevards
   for(let k=0;k<nTrees;k++){
     const hor=k&1,off=((k%3)-1)*3;
@@ -172,37 +213,46 @@ function tlTree(B,x,z,g,R,conifer){if(conifer){const h=9+R()*5;tlPut(B,TL.cyl5,.
   else{const h=5+R()*3;tlPut(B,TL.cyl5,.45,h,.45,x,g+h/2,z,'#5a4630');tlPut(B,TL.sph,3.6,3,3.6,x,g+h+1.5,z,R()<.5?'#5a7a3a':'#6b8a45');}}
 function tlOtherBuilding(B,W,BT,b,P,g,church,kind){
   const k=TL_KIND[b.style],snow=b.style==='russia'||G.map.theme==='snow';
-  if(k==='eu'&&b.h>24)return false;                      // tall Soviet blocks keep the old look for now
+  const tier=b.tier||(b.ham?'village':b.h>=28?'city':'town');
+  if(k==='eu'&&(b.h>24||(tier==='city'&&b.h>=24)))return false;                      // tall urban blocks use downtown towers
   const R=mulberry(((b.x*13)^(b.y*7))|0),f=(R()*4)|0,yaw=(R()-.5)*.12+f*Math.PI/2,w=b.w*.94,dd=b.d*.94,h=b.h;
   const cs=Math.cos(yaw),sn=Math.sin(yaw),X=(lx,lz)=>b.x+lx*cs+lz*sn,Z=(lx,lz)=>b.y-lx*sn+lz*cs;
   const pt=(g_,sx,sy,sz,lx,y,lz,c,tilt=0,roll=0,ry=0)=>tlPut(B,g_,sx,sy,sz,X(lx,lz),y,Z(lx,lz),c,yaw+ry,tilt,roll),bx=(sw,sh,sd,lx,y,lz,c,tilt=0)=>pt(TL.box,sw,sh,sd,lx,y,lz,c,tilt);
   let col=P[Math.floor(b.v*P.length)%P.length];if(k==='eu')col=TL_PLEU[(R()*TL_PLEU.length)|0];
   const wall=(ww,hh,dd_,lx,yb,lz,type)=>{W.box(ww,hh,dd_,X(lx,lz),yb+hh/2,Z(lx,lz),col,0,yaw,0);BT.push([yb+1,yb+hh,type,b.v]);};
-  bx(w+6,.6,dd+6,0,g+1,0,tlShade(snow?'#d9dde0':k==='eu'?'#7d8a5a':'#9b9078',.92+R()*.12));       // plot: lawn / snow / paving
+  const plotPad=tier==='suburb'?8:tier==='village'?5:6;
+  const plotC=snow?'#d9dde0':tier==='suburb'?'#6b804e':tier==='village'?'#7e845a':k==='eu'?'#7d8a5a':'#9b9078';
+  bx(w+plotPad,.6,dd+plotPad,0,g+1,0,tlShade(plotC,.92+R()*.12));       // plot: lush lawn / snow / paving
   if(church){col='#e6dcc4';const nw=w*.62;wall(nw,12,dd*.92,0,g,0,0);BT[BT.length-1][3]=.2;tlGable(pt,nw,dd*.92,g+12,8,'#6b7682',col,snow);
     const tz=dd*.5+3;wall(8,h+14,8,0,g,tz,1);bx(9,.8,9,0,g+h+14.4,tz,tlShade(col,.9));bx(5,5,5,0,g+h+17,tz,col);
     pt(TL.cone4,5.8,15,5.8,0,g+h+22,tz,'#4d5a52',0,0,Math.PI/4);pt(TL.sph,.7,.7,.7,0,g+h+30.2,tz,'#c9a23a');bx(.3,2.6,.3,0,g+h+32,tz,'#c9a23a');bx(1.6,.3,.3,0,g+h+32.4,tz,'#c9a23a');
     bx(3,3,.4,0,g+h+9,tz+4.1,'#f4f0e2');bx(3.6,5.5,.4,0,g+3.2,tz+4.1,'#3a2c20');return true;}
   if(k==='eu'){
     wall(w,h,dd,0,g,0,2);bx(w+.4,1.4,dd+.4,0,g+1.4,0,tlShade(col,.6));                     // stone plinth
-    const rh=Math.max(4.5,Math.min(w,dd)*(snow?.5:.38)),tile=snow?'#5a4a44':TL_TILE[(R()*TL_TILE.length)|0];
+    const rh=Math.max(tier==='village'?3.6:4.5,Math.min(w,dd)*(snow?.5:tier==='village'?.42:.38)),tile=snow?'#5a4a44':TL_TILE[(R()*TL_TILE.length)|0];
     const rz=tlGable(pt,w,dd,g+h,rh,tile,col,snow);
     // eave gutters, chimney, porch canopy over the door, garden fence, trees
     bx(w+1.8,.3,.3,0,g+h-.2,dd/2+.9,'#3a3a38');
-    const cx=(R()-.5)*(rz?w:w)*.5;bx(1.8,rh*.7+3,1.8,cx,g+h+rh*.35+1.5,rz?0:0,'#8a4b3a');
+    const cx=(R()-.5)*(rz?w:w)*.5;bx(1.8,rh*.7+3,1.8,cx,g+h+rh*.35+1.5,0,'#8a4b3a');
     const dx=(R()-.5)*w*.4;bx(4.2,.4,2.2,dx,g+6.2,dd/2+1.2,tile);bx(.3,5,.3,dx-1.8,g+3.7,dd/2+2.1,'#5a4a3a');bx(.3,5,.3,dx+1.8,g+3.7,dd/2+2.1,'#5a4a3a');bx(2.6,4.6,.4,dx,g+3.3,dd/2+.25,TL_ACC[(R()*TL_ACC.length)|0]);
-    if(b.h<14){const fc=snow?'#e8e4da':'#e4dccb';bx(w+4,1.2,.3,0,g+1.9,-dd/2-2.6,fc);bx(.3,1.2,dd+4,-w/2-2,g+1.9,0,fc);bx(.3,1.2,dd+4,w/2+2,g+1.9,0,fc);bx((w+4)*.3,1.2,.3,-(w+4)*.35,g+1.9,dd/2+2.6,fc);bx((w+4)*.3,1.2,.3,(w+4)*.35,g+1.9,dd/2+2.6,fc);}
-    if(R()<.6)tlTree(B,X(w/2+2.5,dd/2-1),Z(w/2+2.5,dd/2-1),g+1,R,snow);
+    if(tier==='suburb'||tier==='village'||b.h<14){const fc=snow?'#e8e4da':tier==='village'?'#7e7768':'#e4dccb',fh=tier==='village'?.9:1.2,fp=tier==='suburb'?3.2:2.4;
+      bx(w+fp*1.6,fh,.3,0,g+1.3+fh/2,-dd/2-fp,fc);bx(.3,fh,dd+fp*1.6,-w/2-fp,g+1.3+fh/2,0,fc);bx(.3,fh,dd+fp*1.6,w/2+fp,g+1.3+fh/2,0,fc);bx((w+fp*1.6)*.3,fh,.3,-(w+fp*1.6)*.35,g+1.3+fh/2,dd/2+fp,fc);bx((w+fp*1.6)*.3,fh,.3,(w+fp*1.6)*.35,g+1.3+fh/2,dd/2+fp,fc);}
+    if(R()<(tier==='suburb'||tier==='village'?.85:.6))tlTree(B,X(w/2+2.5,dd/2-1),Z(w/2+2.5,dd/2-1),g+1,R,snow);
     return true;}
-  // Korea / East Asia: low houses get a grey tile roof, taller blocks get roof clutter and ground-floor signs
+  // Korea / East Asia: suburbs/villages get residential homes & yards (no signs); urban towers get roof clutter and shop signs
   wall(w,h,dd,0,g,0,0);bx(w+.4,1.4,dd+.4,0,g+1.3,0,tlShade(col,.6));
-  if(h<26){const sq=Math.abs(w-dd)<5,tile=b.style==='korea'||b.style==='japan'?'#4d5a66':'#5a4a44';
+  if(tier==='suburb'||tier==='village'||h<26){const sq=Math.abs(w-dd)<5,tile=b.style==='korea'||b.style==='japan'?'#4d5a66':'#5a4a44';
     if(sq){bx(w+2.4,.6,dd+2.4,0,g+h+.3,0,tile);pt(TL.cone4,(w+1.6)/1.414,Math.min(w,dd)*.34,(dd+1.6)/1.414,0,g+h+Math.min(w,dd)*.17+.6,0,tile,0,0,Math.PI/4);}
-    else tlGable(pt,w,dd,g+h,Math.min(w,dd)*.3,tile,col,snow);}
+    else tlGable(pt,w,dd,g+h,Math.min(w,dd)*(tier==='village'?.36:.3),tile,col,snow);
+    if(tier==='suburb'||tier==='village'){
+      const fc=tier==='village'?'#7b7466':'#dcd6c8',fh=tier==='village'?.9:1.15,fp=tier==='suburb'?3.0:2.2;
+      bx(w+fp*1.6,fh,.3,0,g+1.3+fh/2,-dd/2-fp,fc);bx(.3,fh,dd+fp*1.6,-w/2-fp,g+1.3+fh/2,0,fc);bx(.3,fh,dd+fp*1.6,w/2+fp,g+1.3+fh/2,0,fc);
+      if(tier==='suburb'){const dx=(R()-.5)*w*.35;bx(3.8,.35,2,dx,g+5.6,dd/2+1.1,tile);bx(.28,4.4,.28,dx-1.6,g+3.4,dd/2+1.9,'#5a4a3a');bx(.28,4.4,.28,dx+1.6,g+3.4,dd/2+1.9,'#5a4a3a');}
+    }}
   else{const top=g+h;bx(w+.4,1.3,.8,0,top+.65,dd/2,col);bx(w+.4,1.3,.8,0,top+.65,-dd/2,col);bx(.8,1.3,dd,-w/2,top+.65,0,col);bx(.8,1.3,dd,w/2,top+.65,0,col);
     const n=1+((R()*3)|0);for(let q=0;q<n;q++){const rx=(R()-.5)*w*.6,rz2=(R()-.5)*dd*.6,kk=R();if(kk<.4){pt(TL.cyl,1.7,2.6,1.7,rx,top+1.8,rz2,'#e9e6df');}else if(kk<.7)bx(3,2,2.4,rx,top+1.6,rz2,'#c9c9c4');else{bx(.25,6,.25,rx,top+3.3,rz2,'#666');bx(3,.2,.2,rx,top+5.5,rz2,'#666');}}
     for(let q=0;q<3;q++)bx(w*.22,2.4,.5,-w*.3+q*w*.3,g+3.6,dd/2+.3,['#d94a3a','#2f6fb0','#e8b82a','#3a9a5a'][(R()*4)|0]);}   // shop signs
-  if(R()<.5)tlTree(B,X(w/2+2,dd/2),Z(w/2+2,dd/2),g+1,R,false);
+  if(R()<(tier==='suburb'||tier==='village'?.85:.5))tlTree(B,X(w/2+2,dd/2),Z(w/2+2,dd/2),g+1,R,false);
   return true;}
 function tlLandmarks(){const out=new Map(),M=G.map;if(!M.cities)return out;
   for(const c of M.cities){const k=TL_KIND[c.style];if(c.ham||!k)continue;let bi=-1,bs=1e18;M.cityBlds.forEach((b,i)=>{if(b.w<26||b.h>(k==='me'?34:24)||out.has(i))return;const d=Math.hypot(b.x-c.x,b.y-c.y);if(d>c.r*.7)return;const s=d+(b.h>20?60:0);if(s<bs){bs=s;bi=i;}});if(bi>=0)out.set(bi,k==='me'?'mosque':k==='eu'?'church':'');}
@@ -210,7 +260,7 @@ function tlLandmarks(){const out=new Map(),M=G.map;if(!M.cities)return out;
 
 // towns as chunks: every building belongs to its nearest town / hamlet centre (cached per map)
 function tlChunks(){const M=G.map;if(M._tlCk)return M._tlCk;const cs=M.cities||[],m=new Map(),stDone=new Set(),TS=1000;
-  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham,tx=(b.x/TS)|0,ty=(b.y/TS)|0,hk=(isH?'h':k)+':'+tx+','+ty;
+  M.cityBlds.forEach((b,bi)=>{let k=-1,bd=1e18;cs.forEach((c,i)=>{const d=Math.hypot(b.x-c.x,b.y-c.y)/(c.r+CELL);if(d<bd){bd=d;k=i;}});if(bd>1.6)k=-1;const isH=k>=0&&cs[k].ham&&!cs[k].tier,tx=(b.x/TS)|0,ty=(b.y/TS)|0,hk=(isH?'h':k)+':'+tx+','+ty;
     if(!m.has(hk)){const ct=!isH&&k>=0&&!stDone.has(k)?(stDone.add(k),cs[k]):null;m.set(hk,{key:hk,city:ct,items:[]});}m.get(hk).items.push([bi,b]);});
   return M._tlCk=[...m.values()];}
 
