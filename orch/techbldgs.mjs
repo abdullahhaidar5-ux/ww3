@@ -19,10 +19,10 @@ const mi = ev('G.oil.findIndex(o=>o.tb==="mine")');
 ev(`(()=>{const o=G.oil[${mi}];for(let k=0;k<3;k++)addUnit(0,'inf',o.x+10*k,o.y+12);G.teams[0].credits=0;G.teams[1].credits=0;})()`);
 for (let t = 0; t < 12; t++) W.step(1);
 ck(ev(`G.oil[${mi}].owner`) === 0, 'infantry did not capture the mine');
-const c0 = ev('G.teams[0].credits'), c1 = ev('G.teams[1].credits');
+const c0 = ev('G.teams[0].credits - (stOf(G.teams[0]).sc||0)'), c1 = ev('G.teams[1].credits - (stOf(G.teams[1]).sc||0)');
 for (let t = 0; t < 20; t++) W.step(1);
-const d0 = ev('G.teams[0].credits') - c0, d1 = ev('G.teams[1].credits') - c1;
-const want = ev('TB.mine.inc*G.bs*incMul(G.teams[0])*10');
+const d0 = ev('G.teams[0].credits - (stOf(G.teams[0]).sc||0)') - c0, d1 = ev('G.teams[1].credits - (stOf(G.teams[1]).sc||0)') - c1;
+const want = ev('TB.mine.inc*G.bs*incMul(G.teams[0])*10 + ((typeof asymPassiveRate==="function"?(asymPassiveRate(G.teams[0])-asymPassiveRate(G.teams[1])):0)*20)');
 ck(Math.abs(d0 - d1 - want) < want * .2, 'a held mine should pay ' + Math.round(want) + ' over 20 s more than the enemy (got ' + (d0 - d1) + ')');
 // compare against a quarry-free baseline: mine income is exactly TB.mine.inc per 2 s
 ck(ev('TB.mine.inc>TB.quarry.inc&&TB.quarry.inc===14'), 'mine must pay a bit more than a quarry (= a derrick)');

@@ -599,6 +599,7 @@ function ldCast(team,k,x,y){
       log(team,`Armored Corps Push! ${n} infantry deployed; tanks hit 20% harder and hold fearless.`,'r:hab');
     }
   }
+  if(k==='a'&&typeof asymOnLastStand==='function')asymOnLastStand(team,fac,u,x,y);
   L[slot]=G.t+A.cd;return true;
 }
 
