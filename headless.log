@@ -1,0 +1,103 @@
+  day {"inf":280,"tank":280,"heli":340,"b":340} 
+  night {"inf":210,"tank":266,"heli":323,"b":255}
+NIGHT PASS — night sight x0.6, thermal x0.9, dusk between, changing cycles
+settings
+  ok   Easy and Normal do not get the new tactics
+  ok   Hard has weak-side probing, artillery protection and air-ground teamwork
+  ok   Hard gets no extra money (income x1, same as Normal)
+weak side
+  ok   no defences on either side: no preference
+  ok   guns on side +1: flank goes round side -1
+  ok   guns on side -1: flank goes round side +1
+  ok   Normal AI never probes
+artillery protection (US, not Zealous)
+  ok   escorts turn on the troops threatening the gun
+  ok   the gun steps back from them
+artillery protection (IR, Zealous: never pulls back)
+  ok   IR is a Zealous nation in this test
+  ok   escorts still turn on the threat
+  ok   the gun is never ordered back
+air works with the ground attack
+  ok   no wave out, nothing seen: no special target (old random pick)
+  ok   wave out: jets support it at its target
+  ok   wave out and a defence gun near the target: jets hit the gun first
+  ok   enemy artillery it cannot see is not targeted (no extra vision)
+  ok   enemy artillery it can see is hunted from the air
+  ok   Normal AI keeps the old behaviour
+AIHARD PASS
+node: 2 players [portable math: sin,cos,atan2,exp,pow] US vs RU vs DW on Suez Strait: Port Said (strait), seed 1; sim loaded in 38 ms, battle set up in 637 ms; map 6b842cf7c96aabcf
+  t=   0s  63238bb6ccd57f02
+  t=  10s  572be857b0d30b2d  ents   14    17.1 ms CPU/game-s  5u2b 5u2b 0u0b
+  t=  20s  6cdb3c4390b0d2f3  ents   18    28.0 ms CPU/game-s  6u3b 6u3b 0u0b
+  t=  30s  ee6e1a74e389c23e  ents   22    21.2 ms CPU/game-s  8u4b 6u4b 0u0b
+  t=  40s  7367286ec9c16047  ents   25    38.8 ms CPU/game-s  8u4b 9u4b 0u0b
+  t=  50s  c52346b5ea32e25b  ents   32    39.6 ms CPU/game-s  9u5b 13u5b 0u0b
+  t=  60s  2cbc9ea6f37fe297  ents   37    26.3 ms CPU/game-s  12u5b 14u6b 0u0b
+  t=  70s  324b4cb55fc08c59  ents   41    34.7 ms CPU/game-s  14u6b 15u6b 0u0b
+  t=  80s  16e88ecebf6b9360  ents   45    29.8 ms CPU/game-s  14u8b 15u8b 0u0b
+  t=  90s  ff957abada72a405  ents   48    23.0 ms CPU/game-s  16u9b 15u8b 0u0b
+  t= 100s  48206ab54a0d91e1  ents   49    20.7 ms CPU/game-s  15u10b 15u9b 0u0b
+  t= 110s  f883471dc17d349f  ents   53     9.4 ms CPU/game-s  17u11b 16u9b 0u0b
+  t= 120s  e7d068dc70026023  ents   57    21.2 ms CPU/game-s  18u11b 18u10b 0u0b
+  t= 130s  ca1a176731129563  ents   64    70.5 ms CPU/game-s  20u12b 21u11b 0u0b
+  t= 140s  fb764c2208a53a9d  ents   64   124.1 ms CPU/game-s  21u13b 18u12b 0u0b
+  t= 150s  a4712822e0cc96d9  ents   65    70.8 ms CPU/game-s  21u13b 19u12b 0u0b
+  t= 160s  151e5ab6e3d3a0b3  ents   66    39.6 ms CPU/game-s  19u13b 21u13b 0u0b
+  t= 170s  1d451f958040a0c9  ents   65    18.6 ms CPU/game-s  17u15b 20u13b 0u0b
+  t= 180s  9e75e8a05feae536  ents   66    27.8 ms CPU/game-s  16u15b 20u15b 0u0b
+  t= 190s  8e83cc6a84f43727  ents   65    43.9 ms CPU/game-s  13u15b 21u16b 0u0b
+  t= 200s  6208803ff76ecb68  ents   68    31.2 ms CPU/game-s  13u16b 22u17b 0u0b
+  t= 210s  7e8f6337e7434bf6  ents   69    27.0 ms CPU/game-s  13u17b 21u18b 0u0b
+  t= 220s  bbb454d9b4589bdf  ents   69     7.5 ms CPU/game-s  13u17b 21u18b 0u0b
+  t= 230s  8ebdf4ce63fd28a2  ents   69     8.0 ms CPU/game-s  13u17b 21u18b 0u0b
+  t= 240s  0e6cdc544e3f8be6  ents   70    25.9 ms CPU/game-s  14u17b 20u19b 0u0b
+  t= 250s  d8e0541f5e402d6c  ents   69     6.0 ms CPU/game-s  14u17b 19u19b 0u0b
+  t= 260s  3f47265c24cccffc  ents   71    24.7 ms CPU/game-s  16u17b 19u19b 0u0b
+  t= 270s  097d6cffdba7d2d9  ents   73    64.7 ms CPU/game-s  16u18b 19u20b 0u0b
+  t= 280s  9492bcdd5617cdd1  ents   74    24.7 ms CPU/game-s  16u18b 20u20b 0u0b
+  t= 290s  07bd058105eaf0c8  ents   73    43.7 ms CPU/game-s  14u19b 20u20b 0u0b
+  t= 300s  abe7eedb31bf70ad  ents   71    28.0 ms CPU/game-s  13u19b 18u21b 0u0b
+
+final after 5.0 game-min: 71 entities, 3 projectiles in flight
+  slot 0 US: 13 units, 19 buildings, $813, built 24, lost 16, kills 6
+  slot 1 RU: 18 units, 21 buildings, $339, built 26, lost 7, kills 16
+  slot 2 DW: 0 units, 0 buildings, $0, built 0, lost 0, kills 0
+  sim cost: 33.2 ms of CPU per game-second on average (process CPU time; frozen pathfinding clock)
+  final hash abe7eedb31bf70ad
+
+browser (Chromium, real index.html, no drawing): US vs RU vs DW on Suez Strait: Port Said; map 6b842cf7c96aabcf
+  t=   0s  63238bb6ccd57f02  same
+  t=  10s  572be857b0d30b2d  same     7.3 ms/game-s in the page
+  t=  20s  6cdb3c4390b0d2f3  same     3.8 ms/game-s in the page
+  t=  30s  ee6e1a74e389c23e  same     4.9 ms/game-s in the page
+  t=  40s  7367286ec9c16047  same     6.2 ms/game-s in the page
+  t=  50s  c52346b5ea32e25b  same     6.1 ms/game-s in the page
+  t=  60s  2cbc9ea6f37fe297  same     6.2 ms/game-s in the page
+  t=  70s  324b4cb55fc08c59  same     6.1 ms/game-s in the page
+  t=  80s  16e88ecebf6b9360  same     9.3 ms/game-s in the page
+  t=  90s  ff957abada72a405  same     7.6 ms/game-s in the page
+  t= 100s  48206ab54a0d91e1  same     7.7 ms/game-s in the page
+  t= 110s  f883471dc17d349f  same     6.3 ms/game-s in the page
+  t= 120s  e7d068dc70026023  same     7.8 ms/game-s in the page
+  t= 130s  ca1a176731129563  same    15.2 ms/game-s in the page
+  t= 140s  fb764c2208a53a9d  same    19.3 ms/game-s in the page
+  t= 150s  a4712822e0cc96d9  same    13.3 ms/game-s in the page
+  t= 160s  151e5ab6e3d3a0b3  same    10.4 ms/game-s in the page
+  t= 170s  1d451f958040a0c9  same    10.4 ms/game-s in the page
+  t= 180s  9e75e8a05feae536  same     9.5 ms/game-s in the page
+  t= 190s  8e83cc6a84f43727  same    11.0 ms/game-s in the page
+  t= 200s  6208803ff76ecb68  same     8.5 ms/game-s in the page
+  t= 210s  7e8f6337e7434bf6  same     8.9 ms/game-s in the page
+  t= 220s  bbb454d9b4589bdf  same     5.9 ms/game-s in the page
+  t= 230s  8ebdf4ce63fd28a2  same     5.0 ms/game-s in the page
+  t= 240s  0e6cdc544e3f8be6  same     6.7 ms/game-s in the page
+  t= 250s  d8e0541f5e402d6c  same     5.7 ms/game-s in the page
+  t= 260s  3f47265c24cccffc  same     8.0 ms/game-s in the page
+  t= 270s  097d6cffdba7d2d9  same    13.7 ms/game-s in the page
+  t= 280s  9492bcdd5617cdd1  same    12.1 ms/game-s in the page
+  t= 290s  07bd058105eaf0c8  same    11.0 ms/game-s in the page
+  t= 300s  abe7eedb31bf70ad  same     8.8 ms/game-s in the page
+peak memory (node + browser, summed RSS): 1590 MB
+sim cost: Node 33.2 ms of CPU per game-second; Chromium 8.8 ms of wall-clock time per game-second in the page
+
+HEADLESS PASS — 31 state hashes identical (Node v22.24.0 vs Chromium), 5.0 game-min, 71 entities at the end
