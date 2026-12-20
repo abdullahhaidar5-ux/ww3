@@ -93,6 +93,7 @@ const st=E('style');st.id='ukCss';st.textContent=`
 function iconClass(k,s){s=s||{};const nm=String(s.name||''),cl=s.cls||'';k=String(k||'');
   if(/^d(tank|sam|arty)$/.test(k))k=k==='dsam'?'sam':k.slice(1);
   if(k==='ammot')return'ammo';
+  if(k==='overlord'||k==='btrain')return'tank';if(k==='ac130')return'jet';if(k==='dcarrier')return'bmt';if(k==='c17')return'heavylift';
   if(k==='jeep'||k==='raidlead'||/technical/i.test(nm))return'jeep';
   if(k==='tank'||/tank|mbt/.test(k))return'tank';
   if(k==='sam'||k==='idome')return'samv';
