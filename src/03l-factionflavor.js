@@ -315,13 +315,8 @@ function ffArtySpecial(u,team,x,y,ang,ox,oy,h){const T=G.teams[team];if(!T)retur
     pushP(x,y,140,WP_R*1.25,310,'shell',1,1);FXE('txt',[u.x|0,u.y|0,ffArtyInfo(f).n.toUpperCase(),team,-2]);return true;}
   return false;}
 
-// Leader cast faction extensions (strictly additive — preserves leaders.mjs assertions)
-function ffLdPost(team,k,x,y){const T=G.teams[team];if(!T)return;const f=T.fac,lu=typeof LDU!=='undefined'?LDU[team]:null;
-  if(f==='IR'){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&(e.s.cls==='arty'||e.s.cls==='drone'||e.kind==='bmt'))e.ffRofT=G.t+15;}
-  else if(f==='RS'&&lu){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&isInf(e.s)&&Math.hypot(e.x-lu.x,e.y-lu.y)<340){e.hp=Math.min(e.max,e.hp+e.max*.15);e.ambT=G.t+6;}}
-  else if(f==='DW'&&lu){for(const e of G.ents)if(!e.dead&&!e.isB&&e.team===team&&(/Technical/.test(e.s.name||'')||isInf(e.s)))e.ffSpdT=G.t+20;}
-  else if(f==='RV'&&k==='u'&&lu){const p=nearestPassXY('ground',lu.x+32,lu.y+18);if(p&&!popFull(T,'aa',1,f))addUnit(team,'aa',p[0],p[1]);}
-  else if(f==='KP'&&lu){let best=null,bd=1e18;for(const e of G.ents)if(e.isB&&e.team===team&&!e.dead&&e.built>=1&&(e.kind==='factory'||e.kind==='barracks')){const d=(e.x-lu.x)**2+(e.y-lu.y)**2;if(d<bd){bd=d;best=e;}}if(best){best.heroFac=1;FXE('txt',[best.x|0,best.y|0,'HERO FACTORY',team,-2]);}}}
+// Leader cast momentum hook (all unique leader abilities live in src/03i-leaders.js)
+function ffLdPost(team,k,x,y){const T=G.teams[team];if(!T)return;if(typeof ffMomAdd==='function')ffMomAdd(T,8);}
 
 // Hero squad signature post-effects
 function ffHeroPost(u){if(!u||u.dead)return;const T=G.teams[u.team];if(!T)return;const f=T.fac;

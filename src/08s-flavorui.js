@@ -510,8 +510,8 @@ function _fuiEnhanceProfile(){
   wrap.append(rr);b.append(wrap);
 }
 
-// #235 Interactive Lobby 3D Flagship Showcase (desktop only, throttled ~20 fps, pauses in battle)
-const FUI_SHOW={r:null,scn:null,cam:null,obj:null,fac:'',yaw:.65,drag:0,lx:0,el:null,lastR:0};
+// #235 Interactive Lobby 3D Leader Showcase (desktop only, throttled ~20 fps, pauses in battle)
+const FUI_SHOW={r:null,scn:null,cam:null,obj:null,fac:'',gen:-1,yaw:.45,drag:0,lx:0,el:null,lastR:0};
 function _fuiTickShowcase(){
   if(innerWidth<900||(typeof TOUCHUI!=='undefined'&&TOUCHUI)||window.LOADING||document.body.classList.contains('playing')){
     if(FUI_SHOW.el)FUI_SHOW.el.hidden=true;return;
@@ -521,45 +521,54 @@ function _fuiTickShowcase(){
   if(typeof THREE==='undefined'||typeof makeObj!=='function'||typeof setup!=='object'||!setup.p)return;
   if(!FUI_SHOW.el){
     const box=document.createElement('div');box.id='fuiShow';
-    box.style.cssText='margin:8px auto 4px;width:100%;max-width:440px;height:142px;position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(232,194,82,.32);background:radial-gradient(circle at 50% 40%,#242d2b,#0f1414);cursor:grab';
+    box.style.cssText='margin:8px auto 4px;width:100%;max-width:440px;height:176px;position:relative;border-radius:8px;overflow:hidden;border:1px solid rgba(232,194,82,.35);background:radial-gradient(circle at 50% 38%,#273230,#0e1314);cursor:grab';
     const cv=document.createElement('canvas');cv.style.cssText='width:100%;height:100%;display:block';box.append(cv);
-    const lb=document.createElement('div');lb.id='fuiShowLbl';lb.style.cssText='position:absolute;left:10px;bottom:6px;font:600 11px system-ui,sans-serif;color:#f3cf65;pointer-events:none;text-shadow:0 1px 4px #000';box.append(lb);
+    const badge=document.createElement('div');badge.id='fuiShowBadge';badge.style.cssText='position:absolute;left:10px;top:8px;padding:2px 7px;border-radius:4px;background:rgba(10,14,16,.72);border:1px solid rgba(232,194,82,.42);font:700 9.5px system-ui,sans-serif;letter-spacing:.08em;color:#f3cf65;pointer-events:none';badge.textContent='FORCE COMMANDER · PERMANENT IF LOST';box.append(badge);
+    const lb=document.createElement('div');lb.id='fuiShowLbl';lb.style.cssText='position:absolute;left:0;right:0;bottom:0;padding:18px 12px 7px;background:linear-gradient(transparent,rgba(8,11,13,.9) 55%);font:600 11.5px/1.32 system-ui,sans-serif;color:#f3cf65;pointer-events:none;text-shadow:0 1px 4px #000';box.append(lb);
     box.addEventListener('pointerdown',e=>{FUI_SHOW.drag=1;FUI_SHOW.lx=e.clientX;});
     window.addEventListener('pointerup',()=>{FUI_SHOW.drag=0;});
     window.addEventListener('pointermove',e=>{if(!FUI_SHOW.drag)return;FUI_SHOW.yaw+=(e.clientX-FUI_SHOW.lx)*.014;FUI_SHOW.lx=e.clientX;});
     pick.parentNode.insertBefore(box,pick);FUI_SHOW.el=box;
     try{
-      const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputColorSpace=THREE.SRGBColorSpace;r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));r.setSize(440,142,false);
-      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xd8e6ff,0x483c2e,1.4));
-      const d=new THREE.DirectionalLight(0xffe8c8,2.2);d.position.set(-120,180,140);sc.add(d);
-      const cm=new THREE.PerspectiveCamera(34,440/142,1,900);
+      const r=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});r.outputColorSpace=THREE.SRGBColorSpace;r.setPixelRatio(Math.min(1.5,devicePixelRatio||1));r.setSize(440,176,false);
+      const sc=new THREE.Scene();sc.add(new THREE.HemisphereLight(0xdce8ff,0x4a3e30,1.45));
+      const d=new THREE.DirectionalLight(0xffe9c8,2.25);d.position.set(-120,180,140);sc.add(d);
+      const cm=new THREE.PerspectiveCamera(34,440/176,1,900);
       FUI_SHOW.r=r;FUI_SHOW.scn=sc;FUI_SHOW.cam=cm;
     }catch(_){box.hidden=true;return;}
   }
   FUI_SHOW.el.hidden=false;
-  const f=setup.p;
-  if(FUI_SHOW.fac!==f&&FACTIONS[f]){
-    FUI_SHOW.fac=f;
+  const f=setup.p,mg=(typeof MODELS==='object'&&MODELS)?(MODELS.gen|0):0;
+  if((FUI_SHOW.fac!==f||FUI_SHOW.gen!==mg)&&FACTIONS[f]){
+    FUI_SHOW.fac=f;FUI_SHOW.gen=mg;
     if(FUI_SHOW.obj){FUI_SHOW.scn.remove(FUI_SHOW.obj);FUI_SHOW.obj=null;}
     const lb=document.getElementById('fuiShowLbl');
-    const st=typeof stats==='function'?stats(f,'tank'):null;
-    if(lb)lb.textContent=FACTIONS[f].name+' · '+(st&&st.name||'Main Battle Vehicle')+' · '+_fuiCurTitle();
+    if(lb){
+      lb.textContent='';
+      const l1=document.createElement('div');l1.style.cssText='white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      l1.append(document.createTextNode(FACTIONS[f].name+' · '+(typeof ldrName==='function'?ldrName(f):'Force Commander')+' '));
+      const rl=document.createElement('span');rl.style.cssText='font-weight:500;color:#b8c4c0;font-size:10.5px';rl.textContent='('+(typeof ldrRole==='function'?ldrRole(f):'Commander')+')';l1.append(rl);
+      const l2=document.createElement('div');l2.style.cssText='font-weight:500;font-size:10.5px;color:#dfe7e4;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis';
+      l2.textContent=(typeof LDS==='object'&&LDS[f]&&LDS[f].short)||'Unique military commander with battlefield perks and command powers.';
+      lb.append(l1,l2);
+    }
     try{
       if(typeof modelsFor==='function')Promise.resolve(modelsFor([f])).catch(()=>{});
+      const st=typeof stats==='function'?stats(f,'cleric'):null;
       const T={id:0,fac:f,F:FACTIONS[f],sup:FACTIONS[f].sup,color:FACTIONS[f].color,dark:'#222',credits:0,upg:{},pw:{},st:null};
-      const s0=st||{hp:500,r:14,cls:'tank',dom:'ground'};
-      const e={id:9,kind:'tank',team:0,isB:false,x:0,y:0,s:s0,hp:s0.hp,max:s0.hp,ang:0,va:0};
+      const s0=st||{hp:340,r:8,cls:'cleric',dom:'ground',lead:1,noAttack:true};
+      const e={id:9,kind:'cleric',team:0,isB:false,x:0,y:0,s:s0,hp:s0.hp,max:s0.hp,ang:0,va:0};
       const g0=G,sPrev=SCN;G={teams:[T],t:0,ents:[],byId:new Map(),map:{theme:'desert'}};SCN=FUI_SHOW.scn;
       let o=null;try{o=makeObj(e);}finally{G=g0;SCN=sPrev;}
-      if(o){o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o),ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
-        const grp=new THREE.Group();o.position.sub(new THREE.Vector3(ct.x,bb.min.y,ct.z));grp.add(o);grp.userData.r=Math.max(sz.x,sz.y,sz.z)||36;FUI_SHOW.scn.add(grp);FUI_SHOW.obj=grp;}
+      if(o){o.traverse(m=>{if(m.isMesh)m.frustumCulled=false;});o.updateMatrixWorld(true);const bb=new THREE.Box3().setFromObject(o),ct=bb.getCenter(new THREE.Vector3()),sz=bb.getSize(new THREE.Vector3());
+        const grp=new THREE.Group();o.position.sub(new THREE.Vector3(ct.x,bb.min.y,ct.z));grp.add(o);grp.userData.h=sz.y||24;grp.userData.r=Math.max(sz.x,sz.y,sz.z)||24;FUI_SHOW.scn.add(grp);FUI_SHOW.obj=grp;}
     }catch(_){}
   }
   const now=performance.now();if(now-FUI_SHOW.lastR<50||!FUI_SHOW.r||!FUI_SHOW.obj)return;
-  FUI_SHOW.lastR=now;if(!FUI_SHOW.drag)FUI_SHOW.yaw+=.022;
-  const R=FUI_SHOW.obj.userData.r*1.85+18;
-  FUI_SHOW.cam.position.set(Math.sin(FUI_SHOW.yaw)*R,R*.42,Math.cos(FUI_SHOW.yaw)*R);
-  FUI_SHOW.cam.lookAt(0,FUI_SHOW.obj.userData.r*.2,0);
+  FUI_SHOW.lastR=now;if(!FUI_SHOW.drag)FUI_SHOW.yaw+=.018;
+  const R=FUI_SHOW.obj.userData.r*1.42+10,H=FUI_SHOW.obj.userData.h||24;
+  FUI_SHOW.cam.position.set(Math.sin(FUI_SHOW.yaw)*R,H*.56,Math.cos(FUI_SHOW.yaw)*R);
+  FUI_SHOW.cam.lookAt(0,H*.48,0);
   try{FUI_SHOW.r.render(FUI_SHOW.scn,FUI_SHOW.cam);}catch(_){}
 }
 

@@ -37,17 +37,31 @@ const dist2=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return dx*dx+dy*dy;};
 const dist=(a,b)=>{const dx=a.x-b.x,dy=a.y-b.y;return Math.sqrt(dx*dx+dy*dy);};
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 let srand=Math.random;const srnd=(a,b)=>a+srand()*(b-a);
-const LDR_NAME={IR:'Mojtaba Khamenei',RS:'Sheikh Naim Qassem',DW:'Abdul-Malik al-Houthi',RV:'Ahmad al-Hamidawi',KP:'Kim Jong Un'};
-function ldrName(fac){return LDR_NAME[fac]||(fac==='KP'?'Kim Jong Un':'Mojtaba Khamenei');}
+const LDR_NAME={
+  IR:'Maj. Gen. Ali Abdollahi',RS:'Haytham Ali Tabatabai',DW:'Maj. Gen. Yusuf al-Madani',RV:'Abu Fadak al-Muhammadawi',OB:'Mohammed Deif',
+  US:'Gen. Dan Caine',GB:'ACM Sir Richard Knighton',FR:'Gen. Fabien Mandon',DE:'Gen. Carsten Breuer',IL:'Lt. Gen. Eyal Zamir',UA:'Gen. Mykhailo Drapatyi',
+  RU:'Gen. Valery Gerasimov',CN:'Gen. Zhang Shengmin',KP:'Vice Marshal Ri Yong-gil',
+  IN:'Gen. N. S. Raja Subramani',JP:'Gen. Hiroaki Uchikura',KR:'Gen. Jin Yong-seung',PK:'Field Marshal Asim Munir',
+  SA:'Gen. Fayyad al-Ruwaili',AE:'Lt. Gen. Issa Saif Al Mazrouei',TR:'Gen. Selçuk Bayraktaroğlu',EG:'Lt. Gen. Ahmed Khalifa'
+};
+const LDR_ROLE={
+  IR:'Chief of the General Staff',RS:'Military Chief of Staff',DW:'Chief of the General Staff',RV:'PMF Chief of Staff',OB:'Al-Qassam Brigades Commander',
+  US:'Chairman, Joint Chiefs of Staff',GB:'Chief of the Defence Staff',FR:'Chief of the Defence Staff',DE:'Chief of Defence',IL:'IDF Chief of the General Staff',UA:'Commander-in-Chief',
+  RU:'Chief of the General Staff',CN:'CMC Vice Chairman',KP:'KPA Chief of the General Staff',
+  IN:'Chief of Defence Staff',JP:'Chief of Staff, Joint Staff',KR:'Chairman, Joint Chiefs of Staff',PK:'Chief of Defence Forces',
+  SA:'Chief of the General Staff',AE:'Chief of Staff, Armed Forces',TR:'Chief of the General Staff',EG:'Chief of Staff, Armed Forces'
+};
+function ldrName(fac){return LDR_NAME[fac]||'Force Commander';}
+function ldrRole(fac){return LDR_ROLE[fac]||'Force Commander';}
 
 // dom: ground | naval | air ; alt: low | high (air only); aa: 0 none, 1 low air, 2 all air
 const BASE={
   harv:{name:'Supply Truck',cls:'harv',hp:450,spd:90,rng:0,dmg:0,rof:1,cost:600,time:8,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
   ammot:{name:'Ammo Truck',cls:'ammot',hp:380,spd:94,rng:0,dmg:0,rof:1,cost:450,time:9,from:'factory',armor:'light',r:15,dom:'ground',noAttack:true},
   dozer:{name:'Construction Vehicle',cls:'dozer',hp:420,spd:86,rng:0,dmg:0,rof:1,cost:800,time:10,from:'hq',armor:'heavy',r:12,dom:'ground',noAttack:true},
-  // Shia (IR/RS/DW/RV) and KP leaders: Zealous soldiers already never have fear from the start; if the leader falls,
-  // Mourning grants +15% damage and 10% less damage taken for 40 seconds (180 s rebuy). One at a time; unarmed, so keep him safe.
-  cleric:{name:'Ayatollah',cls:'inf',hp:320,spd:40,rng:0,dmg:0,rof:1,cost:1500,time:24,from:'barracks',armor:'light',r:8,dom:'ground',noAttack:true,vis:300,lead:1,limit:1},
+  // Unique military Force Commander for every playable faction (real-life generals / chiefs of staff).
+  // One per match; unarmed, grants passive perks & 2 command abilities. Losing him is PERMANENT for the rest of the battle.
+  cleric:{name:'Force Commander',cls:'inf',hp:340,spd:42,rng:0,dmg:0,rof:1,cost:1500,time:24,from:'barracks',armor:'light',r:8,dom:'ground',noAttack:true,vis:300,lead:1,limit:1},
   // national specials (each nation gets one; see SPEC below)
   atgm:{name:'MILAN Anti-Tank Carrier',cls:'aa',hp:260,spd:112,rng:440,dmg:88,rof:3.4,wpn:'at',aa:0,cost:700,time:10,from:'factory',armor:'heavy',r:14,dom:'ground',limit:4},
   saka:{name:"Sa'ka Thunderbolt Commandos",cls:'inf',hp:160,spd:60,rng:190,dmg:20,rof:.75,wpn:'gun',splash:16,aa:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',clearGar:1,limit:4},
@@ -680,7 +694,7 @@ function sigBan(fac,k){return powBan(k)||(k==='bb'&&!BB_NAT[fac])||(k==='fort'&&
 /* power use of a building for the Build button: + needs power, - gives power (Generator); 0 = no power use (one POWER table) */
 function pwNeed(k){return POWER.use[k]?POWER.use[k]:(k!=='hq'&&POWER.make[k]?-POWER.make[k]:0);}
 const _ROSTER_C=Object.create(null),_ALLU_C=Object.create(null);
-function roster(fac){let r=_ROSTER_C[fac];if(r)return r;const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';r={hq:Object.freeze(['harv','dozer']),barracks:Object.freeze(['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...((SHIA[fac]||fac==='KP')?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy']),factory:Object.freeze(['aa','apc','tank','arty',...(F.noAir?[]:['uav']),...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])]),airfield:Object.freeze(F.noAir?[]:['heli','jet','airlift','heavylift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')]),shipyard:Object.freeze(F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship',...(CARRIER_NAT[fac]?['carrier']:[]),'minel','sweep','lander']))};return _ROSTER_C[fac]=Object.freeze(r);}
+function roster(fac){let r=_ROSTER_C[fac];if(r)return r;const F=FACTIONS[fac];const spf=(BASE[F.special]||{}).from||'barracks';r={hq:Object.freeze(['harv','dozer']),barracks:Object.freeze(['inf','at',...(spf==='barracks'?[F.special]:[]),...(F.special==='medic'?[]:['medic']),'champ',...(LDR_NAME[fac]?['cleric']:[]),...(F.extra||[]).filter(k=>stats(fac,k).from==='barracks'),'spy']),factory:Object.freeze(['aa','apc','tank','arty',...(F.noAir?[]:['uav']),...(F.extra||[]).filter(k=>stats(fac,k).from!=='airfield'&&stats(fac,k).from!=='barracks'),'dtank','dsam','darty',...(spf==='factory'?[F.special]:[])]),airfield:Object.freeze(F.noAir?[]:['heli','jet','airlift','heavylift',...(F.extra||[]).filter(k=>stats(fac,k).from==='airfield')]),shipyard:Object.freeze(F.noShip?['boat','fast','lander']:(F.noAir?['boat','fast','sub','ship','minel','sweep','lander']:['boat','fast','sub','ship',...(CARRIER_NAT[fac]?['carrier']:[]),'minel','sweep','lander']))};return _ROSTER_C[fac]=Object.freeze(r);}
 function allUnits(fac){let a=_ALLU_C[fac];if(a)return a;const r=roster(fac);return _ALLU_C[fac]=Object.freeze(CATS.flatMap(c=>r[c]));}
 function bldAllowed(fac,k){if(sigBan(fac,k))return false;if(k==='gen')return typeof G!=='undefined'&&!!G&&!!G.battle;   /* Conquest: the Revenue Center is gone - territory pays
   */if(k==='fort')return !!FORT_NAT[fac];if(k==='tunnel')return !!(FACTIONS[fac].tunnels||FACTIONS[fac].post);return !(k==='airfield'&&FACTIONS[fac].noAir);}
