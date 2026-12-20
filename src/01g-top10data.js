@@ -10,25 +10,25 @@
 BASE.overlord = {
   name: 'Super-Heavy Command Tank', cls: 'tank', hp: 2400, spd: 34, rng: 255, dmg: 145, rof: 1.45,
   splash: 24, wpn: 'cannon', cost: 3400, time: 34, from: 'factory', armor: 'heavy', r: 20,
-  dom: 'ground', limit: 1, boss: 1, bossKind: 'overlord', firePorts: 1, cap: 0,
+  dom: 'ground', boss: 1, bossKind: 'overlord', firePorts: 1, cap: 0,
   desc: 'Twin-barrel super-heavy tank. Pick one permanent roof upgrade: Battle Bunker, SAM Pod, or Command Tower.'
 };
 BASE.ac130 = {
   name: 'AC-130 Heavy Gunship', cls: 'heli', hp: 1650, spd: 72, rng: 320, dmg: 160, rof: 1.3,
   splash: 52, wpn: 'shell', cost: 3200, time: 32, from: 'airfield', armor: 'air', r: 24,
-  dom: 'air', alt: 'high', limit: 1, boss: 1, bossKind: 'ac130', orbit: 1,
+  dom: 'air', alt: 'high', boss: 1, bossKind: 'ac130', orbit: 1,
   desc: 'Circled heavy fire-support gunship. Orbits an area hammering ground forces with 105mm shells and 30mm bursts.'
 };
 BASE.dcarrier = {
   name: 'Heavy Drone-Carrier Truck', cls: 'arty', hp: 1350, spd: 46, rng: 220, dmg: 24, rof: 0.9,
   wpn: 'gun', aa: 1, cost: 2900, time: 28, from: 'factory', armor: 'heavy', r: 18,
-  dom: 'ground', limit: 1, boss: 1, bossKind: 'dcarrier',
+  dom: 'ground', boss: 1, bossKind: 'dcarrier',
   desc: 'Armored drone carrier with self-defense gun. Launches a full wave of 8 fast attack drones on a 45 s cooldown.'
 };
 BASE.c17 = {
   name: 'Heavy Cargo Plane', cls: 'heli', hp: 980, spd: 135, rng: 0, dmg: 0, rof: 1,
   cost: 1800, time: 16, from: 'airfield', armor: 'air', r: 24, dom: 'air', alt: 'high',
-  noAttack: 1, cap: 8, carryVeh: 1, heavylift: 1, airdrop: 1, limit: 2,
+  noAttack: 1, cap: 8, carryVeh: 1, heavylift: 1, airdrop: 1,
   desc: 'Strategic cargo jet carrying up to 8 troops or 2 tanks. Parachute-drops cargo right behind enemy lines.'
 };
 BASE.btrain = {

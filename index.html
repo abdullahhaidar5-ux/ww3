@@ -4999,26 +4999,26 @@ const BASE={
   // One per match; unarmed, grants passive perks & 2 command abilities. Losing him is PERMANENT for the rest of the battle.
   cleric:{name:'Force Commander',cls:'inf',hp:340,spd:42,rng:0,dmg:0,rof:1,cost:1500,time:24,from:'barracks',armor:'light',r:8,dom:'ground',noAttack:true,vis:300,lead:1,limit:1},
   // national specials (each nation gets one; see SPEC below)
-  atgm:{name:'MILAN Anti-Tank Carrier',cls:'aa',hp:260,spd:112,rng:440,dmg:88,rof:3.4,wpn:'at',aa:0,cost:700,time:10,from:'factory',armor:'heavy',r:14,dom:'ground',limit:4},
-  saka:{name:"Sa'ka Thunderbolt Commandos",cls:'inf',hp:160,spd:60,rng:190,dmg:20,rof:.75,wpn:'gun',splash:16,aa:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',clearGar:1,limit:4},
-  mortar:{name:'Mortar Team',cls:'inf',hp:110,spd:42,rng:390,minr:80,dmg:42,rof:3,wpn:'shell',splash:45,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',clearGar:1,limit:3},
-  recon:{name:'Drone Recon Team',cls:'inf',hp:90,spd:50,rng:0,dmg:0,rof:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,vis:520,camo:1,markAura:320,limit:2},
-  officer:{name:'Field Commander',cls:'inf',hp:220,spd:50,rng:170,dmg:14,rof:.7,wpn:'gun',aa:1,cost:600,time:10,from:'barracks',armor:'light',r:7,dom:'ground',aura:{t:'morale',r:170},limit:2},
-  medic:{name:'Combat Medics',cls:'inf',hp:140,spd:48,rng:0,dmg:0,rof:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,aura:{t:'heal',r:150,v:9},limit:3},
-  commissar:{name:'Political Commissar',cls:'inf',hp:180,spd:48,rng:160,dmg:12,rof:.7,wpn:'gun',aa:1,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',aura:{t:'rof',r:180},limit:2},
-  sapper:{name:'Combat Engineers',cls:'inf',hp:130,spd:46,rng:150,dmg:10,rof:.8,wpn:'gun',aa:1,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',mines:1,limit:3},
+  atgm:{name:'MILAN Anti-Tank Carrier',cls:'aa',hp:260,spd:112,rng:440,dmg:88,rof:3.4,wpn:'at',aa:0,cost:700,time:10,from:'factory',armor:'heavy',r:14,dom:'ground'},
+  saka:{name:"Sa'ka Thunderbolt Commandos",cls:'inf',hp:160,spd:60,rng:190,dmg:20,rof:.75,wpn:'gun',splash:16,aa:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',clearGar:1},
+  mortar:{name:'Mortar Team',cls:'inf',hp:110,spd:42,rng:390,minr:80,dmg:42,rof:3,wpn:'shell',splash:45,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',clearGar:1},
+  recon:{name:'Drone Recon Team',cls:'inf',hp:90,spd:50,rng:0,dmg:0,rof:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,vis:520,camo:1,markAura:320},
+  officer:{name:'Field Commander',cls:'inf',hp:220,spd:50,rng:170,dmg:14,rof:.7,wpn:'gun',aa:1,cost:600,time:10,from:'barracks',armor:'light',r:7,dom:'ground',aura:{t:'morale',r:170}},
+  medic:{name:'Combat Medics',cls:'inf',hp:140,spd:48,rng:0,dmg:0,rof:1,cost:450,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,aura:{t:'heal',r:150,v:9}},
+  commissar:{name:'Political Commissar',cls:'inf',hp:180,spd:48,rng:160,dmg:12,rof:.7,wpn:'gun',aa:1,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',aura:{t:'rof',r:180}},
+  sapper:{name:'Combat Engineers',cls:'inf',hp:130,spd:46,rng:150,dmg:10,rof:.8,wpn:'gun',aa:1,cost:500,time:9,from:'barracks',armor:'light',r:7,dom:'ground',mines:1},
   guer:{name:'Guerrilla Ambush Squad',cls:'inf',hp:130,spd:50,rng:170,dmg:15,rof:.8,wpn:'gun',aa:1,cost:350,time:6,from:'barracks',armor:'light',r:7,dom:'ground',camo:1,ambush:1,clearGar:1},
-  atk:{name:'Elite AT Hunters',cls:'at',hp:140,spd:44,rng:260,dmg:60,rof:2,wpn:'at',aa:2,cost:550,time:9,from:'barracks',armor:'light',r:7,dom:'ground',camo:1,limit:4},
-  idome:{name:'Iron Dome Battery',cls:'aa',hp:420,spd:78,rng:0,dmg:0,rof:1,cost:1100,time:12,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,intercept:280,limit:2},
-  ew:{name:'EW Jamming Truck',cls:'aa',hp:420,spd:84,rng:0,dmg:0,rof:1,cost:900,time:11,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,jam:280,mwRng:250,limit:2},
-  cbr:{name:'Counter-Battery Radar',cls:'aa',hp:380,spd:84,rng:0,dmg:0,rof:1,cost:800,time:10,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,cbr:1,vis:400,limit:1},
+  atk:{name:'Elite AT Hunters',cls:'at',hp:140,spd:44,rng:260,dmg:60,rof:2,wpn:'at',aa:2,cost:550,time:9,from:'barracks',armor:'light',r:7,dom:'ground',camo:1},
+  idome:{name:'Iron Dome Battery',cls:'aa',hp:420,spd:78,rng:0,dmg:0,rof:1,cost:1100,time:12,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,intercept:280},
+  ew:{name:'EW Jamming Truck',cls:'aa',hp:420,spd:84,rng:0,dmg:0,rof:1,cost:900,time:11,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,jam:280,mwRng:250},
+  cbr:{name:'Counter-Battery Radar',cls:'aa',hp:380,spd:84,rng:0,dmg:0,rof:1,cost:800,time:10,from:'factory',armor:'heavy',r:16,dom:'ground',noAttack:true,cbr:1,vis:400},
   jeep:{name:'Desert Recon Patrol',cls:'aa',hp:280,spd:130,rng:200,dmg:14,rof:.3,wpn:'gun',aa:1,cost:500,time:7,from:'factory',armor:'heavy',r:14,dom:'ground',vis:480},
-  raidlead:{name:'Raid Leader Technical',cls:'aa',hp:360,spd:116,rng:200,dmg:20,rof:.3,wpn:'gun',aa:1,cost:650,time:8,from:'factory',armor:'heavy',r:14,dom:'ground',aura:{t:'raid',r:200},limit:2},
+  raidlead:{name:'Raid Leader Technical',cls:'aa',hp:360,spd:116,rng:200,dmg:20,rof:.3,wpn:'gun',aa:1,cost:650,time:8,from:'factory',armor:'heavy',r:14,dom:'ground',aura:{t:'raid',r:200}},
   inf:{cls:'inf',hp:120,spd:48,rng:150,dmg:11,rof:.8,wpn:'gun',aa:1,cost:150,time:4,from:'barracks',armor:'light',r:7,dom:'ground'},
   at:{cls:'at',hp:110,spd:44,rng:190,dmg:45,rof:2,wpn:'at',aa:2,cost:300,time:6,from:'barracks',armor:'light',r:7,dom:'ground'},
   hacker:{name:'Cyber Team',cls:'hacker',hp:90,spd:46,rng:210,dmg:0,rof:1,cost:400,time:8,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,hack:true},
-  hero:{cls:'hero',hp:420,spd:62,rng:230,dmg:70,rof:1.1,wpn:'snipe',cost:1500,time:20,from:'barracks',armor:'light',r:8,dom:'ground',stealth:true,limit:1},
-  champ:{name:'Hero Squad',cls:'hero',hp:560,spd:58,rng:215,dmg:40,rof:.85,wpn:'gun',aa:1,cost:1800,time:24,from:'barracks',armor:'light',r:8,dom:'ground',limit:1,champ:1},
+  hero:{cls:'hero',hp:420,spd:62,rng:230,dmg:70,rof:1.1,wpn:'snipe',cost:1500,time:20,from:'barracks',armor:'light',r:8,dom:'ground',stealth:true},
+  champ:{name:'Hero Squad',cls:'hero',hp:560,spd:58,rng:215,dmg:40,rof:.85,wpn:'gun',aa:1,cost:1800,time:24,from:'barracks',armor:'light',r:8,dom:'ground',champ:1},
   aa:{cls:'aa',hp:360,spd:92,rng:310,dmg:22,rof:.32,wpn:'flak',aa:2,ground:false,cost:700,time:9,from:'factory',armor:'heavy',r:16,dom:'ground'},
   apc:{name:'Armored Personnel Carrier',cls:'apc',hp:420,spd:106,rng:195,dmg:13,rof:.35,wpn:'gun',aa:1,cost:600,time:8,from:'factory',armor:'heavy',r:15,dom:'ground',cap:4,firePorts:1},
   tank:{cls:'tank',hp:600,spd:86,rng:200,dmg:55,rof:1.6,wpn:'cannon',cost:800,time:10,from:'factory',armor:'heavy',r:17,dom:'ground'},
@@ -5041,7 +5041,7 @@ const BASE={
   minel:{name:'Minelayer',cls:'boat',hp:520,spd:68,rng:0,dmg:0,rof:1,cost:800,time:10,from:'shipyard',armor:'heavy',r:16,dom:'naval',noAttack:1,minelay:1},
   sweep:{name:'Minesweeper',cls:'boat',hp:420,spd:62,rng:0,dmg:0,rof:1,cost:650,time:9,from:'shipyard',armor:'heavy',r:15,dom:'naval',noAttack:1,sweep:1,mdet:260},
   ship:{cls:'ship',sonar:300,hp:1400,spd:48,rng:620,dmg:112,rof:3.5,wpn:'shell',splash:72,minr:110,cost:2200,time:22,from:'shipyard',armor:'heavy',r:26,dom:'naval',door:{rng:240,dmg:12,rof:.2,wpn:'gun',aa:2}},
-  carrier:{name:'Aircraft Carrier',cls:'ship',sonar:300,hp:2400,spd:38,rng:680,dmg:175,rof:5.5,wpn:'bomb',splash:56,minr:110,cost:3400,time:30,from:'shipyard',armor:'heavy',r:32,dom:'naval',limit:1,carrier:1,door:{rng:260,dmg:14,rof:.18,wpn:'gun',aa:2},desc:'Capital flagship: launches real combat strike aircraft sorties up to 680 m away and defends itself with CIWS.'},
+  carrier:{name:'Aircraft Carrier',cls:'ship',sonar:300,hp:2400,spd:38,rng:680,dmg:175,rof:5.5,wpn:'bomb',splash:56,minr:110,cost:3400,time:30,from:'shipyard',armor:'heavy',r:32,dom:'naval',carrier:1,door:{rng:260,dmg:14,rof:.18,wpn:'gun',aa:2},desc:'Capital flagship: launches real combat strike aircraft sorties up to 680 m away and defends itself with CIWS.'},
 };
 const STRUCT={
   hq:{name:'Command HQ',hp:3000,size:90,cost:2000,time:30},
@@ -5054,24 +5054,24 @@ const STRUCT={
   sam:{name:'Anti-Air Missile Site',hp:650,size:34,cost:700,time:7,req:'barracks',rng:400,dmg:80,rof:1.5,wpn:'missile',aa:2,ground:false},
   coast:{name:'Coastal Missile Battery',hp:800,size:34,cost:1000,time:12,req:'barracks',shore:true,rng:580,dmg:175,rof:3.0,wpn:'missile',aa:0,navalOnly:1,sonar:260,desc:'Anti-ship missiles for the shore: hits warships, boats and landing craft (and spots submarines nearby), nothing else. Build it on the coast.'},
   tunnel:{name:'Tunnel Network',hp:900,size:40,cost:600,time:9,req:'barracks',rng:220,dmg:14,rof:.45,wpn:'gun',aa:1},
-  radio:{name:'Radio & TV Station',hp:1100,size:44,cost:1500,time:14,req:'barracks',limit:2,desc:'Not built in Battle (a Conquest building, removed 2026-11-14). Broadcasts to the towns around it: your towns grow more loyal, enemy towns in range grow restless. Unlocks Leaflet Drops on enemy towns. Fragile - bomb the enemy one.'},
+  radio:{name:'Radio & TV Station',hp:1100,size:44,cost:1500,time:14,req:'barracks',desc:'Not built in Battle (a Conquest building, removed 2026-11-14). Broadcasts to the towns around it: your towns grow more loyal, enemy towns in range grow restless. Unlocks Leaflet Drops on enemy towns. Fragile - bomb the enemy one.'},
   uplink:{name:'Strike Center',hp:1800,size:70,cost:2500,time:20,req:'factory'},
   // Supply Depot: a forward drop-off point. Supply trucks unload at the nearest depot or HQ instead of driving home.
   depot:{name:'Supply Depot',hp:1000,size:54,cost:600,time:8,desc:'Supply trucks unload here instead of driving back to the HQ. Build one beside a far supply field.'},
   // Income building: every nation has one (same price and output, national flavour). A slow, steady trickle for
-  // once the supply fields are mined out - $3.5/s for the first, each extra one earns less (max 4).
+  // once the supply fields are mined out - $3.5/s for the first, each extra one earns less (floor 40%).
   // a city building held by infantry (not buildable: created when troops move in)
   garrison:{name:'Garrisoned Building',hp:800,size:36,cost:0,time:1},
-  econ:{name:'Revenue Center',hp:1100,size:58,cost:2000,time:25,req:'factory',inc:3.5,limit:4,desc:'Earns a slow, steady income: $210 a minute for the first, less for each extra one (max 4). Pays for itself in about 10 minutes.'},
-  fort:{name:'Mountain Fortress',hp:5000,size:50,cost:2600,time:30,req:'factory',limit:1,rng:240,dmg:20,rof:.4,wpn:'gun',aa:1,desc:'One per player. A rock-cut bunker that works like a tunnel (units go in and come out of any tunnel) but holds 12 more units. Nothing can damage it except a Bunker Buster.'},
+  econ:{name:'Revenue Center',hp:1100,size:58,cost:2000,time:25,req:'factory',inc:3.5,desc:'Earns a slow, steady income: $210 a minute for the first, less for each extra one. Pays for itself in about 10 minutes.'},
+  fort:{name:'Mountain Fortress',hp:5000,size:50,cost:2600,time:30,req:'factory',rng:240,dmg:20,rof:.4,wpn:'gun',aa:1,desc:'A rock-cut bunker that works like a tunnel (units go in and come out of any tunnel) but holds 12 more units. Nothing can damage it except a Bunker Buster.'},
   bunker:{name:'Bunker',hp:1100,size:46,cost:400,time:8,req:'barracks',cap:5,desc:'Reinforced concrete bunker built by Construction Vehicles. Holds up to 5 infantry who fire out with +20% range and heavy protection. Troops inside are lost if the bunker is destroyed.'},
 };
 /* ---- SPIES & DECOYS (Abdullah 2026-11-05 18:55; orch/reports/politics-intel.md) ---- */
 // Spy: disguised (hidden to the enemy like a stealth unit) until it acts or enemy infantry spots it. Same price for every nation.
-BASE.spy={name:'Infiltrator',cls:'inf',hp:70,spd:52,rng:0,dmg:0,rof:1,cost:1200,time:40,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,stealth:true,spy:true,limit:2,desc:'A plain-clothes operative, not a soldier: cap, dark jacket, a satchel on a strap and a phone at the ear - no uniform and no rifle. Hidden from the enemy until it acts or enemy infantry spots it; while it is hidden you see a small eye above it. Unarmed: select it, pick a job, then right-click a target to capture buildings (6 s), hijack vehicles/warships (2.5 s), steal funds/research, or sabotage.'};
+BASE.spy={name:'Infiltrator',cls:'inf',hp:70,spd:52,rng:0,dmg:0,rof:1,cost:1200,time:40,from:'barracks',armor:'light',r:7,dom:'ground',noAttack:true,stealth:true,spy:true,desc:'A plain-clothes operative, not a soldier: cap, dark jacket, a satchel on a strap and a phone at the ear - no uniform and no rifle. Hidden from the enemy until it acts or enemy infantry spots it; while it is hidden you see a small eye above it. Unarmed: select it, pick a job, then right-click a target to capture buildings (6 s), hijack vehicles/warships (2.5 s), steal funds/research, or sabotage.'};
 // Decoys: inflatable / plywood fakes. They keep the real unit's look, name, size and speed (see stats()) but die in one hit and never fire.
 for(const [k,real,nm,cost] of [['dtank','tank','Decoy Tank',150],['dsam','aa','Decoy SAM Truck',120],['darty','arty','Decoy Artillery',150]])
-  BASE[k]=Object.assign({},BASE[real],{name:nm,hp:1,dmg:0,rng:0,rof:1,aa:0,ground:true,splash:0,minr:0,wpn:undefined,cost,time:5,from:'factory',noAttack:true,fake:real,limit:4});
+  BASE[k]=Object.assign({},BASE[real],{name:nm,hp:1,dmg:0,rng:0,rof:1,aa:0,ground:true,splash:0,minr:0,wpn:undefined,cost,time:5,from:'factory',noAttack:true,fake:real});
 const POL={START:62,SANC_BELOW:38,SANC_MAX:.25,AID_ABOVE:72,AID_MAX:160,AID_EVERY:60,CLEAN_AFTER:45,CLEAN_RATE:.05,COLL:.07,CIVIC:1.5,REF:2,EXT:.025,
   SPY_SPOT:70,SPY_ACT:46,SPY_STEAL:.15,SPY_STEAL_MAX:2000,SPY_CD:80,SPY_SAB_T:75,SPY_CAP_T:6.0,SPY_HIJ_T:2.5,SPY_BRIBE:40,SPY_BRIBE_COST:350,SPY_EXPOSE:12,DEC_SPOT:55,
   RAD_R:1100,RAD_LOY:-.45,RAD_UN:.55,LEAF_COST:300,LEAF_CD:100,LEAF_T:60,LEAF_UN:.9,LEAF_R:3200,
@@ -5596,7 +5596,7 @@ function natFix(f){if(FKEYS.includes(f))return f;if(NATFALL[f])return NATFALL[f]
    matchR(a,b) = exchange ratio dollar for dollar, including who outranges whom; >= MATCH_WIN "beats", <= 1/MATCH_WIN "weak to".
    UNOTE keeps only the tactical notes that are not a counter list. View/UI only: the simulation never reads these. */
 const UNOTE={inf:'Takes 35% less damage in woods or beside buildings; gets suppressed under heavy fire',hacker:'Disables buildings',hero:'Picks off infantry from long range',
-  champ:'Elite squad: tough, accurate, one special ability (see the button when selected) · Only one at a time',harv:'Gathers supply (money)',dozer:'Builds and repairs',
+  champ:'Elite squad: tough, accurate, one special ability (see the button when selected)',harv:'Gathers supply (money)',dozer:'Builds and repairs',
   apc:'Fast 8x8 armored carrier with 4 firing ports: infantry inside shoot out on the move and automatically refill infantry ammo nearby.',
   ammot:'Resupplies nearby friendly units (+15% faster firing while stocked), auto-shuttles back to Supply Depots when low, and can drop a Forward Ammo Pile [E]. Right-click a friendly unit to escort it. Explodes violently if destroyed while loaded!',
   airlift:'Fast transport helicopter with door gunners. Can parachute an Ammo Drop crate [E] onto frontline troops or cut-off Supply Depots.',
@@ -5908,7 +5908,7 @@ function stats(fac,kind){let fm=SC2[fac];if(fm){const r=fm[kind];if(r)return r;}
 function swBattle(){return typeof G!=='undefined'&&!!G&&!!G.battle;}
 function shiaFortX(fac,kind){return SHIA5[fac]&&(kind==='turret'||kind==='tunnel'||kind==='coast'||kind==='fort')&&typeof G==='object'&&G&&G.battle?.6:1;}
 function bstats(fac,kind){const sx=shiaFortX(fac,kind),k=fac+'#'+kind+(kind==='uplink'&&swBattle()?'|B':'')+(sx<1?'|S':'');if(sc[k])return sc[k];const m=FACTIONS[fac].mods||{};const s=Object.assign({},STRUCT[kind]);s.kind=kind;if(kind==='tunnel'&&FACTIONS[fac].post){s.name='Hidden Firing Post';s.hp=600;s.size=34;s.cost=350;s.time=5;s.rng=260;s.dmg=22;s.desc='Small firing post, hidden until it fires. No tunnel network.';}if(kind==='coast'&&COASTN[fac])s.name=COASTN[fac];if(kind==='sam'&&MDN[fac])s.name=MDN[fac];{const X=(XLB[fac]||{})[kind];if(X){for(const q in X)if(s[q]!=null)s[q]*=X[q];s.xl=1;}}
-  if(kind==='econ'&&ECON[fac])s.name=ECON[fac];if(kind==='gen'&&GENN[fac])s.name=GENN[fac];if(kind==='uplink'&&UPLINK[fac])s.name=UPLINK[fac][0];s.hp=Math.round(s.hp*(m.bldHp||1));if(kind==='uplink'&&swBattle())s.cost=SW_COST,s.req=SW_REQ,s.time=40,s.limit=1;s.cost=kind==='econ'||(kind==='uplink'&&swBattle())?s.cost:Math.round(s.cost*(m.cost||1)*sx/25)*25;if(s.dmg)s.dmg*=(m.dmg||1);s.aa=s.aa||0;s.armor='bld';return sc[k]=s;}
+  if(kind==='econ'&&ECON[fac])s.name=ECON[fac];if(kind==='gen'&&GENN[fac])s.name=GENN[fac];if(kind==='uplink'&&UPLINK[fac])s.name=UPLINK[fac][0];s.hp=Math.round(s.hp*(m.bldHp||1));if(kind==='uplink'&&swBattle())s.cost=SW_COST,s.req=SW_REQ,s.time=40;s.cost=kind==='econ'||(kind==='uplink'&&swBattle())?s.cost:Math.round(s.cost*(m.cost||1)*sx/25)*25;if(s.dmg)s.dmg*=(m.dmg||1);s.aa=s.aa||0;s.armor='bld';return sc[k]=s;}
 const BH={gen:22,garrison:18,econ:30,depot:19,tunnel:12,fort:16,bunker:14,radio:30,hq:39,barracks:26,factory:34,airfield:19,shipyard:20,coast:12,turret:12,sam:12,uplink:30};
 function lerpA(a,b,t){let d=b-a;if(d>=Math.PI||d<-Math.PI){d=((d+Math.PI*3)%(Math.PI*2))-Math.PI;if(d<-Math.PI)d+=Math.PI*2;}return a+d*(t>1?1:t);}
 const KINDS=[...Object.keys(BASE),...Object.keys(STRUCT)];
@@ -5971,12 +5971,12 @@ const MW_NAME={hack:{US:'Cyber Command Strike',TR:'Siber Harekat',IL:'Network In
    IL, DE  Merkava Mk4M / Leopard 2A8 with active protection (APS): shrugs off one anti-tank hit per 8 s; costs 8% more.
    RU, CN  Mass armour: a tank with 2+ friendly tanks within 120 m takes 10% less damage.
    UA  FPV Drone Team (fpvt): cheap barracks team, launches short-range one-way FPV drones - vehicles only, 8 drones then resupply.
-   TR  Bayraktar TB2 (tb2): MALE drone from the War Factory, long reach, light guided munitions, 2 max, General rank, can be shot down.
+   TR  Bayraktar TB2 (tb2): MALE drone from the War Factory, long reach, light guided munitions, General rank, can be shot down.
    (IR Shahed Launcher Truck removed 2026-11-15: Iran has the Zolfaghar Missile Launcher, 01f-irbm.js.)
-   KP  KN-25 240 mm Rocket Battery: 12-rocket ripple from the War Factory, long reload, max 3, General rank gate (like the EW truck). */
+   KP  KN-25 240 mm Rocket Battery: 12-rocket ripple from the War Factory, long reload, General rank gate (like the EW truck). */
 const SIGU={krb:1,tb2:1};   /* rank-gated signature vehicles (specLock / tip in 08-ui) */
 const SIG={apsCd:8,massR:120,massN:2,massK:.9,tunAmbT:5,tunAmbK:2/1.5,krbRank:SPEC_RANK};
-BASE.krb=Object.assign({},BASE.arty,{name:'KN-25 240 mm Rocket Battery',rocket:true,ripple:12,rng:400,minr:110,dmg:9,splash:40,rof:9,hp:240,cost:800,time:14,limit:3,desc:'Massed 240 mm rockets: a long ripple of 12 that blankets an area, then a slow reload. Fragile, so hide it behind your lines.'});
+BASE.krb=Object.assign({},BASE.arty,{name:'KN-25 240 mm Rocket Battery',rocket:true,ripple:12,rng:400,minr:110,dmg:9,splash:40,rof:9,hp:240,cost:800,time:14,desc:'Massed 240 mm rockets: a long ripple of 12 that blankets an area, then a slow reload. Fragile, so hide it behind your lines.'});
 {const f=(k,fn)=>{const F=FACTIONS[k];if(F){F.units=F.units||{};fn(F.units);}};
   f('RS',U=>{U.at=Object.assign({},U.at||{},{name:'Kornet Ambush Team',tunAmb:1});});
   for(const k of ['IL','DE'])f(k,U=>{const b=Object.assign({},BASE.tank,U.tank||{});U.tank=Object.assign({},U.tank||{},{aps:SIG.apsCd,name:k==='IL'?'Merkava Mk4M (APS)':'Leopard 2A8 (APS)',cost:Math.round(b.cost*1.08/25)*25});});
@@ -5984,8 +5984,8 @@ BASE.krb=Object.assign({},BASE.arty,{name:'KN-25 240 mm Rocket Battery',rocket:t
   f('KP',U=>{U.krb={};});
   if(FACTIONS.KP)FACTIONS.KP.extra=[...(FACTIONS.KP.extra||[]),'krb'];}
 SPECIAL_TIP.krb=u=>'Massed 240 mm rockets: a ripple of '+(u.ripple||12)+' that blankets an area, then a slow reload. Fragile; keep it behind your lines. Needs General rank.';
-BASE.fpvt={name:'FPV Drone Team',cls:'at',hp:90,spd:46,rng:290,dmg:85,rof:4.2,wpn:'at',aa:0,vehOnly:1,amCap:8,cost:300,time:7,from:'barracks',armor:'light',r:7,dom:'ground',limit:4,desc:'A drone crew: short-range one-way FPV drones that only go for vehicles. 8 drones, then resupply. Fragile and slow to reload.'};
-BASE.tb2={name:'Bayraktar TB2',cls:'heli',hp:150,spd:70,rng:300,dmg:36,rof:1.8,wpn:'at',aa:0,cost:950,time:16,from:'factory',armor:'air',r:12,dom:'air',alt:'low',vis:420,limit:2,desc:'A medium-altitude drone that loiters for a long time and drops light guided munitions on vehicles from afar. Weak armor, so low-flying air defense shoots it down. Needs General rank.'};
+BASE.fpvt={name:'FPV Drone Team',cls:'at',hp:90,spd:46,rng:290,dmg:85,rof:4.2,wpn:'at',aa:0,vehOnly:1,amCap:8,cost:300,time:7,from:'barracks',armor:'light',r:7,dom:'ground',desc:'A drone crew: short-range one-way FPV drones that only go for vehicles. 8 drones, then resupply. Fragile and slow to reload.'};
+BASE.tb2={name:'Bayraktar TB2',cls:'heli',hp:150,spd:70,rng:300,dmg:36,rof:1.8,wpn:'at',aa:0,cost:950,time:16,from:'factory',armor:'air',r:12,dom:'air',alt:'low',vis:420,desc:'A medium-altitude drone that loiters for a long time and drops light guided munitions on vehicles from afar. Weak armor, so low-flying air defense shoots it down. Needs General rank.'};
 {const f=(k,fn)=>{const F=FACTIONS[k];if(F){F.units=F.units||{};fn(F.units);}};
   f('UA',U=>{U.fpvt={};});f('TR',U=>{U.tb2={};});
   for(const [k,x] of [['UA','fpvt'],['TR','tb2']])if(FACTIONS[k])FACTIONS[k].extra=[...(FACTIONS[k].extra||[]),x];}
@@ -6003,7 +6003,7 @@ SPECIAL_TIP.fpvt=u=>'Short-range FPV drones that only attack vehicles. '+(u.amCa
   U.at={name:'RPG Ambush Team',hp:105,rng:185,dmg:44,cost:275,desc:'RPG gunners that wait in rubble and strike vehicles from close range.'};
   U.atk={name:'ATGM Team',hp:120,cost:475,desc:'Guided anti-tank missiles from a hidden position, longer reach than an RPG.'};
   U.mortar={name:'Mortar Team',cost:425,desc:'Light mortar team that lobs shells from behind buildings.'};
-  U.hero={name:'Sniper Team',hp:130,cost:700,time:14,limit:2,desc:'Marksman and spotter; hidden until they fire.'};
+  U.hero={name:'Sniper Team',hp:130,cost:700,time:14,desc:'Marksman and spotter; hidden until they fire.'};
   U.tank={name:'Armed Technical',hp:320,spd:114,rng:200,dmg:22,rof:.3,wpn:'gun',aa:1,cost:450,time:6,desc:'Pickup truck with a heavy machine gun. Fast and cheap, but any real armor kills it.'};
   U.aa={name:'ZU-23 Technical',hp:260,spd:108,cost:400,desc:'Pickup with a twin 23 mm gun: shoots down low aircraft and drones, and rakes infantry.'};
   U.apc={name:'Armored Troop Technical',hp:320,spd:114,cost:480,time:7,desc:'Up-armored troop carrier: holds 4 infantry who shoot from firing ports on the move.'};
@@ -6042,25 +6042,25 @@ function bmLaunch(src,t,dmg,splash){const d=Math.hypot(t.x-src.x,t.y-src.y),ft=+
 BASE.overlord = {
   name: 'Super-Heavy Command Tank', cls: 'tank', hp: 2400, spd: 34, rng: 255, dmg: 145, rof: 1.45,
   splash: 24, wpn: 'cannon', cost: 3400, time: 34, from: 'factory', armor: 'heavy', r: 20,
-  dom: 'ground', limit: 1, boss: 1, bossKind: 'overlord', firePorts: 1, cap: 0,
+  dom: 'ground', boss: 1, bossKind: 'overlord', firePorts: 1, cap: 0,
   desc: 'Twin-barrel super-heavy tank. Pick one permanent roof upgrade: Battle Bunker, SAM Pod, or Command Tower.'
 };
 BASE.ac130 = {
   name: 'AC-130 Heavy Gunship', cls: 'heli', hp: 1650, spd: 72, rng: 320, dmg: 160, rof: 1.3,
   splash: 52, wpn: 'shell', cost: 3200, time: 32, from: 'airfield', armor: 'air', r: 24,
-  dom: 'air', alt: 'high', limit: 1, boss: 1, bossKind: 'ac130', orbit: 1,
+  dom: 'air', alt: 'high', boss: 1, bossKind: 'ac130', orbit: 1,
   desc: 'Circled heavy fire-support gunship. Orbits an area hammering ground forces with 105mm shells and 30mm bursts.'
 };
 BASE.dcarrier = {
   name: 'Heavy Drone-Carrier Truck', cls: 'arty', hp: 1350, spd: 46, rng: 220, dmg: 24, rof: 0.9,
   wpn: 'gun', aa: 1, cost: 2900, time: 28, from: 'factory', armor: 'heavy', r: 18,
-  dom: 'ground', limit: 1, boss: 1, bossKind: 'dcarrier',
+  dom: 'ground', boss: 1, bossKind: 'dcarrier',
   desc: 'Armored drone carrier with self-defense gun. Launches a full wave of 8 fast attack drones on a 45 s cooldown.'
 };
 BASE.c17 = {
   name: 'Heavy Cargo Plane', cls: 'heli', hp: 980, spd: 135, rng: 0, dmg: 0, rof: 1,
   cost: 1800, time: 16, from: 'airfield', armor: 'air', r: 24, dom: 'air', alt: 'high',
-  noAttack: 1, cap: 8, carryVeh: 1, heavylift: 1, airdrop: 1, limit: 2,
+  noAttack: 1, cap: 8, carryVeh: 1, heavylift: 1, airdrop: 1,
   desc: 'Strategic cargo jet carrying up to 8 troops or 2 tanks. Parachute-drops cargo right behind enemy lines.'
 };
 BASE.btrain = {
@@ -8406,9 +8406,9 @@ function hiddenNow(e,anySmk){if((e.detT||0)>G.t)return false;if(e.isB)return (is
 /* ---------- production, research, building ---------- */
 function unitCount(team,kind){let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&e.team===team&&e.kind===kind)n++;}const Q=qItems(G.teams[team],BASE[kind].from);for(let i=0;i<Q.length;i++)if(Q[i].kind===kind)n++;return n;}
 /* Population cap (Battle, Generals-style): infantry 1, light vehicles 2, tanks/heavy 3, aircraft 3 (small drones 1), boats 2, ships 3. Supply trucks and construction vehicles are free. Derived from live units + queues, so it needs no saved state and stays identical on host, clients and after a checkpoint. */
-const POP_CAP=300,POP_CAP_SMALL=500;   /* Abdullah 2026-11-14 14:38 "Raise unit cap to 300"; 2026-11-19 05:58 500 per player in battles of up to 4 players (8 players at 500 not smooth yet) */
+const POP_CAP=Infinity,POP_CAP_SMALL=Infinity;   /* Abdullah 2026-12-20: remove all building/unit caps except leaders */
 function popOf(s){if(!s||s.cls==='harv'||s.cls==='dozer')return 0;if(s.dom==='air')return s.uav?2:s.cls==='drone'?1:3;if(s.dom==='naval')return s.cls==='boat'?2:3;if(isInf(s))return 1;return(s.cls==='tank'||s.cls==='arty'||s.cost>=800)?3:2;}
-function popCap(){if(!G||!G.battle)return Infinity;let n=0;const ts=G.teams;for(let i=0;i<ts.length;i++)if(!ts[i].reb&&!ts[i].neutral)n++;return n<=4?POP_CAP_SMALL:POP_CAP;}   /* players = team slots (not the rebel team), fixed at game start: same on host, clients, servers, saves, migration */
+function popCap(){return Infinity;}   /* Abdullah 2026-12-20: no global unit cap */
 function popUsed(team,noQ){const T=G.teams[team];let n=0;const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(!e.isB&&!e.dead&&e.team===team&&!e.popFree)n+=popOf(e.s);}if(!noQ){vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.team===team&&b.built>=1&&!b.dead&&b.q)for(let j=0;j<b.q.length;j++)n+=popOf(stats(b.ofac||T.fac,b.q[j].kind));}}return n;}
 function popFull(T,kind,noQ,fac){const c=popCap();if(c===Infinity)return false;return popUsed(T.id,noQ)+popOf(stats(fac||T.fac,kind))>c;}
 function popWarn(T){if(T.ai)return;if((T._popMsg||-99)>G.t-8)return;T._popMsg=G.t;log(T.id,'Unit limit reached ('+popCap()+').','w');}
@@ -10001,8 +10001,9 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   const wantAir=!!DIFF[T.ai.d??1].air&&!thin&&G.t>300&&done(id,'airfield')&&armyN>=10&&airN<Math.max(1,Math.min(Math.round(3*(G.bs||1)),Math.floor(armyN/8)));let aSv=0;
   const catOrd=wantAir?_AI_CAT_R:wantVeh?_AI_CAT_A:_AI_CAT_B;
   const persMix=aiPers(T).mix;
+  const _AI_ONCE={cbr:1,overlord:1,ac130:1,dcarrier:1,carrier:1,hero:1,cleric:1,idome:2,ew:2,recon:2,officer:2,commissar:2,raidlead:2,tb2:2,medic:3,sapper:3,mortar:3,krb:3,atgm:4,saka:4,atk:4,fpvt:4};
   for(let coi=0;coi<4;coi++){const cat=catOrd[coi],qb=qPick(id,cat);if(!qb||(qb.q?qb.q.length:0)>=Math.ceil(DIFF[T.ai.d??1].q*(G.bs||1)))continue;const qbFac=(qb.ofac&&FACTIONS[qb.ofac])?qb.ofac:T.fac,RQ=qbFac===T.fac?R:roster(qbFac),rCat=RQ[cat];
-    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot'||k==='c17')continue;const sk=stats(qbFac,k);if(sk.limit&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
+    let on=0,hasBmt=false;for(let i=0;i<rCat.length;i++){const k=rCat[i];if(k==='champ'||k==='spy'||BASE[k].fake)continue;if(k==='hacker'&&(uc.hacker||0)>=3)continue;if(k==='lander'||k==='airlift'||k==='ammot'||k==='c17')continue;if(_AI_ONCE[k]&&(uc[k]||0)>=1)continue;if((k==='uav'||k==='bmt')&&(uc[k]||0)>=2)continue;if(k==='bmt')hasBmt=true;_AI_OPTS[on++]=k;}
     _AI_OPTS.length=on;let opts=hasBmt?_AI_OPTS.filter(k=>k!=='bmt'||T.credits>2600):_AI_OPTS;
     if(cat==='factory'){if(enemyAir>=2){opts.unshift('aa','aa');}else{let w=0;for(let i=0;i<opts.length;i++){const k=opts[i];if(k!=='aa'||simRand()<.2)opts[w++]=k;}opts.length=w;}
       if(DC.barrage&&opts.includes('arty')&&(uc.arty||0)<Math.min(Math.round(8*(G.bs||1)),Math.max(2,Math.round(armyN*.2))))opts.unshift('arty','arty','arty');
@@ -10522,7 +10523,7 @@ function incMul(T){return (T.sanc>G.t?(T.upg.smug?.92:.8):1)*econUp(T.fac)*(type
 let _EC_PER=new Uint16Array(16);
 function econTick(dt){G.ecT=(G.ecT||0)+dt;if(G.ecT<2)return;G.ecT-=2;smugTick();for(let i=0;i<G.teams.length;i++){const T=G.teams[i];if(T.sanc>G.t&&T.upg.smug&&!T.dummy)T.credits+=6;}  // smuggling trickle: 3 cash/s while sanctioned
 vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Uint16Array(tn));per.fill(0,0,tn);const B=G.vsB;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.kind!=='econ'||b.built<1)continue;const k=++per[b.team];const T=G.teams[b.team];if(T.dummy)continue;
-  const v=b.s.inc*2*(ECON_RATE[k-1]||0)*((b.dis||0)>G.t?0:1)*incMul(T);b.acc=(b.acc||0)+v;const w=Math.floor(b.acc);if(w>0){b.acc-=w;T.credits+=w;}}}
+  const v=b.s.inc*2*ECON_RATE[Math.min(k-1,ECON_RATE.length-1)]*((b.dis||0)>G.t?0:1)*incMul(T);b.acc=(b.acc||0)+v;const w=Math.floor(b.acc);if(w>0){b.acc-=w;T.credits+=w;}}}
 
 /* ---------- Test Range: unlimited money, everything unlocked and fast to build, and a passive target enemy ---------- */
 function sbSpot(team,kind,anchor,r0,r1){for(let k=0;k<160;k++){const a=simRnd(0,6.28),r=simRnd(r0,r1),x=anchor.x+Math.cos(a)*r,y=anchor.y+Math.sin(a)*r;if(validSpot(team,kind,x,y))return[x,y];}return null;}
@@ -10707,9 +10708,8 @@ function aiWalls(){}
 
 function heroOk(team,s){const T=G.teams[team];
   if(T.rank<HERO_RANK){if(!T.ai)log(team,`${s.name} unlock at general rank ${HERO_RANK}.`,'w');return false;}
-  if((T.hrb||0)>G.t){if(!T.ai)log(team,`A new ${s.name} can be trained in ${rebuyFmt(T.hrb-G.t)}.`,'w');return false;}
   return true;}
-function heroFell(e){const T=G.teams[e.team];if(!T)return;T.hrb=G.t+HERO_REBUY;log(e.team,`${e.s.name} lost. A new squad can be trained in ${rebuyFmt(HERO_REBUY)}.`,'bad');}
+function heroFell(e){const T=G.teams[e.team];if(!T)return;log(e.team,`${e.s.name} lost.`,'bad');}
 function heroSpawned(u){u.habT=G.t+20;if(G.t>5)log(u.team,`${u.s.name} ready.`,'r:hero',u.x,u.y);}
 
 /* nearest enemy (seen by us) matching f within R of (x,y) */
@@ -16520,7 +16520,7 @@ function scafMeshGeo(sw,sh){sw=Math.round(sw);sh=Math.round(sh);const k=sw+'|'+s
 function makeScaf(sw,sh){const g=new THREE.Group(),m=mesh(scafMeshGeo(sw,sh));m.castShadow=false;m.receiveShadow=false;g.add(m);g.add(new THREE.LineSegments(scafGeo(sw,sh),scafMat()));g.traverse(c=>{c.userData.noRig=1;});return g;}
 function scafMat(){return SCAFM||(SCAFM=new THREE.LineBasicMaterial({color:0x8f8b80,transparent:true,opacity:.85}));}
 function mesh(g){const m=new THREE.Mesh(g,MAT.std);m.castShadow=true;m.receiveShadow=true;return m;}
-function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&typeof t10MakeModel==='function'){const t10m=t10MakeModel(e);if(t10m)return t10m;}if(!e.isB&&e.s&&e.s.fake&&e.kind!==e.s.fake){const q=Object.create(e);q.kind=e.s.fake;const o=makeObj(q);if(o){o.userData.fakeOf=e.kind;return o;}}if(!e.isB){const mo=modelFor(e);if(mo)return mo;}const T=G.teams[e.team],f=T.fac,k=e.kind,o=new THREE.Group();o.userData.parts={};const P=o.userData.parts;
+function makeObj(e){mats();if(e.kind==='cleric')return leaderObj(e);if(!e.isB&&typeof t10MakeModel==='function'){const t10m=t10MakeModel(e);if(t10m){if(typeof rigbAdopt==='function')rigbAdopt(t10m);SCN.add(t10m);return t10m;}}if(!e.isB&&e.s&&e.s.fake&&e.kind!==e.s.fake){const q=Object.create(e);q.kind=e.s.fake;const o=makeObj(q);if(o){o.userData.fakeOf=e.kind;return o;}}if(!e.isB){const mo=modelFor(e);if(mo)return mo;}const T=G.teams[e.team],f=T.fac,k=e.kind,o=new THREE.Group();o.userData.parts={};const P=o.userData.parts;
   const add=(part,parent=o)=>{const m=mesh(geoFor(k,f,T,part));parent.add(m);P[part]=m;return m;};
   if(e.isB){const eS=k==='garrison'?e:Object.assign(Object.create(e),{size:e.size/BSC});const meY=k==='shipyard'&&MEFAC.has(f),mb=(k==='airfield'||k==='uplink'||meY)?false:bldModel(eS,o,T);if(mb){}else if(k==='hq'){add('main');const d=add('dish');d.position.set(14,48,14);}else if(k==='turret'||k==='sam'||k==='coast'||k==='tunnel'||k==='fort'){add('main');const g=add('gun');if(k==='fort')g.position.set(0,14.5,20.5);else g.position.y=k==='tunnel'?4:6;}
     else if(k==='shipyard'){add('main');if(!(meY&&bldModel(eS,o,T))){const c=add('crane');c.position.set(22,5,22);}}else if(k==='uplink'){add('main');const m=add('missile');m.position.y=4;m.userData.noRig=1;const a=mesh(geoFor(k,f,T,'door')),b=mesh(geoFor(k,f,T,'door'));const HY=UPHY[(UPLINK[f]||[])[1]]||27.5;a.position.set(-9,HY,0);b.position.set(9,HY,0);b.rotation.y=Math.PI;a.userData.noRig=1;b.userData.noRig=1;o.add(a);o.add(b);P.da=a;P.db=b;P.hy=HY-27.5;}
@@ -23902,7 +23902,7 @@ const ICON_SVG={"atk": "<svg viewBox='0 0 48 48' fill='none' stroke='#ff6a50' st
 const ORDK={sig:'',node:null};
 function teamPassiveInc(team){if(!G||!G.teams||!G.teams[team])return 0;const T=G.teams[team];if(T.out||T.dummy)return 0;const im=typeof incMul==='function'?incMul(T):1,bs=G.bs||1;let tot=0;
   for(const o of (G.oil||[])){if(o.dead||o.pw||o.owner!==team||(o.res0&&o.res<=0))continue;if(o.tb){if(typeof TB!=='undefined'&&TB[o.tb]&&TB[o.tb].inc)tot+=Math.round(TB[o.tb].inc*bs*im/2);}else tot+=Math.round(14*((T.F&&T.F.mods&&T.F.mods.oil)||1)*bs*im/2);}
-  let ek=0;for(const e of (G.ents||[])){if(e.dead||e.team!==team)continue;if(e.isB){if(e.kind==='econ'&&e.built>=1){ek++;const es=e.s||bstats(T.fac,'econ');if(es)tot+=es.inc*(ECON_RATE[ek-1]||0)*((e.dis>G.t||e.disv)?0:1)*im;}}
+  let ek=0;for(const e of (G.ents||[])){if(e.dead||e.team!==team)continue;if(e.isB){if(e.kind==='econ'&&e.built>=1){ek++;const es=e.s||bstats(T.fac,'econ');if(es)tot+=es.inc*ECON_RATE[Math.min(ek-1,ECON_RATE.length-1)]*((e.dis>G.t||e.disv)?0:1)*im;}}
     else if(e.kind==='hacker'&&(e.still>2||(MODE==='client'&&e.hacking&&!(e.order&&e.order.type==='hack'))))tot+=4;}
   if(T.sanc>G.t&&T.upg&&T.upg.smug)tot+=3;
   for(const m of (G.smugs||[])){if(m.team!==team||m.t<=G.t)continue;const e=G.byId&&G.byId.get(m.id);if(e&&!e.dead&&typeof powLvVal==='function')tot+=Math.round(powLvVal('smug','inc',m.lv,16)*(T.sanc>G.t?1.5:1)*bs)/2;}
@@ -23910,12 +23910,12 @@ function teamPassiveInc(team){if(!G||!G.teams||!G.teams[team])return 0;const T=G
   if(typeof asymPassiveRate==='function'&&G.teams[team])tot+=asymPassiveRate(G.teams[team]);
   return Math.round(tot);}
 function _objSig(o){let s='';if(o)for(const k in o)s+=k+':'+o[k]+';';return s;}
-function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden||G.over||(CTIP.b.dataset.tab&&CTIP.b.dataset.tab!==TAB)))ctipHide();try{idTick();}catch(e){}qpUpdate();renderSquads();renderAllies();const T=G.teams[ME];dozerTab();sancBanner(T);mournBanner(T);sbPanel();{const fn=$('facname'),k=T.F.name+'|'+innerWidth+'|'+innerHeight;if(fn.dataset.k!==k){fn.dataset.k=k;plateHome(fn);fn.textContent=T.F.name;fn.title=T.F.name;fitText(fn,11);}if(fn.dataset.col!==T.color){fn.dataset.col=T.color;fn.style.color=T.color;}}{const inc=!G.sandbox?teamPassiveInc(ME):0;const cr=$('credits'),ct=G.sandbox&&ME===0?(innerWidth<561?'∞':'∞ Unlimited'):'$'+Math.floor(T.credits).toLocaleString()+(inc>0?' (+$'+inc+'/s)':'');if(cr.textContent!==ct)cr.textContent=ct;const cTip=G.sandbox&&ME===0?'Test range: unlimited funds.':'Cash & passive income'+(inc>0?' (+$'+inc+'/s from towns, oil derricks, quarries, mines, revenue centers & hackers)':'')+'. Earn cash from Supply Piles, Towns, Oil Derricks, Quarries, Mines & Revenue Centers.';if(cr.title!==cTip)cr.title=cTip;let pe=$('popCap');if(popCap()===Infinity){if(pe&&pe.textContent)pe.textContent='';}else if(cr){if(!pe){pe=document.createElement('span');pe.id='popCap';pe.style.cssText='font-size:12px;margin-left:10px;font-weight:600;white-space:nowrap';pe.title='Unit limit: infantry 1, light vehicles 2, tanks and heavy vehicles 3, aircraft 3. Supply trucks and construction vehicles are free. Limit: 500 per player in battles of up to 4 players, 300 with 5-8.';cr.parentNode.insertBefore(pe,cr.nextSibling);}const u=popUsed(ME,1),c=popCap(),pt='units '+u+'/'+c,pc=u>=c?'#ff8a78':u>=c*.9?'#ffd27a':'#cfd8dc';if(pe.textContent!==pt)pe.textContent=pt;if(pe.dataset.col!==pc){pe.dataset.col=pc;pe.style.color=pc;}}}
+function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden||G.over||(CTIP.b.dataset.tab&&CTIP.b.dataset.tab!==TAB)))ctipHide();try{idTick();}catch(e){}qpUpdate();renderSquads();renderAllies();const T=G.teams[ME];dozerTab();sancBanner(T);mournBanner(T);sbPanel();{const fn=$('facname'),k=T.F.name+'|'+innerWidth+'|'+innerHeight;if(fn.dataset.k!==k){fn.dataset.k=k;plateHome(fn);fn.textContent=T.F.name;fn.title=T.F.name;fitText(fn,11);}if(fn.dataset.col!==T.color){fn.dataset.col=T.color;fn.style.color=T.color;}}{const inc=!G.sandbox?teamPassiveInc(ME):0;const cr=$('credits'),ct=G.sandbox&&ME===0?(innerWidth<561?'∞':'∞ Unlimited'):'$'+Math.floor(T.credits).toLocaleString()+(inc>0?' (+$'+inc+'/s)':'');if(cr.textContent!==ct)cr.textContent=ct;const cTip=G.sandbox&&ME===0?'Test range: unlimited funds.':'Cash & passive income'+(inc>0?' (+$'+inc+'/s from towns, oil derricks, quarries, mines, revenue centers & hackers)':'')+'. Earn cash from Supply Piles, Towns, Oil Derricks, Quarries, Mines & Revenue Centers.';if(cr.title!==cTip)cr.title=cTip;let pe=$('popCap');if(cr){if(!pe){pe=document.createElement('span');pe.id='popCap';pe.style.cssText='font-size:12px;margin-left:10px;font-weight:600;white-space:nowrap';cr.parentNode.insertBefore(pe,cr.nextSibling);}const u=popUsed(ME,1),c=popCap(),noCap=c===Infinity,pt=noCap?'units '+u:'units '+u+'/'+c,pc=noCap?'#cfd8dc':u>=c?'#ff8a78':u>=c*.9?'#ffd27a':'#cfd8dc',pTip=noCap?'Active units (no cap).':'Unit limit: infantry 1, light vehicles 2, tanks and heavy vehicles 3, aircraft 3. Supply trucks and construction vehicles are free.';if(pe.title!==pTip)pe.title=pTip;if(pe.textContent!==pt)pe.textContent=pt;if(pe.dataset.col!==pc){pe.dataset.col=pc;pe.style.color=pc;}}}
   if(typeof vsLists==='function')vsLists();const _bList=G.vsB||G.ents;
   for(const k of BUILD_ORDER){const s=bstats(T.fac,k),ok=reqMet(ME,k);if(!bldAllowed(T.fac,k)){if(k==='gen'){const hb=$('b_'+k);if(hb&&!hb.hidden)hb.hidden=true;continue;}setBtn('b_'+k,{dis:true,cost:'Not available',title:k==='econ'?'Conquest: towns and hamlets pay the money - capture them and set their tax.':false?'The Mountain Fortress now lives on the grand map (pre-built for the defender).':'This faction has no air force'});continue;}let lim=false;if(s.limit){let cnt=0;for(let i=0;i<_bList.length;i++){const e=_bList[i];if(!e.dead&&e.isB&&e.team===ME&&e.kind===k&&++cnt>=s.limit){lim=true;break;}}}setBtn('b_'+k,{dis:!ok||T.credits<s.cost||lim,cost:lim?'Max '+s.limit:'$'+s.cost,on:G.place===k,title:(pwNeed(k)?(pwNeed(k)<0?`Gives power: ${-pwNeed(k)}. `:`Needs power: ${pwNeed(k)}. `):'')+(ok?(STRUCT[k].desc||(STRUCT[k].shore?'Place on the shore':'')):`Requires ${STRUCT[STRUCT[k].req].name}`)});}
   const selProd=typeof pqSel==='function'?pqSel():[];
   for(const k of allUnits(T.fac)){const s=stats(T.fac,k),selB=selProd.filter(b=>b.kind===s.from&&!(b.ofac&&b.ofac!==T.fac)),pool=selB.length?selB:prodBlds(ME,s.from),has=selB.length>0||done(ME,s.from);let n=0,first=0;for(const b of pool){if(!b.q||!b.q.length)continue;for(const x of b.q)if(x.kind===k)n++;const q=b.q[0];if(q&&q.kind===k)first=Math.max(first,q.p!=null&&MODE==='client'?q.p:q.t/prodTime(T,s));}
-    const lk=specLock(T,k);const ldDead=k==='cleric'&&!!T.ldDead;const rbw=k==='cleric'&&(ldDead||(T.rebuy||0)>G.t)?(ldDead?-1:Math.ceil(T.rebuy-G.t)):k==='champ'&&(T.hrb||0)>G.t?Math.ceil(T.hrb-G.t):0;const ldTip=k==='cleric'&&typeof LD_TIPS==='object'&&LD_TIPS[T.fac]?LD_TIPS[T.fac].p+' Only one per battle — losing him is permanent. ':'';setBtn('u_'+k,{dis:lk||!has||rbw!==0||(T.credits<s.cost&&!n),cost:ldDead?'Fallen':rbw>0?'Wait '+rebuyFmt(rbw):lk?`General rank ${k==='champ'?HERO_RANK:SPEC_RANK}`:k===T.F.special?'$'+s.cost+(T.rank>=6?' · Elite':T.rank>=4?' · Veteran':''):'$'+s.cost,q:n?'×'+n:'',p:first,title:(ldDead?`${s.name} has fallen and cannot be replaced this battle. `:rbw>0?`A new leader can be chosen in ${rebuyFmt(rbw)}. `:'')+(lk?(k==='champ'?`Unlocks at general rank ${HERO_RANK}. `:`Unlocks at general rank ${SPEC_RANK}; gets Veteran (+20%) at rank 4 and Elite (+40%) at rank 6. `):'')+(k==='champ'&&s.hab&&HAB[s.hab]?`Ability: ${HAB[s.hab].n} - ${HAB[s.hab].d} Cooldown ${HERO_CD} s; press E. Only one alive; ${HERO_REBUY} s wait after it falls. `:'')+ldTip+(has?'':`Requires ${STRUCT[s.from].name}. `)+(k===T.F.special&&SPECIAL_TIP[k]?SPECIAL_TIP[k](s)+' ':'')+(UNOTE[k]||UNOTE[s.cls]||'')});}
+    const lk=specLock(T,k);const ldDead=k==='cleric'&&!!T.ldDead;const rbw=k==='cleric'&&(ldDead||(T.rebuy||0)>G.t)?(ldDead?-1:Math.ceil(T.rebuy-G.t)):0;const ldTip=k==='cleric'&&typeof LD_TIPS==='object'&&LD_TIPS[T.fac]?LD_TIPS[T.fac].p+' Only one per battle — losing him is permanent. ':'';setBtn('u_'+k,{dis:lk||!has||rbw!==0||(T.credits<s.cost&&!n),cost:ldDead?'Fallen':rbw>0?'Wait '+rebuyFmt(rbw):lk?`General rank ${k==='champ'?HERO_RANK:SPEC_RANK}`:k===T.F.special?'$'+s.cost+(T.rank>=6?' · Elite':T.rank>=4?' · Veteran':''):'$'+s.cost,q:n?'×'+n:'',p:first,title:(ldDead?`${s.name} has fallen and cannot be replaced this battle. `:rbw>0?`A new leader can be chosen in ${rebuyFmt(rbw)}. `:'')+(lk?(k==='champ'?`Unlocks at general rank ${HERO_RANK}. `:`Unlocks at general rank ${SPEC_RANK}; gets Veteran (+20%) at rank 4 and Elite (+40%) at rank 6. `):'')+(k==='champ'&&s.hab&&HAB[s.hab]?`Ability: ${HAB[s.hab].n} - ${HAB[s.hab].d} Cooldown ${HERO_CD} s; press E. `:'')+ldTip+(has?'':`Requires ${STRUCT[s.from].name}. `)+(k===T.F.special&&SPECIAL_TIP[k]?SPECIAL_TIP[k](s)+' ':'')+(UNOTE[k]||UNOTE[s.cls]||'')});}
   for(const k of upgList(T.fac)){const U=UPG[k],r=T.rq[U.at],mine=r&&r.key===k;const rq=U.req&&!T.upg[U.req];setBtn('g_'+k,{dis:T.upg[k]||!done(ME,U.at)||rq||(!!r&&!mine)||T.credits<U.cost&&!mine,done:T.upg[k],cost:T.upg[k]?'Researched':mine?'Researching…':'$'+U.cost,p:mine?r.t/U.time:0,title:!done(ME,U.at)?`Requires ${STRUCT[U.at].name}`:rq?`Requires ${UPG[U.req].name}`:''});}
   docUI(T);const pts=T.rank-T.spent;for(const k in POWERS){const P=powInfo(k,T.fac),w=T.pw[k];const lv=w?(w.lv||1):0;setBtn('p_'+k,{dis:w?true:pts<powLvCost(k,0),done:!!w,on:G.aim===k,cost:w?('Lv '+lv+' · '+(P.passive?'Active':'use it on the side rail'+(POW_KEY[k]?' ['+POW_KEY[k].toUpperCase()+']':''))):`Unlock · ${powLvCost(k,0)} point${powLvCost(k,0)>1?'s':''}`});{const pb=$('p_'+k);if(pb){const nxv=w?powNext(k,lv):'Level 2: '+powNext(k,1)+'. Level 3: '+powNext(k,2);if(pb.dataset.nx!==nxv)pb.dataset.nx=nxv;}}
     {const b=$('pu_'+k);if(b){const c=lv>=1&&lv<3?powLvCost(k,lv):0;const dv=c?'':'none';if(b.style.display!==dv){b.style.display=dv;if(c)fitBtnNames();}if(c)setBtn('pu_'+k,{dis:pts<c,cost:`To level ${lv+1} · ${c} points`});}}}
@@ -30266,8 +30266,11 @@ function t10FireAim(k, w) {
   else if (k === 't10_hijack' && tgt && !tgt.isB) doAct({ t: 't10', op: 'hijack', ids: uIds, tid: tgt.id });
   else if (k === 't10_cap' && tgt && tgt.isB) doAct({ t: 't10', op: 'capBld', ids: uIds, tid: tgt.id });
   else if (k === 't10_dw') {
-    const dc = sel.find(u => !u.isB && u.team === ME && !u.dead && u.kind === 'dcarrier');
-    if (dc) doAct({ t: 't10', op: 'droneWave', tid: dc.id, x: w.x, y: w.y });
+    const dcs = sel.filter(u => !u.isB && u.team === ME && !u.dead && u.kind === 'dcarrier');
+    const rdy = dcs.filter(u => (u.dwCd || 0) <= G.t);
+    for (const u of (rdy.length ? rdy : dcs.slice(0, 1))) {
+      doAct({ t: 't10', op: 'droneWave', tid: u.id, x: w.x, y: w.y });
+    }
   } else if (k === 't10_drop') {
     const tr = sel.find(u => !u.isB && u.team === ME && !u.dead && u.s && u.s.airdrop);
     if (tr) doAct({ t: 't10', op: 'airdrop', tid: tr.id, x: w.x, y: w.y });
@@ -30412,7 +30415,8 @@ function _t10UiTick() {
   const hasHijack = sel.some(u => !u.isB && (u.kind === 'hero' || u.kind === 'champ' || u.kind === 'spy'));
   const hasInfCap = sel.some(u => !u.isB && ((u.s && isInf(u.s) && !u.s.noAttack) || u.kind === 'spy'));
   const ov = sel.find(u => !u.isB && u.kind === 'overlord' && !u.bossAdd);
-  const dc = sel.find(u => !u.isB && u.kind === 'dcarrier');
+  const dcs = sel.filter(u => !u.isB && u.kind === 'dcarrier');
+  const dc = dcs.length ? dcs.reduce((a, b) => (a.dwCd || 0) <= (b.dwCd || 0) ? a : b) : null;
   const tr = sel.find(u => !u.isB && u.s && u.s.airdrop && u.cargo && u.cargo.length);
   const hq = sel.find(b => b.isB && (b.kind === 'hq' || b.kind === 'uplink'));
   const fac = sel.find(b => b.isB && b.kind === 'factory');
@@ -38707,6 +38711,7 @@ function _t10Merge(list) {
 }
 
 function _t10MatVC() {
+  if (typeof MAT !== 'undefined' && MAT.std) return MAT.std;
   if (_T10_MAT.vc) return _T10_MAT.vc;
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, metalness: 0.34 });
   m.userData.gcKeep = 1;
@@ -38717,16 +38722,48 @@ function t10MakeModel(e) {
   if (!e || e.isB) return null;
   const k = e.kind;
   if (k !== 'overlord' && k !== 'ac130' && k !== 'dcarrier' && k !== 'c17' && k !== 'btrain') return null;
+  if (typeof mats === 'function') mats();
   const T = (typeof G !== 'undefined' && G && G.teams && G.teams[e.team]) || { color: '#5a7890', fac: 'US' };
   const col = T.color || '#5a7890';
   const g = new THREE.Group();
+  const body = new THREE.Group();
+  g.add(body);
   g.userData.parts = {};
   g.userData.t10k = k;
-  const tmKey = 'tm_' + col;
-  const tmMat = _t10Mat(tmKey, col, 0.55, 0.25);
+  g.userData.model = true;
+  g.userData.ofac = e.ofac || '';
   const vcMat = _t10MatVC();
+  const bandG = (name, w, h, d, x, y, z) => _t10Geo(name + '_' + col, () => _t10Merge([
+    { t: 'box', w, h, d, x, y, z, c: col }
+  ]));
+  const addGroundDecals = (ringSz) => {
+    if (typeof decal !== 'function') return;
+    const ring = decal('ringV', new THREE.Color(col));
+    ring.scale.setScalar(ringSz);
+    ring.position.y = 1.2;
+    g.add(ring);
+    g.userData.parts.tring = ring;
+    const bs = ringSz * 0.62;
+    const bl = decal('blob');
+    bl.scale.set(bs, 1, bs);
+    bl.position.y = 0.35;
+    g.add(bl);
+    const lp = decal('lamp');
+    lp.scale.set(bs * 1.9, 1, bs * 1.05);
+    lp.position.set(bs * 1.35, 0.5, 0);
+    g.add(lp);
+  };
+  const addAirShadow = (bs) => {
+    if (typeof decal !== 'function') return;
+    const sh = decal('blob');
+    sh.scale.set(bs * 1.15, 1, bs * 0.95);
+    sh.userData.bScale = bs;
+    g.add(sh);
+    g.userData.parts.ashadow = sh;
+  };
 
   if (k === 'overlord') {
+    body.scale.setScalar(2.65);
     const hullG = _t10Geo('ov_hull', () => _t10Merge([
       // Heavy wide tracks
       { t: 'box', w: 22, h: 4.4, d: 3.4, x: 0, y: 2.2, z: -6.8, c: '#262928' },
@@ -38742,11 +38779,11 @@ function t10MakeModel(e) {
     ]));
     const hull = new THREE.Mesh(hullG, vcMat);
     hull.castShadow = true; hull.receiveShadow = true;
-    g.add(hull);
-    const band = new THREE.Mesh(_t10Geo('ov_band', () => _t10Box(2.2, 0.7, 13.0, -2.5, 6.65, 0)), tmMat);
-    g.add(band);
+    body.add(hull);
+    const band = new THREE.Mesh(bandG('ov_band', 2.2, 0.7, 13.0, -2.5, 6.65, 0), vcMat);
+    body.add(band);
 
-    // Turret group (rotates independently via parts.tur)
+    // Turret group (rotates independently via parts.turret / parts.tur)
     const tur = new THREE.Group();
     const turG = _t10Geo('ov_tur', () => _t10Merge([
       { t: 'box', w: 12.5, h: 4.0, d: 10.6, x: -0.6, y: 8.5, z: 0, c: '#676d63' },
@@ -38770,6 +38807,7 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad1.visible = (e.bossAdd === 1);
     ad1.userData.ovAdd = 1;
+    ad1.userData.noRig = 1;
     tur.add(ad1);
 
     // Roof Add-On 2: Twin SAM Pod
@@ -38780,6 +38818,7 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad2.visible = (e.bossAdd === 2);
     ad2.userData.ovAdd = 2;
+    ad2.userData.noRig = 1;
     tur.add(ad2);
 
     // Roof Add-On 3: Command Speaker / Comms Tower
@@ -38791,12 +38830,16 @@ function t10MakeModel(e) {
     ])), vcMat);
     ad3.visible = (e.bossAdd === 3);
     ad3.userData.ovAdd = 3;
+    ad3.userData.noRig = 1;
     tur.add(ad3);
 
-    g.add(tur);
+    body.add(tur);
     g.userData.parts.tur = tur;
+    g.userData.parts.turret = tur;
     g.userData.ovAds = [ad1, ad2, ad3];
+    addGroundDecals(62);
   } else if (k === 'ac130') {
+    body.scale.setScalar(1.95);
     const bodyG = _t10Geo('ac130_g', () => _t10Merge([
       // Heavy fuselage
       { t: 'cyl', rt: 2.6, rb: 2.6, h: 28, x: 0, y: 0, z: 0, rz: Math.PI / 2, c: '#545b61', seg: 10 },
@@ -38817,35 +38860,64 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true;
-    g.add(m);
-    const fin = new THREE.Mesh(_t10Geo('ac130_fin', () => _t10Box(5.9, 1.4, 1.0, -12.5, 8.2, 0)), tmMat);
-    g.add(fin);
+    body.add(m);
+    const fin = new THREE.Mesh(bandG('ac130_fin', 5.9, 1.4, 1.0, -12.5, 8.2, 0), vcMat);
+    body.add(fin);
     g.userData.fly = true;
+    addAirShadow(44);
   } else if (k === 'dcarrier') {
-    const bodyG = _t10Geo('dcarr_g', () => _t10Merge([
-      // Heavy 8x8 chassis
-      { t: 'box', w: 22, h: 3.0, d: 9.6, x: 0, y: 3.2, z: 0, c: '#4a4e46' },
-      // Armored cab
-      { t: 'box', w: 6.4, h: 4.8, d: 9.2, x: 7.4, y: 6.2, z: 0, c: '#65695b' },
-      // Angled 8-cell drone launcher rack
-      { t: 'box', w: 13.0, h: 4.2, d: 9.0, x: -3.2, y: 7.5, z: 0, rz: 0.42, c: '#545b51' },
-      { t: 'box', w: 13.4, h: 0.5, d: 9.2, x: -3.2, y: 9.6, z: 0, rz: 0.42, c: '#2a2e29' },
-      // 8 heavy wheels
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 7.5, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 7.5, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 2.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: 2.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -3.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -3.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -8.2, y: 2.0, z: -5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 },
-      { t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: -8.2, y: 2.0, z: 5.2, rx: Math.PI / 2, c: '#1f2120', seg: 10 }
-    ]));
+    body.scale.setScalar(2.45);
+    const bodyG = _t10Geo('dcarr_g', () => {
+      const P = [
+        // Heavy 8x8 armored chassis & front bumper
+        { t: 'box', w: 22.0, h: 2.8, d: 9.4, x: 0, y: 3.1, z: 0, c: '#464a42' },
+        { t: 'box', w: 1.2, h: 2.2, d: 10.2, x: 11.1, y: 2.9, z: 0, c: '#272a26' },
+        // Rear flatbed armored deck
+        { t: 'box', w: 14.2, h: 0.8, d: 9.8, x: -3.7, y: 4.8, z: 0, c: '#393e36' },
+        { t: 'box', w: 14.0, h: 0.9, d: 0.6, x: -3.7, y: 5.4, z: -4.8, c: '#545a4f' },
+        { t: 'box', w: 14.0, h: 0.9, d: 0.6, x: -3.7, y: 5.4, z: 4.8, c: '#545a4f' },
+        // Armored cab, dark windshield, side windows, roof hatch & light bar
+        { t: 'box', w: 6.4, h: 4.8, d: 9.2, x: 7.4, y: 6.2, z: 0, c: '#65695b' },
+        { t: 'box', w: 0.5, h: 1.8, d: 7.8, x: 10.5, y: 7.1, z: 0, c: '#182229' },
+        { t: 'box', w: 2.6, h: 1.5, d: 0.4, x: 8.1, y: 7.1, z: -4.55, c: '#182229' },
+        { t: 'box', w: 2.6, h: 1.5, d: 0.4, x: 8.1, y: 7.1, z: 4.55, c: '#182229' },
+        { t: 'box', w: 1.8, h: 0.5, d: 1.8, x: 6.9, y: 8.85, z: -2.0, c: '#3b4037' },
+        { t: 'box', w: 0.8, h: 0.5, d: 4.4, x: 9.4, y: 8.85, z: 0, c: '#d8aa38' },
+        // Hydraulic lift struts under the angled launcher rack
+        { t: 'cyl', rt: 0.35, rb: 0.45, h: 5.2, x: -0.2, y: 6.2, z: -3.2, rz: -0.25, c: '#2e332f', seg: 6 },
+        { t: 'cyl', rt: 0.35, rb: 0.45, h: 5.2, x: -0.2, y: 6.2, z: 3.2, rz: -0.25, c: '#2e332f', seg: 6 },
+        // Angled 8-cell drone launcher rack frame
+        { t: 'box', w: 12.6, h: 1.1, d: 9.2, x: -3.2, y: 5.9, z: 0, rz: 0.42, c: '#484f45' },
+        // Rear comms / datalink dish mast
+        { t: 'cyl', rt: 0.22, rb: 0.32, h: 5.8, x: -9.8, y: 7.8, z: -3.6, c: '#323632', seg: 6 },
+        { t: 'cyl', rt: 1.35, rb: 0.35, h: 0.8, x: -9.5, y: 10.6, z: -3.6, rz: -1.1, c: '#8b9288', seg: 10 }
+      ];
+      // 2 rows x 4 distinct launch canisters/tubes with dark launch muzzles
+      const cA = Math.cos(0.42), sA = Math.sin(0.42);
+      for (const lz of [-3.15, -1.05, 1.05, 3.15]) {
+        for (const ly of [1.55, 3.35]) {
+          const cx = -3.2 - ly * sA, cy = 5.9 + ly * cA;
+          P.push({ t: 'box', w: 11.4, h: 1.55, d: 1.72, x: cx, y: cy, z: lz, rz: 0.42, c: '#5c6358' });
+          P.push({ t: 'box', w: 0.45, h: 1.2, d: 1.36, x: cx + 5.65 * cA, y: cy + 5.65 * sA, z: lz, rz: 0.42, c: '#161917' });
+        }
+      }
+      // 8 heavy wheels with rim hubs
+      for (const wx of [7.5, 2.2, -3.2, -8.2]) {
+        for (const wz of [-5.1, 5.1]) {
+          P.push({ t: 'cyl', rt: 2.0, rb: 2.0, h: 1.6, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#1d1f1e', seg: 10 });
+          P.push({ t: 'cyl', rt: 0.92, rb: 0.92, h: 1.78, x: wx, y: 2.0, z: wz, rx: Math.PI / 2, c: '#6e7366', seg: 8 });
+        }
+      }
+      return _t10Merge(P);
+    });
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true; m.receiveShadow = true;
-    g.add(m);
-    const band = new THREE.Mesh(_t10Geo('dc_band', () => _t10Box(6.8, 1.0, 9.6, 7.4, 8.7, 0)), tmMat);
-    g.add(band);
+    body.add(m);
+    const band = new THREE.Mesh(bandG('dc_band', 6.6, 0.75, 9.4, 7.4, 8.65, 0), vcMat);
+    body.add(band);
+    addGroundDecals(56);
   } else if (k === 'c17') {
+    body.scale.setScalar(2.05);
     const bodyG = _t10Geo('c17_g', () => _t10Merge([
       // Wide strategic fuselage
       { t: 'cyl', rt: 3.1, rb: 3.1, h: 30, x: 0, y: 0, z: 0, rz: Math.PI / 2, c: '#6f777d', seg: 10 },
@@ -38865,11 +38937,13 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true;
-    g.add(m);
-    const fin = new THREE.Mesh(_t10Geo('c17_fin', () => _t10Box(6.4, 1.5, 1.2, -13.5, 9.2, 0)), tmMat);
-    g.add(fin);
+    body.add(m);
+    const fin = new THREE.Mesh(bandG('c17_fin', 6.4, 1.5, 1.2, -13.5, 9.2, 0), vcMat);
+    body.add(fin);
     g.userData.fly = true;
+    addAirShadow(48);
   } else if (k === 'btrain') {
+    body.scale.setScalar(2.25);
     const bodyG = _t10Geo('bt_g', () => _t10Merge([
       // Armored locomotive chassis
       { t: 'box', w: 30, h: 6.4, d: 10.6, x: 0, y: 4.2, z: 0, c: '#414542' },
@@ -38882,18 +38956,23 @@ function t10MakeModel(e) {
     ]));
     const m = new THREE.Mesh(bodyG, vcMat);
     m.castShadow = true; m.receiveShadow = true;
-    g.add(m);
-    const band = new THREE.Mesh(_t10Geo('bt_band', () => _t10Box(30.4, 1.1, 10.9, 0, 6.2, 0)), tmMat);
-    g.add(band);
+    body.add(m);
+    const band = new THREE.Mesh(bandG('bt_band', 30.4, 1.1, 10.9, 0, 6.2, 0), vcMat);
+    body.add(band);
     const tur = new THREE.Group();
+    tur.position.set(-7.0, 0, 0);
     const turG = _t10Geo('bt_tur', () => _t10Merge([
-      { t: 'box', w: 6.5, h: 2.6, d: 6.2, x: -7.0, y: 8.6, z: 0, c: '#585d57' },
-      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: -1.5, y: 8.8, z: -1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 },
-      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: -1.5, y: 8.8, z: 1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 }
+      { t: 'box', w: 6.5, h: 2.6, d: 6.2, x: 0, y: 8.6, z: 0, c: '#585d57' },
+      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: 5.5, y: 8.8, z: -1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 },
+      { t: 'cyl', rt: 0.42, rb: 0.55, h: 11.0, x: 5.5, y: 8.8, z: 1.2, rz: Math.PI / 2, c: '#2a2d2b', seg: 8 }
     ]));
-    tur.add(new THREE.Mesh(turG, vcMat));
-    g.add(tur);
+    const turM = new THREE.Mesh(turG, vcMat);
+    turM.castShadow = true; turM.receiveShadow = true;
+    tur.add(turM);
+    body.add(tur);
     g.userData.parts.tur = tur;
+    g.userData.parts.turret = tur;
+    addGroundDecals(66);
   }
 
   return g;

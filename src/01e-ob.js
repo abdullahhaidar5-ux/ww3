@@ -9,7 +9,7 @@
   U.at={name:'RPG Ambush Team',hp:105,rng:185,dmg:44,cost:275,desc:'RPG gunners that wait in rubble and strike vehicles from close range.'};
   U.atk={name:'ATGM Team',hp:120,cost:475,desc:'Guided anti-tank missiles from a hidden position, longer reach than an RPG.'};
   U.mortar={name:'Mortar Team',cost:425,desc:'Light mortar team that lobs shells from behind buildings.'};
-  U.hero={name:'Sniper Team',hp:130,cost:700,time:14,limit:2,desc:'Marksman and spotter; hidden until they fire.'};
+  U.hero={name:'Sniper Team',hp:130,cost:700,time:14,desc:'Marksman and spotter; hidden until they fire.'};
   U.tank={name:'Armed Technical',hp:320,spd:114,rng:200,dmg:22,rof:.3,wpn:'gun',aa:1,cost:450,time:6,desc:'Pickup truck with a heavy machine gun. Fast and cheap, but any real armor kills it.'};
   U.aa={name:'ZU-23 Technical',hp:260,spd:108,cost:400,desc:'Pickup with a twin 23 mm gun: shoots down low aircraft and drones, and rakes infantry.'};
   U.apc={name:'Armored Troop Technical',hp:320,spd:114,cost:480,time:7,desc:'Up-armored troop carrier: holds 4 infantry who shoot from firing ports on the move.'};
