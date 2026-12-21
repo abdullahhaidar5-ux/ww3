@@ -1,0 +1,19 @@
+  page: shader warm-up 13472 ms, 62 models, 120 objects in 1429 steps (longest 4634 ms), 152 programs, textures 161 MB
+  [IR +0s] battle loaded
+  [IR +17s] normal frame 20 ms; firing
+IR {"sup":"Qadr / Khorramshahr MIRV Strike","working":true,"n":2,"crowd":36} launched=true frames=304 normal=20ms (quiet max 47) longest=211ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 211ms@3.6s {} ; 87ms@0.4s {} ; 66ms@3.0s {} ; 65ms@0.0s {} ; 61ms@3.5s {}
+IR worst JS call (not drawing): simUpdate 23ms; FAIL: longest frame 211 ms is 163 ms over the longest quiet frame 47 ms (max 150)
+  page: shader warm-up 5992 ms, 60 models, 115 objects in 1569 steps (longest 84 ms), 144 programs, textures 151 MB
+  [RU +0s] battle loaded
+  [RU +17s] normal frame 21 ms; firing
+RU {"sup":"Hypersonic Thermobaric Strike","working":true,"n":2,"crowd":36} launched=true frames=307 normal=21ms (quiet max 45) longest=71ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 71ms@1.9s {} ; 62ms@2.4s {} ; 60ms@0.0s {} ; 60ms@0.2s {} ; 57ms@0.1s {}
+RU worst JS call (not drawing): simUpdate 39ms; ok
+  page: shader warm-up 5107 ms, 50 models, 96 objects in 1257 steps (longest 58 ms), 129 programs, textures 68 MB
+  [US +0s] battle loaded
+  [US +17s] normal frame 21 ms; firing
+US {"sup":"Tomahawk Cruise-Missile Salvo","working":true,"n":6,"crowd":36} launched=true frames=359 normal=21ms (quiet max 48) longest=49ms three(progs/geo/tex)=+0/+0/+0 gl={"sh":0,"prog":0,"tex":0,"texUp":0,"texKB":0,"buf":0,"bufKB":0,"vao":0,"fbo":0,"read":0,"img":0,"url":0,"aud":0,"cnv":0}
+  worst frames: 49ms@0.0s {} ; 48ms@7.9s {} ; 48ms@9.7s {} ; 48ms@1.6s {} ; 47ms@7.6s {}
+US worst JS call (not drawing): simUpdate 31ms; ok
+SUPERFREEZE FAIL
