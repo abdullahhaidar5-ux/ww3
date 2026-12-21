@@ -18,5 +18,6 @@
   U.boat={name:'Coastal Fishing Skiff',hp:320,spd:120,cost:450};
   U.fast=Object.assign({},U.fast||{},{name:'Fast Coastal Skiff'});
   delete U.heli;delete U.jet;delete U.ship;delete U.airlift;delete U.heavylift;   /* no helicopter, jet or frigate for OB */
+  if(typeof UPGL==='object'&&UPGL.OB)UPGL.OB=UPGL.OB.filter(id=>id!=='ob5'&&id!=='ob6');
   if(typeof XL==='object')XL.OB={};   /* Egypt's Abrams discount copied here by the base-nation row: not for a technical */
   if(typeof BAL==='object'&&BAL.OB)delete BAL.OB.arty;}}

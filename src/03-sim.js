@@ -204,7 +204,7 @@ const done=(t,k)=>{vsLists();const B=G.vsB;for(let i=0;i<B.length;i++){const e=B
 function koSet(e,secs,src){const f=e.pw!==undefined&&e.owner!==undefined?'sab':e.isB?'dis':'stun',u=G.t+secs;e[f]=Math.max(e[f]||0,u);e.ko=src||'';return u;}
 function koLeft(e){const v=Math.max(e.dis||0,e.stun||0,e.sab||0)-G.t;return v>0?v:0;}
 const working=(t,k)=>{vsLists();const B=G.vsB,tNow=G.t;for(let i=0;i<B.length;i++){const e=B[i];if(e.team===t&&e.kind===k&&e.built>=1&&!e.dead&&!(e.dis>tNow))return true;}return false;};
-const reqMet=(t,k)=>{const rq=k==='uplink'&&swBattle()?SW_REQ:STRUCT[k].req;return !rq||(G&&G.sandbox&&t===0)||done(t,rq);};   /* Test range: every building is open from the start (Abdullah 2026-11-14 18:03) */
+const reqMet=(t,k)=>{const fac=G&&G.teams&&G.teams[t]&&G.teams[t].fac,rq=k==='uplink'&&swBattle()?(fac&&FACTIONS[fac]&&FACTIONS[fac].noAir?'factory':SW_REQ):STRUCT[k].req;return !rq||(G&&G.sandbox&&t===0)||done(t,rq);};   /* Test range: every building is open from the start (Abdullah 2026-11-14 18:03) */
 function isInf(s){return s.armor==='light'&&s.dom==='ground';}
 function isVeh(s){return s.armor==='heavy'&&s.dom==='ground';}
 // Upgrade effects: each nation's own upgrades (UPG[k].fx = [stat, unit group, value]) folded into one multiplier per stat,
@@ -1035,7 +1035,7 @@ function autoEngage(u,o,T){const s=u.s;if(s.noAttack||u.rout>G.t||u.retreat)retu
 function weakestEnemy(u,R){const e=nearestEnemy(u,R,null,0,1);if(e&&!e.isB)e._fc=G.t;return e;}
 function unitBrain(u,dt,o){const s=u.s;if(o&&o.type==='move'&&!o.auto)return false;u.bt=(u.bt||0)-dt;
   if(u.bt<=0){u.bt=.9+simRand()*.3;
-    if(s.dom!=='air'&&G.strikes.length){const S=G.strikes;for(let i=0;i<S.length;i++){const st=S[i];if(st.t<.4||st.team===u.team||ally(st.team,u.team))continue;const dx=u.x-st.x,dy=u.y-st.y,rr=st.r+26;if(dx*dx+dy*dy<rr*rr){const dd=Math.sqrt(dx*dx+dy*dy),a=Math.atan2(dy,dx)||simRand()*6.28,k=st.r+60-dd;setMove(u,u.x+Math.cos(a)*k,u.y+Math.sin(a)*k,'move');u.order.auto=1;return true;}}}
+    if(s.dom!=='air'&&G.strikes.length){const S=G.strikes;for(let i=0;i<S.length;i++){const st=S[i];if(st.kind==='resdrone'||st.t<.4||st.team===u.team||ally(st.team,u.team))continue;const dx=u.x-st.x,dy=u.y-st.y,rr=st.r+26;if(dx*dx+dy*dy<rr*rr){const dd=Math.sqrt(dx*dx+dy*dy),a=Math.atan2(dy,dx)||simRand()*6.28,k=st.r+60-dd;setMove(u,u.x+Math.cos(a)*k,u.y+Math.sin(a)*k,'move');u.order.auto=1;return true;}}}
     const T0=G.teams[u.team],RAI=T0.ai,RD=RAI?DIFF[RAI.d??1].retreat:1,veh=u._veh!==undefined?u._veh:isVeh(s),inf=u._inf!==undefined?u._inf:isInf(s),RH=RD>2?(veh?.5:.38):RD>1?(veh?.4:.3):.25;
     if(u.hp<u.max*RH&&!u.rt&&s.dom!=='air'&&G.t-u.lastHit<3&&u.target&&!(RAI&&!RD)&&(T0._ms||(T0._ms=msOf(T0.fac))).rout!==0){/* Zealous (rout:0) never pull back - Abdullah 2026-11-07 22:5x */vsLists();const B=G.vsB,amp=G.map.amphib,ux=u.x,uy=u.y,utm=u.team;
       if(RAI&&u.kind!=='harv'&&u.kind!=='dozer'&&T0.tun.length<tunCap(utm)){let tn=null,tbd=562500;for(let i=0;i<B.length;i++){const b=B[i];if(b.dead||b.team!==utm||b.kind!=='tunnel'||b.built<1)continue;const dx=b.x-ux,dy=b.y-uy,d2=dx*dx+dy*dy;if(d2<tbd&&(!amp||aiSameLand(ux,uy,b.x,b.y))){tbd=d2;tn=b;}}if(tn){if(hasSmoke(u))popSmoke(u);u.rt=G.t;u.order={type:'enter',target:tn,auto:1};u.target=null;u.path=null;return true;}}
@@ -1172,7 +1172,7 @@ function launch(team,x,y,x2,y2){const T=G.teams[team];if(!working(team,'uplink')
       if(arc)FXE('bmis',[(up.x+simRnd(-14,14))|0,(up.y+simRnd(-14,14))|0,tx|0,ty|0,+t.toFixed(2),i,mid,(S.hyp||swk==='eur')?1:0]);}
     if(swk==='res'){
       const ox=up?up.x:(hqOf(team)?hqOf(team).x:x),oy=up?up.y:(hqOf(team)?hqOf(team).y:y);
-      for(let i=0;i<6;i++){const d=addUnit(team,'drone',ox+simRnd(-35,35),oy+simRnd(-35,35));if(d){d.popFree=1;d.s=Object.assign({},d.s,{name:'Salvo Drone',spd:165});setMove(d,x+simRnd(-140,140),y+simRnd(-140,140),'amove');}}
+      for(let i=0;i<6;i++)G.strikes.push({kind:'resdrone',team,t:.45+i*.45,r:0,dmg:0,ox:ox+simRnd(-35,35),oy:oy+simRnd(-35,35),x:x+simRnd(-140,140),y:y+simRnd(-140,140)});
     }else if(swk==='mec'){
       for(let i=0;i<2;i++){const sx=x+(i===0?-75:75),sy=y+simRnd(-60,60),t=Math.max(1.1,ft-1.2+i*.15),mid=G.nextMid=(G.nextMid||0)+1;
         G.strikes.push({x:sx,y:sy,t,ft:t,r:Math.round(S.r*1.25),dmg:120,team,kind:'sup',sid,hvy:0,sead:1,hyp:1,cm:1,mid,sx:up?up.x:sx,sy:up?up.y:sy,cruise:1,icRolled:0,icAt:.5});
@@ -1195,6 +1195,7 @@ function bdaCheck(s,i,w,L,add){if(!s.sid||!G.teams[s.team])return;const BT=G.tea
   for(let k=0;k<add.length;k++)if(add[k].sid===s.sid)return;
   const B=BM[s.sid];delete BM[s.sid];strikeBDA(s.team,s.kind,s.x,s.y,B);}
 function updStrikes(dt){const L=G.strikes;if(!L.length)return;const add=_ST_ADD;add.length=0;let w=0;for(let i=0;i<L.length;i++){const s=L[i];s.t-=dt;
+  if(s.kind==='resdrone'){if(s.t<=0){s.done=true;const d=addUnit(s.team,'drone',s.ox,s.oy);if(d){d.popFree=1;d.s=Object.assign({},d.s,{name:'Salvo Drone',spd:165});setMove(d,s.x,s.y,'amove');}}else L[w++]=s;continue;}
   if(typeof t10StrikeIntercept==='function'&&t10StrikeIntercept(s,i,w,L,add))continue;if(G.battle&&(s.kind==='sup'||s.kind==='bm')&&!s.beam&&s.t>0&&!s.icRolled&&s.t<=(s.icAt||.7)){s.icRolled=1;
     let md=0,nb=null,nd=1e9,samMask=0;const list=G.hash?nearby(s.x,s.y,MD_R*1.35+60,_ST_N):G.ents;
     for(let j=0;j<list.length;j++){const e=list[j];if(e.dead||ally(e.team,s.team)||e.dis>G.t||e.icCd>G.t)continue;

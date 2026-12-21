@@ -45,5 +45,5 @@ function annClip(L,key,warmOnly){try{const o=ANN_OFF[L]&&ANN_OFF[L][key],c=AU.ct
   return ok;}catch(e){return false;}}
 function annFromLog(m,k){ANNS.said=false;try{if(k&&k.slice(0,4)==='ann:'){ANNS.said=!!annSay(k.slice(4));return true;}if(!m)return false;for(const [re,key] of ANN_RE)if(re.test(m)){if(key==='unitLost'&&/^Enemy /.test(m))return false;ANNS.said=!!annSay(key);return false;}}catch(e){}return false;}
 if(SET.ann==null)SET.ann=70;
-(function annUI(){try{const vo=$('sVo');if(!vo||$('sAnn'))return;const w=document.createElement('div');w.id='annRow';w.innerHTML='<div class="label"><label for="sAnn">Announcer volume</label></div><input type="range" id="sAnn" min="0" max="100" step="5"><span id="sAnnV" style="margin-left:8px"></span>';vo.insertAdjacentElement('afterend',w);
+(function annUI(){try{const vo=$('sVo');if(!vo||$('sAnn'))return;const w=document.createElement('div');w.id='annRow';w.innerHTML='<div class="label"><label for="sAnn">Announcer volume</label></div><input type="range" id="sAnn" min="0" max="100" step="5"><span id="sAnnV" style="margin-left:8px"></span>';($('sVoV')||vo).insertAdjacentElement('afterend',w);
   const el=$('sAnn'),out=$('sAnnV');el.value=SET.ann;out.textContent=SET.ann+'%';el.oninput=()=>{SET.ann=+el.value;out.textContent=SET.ann+'%';saveSet();};}catch(e){}})();

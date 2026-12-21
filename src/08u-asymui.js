@@ -25,7 +25,7 @@ function _asymUiCss() {
     body.inMenu #asymToggleBtn,body.inMenu #asymDrawer,body.inMenu #asymBar{display:none!important}
     #asymToggleBtn{position:fixed;right:14px;top:52px;z-index:35;background:linear-gradient(180deg,rgba(28,36,42,.95),rgba(14,20,24,.96));color:#f2ead2;border:1px solid rgba(232,194,82,.6);border-radius:5px;padding:5px 10px;font:700 11.5px Saira Condensed,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.45)}
     #asymToggleBtn:hover{background:#2a3a42;border-color:#ffd86b}
-    #asymDrawer{position:fixed;right:14px;top:86px;z-index:36;width:min(310px,92vw);max-height:min(70vh,540px);overflow-y:auto;background:rgba(12,17,20,.96);border:1px solid rgba(232,194,82,.45);border-radius:6px;padding:8px;color:#e8efe8;font:11px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+    #asymDrawer{position:fixed;right:14px;top:86px;z-index:36;width:min(310px,92vw);max-height:calc(100vh - var(--barh,180px) - 122px);overflow-y:auto;background:rgba(12,17,20,.96);border:1px solid rgba(232,194,82,.45);border-radius:6px;padding:8px;color:#e8efe8;font:11px system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.6)}
     body.inSandbox #asymToggleBtn{right:calc(min(300px,100vw - 16px) + 16px);top:46px}
     body.inSandbox #asymDrawer{right:calc(min(300px,100vw - 16px) + 16px);top:80px}
     body.inSandbox.sbFolded #asymToggleBtn{right:210px;top:46px}
@@ -39,8 +39,9 @@ function _asymUiCss() {
     #asymDrawer button:hover,#asymBar button:hover{background:#2e3f47;border-color:#f2c94c}
     #asymDrawer button.on,#asymBar button.on{background:#345a36;border-color:#74e08a;color:#fff}
     #asymDrawer button:disabled{opacity:.48;cursor:default}
-    #asymBar{position:fixed;left:50%;bottom:calc(206px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:33;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:min(94vw,680px);pointer-events:auto}
-    @media(max-width:720px){#asymBar{bottom:54px}}
+    #asymBar{position:fixed;left:50%;bottom:calc(var(--barh,180px) + 64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:33;display:flex;flex-wrap:wrap;justify-content:center;gap:4px;max-width:min(94vw,860px);pointer-events:auto}
+    body:has(#t10Bar[hidden]) #asymBar{bottom:calc(var(--barh,180px) + 32px + env(safe-area-inset-bottom,0px))}
+    @media(max-width:720px){#asymBar{bottom:calc(var(--barh,56px) + 46px)}body:has(#t10Bar[hidden]) #asymBar{bottom:calc(var(--barh,56px) + 12px)}}
   `;
   document.head.append(st);
 }
@@ -241,10 +242,11 @@ function asymUiTick() {
     ASYM_UI.bar.hidden = !bh;
   }
   if (!ASYM_UI.bar.hidden) {
+    const mob = typeof innerWidth === 'number' && innerWidth <= 720;
     const t10b = document.getElementById('t10Bar');
     const t10h = (t10b && !t10b.hidden && t10b.offsetHeight > 0) ? t10b.offsetHeight + 8 : 0;
-    const baseB = (typeof innerWidth === 'number' && innerWidth <= 720) ? 12 : 168;
-    ASYM_UI.bar.style.bottom = `calc(${baseB + t10h}px + env(safe-area-inset-bottom,0px))`;
+    const bot = `calc(var(--barh,${mob ? '56px' : '180px'}) + ${(mob ? 12 : 32) + t10h}px + env(safe-area-inset-bottom,0px))`;
+    if (ASYM_UI._bot !== bot) { ASYM_UI._bot = bot; ASYM_UI.bar.style.bottom = bot; }
   }
 }
 

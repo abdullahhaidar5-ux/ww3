@@ -187,7 +187,7 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
   _drCand.length=0;_drDist.length=0;_drKeep.clear();
   if(on){const maxD=cam.dist*1.45,maxD2=maxD*maxD,E=G.ents;
     for(let i=0,en=E.length;i<en;i++){const e=E[i];if(e.dead||!e.s||e.s.dom!=='air'||e.landed||!(e.team===ME||e.vis))continue;
-      if(e.kind!=='drone'&&e.kind!=='heli'&&e.kind!=='jet'&&e.kind!=='uav'&&e.kind!=='tb2')continue;
+      if(e.kind!=='drone'&&e.kind!=='heli'&&e.kind!=='jet'&&e.kind!=='uav'&&e.kind!=='tb2'&&e.kind!=='airlift'&&e.kind!=='heavylift'&&e.kind!=='ac130'&&e.kind!=='c17')continue;
       const dx=e.x-cam.x,dy=e.y-cam.y,d2=dx*dx+dy*dy;if(d2>=maxD2)continue;const d=Math.sqrt(d2);
       let pos=_drCand.length;while(pos>0&&d<_drDist[pos-1])pos--;
       if(pos<4){for(let j=Math.min(3,_drCand.length);j>pos;j--){_drCand[j]=_drCand[j-1];_drDist[j]=_drDist[j-1];}_drCand[pos]=e;_drDist[pos]=d;}}
@@ -195,7 +195,7 @@ function droneAudio(dt){if(!AU.ctx||!G)return;drT-=dt;if(drT>0)return;drT=.1;con
   for(const [id,n] of DRS)if(!_drKeep.has(id)){n.g.gain.setTargetAtTime(0,now,.08);for(const o of n.os)try{o.stop(now+.4);}catch(_){}DRS.delete(id);}
   let drMade=0;
   for(let i=0;i<_drCand.length;i++){const e=_drCand[i],d=_drDist[i];let n=DRS.get(e.id);
-    const kind=e.kind==='heli'?'heli':e.kind==='jet'?'jet':((e.kind==='uav'||e.kind==='tb2'||(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta'))?'delta':'quad');
+    const kind=(e.kind==='heli'||e.kind==='airlift'||e.kind==='heavylift')?'heli':(e.kind==='jet'||e.kind==='ac130'||e.kind==='c17')?'jet':((e.kind==='uav'||e.kind==='tb2'||(FACTIONS[G.teams[e.team].fac]&&droneTypeA(G.teams[e.team].fac)==='delta'))?'delta':'quad');
     if(!n||n.kind!==kind){if(n){n.g.gain.setTargetAtTime(0,now,.06);for(const o of n.os)try{o.stop(now+.3);}catch(_){}DRS.delete(e.id);}
       if(drMade>=1||(typeof FJ!=='undefined'&&FJ.n))continue;
       if(SFX.sv>=24)continue;const nodes=[];const g=c.createGain();g.gain.value=0;nodes.push(g);const f=c.createBiquadFilter();nodes.push(f);const os=[];let pan=null;if(c.createStereoPanner){pan=c.createStereoPanner();g.connect(pan);pan.connect(AU.sfx);nodes.push(pan);}else g.connect(AU.sfx);
@@ -260,7 +260,7 @@ function sfxTheatre(){const m=G&&G.map;if(!AU.ctx||!m||SFX.th===m)return;SFX.th=
 // voices duck music and effects smoothly; holds seamlessly across queued lines and releases cleanly once idle
 function duck(durSec){const c=AU.ctx;if(!c||!AU.sfxD)return;const t=c.currentTime,hold=Math.max(.7,Math.min(6,durSec!=null?durSec+.18:Math.max(.9,(AU.voEnd||0)-t+.2)));
   try{AU.musD.gain.setTargetAtTime(.84,t,.06);AU.sfxD.gain.setTargetAtTime(.78-.16*Math.min(1,AU.heat||0),t,.06);if(typeof ytDuck==='function')ytDuck(hold);clearTimeout(SFX.dk);
-    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.some(x=>!x.waitReady)))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.22);AU.sfxD.gain.setTargetAtTime(1,u,.22);}catch(e){}},hold*1000);}catch(e){}}
+    SFX.dk=setTimeout(()=>{try{if(typeof voBusy==='function'&&(voBusy()||(typeof VOQ!=='undefined'&&VOQ.q.some(x=>!x.waitReady&&performance.now()<=x.exp)))){duck(.45);return;}const u=c.currentTime;AU.musD.gain.setTargetAtTime(1,u,.22);AU.sfxD.gain.setTargetAtTime(1,u,.22);}catch(e){}},hold*1000);}catch(e){}}
 // loops: engines of units near the camera, wind/rain by theme and weather, distant battle rumble
 function envLoop(k,g){let L=SFX.loops[k];const c=AU.ctx;if(!L){if(g<.01||SFX.loops['_'+k]||SFX.st!=='ok')return;SFX.loops['_'+k]=1;
     sfxGet('sfx/'+k+'.mp3').then(ab=>decodeAB(c,ab)).then(b=>{if(AU.ctx!==c)return;const s=c.createBufferSource(),gn=c.createGain();s.buffer=b;s.loop=true;gn.gain.value=0;s.connect(gn);gn.connect(AU.sfx);s.start(0,Math.random()*b.duration);SFX.loops[k]={s,gn,g:0};}).catch(e=>{SFX.loops['_'+k]=0;audioErr('sfx '+k,e);});return;}
@@ -271,7 +271,7 @@ function envAudio(dt){if(!AU.ctx||!G||SFX.st!=='ok')return;envT-=dt;if(envT>0)re
   const zTk=(typeof cam!=='undefined'&&cam&&cam.dist<420)?Math.max(0,Math.min(1,(420-cam.dist)/240)):0;
   if(on){const R=cam.dist*1.4,R2=R*R,E=G.ents;for(let i=0,en=E.length;i<en;i++){const e=E[i];if(e.dead||e.isB||!(e.team===ME||e.vis))continue;const s=e.s,cl=s.cls;if(cl!=='heli'&&cl!=='jet'&&!(s.dom==='ground'&&s.armor==='heavy'))continue;
       const dx=e.x-cam.x,dy=e.y-cam.y,d2=dx*dx+dy*dy;if(d2>R2)continue;const d=Math.sqrt(d2),w=Math.pow(1-d/R,1.5);
-      if(cl==='heli'){if(!e.landed)he+=w;}else if(cl==='jet'){if(e.state!=='park')je+=w;}else if(G.t-(e.mv||-9)<.5){if(cl==='tank'||cl==='arty'||cl==='aa')tk+=w;else tr+=w;}else if(zTk>0&&(cl==='tank'||cl==='arty'||cl==='aa'))tkIdle+=w;}}
+      if(cl==='heli'){if(!e.landed)he+=w;}else if(cl==='jet'){if(!e.landed)je+=w;}else if(G.t-(e.mv||-9)<.5){if(cl==='tank'||cl==='arty'||cl==='aa')tk+=w;else tr+=w;}else if(zTk>0&&(cl==='tank'||cl==='arty'||cl==='aa'))tkIdle+=w;}}
   const k=G.wx&&G.wx.k||'clear',th=G.map.theme;
   const tkGain=on?Math.min(1,(tk+tkIdle*zTk*.45)*.3)*(.55+zTk*.28):0;
   envLoop('tank',tkGain);envLoop('truck',on?Math.min(1,tr*.3)*.4:0);envLoop('heli',on?Math.min(1,he*.3)*.6:0);envLoop('jet',on?Math.min(1,je*.3)*.5:0);
@@ -470,7 +470,7 @@ for(const T of [VO_MAP,VOR,VOH,RADT]){if(T.EU){if(!T.FR)T.FR=T.EU;if(!T.DE)T.DE=
 /* Abdullah 2026-11-07 19:54 "Iraqis have a British accent": nations without their own recorded pack fell back to the browser's speech voice, which is English on most PCs. Borrow the nearest recorded native-language pack instead (same language family / dialect area) until each gets its own. */
 {const VO_ALIAS={IQ:'SA',SY:'RS',JO:'RS',BI:'SA',OM:'SA',KW:'SA',LY:'EG',SD:'EG',DZ:'EG',MA:'EG',AZ:'TR',KZ:'RU'};for(const T of [VO_MAP,VOR,VOH,RADT])for(const k in VO_ALIAS)if(!T[k]&&T[VO_ALIAS[k]])T[k]=T[VO_ALIAS[k]];for(const k in VO_ALIAS)if(!VO_SHEET[k])VO_SHEET[k]=VO_ALIAS[k];}
 // Role voices (2026-11-03): every unit type speaks its own lines. Unit kind -> voice role; clips live in vo/CODE_r.mp3 (VOR above).
-const VO_ROLE={inf:'inf',at:'at',atk:'at',atgm:'at',tank:'tank',hero:'elite',saka:'elite',guer:'elite',recon:'elite',hacker:'elite',aa:'veh',arty:'veh',mortar:'veh',idome:'veh',ew:'veh',krb:'veh',bmt:'veh',tb2:'elite',fpvt:'at',cbr:'veh',jeep:'veh',raidlead:'veh',heli:'pilot',jet:'pilot',airlift:'pilot',drone:'pilot',boat:'navy',ship:'navy',lander:'navy',dozer:'eng',harv:'eng',sapper:'eng',medic:'eng',cleric:'leader',officer:'leader',commissar:'leader'};
+const VO_ROLE={inf:'inf',at:'at',atk:'at',atgm:'at',tank:'tank',hero:'elite',saka:'elite',guer:'elite',recon:'elite',hacker:'elite',champ:'elite',spy:'elite',aa:'veh',arty:'veh',mortar:'veh',idome:'veh',ew:'veh',krb:'veh',bmt:'veh',tb2:'elite',fpvt:'at',cbr:'veh',jeep:'veh',raidlead:'veh',apc:'veh',ammot:'veh',dcarrier:'veh',dtank:'tank',dsam:'veh',darty:'veh',overlord:'tank',heli:'pilot',jet:'pilot',airlift:'pilot',heavylift:'pilot',drone:'pilot',uav:'pilot',ac130:'pilot',c17:'pilot',boat:'navy',ship:'navy',lander:'navy',fast:'navy',sub:'navy',minel:'navy',sweep:'navy',carrier:'navy',dozer:'eng',harv:'eng',sapper:'eng',medic:'eng',cleric:'leader',officer:'leader',commissar:'leader'};
 const VORB={},VORP={},VORL={},VORT={};
 const VOQ={q:[],t:null,sp:false,spEnd:0,u:null,src:null,spT:null,endT:null,seq:0,gap:.13};
 function voReset(){VOQ.q.length=0;clearTimeout(VOQ.t);clearTimeout(VOQ.spT);clearTimeout(VOQ.endT);VOQ.t=VOQ.spT=VOQ.endT=null;VOQ.sp=false;VOQ.spEnd=0;VOQ.u=null;try{if(VOQ.src)VOQ.src.stop();}catch(_){}VOQ.src=null;AU.voEnd=0;AU._voWait=0;if(typeof VOSS!=='undefined')VOSS.end=0;if(typeof ANNS!=='undefined')ANNS.busy=0;try{if(window.speechSynthesis)speechSynthesis.cancel();}catch(_){}}
@@ -510,14 +510,17 @@ function voPump(){clearTimeout(VOQ.t);VOQ.t=null;if(!VOQ.q.length||!AU.voiceOn)r
   const it=VOQ.q.shift();let ok=false;try{ok=!!it.play();}catch(_){ok=false;}
   if(!ok){if(it.waitReady&&performance.now()<it.exp){VOQ.q.unshift(it);VOQ.t=setTimeout(voPump,120);return;}if(VOQ.q.length)VOQ.t=setTimeout(voPump,40);}}
 function voEnqueue(item){if(!AU.voiceOn||!item||typeof item.play!=='function')return false;
+  const nowMs=performance.now();
+  for(let i=VOQ.q.length-1;i>=0;i--)if(nowMs>VOQ.q[i].exp)VOQ.q.splice(i,1);
   if(!voBusy()&&!VOQ.q.length&&auOn()&&!item.waitReady)return !!item.play();
-  const nowMs=performance.now(),prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600)),waitReady=!!item.waitReady;
-  if(tag&&VOQ.q.some(x=>x.tag===tag))return true;
+  const prio=item.prio||1,tag=item.tag||'',exp=nowMs+(item.ttl||(prio>=2?5500:2600)),waitReady=!!item.waitReady;
+  if(tag){const ex=VOQ.q.find(x=>x.tag===tag);if(ex){ex.exp=Math.max(ex.exp,exp);ex.play=item.play;ex.waitReady=waitReady;ex.seq=++VOQ.seq;if(!VOQ.t){const c=AU.ctx,wMs=!auOn()&&waitReady?120:Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}if(!waitReady&&auOn())duck();return true;}}
   if(prio===1){const ix=VOQ.q.findIndex(x=>x.prio===1);if(ix>=0)VOQ.q.splice(ix,1);}
   VOQ.q.push({prio,tag,exp,waitReady,seq:++VOQ.seq,play:item.play});
   VOQ.q.sort((a,b)=>(b.prio-a.prio)||(a.seq-b.seq));
-  if(VOQ.q.length>3)VOQ.q.length=3;
+  if(VOQ.q.length>4){const keep1=VOQ.q.find(x=>x.prio===1);VOQ.q.length=4;if(keep1&&!VOQ.q.includes(keep1))VOQ.q[3]=keep1;}
   if(!VOQ.t){const c=AU.ctx,wMs=!auOn()&&waitReady?120:Math.max(80,c&&AU.voEnd?Math.ceil((AU.voEnd-c.currentTime+VOQ.gap)*1000):180);VOQ.t=setTimeout(voPump,Math.min(1200,wMs));}
+  if(!waitReady&&auOn())duck();
   return true;}
 function voPlayBuf(buf,o,d,vol,rate,opts){const c=AU.ctx;if(!c||!buf||typeof buf==='string'||!auOn())return false;
   const rt=rate||1,safeD=Math.min(d,Math.max(.04,buf.duration-o));if(!(safeD>.03))return false;
@@ -652,7 +655,7 @@ function testSound(){audioUnlock();const c=AU.ctx;if(!c){sndShow();return;}
 (function sndCheckUI(){try{const vo=$('sVo');if(!vo||$('sndChk'))return;const w=document.createElement('div');w.id='sndChk';
   w.innerHTML='<div class="label">Sound check</div>'+
     '<div class="myrow"><button id="sndTest" class="btn2" type="button">Test sound</button></div><div style="font-size:12px;opacity:.7;margin-top:6px">You should hear a radio beep, then a voice. No sound? Send us this line:</div><div class="sv" id="sndSt" style="margin:2px 0 6px;opacity:.85;word-break:break-word"></div>';
-  vo.insertAdjacentElement('afterend',w);$('sndTest').addEventListener('click',testSound);sndShow();}catch(e){}})();
+  ($('sVoV')||vo).insertAdjacentElement('afterend',w);$('sndTest').addEventListener('click',testSound);sndShow();}catch(e){}})();
 
 // ===== Shared soundtrack =====
 // One set of real recorded tracks for every nation (Abdullah, 2026-10-27), built by mus/st_pack.py into
