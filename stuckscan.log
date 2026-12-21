@@ -1,0 +1,18 @@
+battle   bm_splitridge stuck episodes   0  mover-seconds 6188
+battle   bm_ferryquarter stuck episodes   0  mover-seconds 6594
+battle   bm_breakwater stuck episodes   0  mover-seconds 5680
+battle   taiwan       stuck episodes   1  mover-seconds 6191
+battle   lebanon      stuck episodes   0  mover-seconds 5293
+battle   khyber       stuck episodes   0  mover-seconds 4923
+total stuck episodes 1 {"embedded in blocked tile/footprint":1}
+bridge40    n=40   95%  21.5 s  all    23 s (limit 75)  stuck 0  longest stall 4s  293ms ok 
+inf60       n=60   95%  16.5 s  all  19.5 s (limit 75)  stuck 0  longest stall 3s  205ms ok 
+mixed       n=52   95%  19.5 s  all    22 s (limit 80)  stuck 0  longest stall 2s  187ms ok 
+longbridge  n=30   95%  39.5 s  all  40.5 s (limit 90)  stuck 0  longest stall 3s  160ms ok 
+riverbank   n=40   95%  16.5 s  all    17 s (limit 45)  stuck 0  longest stall 0s  122ms ok 
+dragline    n=40   95%  18.5 s  all    20 s (limit 80)  stuck 0  longest stall 1.5s  153ms ok 
+corner      n=40   95%  14.5 s  all  15.5 s (limit 45)  stuck 0  longest stall 0.5s  78ms ok 
+boats       n=12   95%  74.5 s  all  74.5 s (limit 120)  stuck 0  longest stall 0s  172ms ok 
+base        n=40   95%    23 s  all  23.5 s (limit 60)  stuck 0  longest stall 2.5s  195ms ok 
+CHOKEPOINT PASS
+STUCKSCAN PASS (1 <= 8, chokepoints ok)
