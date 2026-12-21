@@ -1,0 +1,55 @@
+game servers configured but down (http://127.0.0.1:9)
+[4s] three pages loaded
+[5s] host lobby open, code eyt4kq
+[28s] battle: US vs RU vs CN on bm_sixroads; client A is slot 1, client B slot 2
+    [net battle start] host: {"t":0,"loading":true,"paused":true,"fp":{"tx":21,"rx":14,"txB":2339,"rxB":1166,"dropped":0},"slots":[{"k":1,"peer":"ww3p-rzcp88h4","seenAgo":23,"disc":0,"ai":false,"aiTook":false,"buf":0},{"k":2,"peer":"ww3p-xcmuqv9y","seenAgo":53,"disc":0,"ai":false,"aiTook":false,"buf":0}],"sb":null,"ckOut":false}
+    [net battle start] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"ww3p-rzcp88h4","hostPeer":"ww3-eyt4kq","sb":false,"ck":false,"ents":0,"fp":{"tx":8,"rx":12,"txB":679,"rxB":1346,"dropped":0},"trace":[]}
+    [net battle start] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"ww3p-xcmuqv9y","hostPeer":"ww3-eyt4kq","sb":false,"ck":false,"ents":0,"fp":{"tx":6,"rx":9,"txB":487,"rxB":993,"dropped":0},"trace":[]}
+    [net t=5s] host: {"t":5,"loading":true,"paused":true,"fp":{"tx":99,"rx":31,"txB":69050,"rxB":3423,"dropped":0},"slots":[{"k":1,"peer":"ww3p-rzcp88h4","seenAgo":46,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":4.999999999999988},{"k":2,"peer":"ww3p-xcmuqv9y","seenAgo":1,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":4.999999999999988}],"sb":1,"ckOut":false}
+    [net t=5s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":4.6,"snapT":4.8,"rxAgo":39,"recon":false,"myPeer":"ww3p-rzcp88h4","hostPeer":"ww3-eyt4kq","sb":true,"ck":true,"ents":10,"fp":{"tx":16,"rx":53,"txB":1757,"rxB":40992,"dropped":0},"trace":[]}
+    [net t=5s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":4.6,"snapT":4.8,"rxAgo":41,"recon":false,"myPeer":"ww3p-xcmuqv9y","hostPeer":"ww3-eyt4kq","sb":false,"ck":false,"ents":10,"fp":{"tx":15,"rx":46,"txB":1666,"rxB":28058,"dropped":0},"trace":[]}
+    [net t=10s] host: {"t":10,"loading":true,"paused":true,"fp":{"tx":206,"rx":60,"txB":140842,"rxB":16723,"dropped":0},"slots":[{"k":1,"peer":"ww3p-rzcp88h4","seenAgo":42,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":10.000000000000076},{"k":2,"peer":"ww3p-xcmuqv9y","seenAgo":1,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":10.000000000000076}],"sb":1,"ckOut":false}
+    [net t=10s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":17,"recon":false,"myPeer":"ww3p-rzcp88h4","hostPeer":"ww3-eyt4kq","sb":true,"ck":true,"ents":12,"fp":{"tx":30,"rx":106,"txB":8160,"rxB":77264,"dropped":0},"trace":[]}
+    [net t=10s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":27,"recon":false,"myPeer":"ww3p-xcmuqv9y","hostPeer":"ww3-eyt4kq","sb":false,"ck":false,"ents":13,"fp":{"tx":30,"rx":100,"txB":8563,"rxB":63578,"dropped":0},"trace":[]}
+    [net t=30s] host: {"t":30,"loading":true,"paused":true,"fp":{"tx":633,"rx":115,"txB":507269,"rxB":34084,"dropped":0},"slots":[{"k":1,"peer":"ww3p-rzcp88h4","seenAgo":13,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":29.999999999999577},{"k":2,"peer":"ww3p-xcmuqv9y","seenAgo":23,"disc":0,"ai":false,"aiTook":false,"buf":0,"snapTo":29.999999999999577}],"sb":1,"ckOut":false}
+    [net t=30s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":29.8,"snapT":30,"rxAgo":5,"recon":false,"myPeer":"ww3p-rzcp88h4","hostPeer":"ww3-eyt4kq","sb":true,"ck":true,"ents":16,"fp":{"tx":59,"rx":331,"txB":17654,"rxB":291685,"dropped":0},"trace":[]}
+    [net t=30s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":29.8,"snapT":30,"rxAgo":7,"recon":false,"myPeer":"ww3p-xcmuqv9y","hostPeer":"ww3-eyt4kq","sb":false,"ck":false,"ents":17,"fp":{"tx":56,"rx":302,"txB":16430,"rxB":215584,"dropped":0},"trace":[]}
+[57s] before: client A @1 min t=60s: host 57 entities, slot 1 sees 19 (own 19); its screen has 19; missing 0, extra 0, off-position 0, mismatched 0; credits host 45 client 45
+[59s] before: client B @1 min t=60s: host 57 entities, slot 2 sees 21 (own 21); its screen has 21; missing 0, extra 0, off-position 0, mismatched 0; credits host 45 client 45
+    trace client A (screenshot stall):  || now: client via=pjd ws=false rxAgo=420
+    trace client B (screenshot stall):  || now: client via=pjd ws=false rxAgo=425
+[75s] host leaves at t=120.2s; standby checkpoint from t=116.5s (27 KB, 64 entities); armies US 22, RU 17, CN 23
+    +1.8s client A: client reconnecting room=ww3-eyt4kq gen=0
+[79s] client A noticed the host was gone after 3.6 s
+    +3.6s client B: client reconnecting room=ww3-eyt4kq gen=0 (no room)
+    +3.8s client A: client reconnecting room=ww3-eyt4kq gen=0 (no room)
+    +7.6s client A: client reconnecting room=eyt4kq-m1 gen=0 (no room)
+    +10.4s client A: host room=eyt4kq-m1 gen=1
+[86s] client A is the new host after 10.9 s (room eyt4kq-m1, battle resumed from t=116.6s)
+    +14.1s client B: client reconnecting room=ww3-eyt4kq-m1 gen=1
+    +14.3s client B: client room=ww3-eyt4kq-m1 gen=1
+[89s] client B reconnected to the new host 14.3 s after the host left
+    trace client A: 0.0 clientReconnect | 1.8 join tc-eyt4kq | 7.3 promoteToHost | 7.3 join tc-eyt4kq-m1 | 7.5 joined tc-eyt4kq-m1 via undefined | 10.2 join failed tc-eyt4kq: network | 10.4 promoteToHost -> true | 10.4 clientReconnect done, mode host
+    trace client B: 0.0 clientReconnect | 1.8 join tc-eyt4kq | 6.7 join failed tc-eyt4kq: network | 7.2 join tc-eyt4kq-m1 | 12.9 join failed tc-eyt4kq-m1: network | 13.6 join tc-eyt4kq-m1 | 13.9 joined tc-eyt4kq-m1 via pjd | 13.9 snapshot t=119.4 while reconnecting | 14.1 snapshot t=119.5 while reconnecting | 14.1 snapshot t=119.6 while reconnecting | 14.2 clientReconnect done, mode client
+[105s]   US (slot 0): 22/22 of its pre-takeover entities are on the new host, 22 in all; AI-run (took over)
+[105s]   RU (slot 1): 17/17 of its pre-takeover entities are on the new host, 17 in all; player-run
+[105s]   CN (slot 2): 23/23 of its pre-takeover entities are on the new host, 25 in all; player-run
+[107s] after: client B right after the takeover t=123s: host 64 entities, slot 2 sees 30 (own 25); its screen has 30; missing 0, extra 0, off-position 0, mismatched 0; credits host 65 client 65
+[109s] client B order after the takeover: 17/19 of its units moved on the new host
+[113s] old host's side after 45 game-s under the AI: build step 2 -> 4, 1 new entities, 0 in production, $340 -> $340
+[113s] after: client B 45 game-s after the takeover t=168s: host 62 entities, slot 2 sees 40 (own 23); its screen has 40; missing 0, extra 0, off-position 0, mismatched 0; credits host 265 client 265
+peak memory (node + browser, summed RSS): 4428 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientA console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientB console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: clientA console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: clientB console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/lobby' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: host console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/eyt4kq?role=host&key=4sl8u5thjx1tza7jks' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: the clients took 3.6 s to notice a closed host tab (expected ~0 s from the closed connection)
+  warn: clientB console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/eyt4kq?role=client&id=ww3p-whzbyv07' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: clientA console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/eyt4kq?role=client&id=ww3p-6k4ji9sv' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: clientA console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/eyt4kq-m1?role=host&key=nv91bwtrka14hqv3lg' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+  warn: clientB console (ignored, offline/headless): WebSocket connection to 'ws://127.0.0.1:9/room/eyt4kq-m1?role=client&id=ww3p-0lws1lmz' failed: Error in connection establishment: net::ERR_UNSAFE_PORT
+
+MIGRATE PASS, game servers down (121s) — screenshots orch/out/mig-before-host.png, orch/out/mig-after-newhost.png, orch/out/mig-after-client.png (this run: orch/out/runs/20261221-014505-migrate/)
