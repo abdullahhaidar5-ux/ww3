@@ -763,9 +763,9 @@ function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),
   if(!w)return '';
   return t?'move':groundIntent(units,w);}
 // empty ground (or a city building / derrick / supply field) under the cursor with units selected
-function groundIntent(units,w){const ac=cacheAt(w);if(ac){if(ally(ac.team,ME))return 'resup';return units.some(u=>isInf(u.s)&&!u.s.noAttack)?'capture':(units.some(u=>!u.s||!u.s.noAttack)?'attack':'nogo');}
+function groundIntent(units,w){const ac=cacheAt(w);if(ac){if(ally(ac.team,ME))return 'resup';return units.some(u=>typeof tcUnitCapBps==='function'?tcUnitCapBps(u)>0:(isInf(u.s)&&!u.s.noAttack))?'capture':(units.some(u=>!u.s||!u.s.noAttack)?'attack':'nogo');}
   const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
-  const oi=oilAt(w,true);if(oi>=0){const o=G.oil[oi];if(o.owner<0&&units.some(u=>isInf(u.s)||u.kind==='dozer'))return 'capture';if(o.owner>=0)return units.some(u=>!u.s||!u.s.noAttack)?'attack':(units.some(u=>u.kind==='dozer')?'capture':'nogo');}
+  const oi=oilAt(w,true);if(oi>=0){const o=G.oil[oi];if(o.owner<0&&units.some(u=>u.kind==='dozer'||(typeof tcUnitCapBps==='function'?tcUnitCapBps(u)>0:isInf(u.s))))return 'capture';if(o.owner>=0)return units.some(u=>!u.s||!u.s.noAttack)?'attack':(units.some(u=>u.kind==='dozer')?'capture':'nogo');}
   if(fieldAt(w)>=0&&units.some(u=>u.kind==='harv'))return 'move';
   if(G.rubN&&rubAt(w.x,w.y)&&units.some(u=>u.kind==='dozer'))return 'repair';
   return noGo(units,w)?'nogo':'move';}
@@ -1241,7 +1241,7 @@ const LOAD_TIPS=['Armor is thickest at the front: hits on a vehicle\'s side do 2
   'Infantry under heavy fire get suppressed: they shoot and move slower until it wears off.',
   'Moving targets are harder to hit. Keep your vehicles moving under fire.',
   'Capture oil derricks with infantry or vehicles for extra income.',
-  'Quarries and mines pay income, a captured Field Hospital heals your infantry nearby, and a power plant adds power: move infantry next to them to capture them. Hover one to read what it does.',
+  'Quarries and mines pay income, a captured Field Hospital heals your infantry nearby, and a power plant adds power: move vehicles or infantry next to them to capture them (vehicles capture faster). Hover one to read what it does.',
   'Only your Construction Vehicle builds: select it, open Build, place a Barracks, then a War Factory. Shift queues more.',
   'Pull damaged units back instead of losing them. Survivors gain rank and fight better.',
   'Infantry can garrison city buildings and turn them into strongholds.',

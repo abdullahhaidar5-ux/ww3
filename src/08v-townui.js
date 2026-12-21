@@ -74,13 +74,14 @@ function _teEconTipRender(show){
     TEUI.tip.hidden=true;return;
   }
   const T=G.teams[ME],ec={
-    stipend:T.teStipend|0,outposts:T.teOutposts|0,towns:T.teTowns|0,hubs:T.teHubs|0,landmarks:T.teLandmarks|0,
+    stipend:T.teStipend|0,outposts:T.teOutposts|0,villages:T.teVillages|0,towns:T.teTowns|0,hubs:T.teHubs|0,landmarks:T.teLandmarks|0,
     gross:T.teGross|0,upkeep:T.teUpkeep|0,net:T.teNet|0,pct:T.teUpkeepPct|0,pop:T.tePop|0
   };
   TEUI.tip.innerHTML=
     '<div class="teHdr">TERRITORIAL ECONOMY (PER 10s)</div>'+
     '<div class="teRow"><span class="teDim">HQ Stipend</span><span class="tePos">+$'+ec.stipend+'</span></div>'+
     '<div class="teRow"><span class="teDim">Outposts</span><span class="tePos">+$'+ec.outposts+'</span></div>'+
+    '<div class="teRow"><span class="teDim">Villages &amp; Hamlets</span><span class="tePos">+$'+ec.villages+'</span></div>'+
     '<div class="teRow"><span class="teDim">Towns</span><span class="tePos">+$'+ec.towns+'</span></div>'+
     '<div class="teRow"><span class="teDim">Industrial Hubs</span><span class="tePos">+$'+ec.hubs+'</span></div>'+
     '<div class="teRow"><span class="teDim">Landmarks</span><span class="tePos">+$'+ec.landmarks+'</span></div>'+
@@ -122,10 +123,10 @@ function teTownUiSync(force){
   if(!force&&sig===TEUI.sig&&!pan.hidden)return;
   TEUI.sig=sig;
 
-  const tierTxt=nt==='outpost'?'CROSSROADS OUTPOST':nt==='industrial_hub'?'INDUSTRIAL HUB':nt==='landmark'?'STRATEGIC LANDMARK':
+  const tierTxt=nt==='outpost'?'CROSSROADS OUTPOST':nt==='village'?'VILLAGE':nt==='hamlet'?'HAMLET':nt==='industrial_hub'?'INDUSTRIAL HUB':nt==='landmark'?'STRATEGIC LANDMARK':
     ('TOWN · TIER '+(t.townTier||1)+(t.townTier>=3?' STRONGHOLD':t.townSpec==='logistics'?' LOGISTICS HUB':t.townSpec==='firebase'?' FORWARD FIREBASE':''));
   const status=t.cont?'Contested (Paused)':t.damaged?'Damaged (-50%)':t.cut?'Supply Cut':ownT?ownT.F.name:'Neutral';
-  const plunder=nt==='town'?(t.townTier>=3?'$300 (+$50)':t.townTier===2?'$150 (+$50)':'$50'):'$50';
+  const plunder=nt==='town'?(t.townTier>=3?'$300 (+$50)':t.townTier===2?'$150 (+$50)':'$50'):(nt==='village'||nt==='hamlet'?'$25':'$50');
 
   let html='<div class="tpTop"><div><div class="tpTitle">'+_teEsc(t.name)+'</div><div class="tpMeta">'+_teEsc(tierTxt)+'</div></div>'+
     '<button type="button" class="tpClose" data-teop="close" title="Close">✕</button></div>'+

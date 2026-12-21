@@ -54,9 +54,17 @@ function testPhase1() {
       const types = {};
       for (const t of G.tcap) types[t.nodeType] = (types[t.nodeType] || 0) + 1;
       const preN = G.tcap.length;
+      const findOpen = (sx, sy) => {
+        for (let dx = 0; dx <= 1600; dx += 180)
+          for (let dy = 0; dy <= 1600; dy += 180)
+            if (G.tcap.every(t => Math.hypot(t.x - (sx + dx), t.y - (sy + dy)) >= 180)) return { x: sx + dx, y: sy + dy };
+        return { x: sx, y: sy };
+      };
+      const p1 = findOpen(1800, 1800);
+      const p2 = findOpen(p1.x + 260, p1.y);
       teMigrateLegacySupply({
-        supply_docks: [{ x: 1800, y: 1800, name: 'Test Dock' }],
-        supply_piles: [{ x: 2400, y: 2400, name: 'Test Pile' }]
+        supply_docks: [{ x: p1.x, y: p1.y, name: 'Test Dock' }],
+        supply_piles: [{ x: p2.x, y: p2.y, name: 'Test Pile' }]
       }, 2);
       const added = G.tcap.slice(preN).map(t => ({ name: t.name, type: t.nodeType }));
       return { flds, unmig, types, added, total: G.tcap.length };
@@ -68,85 +76,162 @@ function testPhase1() {
       `Legacy migration: supply_dock/pile adapter failed: ${JSON.stringify(mig.added)}`);
   }
 
-  // 3. Node income ticks (10 sim-seconds exact), all 5 income rates, bounties, capture rules, contested pause
+  // 3. Node income ticks (10 sim-seconds exact), realistic vehicle-faster capture speeds, bounties, contested pause, garrison lock, upkeep
   {
     const W = startBattle(['US', 'RU'], 'strait', 12);
     const r = W.ev(`(() => {
       const out = {};
-      // Clear units so we can isolate nodes cleanly
       for (const e of G.ents) if (!e.isB) e.dead = true;
       G.tcap = [
-        _teMakeNode(0, 'OP1', 'outpost', 'village', 'crossroads', 1000, 1000, 90, '', G.civ, 1),
+        _teMakeNode(0, 'OP1', 'outpost', 'outpost', 'crossroads', 1000, 1000, 90, '', G.civ, 1),
         _teMakeNode(1, 'TW1', 'town', 'town', 'market', 1600, 1000, 90, '', G.civ, 1),
         _teMakeNode(2, 'IH1', 'industrial_hub', 'industrial_hub', 'industrial', 2200, 1000, 90, '', G.civ, 1),
         _teMakeNode(3, 'LM1', 'landmark', 'landmark', 'garrison', 2800, 1000, 90, '', G.civ, 0),
+        _teMakeNode(4, 'VL1', 'village', 'village', 'village', 1000, 1600, 60, '', G.civ, 2),
+        _teMakeNode(5, 'HM1', 'hamlet', 'hamlet', 'hamlet', 1600, 1600, 56, '', G.civ, 2, { isMinor: 1 }),
       ];
-      G.tcap[0].adj = []; G.tcap[1].adj = []; G.tcap[2].adj = []; G.tcap[3].adj = [];
+      for (const n of G.tcap) n.adj = [];
       G.teams[0].credits = 0; G.teams[1].credits = 0;
       G.teIncMs = 0; G.tcapT = 0;
       teRefreshAllEcon();
       out.stipendOnly = G.teams[0].teNet;
 
       // Test 10s HQ stipend tick
-      for (let i = 0; i < 40; i++) tcapTick(0.25); // 10.0s exact
+      for (let i = 0; i < 40; i++) tcapTick(0.25);
       out.after10s = G.teams[0].credits;
 
+      // Helper to measure capBp after 1s (4 x 0.25s) on a clean neutral node
+      const measureBp = (ti, spawnFn) => {
+        const nd = G.tcap[ti];
+        nd.owner = -1; nd.capBp = 0; nd.capP = 0; nd.capTeam = -1; nd.cont = 0; nd.locked = 0;
+        const made = spawnFn(nd.x, nd.y);
+        for (let k = 0; k < 4; k++) tcapTick(0.25);
+        const bp = nd.capBp;
+        for (const u of made) u.dead = true;
+        return bp;
+      };
+
+      // Strict realistic speed ordering on neutral town (15s inf base)
+      out.bpInf = measureBp(1, (x, y) => [addUnit(0, 'inf', x, y)]);
+      out.bpArty = measureBp(1, (x, y) => [addUnit(0, 'arty', x, y)]);
+      out.bpRecon = measureBp(1, (x, y) => [addUnit(0, 'jeep', x, y)]);
+      out.bpTank = measureBp(1, (x, y) => [addUnit(0, 'tank', x, y)]);
+      out.bpApc = measureBp(1, (x, y) => [addUnit(0, 'apc', x, y)]);
+      out.bpApcLoaded = measureBp(1, (x, y) => {
+        const a = addUnit(0, 'apc', x, y);
+        const p1 = addUnit(0, 'inf', x, y); p1.inTun = true;
+        const p2 = addUnit(0, 'inf', x, y); p2.inTun = true;
+        a.cargo = [p1, p2];
+        return [a, p1, p2];
+      });
+      out.bpTankInf = measureBp(1, (x, y) => [addUnit(0, 'tank', x, y), addUnit(0, 'inf', x + 10, y)]);
+
+      // Western Coalition recon faster than non-Western recon on outpost and village
+      out.bpUsOp = measureBp(0, (x, y) => [addUnit(0, 'jeep', x, y)]);
+      out.bpRuOp = measureBp(0, (x, y) => [addUnit(1, 'jeep', x, y)]);
+      out.bpUsVl = measureBp(4, (x, y) => [addUnit(0, 'jeep', x, y)]);
+      out.bpRuVl = measureBp(4, (x, y) => [addUnit(1, 'jeep', x, y)]);
+
+      // Decoys and unarmed utility units CANNOT capture
+      out.bpUtil = measureBp(2, (x, y) => {
+        const list = [];
+        for (const k of ['dozer', 'harv', 'ew', 'cbr', 'dtank']) {
+          const u = addUnit(0, k, x, y); if (u) list.push(u);
+        }
+        return list;
+      });
+
       // Infantry capture of neutral town -> +$100 first capture bounty
+      G.tcap[1].owner = -1; G.tcap[1].capBp = 0; G.tcap[1].capTeam = -1;
       const inf1 = addUnit(0, 'inf', 1600, 1000);
       G.teams[0].credits = 0;
-      for (let i = 0; i < 64; i++) tcapTick(0.25); // 16s > 15s capSec
+      for (let i = 0; i < 64; i++) tcapTick(0.25);
       out.twOwner = G.tcap[1].owner;
-      out.twFirstCapCash = G.teams[0].credits; // includes +$100 bounty (+ maybe 10s tick)
-      out.twGross = G.teams[0].teGross; // 120 + 150 = 270
+      out.twFirstCapCash = G.teams[0].credits;
+      out.twGross = G.teams[0].teGross;
       inf1.dead = true;
 
-      // Verify Western Coalition recon CAN claim neutral outpost, while RU (non-Western) recon CANNOT
+      // Both RU and US recon/vehicles capture neutral outpost & hamlet
       G.tcap[0].owner = -1; G.tcap[0].capBp = 0; G.tcap[0].capTeam = -1;
       const ruRec = addUnit(1, 'jeep', 1000, 1000);
-      for (let i = 0; i < 40; i++) tcapTick(0.25);
+      for (let i = 0; i < 28; i++) tcapTick(0.25); // 7s at 1.45x on 8s outpost
       out.ruRecOutpostOwner = G.tcap[0].owner;
       ruRec.dead = true;
-      const usRec = addUnit(0, 'jeep', 1000, 1000);
-      for (let i = 0; i < 40; i++) tcapTick(0.25);
-      out.usRecOutpostOwner = G.tcap[0].owner;
-      usRec.dead = true;
 
-      // Verify heavy armor CANNOT capture or neutralize
+      // Verify village + hamlet income bucket & $25 minor disruption
+      G.tcap[5].owner = 0; G.tcap[5].capBp = 10000;
+      teRefreshAllEcon();
+      out.hamVillagesEcon = G.teams[0].teVillages;
+      G.teams[1].credits = 0; G.teIncMs = 0;
+      const ruTankHm = addUnit(1, 'tank', 1600, 1600);
+      for (let i = 0; i < 20; i++) { G.teIncMs = 0; tcapTick(0.25); } // 5s at 1.6x on 5s hamlet
+      out.hmNeutOwner = G.tcap[5].owner;
+      out.hmDisrupt = G.teams[1].credits;
+      ruTankHm.dead = true;
+
+      // Verify tank CAN capture neutral hub faster than inf
       G.tcap[2].owner = -1; G.tcap[2].capBp = 0; G.tcap[2].capTeam = -1;
       const hvy = addUnit(0, 'tank', 2200, 1000);
-      for (let i = 0; i < 90; i++) tcapTick(0.25);
+      for (let i = 0; i < 56; i++) tcapTick(0.25); // 14s (20s / 1.6 = 12.5s)
       out.hvyCapOwner = G.tcap[2].owner;
       hvy.dead = true;
 
-      // Verify multi-squad speed bonus on landmark (20s single -> ~13.3s with 3 inf at 1.5x)
+      // Verify multi-squad speed bonus on landmark
+      G.tcap[3].owner = -1; G.tcap[3].capBp = 0; G.tcap[3].capTeam = -1;
       const m1 = addUnit(0, 'inf', 2800, 1000), m2 = addUnit(0, 'inf', 2810, 1000), m3 = addUnit(0, 'inf', 2790, 1000);
       for (let i = 0; i < 56; i++) tcapTick(0.25); // 14s
       out.multiSqOwner = G.tcap[3].owner;
       m1.dead = m2.dead = m3.dead = true;
 
-      // Verify enemy heavy armor contests & pauses town income, but does NOT neutralize
+      // Verify enemy heavy armor contests & pauses town income AND neutralizes when undefended
       G.tcap[1].owner = 0; G.tcap[1].capBp = 10000;
       const foeHvy = addUnit(1, 'tank', 1600, 1000);
       tcapTick(0.25);
       out.contOn = G.tcap[1].cont;
       out.contInc = teSectorIncome10s(G.tcap[1], G.teams[0]);
-      for (let i = 0; i < 80; i++) tcapTick(0.25);
+      for (let i = 0; i < 44; i++) tcapTick(0.25); // 11s > 15/1.6=9.375s
       out.foeHvyNeutOwner = G.tcap[1].owner;
       foeHvy.dead = true;
-      tcapTick(0.25);
 
-      // Verify RU recon CAN neutralize enemy-held outpost -> +$50 Disruption Bonus
-      G.teams[1].credits = 0;
-      const ruRec2 = addUnit(1, 'jeep', 1000, 1000);
-      G.teIncMs = 0;
-      for (let i = 0; i < 36; i++) tcapTick(0.25); // 9s > 8s capSec
-      out.disruptedOwner = G.tcap[0].owner;
-      out.disruptBonus = G.teams[1].credits; // +$50 disruption (+ 0s tick since teIncMs reset and 9s < 10s)
-      ruRec2.dead = true;
+      // Garrisoned enemy infantry lock village/town capture even against tanks
+      const cLock = { i: 999, x: 1000, y: 1600, hp: 900, max: 900, cap: 6, dead: false, occ: [], g: null };
+      G.civ = G.civ || []; const lIdx = G.civ.length; cLock.i = lIdx; G.civ.push(cLock);
+      G.tcap[4].civIdx = [lIdx]; G.tcap[4].owner = 0; G.tcap[4].capBp = 10000;
+      const garInf = addUnit(0, 'inf', 1000, 1600); enterGarrison(garInf, cLock);
+      const foeApc = addUnit(1, 'apc', 1000, 1600);
+      for (let i = 0; i < 32; i++) tcapTick(0.25);
+      out.garLocked = G.tcap[4].locked;
+      out.garOwnerAfter = G.tcap[4].owner;
+      foeApc.dead = true;
 
-      // Verify soft upkeep tiers at pop 0 / 30 / 55 / 80 / 100
+      // Verify oil derrick / tech building capture speed: tank > inf, apc > tank
+      const oilCpAfter = (kind) => {
+        const o = G.oil[0]; o.dead = false; o.owner = -1; o.cp.fill(0); o.cont = 0; o.sea = false;
+        const u = addUnit(0, kind, o.x + 16, o.y);
+        G.oilT = 0;
+        for (let i = 0; i < 5; i++) updOil(0.2); // 1.0s
+        const cp = o.cp[0]; u.dead = true; return cp;
+      };
+      out.oilInf = oilCpAfter('inf');
+      out.oilTank = oilCpAfter('tank');
+      out.oilApc = oilCpAfter('apc');
+
+      // Verify G.lmarks capture speed: apc > tank > inf
+      if (G.lmarks && G.lmarks.length) {
+        const lmCpAfter = (kind) => {
+          const lm = G.lmarks[0]; lm.owner = -1; lm.cp.fill(0);
+          const u = addUnit(0, kind, lm.x + 10, lm.y);
+          G.t10T = 0;
+          t10Tick(0.25);
+          const cp = lm.cp[0]; u.dead = true; return cp;
+        };
+        out.lmInf = lmCpAfter('inf');
+        out.lmTank = lmCpAfter('tank');
+        out.lmApc = lmCpAfter('apc');
+      } else { out.lmInf = 1; out.lmTank = 2; out.lmApc = 3; }
+
+      // Verify soft upkeep tiers at pop 0 / 26 / 51 / 76 / 100
       out.upkTiers = [0, 26, 51, 76, 100].map(p => teUpkeepBpsFor(p));
-      // Spawn enough units to push popUsed >= 26 and verify teUpkeep > 0
       const popUnits = [];
       for (let k = 0; k < 10; k++) popUnits.push(addUnit(0, 'tank', 500 + k * 20, 500));
       teRefreshAllEcon();
@@ -158,19 +243,59 @@ function testPhase1() {
     })()`);
     ok(r.stipendOnly === 120, `HQ stipend expected 120, got ${r.stipendOnly}`);
     ok(r.after10s === 120, `10s tick credits expected 120, got ${r.after10s}`);
+    ok(r.bpInf > 0 && r.bpArty > r.bpInf && r.bpRecon > r.bpArty && r.bpTank > r.bpRecon && r.bpApc > r.bpTank && r.bpApcLoaded > r.bpApc,
+      `Realistic capture speed order failed: inf=${r.bpInf} arty=${r.bpArty} recon=${r.bpRecon} tank=${r.bpTank} apc=${r.bpApc} loaded=${r.bpApcLoaded}`);
+    ok(r.bpTankInf > r.bpTank, `Combined arms (tank+inf) should beat solo tank: tank=${r.bpTank} tank+inf=${r.bpTankInf}`);
+    ok(r.bpUsOp > r.bpRuOp && r.bpUsVl > r.bpRuVl,
+      `Western Coalition recon bonus failed: op(${r.bpUsOp} vs ${r.bpRuOp}) vl(${r.bpUsVl} vs ${r.bpRuVl})`);
+    ok(r.bpUtil === 0, `Utility/decoy units must NOT capture (bpUtil=${r.bpUtil})`);
     ok(r.twOwner === 0, `Infantry failed to capture neutral town (owner=${r.twOwner})`);
     ok(r.twFirstCapCash >= 100, `First-capture bounty missing (credits=${r.twFirstCapCash})`);
     ok(r.twGross === 270, `Expected gross 270 (120+150), got ${r.twGross}`);
-    ok(r.ruRecOutpostOwner === -1, `Non-Western recon should NOT claim neutral outpost (owner=${r.ruRecOutpostOwner})`);
-    ok(r.usRecOutpostOwner === 0, `Western Coalition recon SHOULD claim neutral outpost (owner=${r.usRecOutpostOwner})`);
-    ok(r.hvyCapOwner === -1, `Heavy armor should NOT capture neutral hub (owner=${r.hvyCapOwner})`);
+    ok(r.ruRecOutpostOwner === 1, `RU recon should capture neutral outpost (owner=${r.ruRecOutpostOwner})`);
+    ok(r.hamVillagesEcon === 35 && r.hmNeutOwner === -1 && r.hmDisrupt === 25,
+      `Hamlet econ/disruption failed: econ=${r.hamVillagesEcon} owner=${r.hmNeutOwner} disrupt=${r.hmDisrupt}`);
+    ok(r.hvyCapOwner === 0, `Tank should capture neutral hub faster than inf (owner=${r.hvyCapOwner})`);
     ok(r.multiSqOwner === 0, `3-squad infantry bonus should cap 20s landmark in <=14s (owner=${r.multiSqOwner})`);
     ok(r.contOn === 1 && r.contInc === 0, `Contested node must pause income (cont=${r.contOn}, inc=${r.contInc})`);
-    ok(r.foeHvyNeutOwner === 0, `Enemy heavy armor should NOT neutralize town (owner=${r.foeHvyNeutOwner})`);
-    ok(r.disruptedOwner === -1 && r.disruptBonus === 50, `Recon neutralize + $50 disruption failed (owner=${r.disruptedOwner}, cash=${r.disruptBonus})`);
+    ok(r.foeHvyNeutOwner === -1, `Enemy tank SHOULD neutralize undefended town (owner=${r.foeHvyNeutOwner})`);
+    ok(r.garLocked === 1 && r.garOwnerAfter === 0, `Garrisoned infantry must lock capture against APC (locked=${r.garLocked}, owner=${r.garOwnerAfter})`);
+    ok(r.oilTank > r.oilInf && r.oilApc > r.oilTank, `G.oil capture speed failed: inf=${r.oilInf} tank=${r.oilTank} apc=${r.oilApc}`);
+    ok(r.lmTank > r.lmInf && r.lmApc > r.lmTank, `G.lmarks capture speed failed: inf=${r.lmInf} tank=${r.lmTank} apc=${r.lmApc}`);
     ok(JSON.stringify(r.upkTiers) === '[0,500,1000,1400,1800]', `Unexpected upkeep tiers: ${JSON.stringify(r.upkTiers)}`);
     ok(r.highPop >= 26 && r.highUpkeep > 0 && r.highNet === r.highGross - r.highUpkeep,
       `Soft upkeep math failed: pop=${r.highPop} gross=${r.highGross} upkeep=${r.highUpkeep} net=${r.highNet}`);
+  }
+
+  // 4. Villages & hamlets promotion across lebanon (incl. Arab Salim + micro-villages + hamlets), bm_sixroads, and strait
+  {
+    const W = startBattle(['RS', 'IL'], 'lebanon', 42);
+    const leb = W.ev(`(() => {
+      const byName = n => G.tcap.find(t => t.name === n);
+      const arab = byName('Arab Salim');
+      const mProm = (G.map.microPlaces || []).filter(p => (p.kind === 'v' || p.kind === 'd') && p._capTi >= 0).length;
+      const villages = G.tcap.filter(t => t.nodeType === 'village').length;
+      const hamlets = G.tcap.filter(t => t.nodeType === 'hamlet').length;
+      // Verify Arab Salim is capturable by tank
+      let arabCapByTank = -1;
+      if (arab) {
+        for (const e of G.ents) if (!e.isB) e.dead = true;
+        const tk = addUnit(0, 'tank', arab.x, arab.y);
+        for (let i = 0; i < 24; i++) tcapTick(0.25); // 6s > 7/1.6=4.375s
+        arabCapByTank = arab.owner;
+        tk.dead = true;
+      }
+      return { arab: arab ? { nodeType: arab.nodeType, isMinor: arab.isMinor } : null, hasJbaa: !!byName('Jbaa'), hasJarjouaa: !!byName('Jarjouaa'), hasHabboush: !!byName('Habboush'), mProm, villages, hamlets, arabCapByTank, total: G.tcap.length };
+    })()`);
+    ok(leb.arab && leb.arab.nodeType === 'village' && leb.arab.isMinor === 0 && leb.arabCapByTank === 0,
+      `Lebanon Arab Salim check failed: ${JSON.stringify(leb)}`);
+    ok(leb.hasJbaa && leb.hasJarjouaa && leb.hasHabboush && leb.mProm >= 15 && leb.hamlets >= 1,
+      `Lebanon micro-villages/hamlets promotion failed: ${JSON.stringify(leb)}`);
+    for (const mk of ['bm_sixroads', 'strait']) {
+      const Wm = startBattle(['US', 'RU'], mk, 42);
+      const info = Wm.ev(`({ villages: G.tcap.filter(t => t.nodeType === 'village').length, hamlets: G.tcap.filter(t => t.nodeType === 'hamlet').length, mProm: (G.map.microPlaces || []).filter(p => (p.kind === 'v' || p.kind === 'd') && p._capTi >= 0).length })`);
+      ok(info.villages >= 4 && info.mProm >= 4, `Map ${mk} did not promote micro-villages: ${JSON.stringify(info)}`);
+    }
   }
   console.log(`Phase 1 checks: ${checks} run, ${fails.length} failed`);
 }

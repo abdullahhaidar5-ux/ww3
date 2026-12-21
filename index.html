@@ -6597,14 +6597,44 @@ const ECON_TERR = Object.freeze({
       "gxpBonusPct": 15,
       "sightBonusPct": 10,
       "col": "#ffd460"
+    },
+    "village": {
+      "label": "Village",
+      "short": "VILLAGE",
+      "income10s": 50,
+      "capSec": 7,
+      "capRadius": 90,
+      "firstCapBounty": 0,
+      "col": "#d8b88a"
+    },
+    "hamlet": {
+      "label": "Hamlet",
+      "short": "HAMLET",
+      "income10s": 35,
+      "capSec": 5,
+      "capRadius": 78,
+      "firstCapBounty": 0,
+      "col": "#c8b496"
     }
   },
   "capture": {
     "infMultiBonusBps": 2500,
-    "maxSpeedBps": 20000,
+    "infBps": 10000,
+    "artyBps": 12000,
+    "reconBps": 14500,
+    "tankBps": 16000,
+    "apcBps": 17500,
+    "apcCargoInfBps": 1500,
+    "apcCargoCapBps": 4500,
+    "bossBps": 20000,
+    "combinedArmsBonusBps": 2000,
+    "westernOutpostBonusBps": 1500,
+    "multiUnitShareBps": 2500,
+    "maxSpeedBps": 27500,
     "neutralizeBpsMul": 10000,
     "decayPerSecBp": 400,
     "disruptionBonus": 50,
+    "minorDisruptionBonus": 25,
     "firstCaptureBounty": 100,
     "westernOutpostBlocs": [
       "WST"
@@ -13661,7 +13691,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
       T.ai.lt={id:t.id,t:G.t};if(fl.length)T.ai.flanks=(T.ai.flanks||0)+1;T.ai.wave=Math.min(T.ai.wave+Math.round(2*(G.bs||1)),Math.round(DIFF[T.ai.d??1].maxWave*(G.bs||1)));log(en,'Enemy attack force spotted moving out.','w');}}
   aiNavyAct(T,mine);aiLanding(T,mine,anchor,pb,launched);
   if(T.ai.t%6===0&&pb.length)for(let i=0;i<mine.length;i++){const u=mine[i];if(u.kind==='jet'&&u.state==='park'&&u.ammo>=u.s.ammo){const t=aiAirTarget(T,u,pb)||pb[Math.floor(simRand()*pb.length)];u.order={type:'attack',target:t};u.state='fly';u.landed=false;}}
-  if(T.ai.t%4===0){let free=null,bd=1700*1700;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;free=o;}}if(free){for(let i=0;i<mine.length;i++){const u=mine[i];if(!u.isB&&u.kind==='inf'&&!u.order&&!u.target&&!u.amb){setMove(u,free.x,free.y,'move');break;}}}}
+  if(T.ai.t%4===0){let free=null,bd=1700*1700;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;free=o;}}if(free){let pick=null,bestB=-1;for(let i=0;i<mine.length;i++){const u=mine[i];if(u.isB||u.order||u.target||u.amb)continue;const bp=typeof tcUnitCapBps==='function'?tcUnitCapBps(u):(u.kind==='inf'?10000:0);if(bp>bestB&&bp>0){bestB=bp;pick=u;}}if(pick)setMove(pick,free.x,free.y,'move');}}
   if(T.ai.t%7===3){let mineB=null;for(let i=0;i<G.oil.length&&!mineB;i++){const o=G.oil[i];if(!o.tb||o.owner!==id||o.dead)continue;const nn=nearbyN(o.x,o.y,220,_AI_N);for(let j=0;j<nn;j++){const e=_AI_N[j];if(!e.dead&&!e.isB&&e.team>=0&&e.team!==G.reb&&!ally(e.team,id)&&e.s.dom==='ground'&&(e.x-o.x)*(e.x-o.x)+(e.y-o.y)*(e.y-o.y)<48400){mineB=o;break;}}}
     if(mineB){let sent=0;for(let i=0;i<army.length&&sent<5;i++){const u=army[i];if(!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&u.s.cls==='inf'&&(u.x-mineB.x)*(u.x-mineB.x)+(u.y-mineB.y)*(u.y-mineB.y)<1440000&&(!G.map.amphib||aiSameLand(u.x,u.y,mineB.x,mineB.y))){setMove(u,mineB.x,mineB.y,'amove');sent++;}}}}
   if(T.ai.t%9===0){let tgt=null,bd=1500*1500;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(o.dead||o.owner<0||ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;tgt=o;}}if(tgt){let sent=0;for(let i=0;i<army.length&&sent<4;i++){const u=army[i];if(!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&canTarget(u.s,tgt.tg)){u.order={type:'attack',target:tgt.tg};u.path=null;sent++;}}}}
@@ -14054,12 +14084,12 @@ function updAmmo(st){if(!ammoOn())return;const E=G.ents,en=E.length,TS=G.teams,N
     // Stealth detection for RES camouflaged caches
     if(c.stealth){let det=0;const dn=G.hash?nearbyN(c.x,c.y,340,_AM_NB):en,da=G.hash?_AM_NB:E;
       for(let j=0;j<dn;j++){const u=da[j];if(u.dead||u.isB||u.team<0||ally(u.team,c.team))continue;const d2=(u.x-c.x)*(u.x-c.x)+(u.y-c.y)*(u.y-c.y);const rec=u.kind==='recon'||u.kind==='uav'||u.kind==='drone'||u.kind==='cbr';if(d2<(rec?115600:25600))det|=1<<u.team;}c.det=det;}
-    // Enemy infantry capture (3 s uncontested)
-    let def=false,capTeam=-1,capMix=false;const cn=G.hash?nearbyN(c.x,c.y,95,_AM_NB):en,ca=G.hash?_AM_NB:E;
+    // Enemy ground combat capture (3 s inf baseline; vehicles capture faster)
+    let def=false,capTeam=-1,capMix=false,cMaxB=0,cSumB=0,cHInf=0,cHVeh=0;const cn=G.hash?nearbyN(c.x,c.y,95,_AM_NB):en,ca=G.hash?_AM_NB:E;
     for(let j=0;j<cn;j++){const u=ca[j];if(u.dead||u.isB||u.team<0||u.s.dom!=='ground')continue;const d2=(u.x-c.x)*(u.x-c.x)+(u.y-c.y)*(u.y-c.y);
       if(ally(u.team,c.team)){if(d2<=9025)def=true;}
-      else if(d2<=3600&&isInf(u.s)&&!u.s.noAttack){if(capTeam<0)capTeam=u.team;else if(!ally(capTeam,u.team))capMix=true;}}
-    if(!def&&capTeam>=0&&!capMix){c.capT=capTeam;c.cap=(c.cap||0)+st/3;if(c.cap>=1){const old=c.team;c.team=capTeam;c.cap=0;c.capT=-1;c.stealth=_amBloc(capTeam)==='RES'?1:0;c.det=0;FXE('txt',[c.x|0,c.y|0,'AMMO CAPTURED!',capTeam,old]);log(capTeam,'Captured an enemy ammo pile!','g',c.x,c.y);log(old,'Enemy infantry captured our ammo pile!','bad',c.x,c.y);}}
+      else if(d2<=4900){const bp=typeof tcUnitCapBps==='function'?tcUnitCapBps(u):(isInf(u.s)&&!u.s.noAttack?10000:0);if(bp>0){if(capTeam<0)capTeam=u.team;else if(!ally(capTeam,u.team))capMix=true;if(bp>cMaxB)cMaxB=bp;cSumB+=bp;if(isInf(u.s))cHInf=1;else cHVeh=1;}}}
+    if(!def&&capTeam>=0&&!capMix&&cMaxB>0){const sp=typeof tcGroupCapBps==='function'?tcGroupCapBps(cMaxB,cSumB,cHInf,cHVeh,0,26000)/10000:1;c.capT=capTeam;c.cap=(c.cap||0)+(st/3)*sp;if(c.cap>=1){const old=c.team;c.team=capTeam;c.cap=0;c.capT=-1;c.stealth=_amBloc(capTeam)==='RES'?1:0;c.det=0;FXE('txt',[c.x|0,c.y|0,'AMMO CAPTURED!',capTeam,old]);log(capTeam,'Captured an enemy ammo pile!','g',c.x,c.y);log(old,'Enemy forces captured our ammo pile!','bad',c.x,c.y);}}
     else c.cap=Math.max(0,(c.cap||0)-st*.3);
     // Serve nearby allied units + Hot-Loaded bonus
     _amFeedGroup(c.x,c.y,c.team,c.r,.26,st,c,_amBloc(c.team)==='WST'?.82:.85);
@@ -14079,16 +14109,22 @@ function damageOil(o,d,team){if(o.dead||d<=0)return;if(team!=null&&ally(team,o.o
 function destroyOil(o,team){const prev=o.owner;o.dead=true;o.hp=0;o.owner=-1;o.cp.fill(0);o.burn=9;o.rep=0;
   FXE('boom',[o.x|0,o.y|0,30,1]);FXE('boom',[(o.x+14)|0,(o.y-6)|0,18,0]);
   if(team!=null&&team>=0)log(team,o.tb?TB[o.tb].name+' destroyed.':o.pw?'Power plant destroyed.':'Oil derrick destroyed.','g');if(prev>=0&&prev!==team)log(prev,o.tb?'Our '+TB[o.tb].name+' was destroyed! Repair it with the Construction Vehicle.':o.pw?'One of our power plants was destroyed! Repair it with the Construction Vehicle.':'One of our oil derricks was destroyed!','w');}
-const OILNB=[],OIL_PRES=[];let OIL_HERE=[];
+const OILNB=[],OIL_PRES=[];let OIL_HERE=[],OIL_MAX=new Int32Array(16),OIL_SUM=new Int32Array(16),OIL_INF=new Uint8Array(16),OIL_VEH=new Uint8Array(16);
 function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT=0;const N=G.teams.length,OL=G.oil;
   const here=OIL_HERE.length===N?OIL_HERE:(OIL_HERE=new Array(N).fill(0));
+  if(N>OIL_MAX.length){OIL_MAX=new Int32Array(N);OIL_SUM=new Int32Array(N);OIL_INF=new Uint8Array(N);OIL_VEH=new Uint8Array(N);}
   for(let oi=0;oi<OL.length;oi++){const o=OL[oi];if(o.cp.length!==N)o.cp=new Array(N).fill(0);
     for(let t=0;t<N;t++)here[t]=0;
-    const nn=G.hash?nearbyN(o.x,o.y,o.sea?135:70,OILNB):G.ents.length,arr=G.hash?OILNB:G.ents;
+    OIL_MAX.fill(0,0,N);OIL_SUM.fill(0,0,N);OIL_INF.fill(0,0,N);OIL_VEH.fill(0,0,N);
+    const nn=G.hash?nearbyN(o.x,o.y,o.sea?135:85,OILNB):G.ents.length,arr=G.hash?OILNB:G.ents;
     for(let i=0;i<nn;i++){const e=arr[i];if(e.dead||e.isB||e.inTun||e.kind==='harv'||e.kind==='ammot'||e.team===G.reb||e.team<0||e.team>=N)continue;const dx=e.x-o.x,dy=e.y-o.y;
-      if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;here[e.team]++;continue;}
+      if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;
+        const bp=(e.s.cls==='ship'||e.s.carrier)?16000:13500,tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;OIL_VEH[tm]=1;continue;}
       if(e.kind==='dozer'&&!o.dead)continue;
-      if(dx>-60&&dx<60&&dy>-60&&dy<60&&dx*dx+dy*dy<3600)here[e.team]+=(o.dead&&e.kind==='dozer')?1:(typeof tcUnitPower==='function'?tcUnitPower(e):1);}
+      if(dx>-75&&dx<75&&dy>-75&&dy<75&&dx*dx+dy*dy<5625){
+        const bp=(o.dead&&e.kind==='dozer')?10000:(typeof tcUnitCapBps==='function'?tcUnitCapBps(e):10000);
+        if(bp<=0)continue;const tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;
+        if(isInf(e.s)||e.kind==='dozer')OIL_INF[tm]=1;else OIL_VEH[tm]=1;}}
     let np=0;for(let t=0;t<N;t++)if(here[t])OIL_PRES[np++]=t;
     let allA=np>0;if(allA){const p0=OIL_PRES[0];for(let i=1;i<np;i++)if(!ally(OIL_PRES[i],p0)){allA=false;break;}}
     o.cont=(np>1&&!allA)?1:0;
@@ -14102,9 +14138,9 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
     if(!o.cont){
       if(allA&&np>0){
         let t=OIL_PRES[0],bestP=here[t];for(let i=1;i<np;i++){const tm=OIL_PRES[i];if(here[tm]>bestP){bestP=here[tm];t=tm;}}
-        let totPow=0;for(let i=0;i<np;i++)if(ally(OIL_PRES[i],t))totPow+=here[OIL_PRES[i]];
-        if(!ally(o.owner,t)&&totPow>=1){
-          const sp=Math.min(1.8,1+Math.max(0,totPow-1)*.2);
+        let mB=0,sB=0,hI=0,hV=0;for(let i=0;i<np;i++){const tm=OIL_PRES[i];if(ally(tm,t)){if(OIL_MAX[tm]>mB)mB=OIL_MAX[tm];sB+=OIL_SUM[tm];if(OIL_INF[tm])hI=1;if(OIL_VEH[tm])hV=1;}}
+        if(!ally(o.owner,t)&&mB>0){
+          const sp=typeof tcGroupCapBps==='function'?tcGroupCapBps(mB,sB,hI,hV,0,26000)/10000:1;
           o.cp[t]+=odt*sp;
           if(o.cp[t]>=6){const prev=o.owner;o.owner=t;o.cp.fill(0);
             const nm=o.tb?TB[o.tb].name:o.pw?'Power plant':'Oil derrick';
@@ -16254,8 +16290,10 @@ const TC_TIER={
     blur:'Capturable Urban Sector (upgradable to Tier 2 & Tier 3 Stronghold).'},
   town:{label:'Urban Sector',short:'TOWN',incMul:1.0,libMul:1.0,req:1,capT:15,capR:120,volT:55,col:'#6ae6a4',
     blur:'Capturable Urban Sector (upgradable to Tier 2 & Tier 3 Stronghold).'},
-  village:{label:'Crossroads Outpost',short:'OUTPOST',incMul:0.4,libMul:0.0,req:1,capT:8,capR:105,volT:65,col:'#6cb6ff',
-    blur:'Fast-capture Crossroads Outpost extending supply routes.'},
+  village:{label:'Village',short:'VILLAGE',incMul:0.33,libMul:0.0,req:1,capT:7,capR:90,volT:65,col:'#d8b88a',
+    blur:'Capturable village (+$50/10s, 7s base). Vehicles secure it faster than infantry.'},
+  hamlet:{label:'Hamlet',short:'HAMLET',incMul:0.23,libMul:0.0,req:1,capT:5,capR:78,volT:70,col:'#c8b496',
+    blur:'Capturable rural hamlet (+$35/10s, 5s base). Fast flank & supply point.'},
   industrial_hub:{label:'Industrial Hub',short:'IND HUB',incMul:1.6,libMul:1.0,req:1,capT:20,capR:115,volT:60,col:'#f09a4a',
     blur:'High-income Oil/Rail Industrial Hub (+$240/10s).'},
   landmark:{label:'Strategic Landmark',short:'LANDMARK',incMul:0.67,libMul:0.0,req:1,capT:20,capR:115,volT:60,col:'#ffd460',
@@ -16266,15 +16304,20 @@ const TC_ROLE={
   market:{name:'Urban Sector',short:'TOWN',sub:'+$150/10s · Upgradable',inc:15,lib:100,col:'#6ae6a4',
     desc:'Territorial urban sector. Tier 1 pays +$150/10s and upgrades into Logistics Hub or Forward Firebase.'},
   crossroads:{name:'Crossroads Outpost',short:'OUTPOST',sub:'+$60/10s · Fast Cap',inc:6,lib:0,spd:1.12,col:'#6cb6ff',
-    desc:'Fast-capture crossroads outpost (+$60/10s, 8s cap). Western Coalition recon/IFVs can claim outposts.'},
+    desc:'Fast-capture crossroads outpost (+$60/10s, 8s base). Vehicles capture faster than infantry; Western Coalition recon gains +15% speed on outposts, villages & hamlets.'},
+  village:{name:'Village',short:'VILLAGE',sub:'+$50/10s · Fast Cap',inc:5,lib:0,col:'#d8b88a',
+    desc:'Capturable village (+$50/10s, 7s base). Vehicles secure villages faster than foot infantry; Western Coalition recon gains +15%.'},
+  hamlet:{name:'Hamlet',short:'HAMLET',sub:'+$35/10s · Quick Flank',inc:3.5,lib:0,col:'#c8b496',
+    desc:'Small rural hamlet (+$35/10s, 5s base). Fast flank node secured rapidly by vehicles or infantry.'},
   industrial:{name:'Industrial Hub',short:'IND HUB',sub:'+$240/10s · Heavy Yield',inc:24,lib:100,repR:220,repRate:0.025,col:'#f09a4a',
-    desc:'Oil and rail industrial hub (+$240/10s, 20s cap). First capture pays a $100 bounty.'},
+    desc:'Oil and rail industrial hub (+$240/10s, 20s base). First capture pays a $100 bounty.'},
   garrison:{name:'Strategic Landmark',short:'LANDMARK',sub:'+$100/10s · Command Perk',inc:10,lib:0,healR:240,healRate:0.02,mom:0.5,col:'#ffd460',
-    desc:'Strategic landmark (+$100/10s, 20s cap). Grants +15% general XP and +10% vision range.'}
+    desc:'Strategic landmark (+$100/10s, 20s base). Grants +15% general XP and +10% vision range.'}
 };
 
 const _TC_NB=[];
-let _TC_INF=new Int16Array(16),_TC_REC=new Int16Array(16),_TC_HVY=new Int16Array(16),_TC_GAR=new Uint8Array(16);
+let _TC_MAX=new Int32Array(16),_TC_SUM=new Int32Array(16),_TC_CNT=new Int16Array(16);
+let _TC_HINF=new Uint8Array(16),_TC_HVEH=new Uint8Array(16),_TC_HREC=new Uint8Array(16),_TC_GAR=new Uint8Array(16);
 
 function teCfg(){return typeof ECON_TERR!=='undefined'?ECON_TERR:null;}
 function tcTierOf(t){
@@ -16300,21 +16343,49 @@ function teIsWesternCoalition(fac){
 }
 // Classify ground units for capture rules: 'inf' | 'recon' | 'heavy' | ''
 function teUnitCapRole(e){
-  if(!e||e.dead||e.isB||e.inTun||!e.s||e.s.dom!=='ground')return '';
+  if(!e||e.dead||e.isB||e.inTun||!e.s||e.s.dom!=='ground'||e.s.fake||e.s.noAttack)return '';
   const k=e.kind,s=e.s;
-  if(k==='harv'||k==='dozer'||k==='ammot'||k==='hacker'||k==='spy')return '';
-  if(isInf(s)&&!s.noAttack)return 'inf';
+  if(k==='harv'||k==='dozer'||k==='ammot'||k==='hacker'||k==='spy'||k==='idome'||k==='ew'||k==='cbr'||k==='cleric')return '';
+  if(isInf(s))return 'inf';
   if(isVeh(s)){
     const isLight=(k==='jeep'||k==='raidlead'||k==='apc'||k==='atgm'||k==='aa'||/Technical/i.test(s.name||''));
     return isLight?'recon':'heavy';
   }
   return '';
 }
-function tcUnitPower(e){
+function tcUnitCapBps(e){
   const role=teUnitCapRole(e);
-  if(role==='inf')return 1;
-  if(role==='recon')return 1;
-  return 0;
+  if(!role)return 0;
+  const C=teCfg(),cap=(C&&C.capture)||{};
+  if(role==='inf')return cap.infBps||10000;
+  const k=e.kind,s=e.s;
+  if(k==='overlord'||k==='btrain'||s.boss)return cap.bossBps||20000;
+  if(k==='apc'||s.cls==='apc'||(s.cap||0)>=4){
+    let cargoInf=0;
+    if(Array.isArray(e.cargo)){
+      for(let i=0;i<e.cargo.length;i++){
+        const u=e.cargo[i];
+        if(u&&!u.dead&&u.s&&isInf(u.s)&&!u.s.noAttack)cargoInf++;
+      }
+    }
+    const bonus=Math.min(cap.apcCargoCapBps||4500,cargoInf*(cap.apcCargoInfBps||1500));
+    return (cap.apcBps||17500)+bonus;
+  }
+  if(s.cls==='tank')return cap.tankBps||16000;
+  if(role==='recon')return cap.reconBps||14500;
+  return cap.artyBps||12000;
+}
+function tcGroupCapBps(maxBps,sumBps,hasInf,hasVeh,extraBonusBps,maxCapOverride){
+  if(!(maxBps>0))return 0;
+  const C=teCfg(),cap=(C&&C.capture)||{};
+  const share=cap.multiUnitShareBps!=null?cap.multiUnitShareBps:2500;
+  const comb=(hasInf&&hasVeh)?(cap.combinedArmsBonusBps!=null?cap.combinedArmsBonusBps:2000):0;
+  const lim=maxCapOverride||(cap.maxSpeedBps||27500);
+  const extra=sumBps>maxBps?Math.floor((sumBps-maxBps)*share/10000):0;
+  return Math.min(lim,maxBps+extra+comb+(extraBonusBps|0));
+}
+function tcUnitPower(e){
+  return tcUnitCapBps(e)/10000;
 }
 
 function teEmit(code,t,team,val,extra){
@@ -16379,14 +16450,19 @@ function teSpawnStartingFOB(t){
   return hq;
 }
 
-function _teMakeNode(idx,name,nodeType,tier,role,x,y,r,note,civs,ring){
+function _teMakeNode(idx,name,nodeType,tier,role,x,y,r,note,civs,ring,opts){
   const C=teCfg(),nd=(C&&C.nodes&&C.nodes[nodeType])||{capRadius:110,capSec:15};
-  const capR=Math.round(Math.max(nd.capRadius||TC_CAP_R,nodeType==='town'?120:105));
-  const sr=Math.max(140,(r||90)+65),civIdx=[];
+  const defR=nodeType==='town'?120:nodeType==='hamlet'?78:nodeType==='village'?90:105;
+  const capR=(opts&&opts.capR)?Math.round(opts.capR):Math.round(nd.capRadius||defR);
+  const isMinor=(opts&&opts.isMinor)?1:0;
+  const microIdx=(opts&&opts.microIdx!=null)?opts.microIdx:-1;
+  const sr=Math.max(isMinor?95:140,(r||90)+(isMinor?40:65)),civIdx=[];
   for(let j=0;j<civs.length;j++){const c=civs[j];if(!c||c.dug||c.dead)continue;if(Math.hypot(c.x-x,c.y-y)<=sr)civIdx.push(j);}
+  const defRole=nodeType==='village'?'village':nodeType==='hamlet'?'hamlet':nodeType==='outpost'?'crossroads':nodeType==='industrial_hub'?'industrial':nodeType==='landmark'?'garrison':'market';
   return {
     i:idx,name:name||('Sector '+(idx+1)),
-    nodeType,tier:tier||nodeType,ring:ring|0,role:role||(nodeType==='outpost'?'crossroads':nodeType==='industrial_hub'?'industrial':nodeType==='landmark'?'garrison':'market'),
+    nodeType,tier:tier||nodeType,ring:ring|0,role:role||defRole,
+    isMinor,microIdx,
     note:note||'',x:Math.round(x),y:Math.round(y),r:Math.round(r||90),capR,civIdx,
     owner:-1,capTeam:-1,capBp:0,capP:0,curPow:0,curTm:-1,
     townTier:1,townSpec:'none',stronghold:'',
@@ -16396,6 +16472,24 @@ function _teMakeNode(idx,name,nodeType,tier,role,x,y,r,note,civs,ring){
     milMs:0,milIds:[],fpvCdMs:0,towCdMs:0,sentryCdMs:0,rvCdMs:0,transitAcc:0,bermOn:0,
     adj:[],_trSeen:null
   };
+}
+
+function _teRebuildAdj(){
+  const list=G&&G.tcap;if(!list)return;
+  const wk=typeof WK!=='undefined'?WK:1,maxAdj=1700*wk;
+  for(let i=0;i<list.length;i++){
+    const a=list[i],majC=[],anyC=[];
+    for(let j=0;j<list.length;j++){
+      if(i===j)continue;
+      const b=list[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+      if(d>maxAdj)continue;
+      anyC.push([d,j]);
+      if(!a.isMinor&&!b.isMinor)majC.push([d,j]);
+    }
+    const use=(!a.isMinor&&majC.length)?majC:anyC;
+    use.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
+    a.adj=use.slice(0,3).map(x=>x[1]);
+  }
 }
 
 // Non-destructive adapter: convert legacy supply_dock / supply_pile / G.fields into industrial_hub or town nodes
@@ -16437,14 +16531,7 @@ function teMigrateLegacySupply(M,N){
       if(pt&&!nearNode(pt[0],pt[1],140))list.push(_teMakeNode(list.length,'Central Command Landmark','landmark','landmark','garrison',pt[0],pt[1],95,'Strategic command landmark',civs,0));
     }
   }
-  // Precompute deterministic adjacency list (up to 3 nearest neighbors within 1700*WK)
-  const maxAdj=1700*wk;
-  for(let i=0;i<list.length;i++){
-    const a=list[i],cands=[];
-    for(let j=0;j<list.length;j++){if(i===j)continue;const b=list[j],d=Math.hypot(a.x-b.x,a.y-b.y);if(d<=maxAdj)cands.push([d,j]);}
-    cands.sort((p,q)=>p[0]-q[0]||p[1]-q[1]);
-    a.adj=cands.slice(0,3).map(x=>x[1]);
-  }
+  _teRebuildAdj();
   void N;
 }
 
@@ -16462,15 +16549,68 @@ function tcInit(M,N){
       const s=src[i];
       let nt='town';
       if(s.nodeType&&TC_TIER[s.nodeType])nt=s.nodeType;
-      else if(s.tier==='village'||s.role==='crossroads')nt='outpost';
+      else if(s.tier==='village')nt='village';
+      else if(s.role==='crossroads')nt='outpost';
       else if(s.role==='industrial')nt='industrial_hub';
       else if(s.role==='landmark')nt='landmark';
       const tier=nt==='town'?(s.tier||'town'):nt;
-      const role=nt==='outpost'?'crossroads':nt==='industrial_hub'?'industrial':nt==='landmark'?'garrison':'market';
+      const role=nt==='village'?'village':nt==='outpost'?'crossroads':nt==='industrial_hub'?'industrial':nt==='landmark'?'garrison':'market';
       G.tcap.push(_teMakeNode(G.tcap.length,s.name||('Sector '+(i+1)),nt,tier,role,s.x,s.y,s.r||90,s.note||'',civs,s.ring|0));
     }
   }
   teMigrateLegacySupply(M,N);
+
+  const usedNames=new Set(G.tcap.map(t=>String(t.name||'').toLowerCase()));
+  const nearBase=(x,y,minD)=>{for(let i=0;i<BASES.length;i++)if(Math.hypot(BASES[i][0]-x,BASES[i][1]-y)<minD)return true;return false;};
+  const nearNode=(x,y,minD)=>{for(let i=0;i<G.tcap.length;i++)if(Math.hypot(G.tcap[i].x-x,G.tcap[i].y-y)<minD)return true;return false;};
+  const snapPass=(x,y)=>{
+    if(typeof passXY==='function'&&passXY('ground',x,y))return [x,y];
+    if(typeof nearestPassXY==='function'){const p=nearestPassXY('ground',x,y);if(p&&Math.hypot(p[0]-x,p[1]-y)<=65)return p;}
+    return null;
+  };
+
+  // Promote neighboring micro-atlas villages & districts (zero M.grid mutation)
+  const mps=(M&&M.microPlaces)||[];
+  for(let i=0;i<mps.length;i++)if(mps[i])mps[i]._capTi=-1;
+  for(let i=0;i<mps.length;i++){
+    const mp=mps[i];
+    if(!mp||(mp.kind!=='v'&&mp.kind!=='d'))continue;
+    const p=snapPass(mp.x,mp.y);
+    if(!p)continue;
+    const px=p[0],py=p[1];
+    if(nearBase(px,py,220)||nearNode(px,py,130))continue;
+    const isMaj=mp.name==='Arab Salim';
+    const node=_teMakeNode(G.tcap.length,mp.name||'Village','village','village','village',px,py,mp.kind==='d'?62:52,mp.sub||'Village',civs,2,{isMinor:isMaj?0:1,capR:mp.kind==='d'?88:80,microIdx:i});
+    G.tcap.push(node);
+    mp._capTi=node.i;
+    usedNames.add(String(node.name||'').toLowerCase());
+  }
+
+  // Promote un-adopted countryside hamlets (physical house clusters built in 02-map.js)
+  const hams=(M&&M.hamlets)||[];
+  const style=(M&&M.gmMeta&&M.gmMeta.style)||'mideast';
+  const bank=(typeof GM_VILLAGE_BANK!=='undefined'&&GM_VILLAGE_BANK[style])||[];
+  let bankI=0,hamFallbackN=0;
+  const pickHamName=()=>{
+    for(let tries=0;tries<bank.length;tries++){
+      const nm=bank[(bankI++)%bank.length];
+      if(nm&&!usedNames.has(String(nm).toLowerCase()))return nm;
+    }
+    return 'Hamlet '+(++hamFallbackN);
+  };
+  for(let i=0;i<hams.length;i++){
+    const h=hams[i];if(!h)continue;
+    const p=snapPass(h.x,h.y);
+    if(!p)continue;
+    const px=p[0],py=p[1];
+    if(nearBase(px,py,240)||nearNode(px,py,150))continue;
+    const nm=pickHamName();
+    const node=_teMakeNode(G.tcap.length,nm,'hamlet','hamlet','hamlet',px,py,56,'Rural Hamlet',civs,2,{isMinor:1,capR:76});
+    G.tcap.push(node);
+    usedNames.add(String(nm).toLowerCase());
+  }
+
+  _teRebuildAdj();
   G.tcapSupT=1.0;
 }
 
@@ -16564,26 +16704,27 @@ function teUpkeepBpsFor(pop){
 
 function teComputeTeamEcon(T){
   const C=teCfg();
-  if(!C||!T||T.reb||T.neutral||T.out)return {gross:0,upkeep:0,net:0,upkeepPct:0,stipend:0,outposts:0,towns:0,hubs:0,landmarks:0,bonus:0,pop:0};
+  if(!C||!T||T.reb||T.neutral||T.out)return {gross:0,upkeep:0,net:0,upkeepPct:0,stipend:0,outposts:0,villages:0,towns:0,hubs:0,landmarks:0,bonus:0,pop:0};
   const hasHq=G.ents.some(e=>e.isB&&!e.dead&&e.team===T.id&&e.kind==='hq'&&e.built>=1);
   const stipend=hasHq?Math.round(C.hqStipend10s*(G.bs||1)):0;
-  let outposts=0,towns=0,hubs=0,landmarks=0,bonus=0;
+  let outposts=0,villages=0,towns=0,hubs=0,landmarks=0,bonus=0;
   const list=G.tcap||[];
   for(let i=0;i<list.length;i++){
     const t=list[i];if(t.owner!==T.id)continue;
     const v=teSectorIncome10s(t,T);
     if(t.nodeType==='outpost')outposts+=v;
+    else if(t.nodeType==='village'||t.nodeType==='hamlet')villages+=v;
     else if(t.nodeType==='town')towns+=v;
     else if(t.nodeType==='industrial_hub')hubs+=v;
     else if(t.nodeType==='landmark')landmarks+=v;
     else bonus+=v;
   }
-  const gross=stipend+outposts+towns+hubs+landmarks+bonus;
+  const gross=stipend+outposts+villages+towns+hubs+landmarks+bonus;
   const pop=typeof popUsed==='function'?popUsed(T.id,1):0;
   const bps=teUpkeepBpsFor(pop);
   const upkeep=Math.floor(gross*bps/10000);
   const net=Math.max(0,gross-upkeep);
-  return {gross,upkeep,net,upkeepPct:Math.round(bps/100),stipend,outposts,towns,hubs,landmarks,bonus,pop};
+  return {gross,upkeep,net,upkeepPct:Math.round(bps/100),stipend,outposts,villages,towns,hubs,landmarks,bonus,pop};
 }
 
 function teRefreshAllEcon(){
@@ -16592,7 +16733,7 @@ function teRefreshAllEcon(){
     const T=G.teams[i];if(!T||T.reb||T.neutral)continue;
     const ec=teComputeTeamEcon(T);
     T.teGross=ec.gross;T.teUpkeep=ec.upkeep;T.teNet=ec.net;T.teUpkeepPct=ec.upkeepPct;
-    T.teStipend=ec.stipend;T.teOutposts=ec.outposts;T.teTowns=ec.towns;T.teHubs=ec.hubs;T.teLandmarks=ec.landmarks;T.tePop=ec.pop;
+    T.teStipend=ec.stipend;T.teOutposts=ec.outposts;T.teVillages=ec.villages;T.teTowns=ec.towns;T.teHubs=ec.hubs;T.teLandmarks=ec.landmarks;T.tePop=ec.pop;
   }
 }
 
@@ -16777,8 +16918,9 @@ function tcapTick(dt){
   const list=G.tcap,N=G.teams.length,civs=G.civ||[];
   let needSup=false;
 
-  if(N>_TC_INF.length){_TC_INF=new Int16Array(N);_TC_REC=new Int16Array(N);_TC_HVY=new Int16Array(N);_TC_GAR=new Uint8Array(N);}
+  if(N>_TC_MAX.length){_TC_MAX=new Int32Array(N);_TC_SUM=new Int32Array(N);_TC_CNT=new Int16Array(N);_TC_HINF=new Uint8Array(N);_TC_HVEH=new Uint8Array(N);_TC_HREC=new Uint8Array(N);_TC_GAR=new Uint8Array(N);}
   const capCfg=C.capture,td=C.townDevelopment;
+  const infBps=capCfg.infBps||10000;
   const dzR=td.dozerOverdrive.radius||165,dzR2=dzR*dzR;
   const logCfg=td.tier2.forks.logistics,fbCfg=td.tier2.forks.firebase;
   const scanRMax=Math.max(360,dzR,logCfg.repairRadius||240,fbCfg.nestRange||300);
@@ -16797,7 +16939,7 @@ function tcapTick(dt){
     if(t.sentryCdMs>0)t.sentryCdMs=Math.max(0,t.sentryCdMs-stMs);
     if(t.rvCdMs>0)t.rvCdMs=Math.max(0,t.rvCdMs-stMs);
 
-    _TC_INF.fill(0,0,N);_TC_REC.fill(0,0,N);_TC_HVY.fill(0,0,N);_TC_GAR.fill(0,0,N);
+    _TC_MAX.fill(0,0,N);_TC_SUM.fill(0,0,N);_TC_CNT.fill(0,0,N);_TC_HINF.fill(0,0,N);_TC_HVEH.fill(0,0,N);_TC_HREC.fill(0,0,N);_TC_GAR.fill(0,0,N);
     const qRad=Math.max(capR+25,t.owner>=0&&t.nodeType==='town'&&t.townTier>=2?scanRMax:0);
     const nn=G.hash?nearbyN(t.x,t.y,qRad,_TC_NB):G.ents.length,arr=G.hash?_TC_NB:G.ents;
     let hasDz=0,nestTgt=null,nestBd=1e18;
@@ -16823,10 +16965,16 @@ function tcapTick(dt){
         else if(!ally(e.team,t.owner)&&d2<=fbRng2&&d2<nestBd&&(!hiddenNow(e)||d2<=140*140)){nestBd=d2;nestTgt=e;}
       }
       if(d2>capR2)continue;
-      const role=teUnitCapRole(e);
-      if(role==='inf')_TC_INF[e.team]++;
-      else if(role==='recon')_TC_REC[e.team]++;
-      else if(role==='heavy')_TC_HVY[e.team]++;
+      const bps=tcUnitCapBps(e);
+      if(bps>0){
+        const tm=e.team;
+        _TC_CNT[tm]++;
+        _TC_SUM[tm]+=bps;
+        if(bps>_TC_MAX[tm])_TC_MAX[tm]=bps;
+        const role=teUnitCapRole(e);
+        if(role==='inf')_TC_HINF[tm]=1;
+        else{_TC_HVEH[tm]=1;if(role==='recon')_TC_HREC[tm]=1;}
+      }
       if(t.owner>=0&&e.team===t.owner&&typeof teOnUnitInSector==='function')teOnUnitInSector(t,e,stMs);
     }
 
@@ -16844,24 +16992,38 @@ function tcapTick(dt){
       // Friendly dozer in town radius repairs damaged town structures
       if(t.owner>=0&&hasDz&&c.hp<c.max)c.hp=Math.min(c.max,c.hp+(td.dozerOverdrive.repairHpPerSec||25)*st);
       if(c.g&&!c.g.dead&&c.g.team>=0&&c.g.team<N&&c.g.team!==G.reb){
-        const gp=Math.max(1,(c.occ&&c.occ.length)||1);
-        _TC_INF[c.g.team]+=gp;_TC_GAR[c.g.team]=1;
+        const gp=Math.max(1,(c.occ&&c.occ.length)||1),tm=c.g.team;
+        _TC_CNT[tm]+=gp;
+        _TC_SUM[tm]+=gp*infBps;
+        if(infBps>_TC_MAX[tm])_TC_MAX[tm]=infBps;
+        _TC_HINF[tm]=1;
+        _TC_GAR[tm]=1;
       }
     }
 
-    // Determine presence per team: any ground unit (inf, recon, or heavy) contests!
-    let ownerPres=0,bestAtt=-1,bestAttInf=0,bestAttRec=0,bestAttScore=0,foeAny=0;
+    // Determine presence per team: any combat ground unit (infantry or vehicle) captures & contests!
+    let ownerPres=0,bestAtt=-1,bestAttScore=0,foeAny=0;
     for(let tm=0;tm<N;tm++){
-      const tot=_TC_INF[tm]+_TC_REC[tm]+_TC_HVY[tm];
-      if(tot<=0)continue;
-      if(t.owner>=0&&ally(tm,t.owner)){ownerPres+=tot;continue;}
+      const cnt=_TC_CNT[tm];
+      if(cnt<=0)continue;
+      if(t.owner>=0&&ally(tm,t.owner)){ownerPres+=cnt;continue;}
       foeAny=1;
-      const canAct=_TC_INF[tm]+_TC_REC[tm];
-      if(canAct>bestAttScore){bestAttScore=canAct;bestAtt=tm;bestAttInf=_TC_INF[tm];bestAttRec=_TC_REC[tm];}
+      if(_TC_SUM[tm]>bestAttScore){bestAttScore=_TC_SUM[tm];bestAtt=tm;}
+    }
+    let attMax=0,attSum=0,attHasInf=0,attHasVeh=0,attHasRec=0;
+    if(bestAtt>=0){
+      for(let tm=0;tm<N;tm++){
+        if(_TC_CNT[tm]<=0||!ally(tm,bestAtt))continue;
+        if(_TC_MAX[tm]>attMax)attMax=_TC_MAX[tm];
+        attSum+=_TC_SUM[tm];
+        if(_TC_HINF[tm])attHasInf=1;
+        if(_TC_HVEH[tm])attHasVeh=1;
+        if(_TC_HREC[tm])attHasRec=1;
+      }
     }
     const prevCont=t.cont|0;
     const nowCont=(t.owner>=0&&foeAny)?1:((t.owner<0&&bestAtt>=0&&(() => {
-      for(let tm=0;tm<N;tm++)if((_TC_INF[tm]+_TC_REC[tm]+_TC_HVY[tm])>0&&!ally(tm,bestAtt))return true;
+      for(let tm=0;tm<N;tm++)if(_TC_CNT[tm]>0&&!ally(tm,bestAtt))return true;
       return false;
     })())?1:0);
     t.cont=nowCont;
@@ -16888,13 +17050,16 @@ function tcapTick(dt){
     const capSec=tcCapTimeOf(t),capMs=Math.max(1000,capSec*1000);
     const hasGarLock=t.owner>=0&&_TC_GAR[t.owner]>0;
     t.locked=hasGarLock&&foeAny?1:0;
+    const isMinorNode=t.nodeType==='village'||t.nodeType==='hamlet';
+    const isFastWst=t.nodeType==='outpost'||isMinorNode;
+    const wstBonus=(bestAtt>=0&&attHasRec&&isFastWst&&teIsWesternCoalition(G.teams[bestAtt].fac))?(capCfg.westernOutpostBonusBps||1500):0;
 
     if(t.owner>=0){
-      // Neutralize step: owner/ally absent, attacker has inf or recon (heavy armor cannot neutralize!)
-      if(ownerPres===0&&!hasGarLock&&bestAtt>=0&&(bestAttInf>0||bestAttRec>0)){
-        const spdBps=bestAttInf>0?Math.min(capCfg.maxSpeedBps,10000+capCfg.infMultiBonusBps*Math.max(0,bestAttInf-1)):capCfg.neutralizeBpsMul;
-        const deltaBp=Math.max(1,Math.floor(stMs*10000*spdBps/(capMs*10000)));
-        t.capTeam=bestAtt;t.curTm=bestAtt;t.curPow=bestAttInf+bestAttRec;
+      // Neutralize step: owner/ally absent, any combat infantry or vehicle present
+      if(ownerPres===0&&!hasGarLock&&bestAtt>=0&&attMax>0){
+        const spdBps=tcGroupCapBps(attMax,attSum,attHasInf,attHasVeh,wstBonus);
+        const deltaBp=Math.max(1,Math.floor(stMs*spdBps/capMs));
+        t.capTeam=bestAtt;t.curTm=bestAtt;t.curPow=Math.round(spdBps/100);
         t.capBp=Math.max(0,(t.capBp|0)-deltaBp);
         if(t.capBp<=0){
           const prev=t.owner,attT=G.teams[bestAtt];
@@ -16904,7 +17069,7 @@ function tcapTick(dt){
             if(t.scorchedDeny){t.scorchedDeny=0;log(bestAtt,t.name+': Scorched Earth denied plunder!','w',t.x,t.y);}
             else plunder=t.townTier>=3?td.plunder.tier3.cash:td.plunder.tier2.cash;
           }
-          const disBonus=capCfg.disruptionBonus||50;
+          const disBonus=isMinorNode?(capCfg.minorDisruptionBonus||25):(capCfg.disruptionBonus||50);
           if(attT){
             attT.credits+=disBonus+plunder;stOf(attT).sc=(stOf(attT).sc|0)+disBonus+plunder;
             teEmit('PLUNDER_CLAIMED',t,bestAtt,disBonus+plunder,plunder>0?'PLUNDER':'DISRUPTION');
@@ -16919,19 +17084,19 @@ function tcapTick(dt){
         }
       }else if(ownerPres>0&&!foeAny&&t.capBp<10000){
         t.capBp=Math.min(10000,(t.capBp|0)+Math.floor(stMs*capCfg.decayPerSecBp/1000));
-        if(t.capBp>=10000)t.capTeam=-1;
-      }
+        if(t.capBp>=10000){t.capTeam=-1;t.curTm=-1;t.curPow=0;}
+      }else if(!foeAny){t.curTm=-1;t.curPow=0;}
     }else{
-      // Neutral claim step: inf can claim any node; Western Coalition recon/IFV can claim outposts; heavy cannot claim
-      const canClaim=bestAtt>=0&&!nowCont&&(bestAttInf>0||(bestAttRec>0&&t.nodeType==='outpost'&&teIsWesternCoalition(G.teams[bestAtt].fac)));
+      // Neutral claim step: any combat infantry or vehicle can claim (vehicles capture faster!)
+      const canClaim=bestAtt>=0&&!nowCont&&attMax>0;
       if(canClaim){
         if(t.capTeam!==bestAtt){t.capTeam=bestAtt;t.capBp=0;}
-        const spdBps=bestAttInf>0?Math.min(capCfg.maxSpeedBps,10000+capCfg.infMultiBonusBps*Math.max(0,bestAttInf-1)):10000;
-        const deltaBp=Math.max(1,Math.floor(stMs*10000*spdBps/(capMs*10000)));
-        t.curTm=bestAtt;t.curPow=bestAttInf+bestAttRec;
+        const spdBps=tcGroupCapBps(attMax,attSum,attHasInf,attHasVeh,wstBonus);
+        const deltaBp=Math.max(1,Math.floor(stMs*spdBps/capMs));
+        t.curTm=bestAtt;t.curPow=Math.round(spdBps/100);
         t.capBp=Math.min(10000,(t.capBp|0)+deltaBp);
         if(t.capBp>=10000){
-          t.owner=bestAtt;t.capTeam=-1;t.capBp=10000;t.holdT=0;t.locked=0;
+          t.owner=bestAtt;t.capTeam=-1;t.capBp=10000;t.holdT=0;t.locked=0;t.curTm=-1;t.curPow=0;
           needSup=true;G.tcapV=(G.tcapV|0)+1;
           const T=G.teams[bestAtt];
           if(T){
@@ -16988,13 +17153,15 @@ function tcapTick(dt){
       let best=null,bd=1e18;
       for(let i=0;i<list.length;i++){
         const t=list[i];if(t.owner>=0&&ally(t.owner,tm))continue;
-        const d=Math.hypot(t.x-hq.x,t.y-hq.y);if(d<lim&&d<bd){bd=d;best=t;}
+        const d=Math.hypot(t.x-hq.x,t.y-hq.y);
+        const sc=d*(t.isMinor?1.25:1.0);
+        if(d<lim&&sc<bd){bd=sc;best=t;}
       }
       if(!best)continue;
       let sent=0;
       for(let i=0;i<G.ents.length&&sent<2;i++){
         const u=G.ents[i];if(u.dead||u.isB||u.team!==tm||u.order||u.target||u.inTun)continue;
-        if(teUnitCapRole(u)==='inf'){setMove(u,best.x,best.y,'amove');sent++;}
+        if(tcUnitCapBps(u)>0){setMove(u,best.x,best.y,'amove');sent++;}
       }
     }
   }
@@ -17732,18 +17899,27 @@ function t10Tick(dt) {
       const lm = LM[i];
       if (!lm.cp || lm.cp.length !== N) lm.cp = new Array(N).fill(0);
       const here = [];
-      const nn = nearbyN(lm.x, lm.y, 82, _T10_NB);
+      let mB = 0, sB = 0, hI = 0, hV = 0;
+      const nn = nearbyN(lm.x, lm.y, 92, _T10_NB);
       for (let j = 0; j < nn; j++) {
         const o = _T10_NB[j];
         if (o.dead || o.isB || !o.s || o.s.dom !== 'ground' || o.team < 0 || G.teams[o.team].reb) continue;
-        if (isInf(o.s) && (o.x - lm.x) ** 2 + (o.y - lm.y) ** 2 <= 75 * 75) {
+        const bp = typeof tcUnitCapBps === 'function' ? tcUnitCapBps(o) : (isInf(o.s) && !o.s.noAttack ? 10000 : 0);
+        if (bp > 0 && (o.x - lm.x) ** 2 + (o.y - lm.y) ** 2 <= 85 * 85) {
           if (!here.includes(o.team)) here.push(o.team);
+          if (lm.owner < 0 || !ally(o.team, lm.owner)) {
+            if (bp > mB) mB = bp;
+            sB += bp;
+            if (isInf(o.s)) hI = 1; else hV = 1;
+          }
         }
       }
-      if (here.length === 1) {
+      const allA = here.length > 0 && here.every(t => ally(t, here[0]));
+      if (allA) {
         const tm = here[0];
-        if (lm.owner !== tm) {
-          lm.cp[tm] = (lm.cp[tm] || 0) + st;
+        if (!ally(lm.owner, tm)) {
+          const sp = (typeof tcGroupCapBps === 'function' && mB > 0) ? tcGroupCapBps(mB, sB, hI, hV, 0, 26000) / 10000 : 1;
+          lm.cp[tm] = (lm.cp[tm] || 0) + st * sp;
           if (lm.cp[tm] >= 8) {
             const prev = lm.owner;
             lm.owner = tm;
@@ -27208,7 +27384,7 @@ function ordMarks(){if(!SCN||!G)return;const L=ORDM.list,hasDrag=typeof RDRAG!==
    View-only layer (zero sim writes, zero Math.random, zero getBoundingClientRect per frame).
    Wraps syncScene, drawHUD, and drawMini once. Uses Bld() B.box/B.cyl/B.cone (never B.rbox). */
 
-const TCV={G:null,v:-1,grps:[],line:null,lineMat:null,hooked:0,ringGeo:null,flagGeo:null,monGeos:{},tierGeos:{},mastGeo:null,p3:null,p3b:null,hov:-1,sel:-1,lastPlates:[]};
+const TCV={G:null,v:-1,grps:[],line:null,lineMat:null,hooked:0,ringGeo:null,flagGeo:null,smallPoleGeo:null,monGeos:{},tierGeos:{},mastGeo:null,p3:null,p3b:null,hov:-1,sel:-1,lastPlates:[]};
 
 function _tcvClear(){
   for(let i=0;i<TCV.grps.length;i++){
@@ -27223,15 +27399,31 @@ function _tcvClear(){
   TCV.line=null;TCV.v=-1;TCV.hov=-1;TCV.sel=-1;TCV.lastPlates=[];
 }
 
+function _tcvSmallPoleGeo(){
+  if(TCV.smallPoleGeo)return TCV.smallPoleGeo;
+  const B=Bld();
+  B.cyl(4.2,5.0,1.2,8,0,.6,0,'#8e8b82');
+  B.cyl(.45,.6,26,5,0,13,0,'#cdd2d6');
+  B.cyl(.15,.9,1.1,6,0,26.5,0,'#e6c25a');
+  const g=B.geo();
+  if(g)TCV.smallPoleGeo=g;
+  return g;
+}
+
 function _tcvMonGeo(role){
   const rk=TC_ROLE[role]?role:'market';
   if(TCV.monGeos[rk])return TCV.monGeos[rk];
   const B=Bld(),R=TC_ROLE[rk]||TC_ROLE.market,st='#8e8b82',dk='#393d38';
-  B.cyl(24,27,1.4,12,0,.7,0,st);
+  const isV=(rk==='village'||rk==='hamlet');
+  B.cyl(isV?14:24,isV?16:27,1.4,isV?10:12,0,.7,0,st);
   B.cyl(.65,.85,38,6,0,19,0,'#d2d6da');
   B.cyl(.2,1.15,1.4,8,0,38.6,0,'#e6c25a');
   B.box(4,1.6,4,0,1.6,0,dk);
-  if(rk==='market'){
+  if(isV){
+    B.box(6.5,2.2,2.0,6,1.6,-5,st);
+    B.cyl(2.2,2.5,2.4,8,-6,1.6,5,'#a39b8b');
+    B.box(4.6,0.9,4.6,-6,3.0,5,R.col);
+  }else if(rk==='market'){
     B.box(10,1.2,7,11,8.5,-6,R.col);
     for(const dx of [7,15])for(const dz of [-9,-3])B.cyl(.35,.35,8,5,dx,4,dz,'#5b4c38');
     B.box(5.5,3.2,4.2,-10,2.2,6,'#9b7a48');
@@ -27311,22 +27503,25 @@ function _tcvBuildTown(t){
   grp.position.set(t.x,y0,t.y);
   let mast=null;
   const tiers={};
-  const sc=t.nodeType==='town'?1.05:t.nodeType==='outpost'?0.82:1.0;
+  const isMin=!!t.isMinor;
+  const sc=t.nodeType==='town'?1.05:t.nodeType==='outpost'?0.82:t.nodeType==='village'?(isMin?0.70:0.82):t.nodeType==='hamlet'?0.62:1.0;
   if(typeof Bld==='function'&&typeof mesh==='function'){
-    const g=_tcvMonGeo(t.role);
+    const g=isMin?_tcvSmallPoleGeo():_tcvMonGeo(t.role);
     if(g){const m=mesh(g);m.scale.set(sc,sc,sc);m.userData.noRig=1;m.userData.noDecal=1;m.castShadow=false;m.receiveShadow=true;grp.add(m);}
-    const mg=_tcvMastGeo();
-    if(mg){mast=mesh(mg);mast.scale.set(sc,sc,sc);mast.userData.noRig=1;mast.userData.noDecal=1;mast.visible=false;grp.add(mast);}
-    if(t.nodeType==='town'){
-      for(const tk of ['t2_logistics','t2_firebase','t3_tunnel_citadel','t3_mobilization_depot','t3_isr_cram_fob','t3_fortified_bastion']){
-        const tg=_tcvTierGeo(tk);
-        if(tg){const tm=mesh(tg);tm.scale.set(sc,sc,sc);tm.userData.noRig=1;tm.userData.noDecal=1;tm.castShadow=false;tm.receiveShadow=true;tm.visible=false;grp.add(tm);tiers[tk]=tm;}
+    if(!isMin){
+      const mg=_tcvMastGeo();
+      if(mg){mast=mesh(mg);mast.scale.set(sc,sc,sc);mast.userData.noRig=1;mast.userData.noDecal=1;mast.visible=false;grp.add(mast);}
+      if(t.nodeType==='town'){
+        for(const tk of ['t2_logistics','t2_firebase','t3_tunnel_citadel','t3_mobilization_depot','t3_isr_cram_fob','t3_fortified_bastion']){
+          const tg=_tcvTierGeo(tk);
+          if(tg){const tm=mesh(tg);tm.scale.set(sc,sc,sc);tm.userData.noRig=1;tm.userData.noDecal=1;tm.castShadow=false;tm.receiveShadow=true;tm.visible=false;grp.add(tm);tiers[tk]=tm;}
+        }
       }
     }
   }
   // Ground capture perimeter ring scaled to settlement capture radius
   if(!TCV.ringGeo)TCV.ringGeo=new THREE.RingGeometry(89,95,40).rotateX(-Math.PI/2);
-  const rMat=new THREE.MeshBasicMaterial({color:0xf2c94c,transparent:true,opacity:.48,side:THREE.DoubleSide,depthWrite:false});
+  const rMat=new THREE.MeshBasicMaterial({color:0xf2c94c,transparent:true,opacity:isMin?.28:.48,side:THREE.DoubleSide,depthWrite:false});
   const ring=new THREE.Mesh(TCV.ringGeo,rMat),rSc=(t.capR||95)/95;ring.scale.set(rSc,1,rSc);ring.position.y=1.8;ring.renderOrder=2;grp.add(ring);
   // Shared waving cloth flag hinged at hoist edge on the steel flagpole
   if(!TCV.flagGeo){
@@ -27334,9 +27529,9 @@ function _tcvBuildTown(t){
     TCV.flagBase=Float32Array.from(TCV.flagGeo.attributes.position.array);
   }
   const fMat=new THREE.MeshBasicMaterial({color:0xdfd8c8,side:THREE.DoubleSide});
-  const flag=new THREE.Mesh(TCV.flagGeo,fMat);flag.position.set(0,7*sc,0);flag.scale.set(sc,sc,sc);flag.castShadow=false;flag.receiveShadow=false;grp.add(flag);
+  const flag=new THREE.Mesh(TCV.flagGeo,fMat);flag.position.set(0,(isMin?5:7)*sc,0);flag.scale.set(sc,sc,sc);flag.castShadow=false;flag.receiveShadow=false;grp.add(flag);
   if(typeof SCN!=='undefined'&&SCN)SCN.add(grp);
-  return {grp,ring,rMat,flag,fMat,mast,tiers,sc,col:'',fKey:''};
+  return {grp,ring,rMat,flag,fMat,mast,tiers,sc,isMin,col:'',fKey:''};
 }
 
 function _tcvEnsure(){
@@ -27347,7 +27542,7 @@ function _tcvEnsure(){
   TCV.v=G.tcapV|0;_tcvSyncLines();
 }
 
-const TC_LINE_MAX=192;
+const TC_LINE_MAX=512;
 function _tcvSyncLines(){
   if(typeof SCN==='undefined'||!SCN||!G||!G.tcap)return;
   if(!TCV.line){
@@ -27391,13 +27586,15 @@ function _tcvSyncLines(){
 function _tcvSync(){
   if(!G||!G.tcap||!G.tcap.length||typeof SCN==='undefined'||!SCN)return;
   if(TCV.G!==G)_tcvEnsure();
-  const now=performance.now()/1000;
+  const now=performance.now()/1000,farD=typeof cam!=='undefined'&&cam&&cam.dist>1450;
   for(let i=0;i<G.tcap.length&&i<TCV.grps.length;i++){
     const t=G.tcap[i],v=TCV.grps[i],T=t.owner>=0&&G.teams[t.owner],CT=t.capTeam>=0&&G.teams[t.capTeam],isSel=TCV.sel===i;
+    const isAct=!!(T||(CT&&t.capP>0)||t.cont||isSel);
+    v.ring.visible=!(v.isMin&&!isAct&&farD);
     const rc=isSel?'#ffe484':t.cont?'#ff6b58':t.locked?'#ff9a3c':CT?CT.color:T?(t.cut?'#ff943a':T.color):(TC_ROLE[t.role]||TC_ROLE.market).col;
     if(v.col!==rc){v.col=rc;v.rMat.color.set(rc);}
-    v.rMat.opacity=isSel?.85:(t.cont||(t.capP>0&&t.capP<1))?(.46+.36*Math.abs(Math.sin(now*4.5))):.38;
-    const sc=v.sc||1,y0=7*sc,y1=33*sc;
+    v.rMat.opacity=isSel?.85:(t.cont||(t.capP>0&&t.capP<1))?(.46+.36*Math.abs(Math.sin(now*4.5))):(v.isMin&&!T?.28:.38);
+    const sc=v.sc||1,y0=(v.isMin?5:7)*sc,y1=(v.isMin?23:33)*sc;
     let showTm=-1,fy=y0;
     if(T){showTm=t.owner;fy=y0+Math.max(0,Math.min(1,t.capP!=null?t.capP:1))*(y1-y0);}
     else if(CT&&t.capP>0){showTm=t.capTeam;fy=y0+Math.max(0,Math.min(1,t.capP))*(y1-y0);}
@@ -27532,7 +27729,7 @@ function tcvDrawInfraPlate(c,o,p,cp,capT){
     else{stTxt=(o.pw||o.tb)?'DESTROYED · Dozer + 1 unit (8s)':'DESTROYED · 1 unit to repair (12s)';stCol='#ff9078';}
   }else if(o.cont){stTxt='CONTESTED — CLEAR ENEMIES';stCol='#ff8a78';}
   else if(pct>0&&CT){stTxt='RAISING FLAG · '+Math.round(pct*100)+'%';stCol=CT.color;pipReq=1;pipFill=1;}
-  else if(!T){stTxt=o.sea?'NEED 1 SHIP · Sail in (6s)':'NEED 1 UNIT · Walk in (6s)';stCol='#f2d06b';pipReq=1;pipFill=0;}
+  else if(!T){stTxt=o.sea?'NEED 1 SHIP · Sail in (6s)':'NEUTRAL · 6s (VEH FASTER)';stCol='#f2d06b';pipReq=1;pipFill=0;}
   else{stTxt='HELD BY '+T.F.name.toUpperCase();stCol=T.color;}
 
   c.font='700 8.5px system-ui,sans-serif';const wSt=c.measureText(stTxt).width+(pipReq?16:0);
@@ -27590,7 +27787,7 @@ function tcvDrawInfraPlate(c,o,p,cp,capT){
   const hov=typeof mouse!=='undefined'&&mouse&&mouse.in&&((mouse.x>=bx-8&&mouse.x<=bx+bw+8&&mouse.y>=by-8&&mouse.y<=by+bh+22)||Math.hypot(mouse.x-p.x,mouse.y-(p.y+24))<68);
   if(hov){
     const hd=(isTB?TB[o.tb].name:o.pw?'Power Plant':'Oil Derrick')+(o.dead?' — Destroyed':T?' — Held by '+T.F.name:' — Neutral');
-    const reqLn=o.dead?((o.pw||o.tb)?'Repair: Construction Vehicle + 1 unit (8s, uncontested).':'Repair: Walk 1 combat unit beside it (12s, uncontested).'):(o.sea?'Capture: Sail 1 surface ship inside ring (6s, no enemies).':'Capture: Walk 1 combat unit beside it (6s, no enemies). Extra units speed capture up to 1.8×.');
+    const reqLn=o.dead?((o.pw||o.tb)?'Repair: Construction Vehicle + 1 unit (8s, uncontested).':'Repair: Walk 1 combat unit beside it (12s, uncontested).'):(o.sea?'Capture: Sail 1 surface ship inside ring (6s, no enemies).':'Capture: Move vehicles or infantry beside it (6s inf; vehicles faster up to 2.6×).');
     const effLn=isTB?TB[o.tb].eff:(o.pw?'Supplies bonus power while held.':'Generates steady passive cash while held and acts as a forward supply point.');
     c.font='11px system-ui,sans-serif';
     const rLines=_tcvWrapLines(c,reqLn,285),eLines=_tcvWrapLines(c,effLn,285);
@@ -27636,34 +27833,51 @@ function _tcvDrawHUD(){
   const addBox=(x0,y0,x1,y1)=>usedBoxes.push([x0-5,y0-5,x1+5,y1+5]);
 
   TCV.lastPlates.length=0;
+  const order=[];
   for(let i=0;i<G.tcap.length;i++){
+    const t=G.tcap[i];
+    const isAct=!!(t.cont||t.locked||TCV.sel===i||(t.capTeam>=0&&t.capP>0&&t.capP<1));
+    const pr=t.name==='Arab Salim'?0:(!t.isMinor?1:(isAct?2:(t.owner>=0?3:4)));
+    order.push([pr,i]);
+  }
+  order.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  for(let oi=0;oi<order.length;oi++){
+    const i=order[oi][1];
     const t=G.tcap[i],R=TC_ROLE[t.role]||TC_ROLE.market,TM=(typeof TC_TIER!=='undefined'&&TC_TIER[t.nodeType||t.tier])||{label:'Urban Sector',short:'TOWN',incMul:1,req:1,capT:15,volT:TC_VOL_T,col:'#6ae6a4'};
     const nt=t.nodeType||'town',capT=typeof tcCapTimeOf==='function'?tcCapTimeOf(t):(TM.capT||15),curPow=t.curPow|0,curTm=t.curTm!=null?t.curTm:-1,isSel=TCV.sel===i;
-    if(highZoom&&nt!=='town'&&!t.cont&&!t.locked&&!(t.capP>0&&t.capP<1)&&!isSel)continue;
-    const h0=groundH(t.x,t.y),sc=nt==='town'?1.05:nt==='outpost'?0.82:1.0;
-    const p=toScreen0(t.x,h0+46*sc,t.y,TCV.p3);
-    if(p.z>1||p.x<-180||p.x>VW+180||p.y<-110||p.y>VH+110)continue;
+    const isMin=!!t.isMinor;
+    const isAct=!!(t.cont||t.locked||isSel||(t.capTeam>=0&&t.capP>0&&t.capP<1));
     const T=t.owner>=0&&G.teams[t.owner],CT=t.capTeam>=0&&G.teams[t.capTeam];
+    if(isMin&&!isAct){
+      if(T){if(cam.dist>1900)continue;}
+      else if(cam.dist>1350)continue;
+    }else if(highZoom&&nt!=='town'&&!isAct)continue;
+    const h0=groundH(t.x,t.y),sc=nt==='town'?1.05:nt==='outpost'?0.82:nt==='village'?(isMin?0.70:0.82):nt==='hamlet'?0.62:1.0;
+    const p=toScreen0(t.x,h0+(isMin?30:46)*sc,t.y,TCV.p3);
+    if(p.z>1||p.x<-180||p.x>VW+180||p.y<-110||p.y>VH+110)continue;
     const col=isSel?'#ffe484':t.cont?'#ff6b58':t.locked?'#ff9a3c':CT?CT.color:T?(t.cut?'#ff943a':T.color):R.col;
     const C=typeof ECON_TERR!=='undefined'?ECON_TERR:null;
     const base10=nt==='town'?(C?C.townDevelopment.tier1.income10s:150):(C&&C.nodes[nt]?C.nodes[nt].income10s:100);
     const inc10=T&&typeof teSectorIncome10s==='function'?teSectorIncome10s(t,T):Math.round(base10*(G.bs||1));
     const nm=t.name.toUpperCase()+(typeof SET!=='undefined'&&SET.cb&&T&&typeof cbGlyph==='function'?' '+cbGlyph(t.owner):'');
     const rate='+$'+inc10+'/10s';
-    const tierBadge=nt==='outpost'?'OUTPOST':nt==='industrial_hub'?'IND HUB':nt==='landmark'?'LANDMARK':('TOWN · T'+(t.townTier||1)+(t.townTier>=3?' STRONGHOLD':t.townSpec==='logistics'?' LOGI':t.townSpec==='firebase'?' FIREBASE':''));
-    const compact=compactZoom&&nt==='outpost'&&!t.cont&&!t.locked&&!isSel&&!(t.capP>0&&t.capP<1);
+    const tierBadge=nt==='outpost'?'OUTPOST':nt==='village'?'VILLAGE':nt==='hamlet'?'HAMLET':nt==='industrial_hub'?'IND HUB':nt==='landmark'?'LANDMARK':('TOWN · T'+(t.townTier||1)+(t.townTier>=3?' STRONGHOLD':t.townSpec==='logistics'?' LOGI':t.townSpec==='firebase'?' FIREBASE':''));
+    const compact=(isMin&&!isAct)||(compactZoom&&(nt==='outpost'||nt==='village'||nt==='hamlet')&&!isAct);
+    const spdTag=curPow>=110?(' · '+(+((curPow/100).toFixed(2)))+'×'):'';
 
     c.save();
     let bw,bh,bx,by;
     if(compact){
-      const lbl=t.name.toUpperCase()+' '+rate;
-      c.font='700 9.5px system-ui,sans-serif';
-      bw=Math.max(106,Math.ceil(c.measureText(lbl).width)+30);bh=20;
-      bx=Math.round(p.x-bw/2);by=Math.round(p.y-bh-8);
-      _tcvGlass(c,bx,by,bw,bh,10,t.owner<0?'rgba(242,201,76,.55)':col,null);
-      if(T)_tcvMiniFlag(c,T,bx+6,by+4,16,11);
-      else{c.fillStyle=col;c.beginPath();c.arc(bx+11,by+10,3.5,0,Math.PI*2);c.fill();}
-      c.textAlign='left';c.textBaseline='middle';c.fillStyle='#f4f7f2';c.fillText(lbl,bx+26,by+10.5);
+      const lbl=isMin&&!T?(t.name+' +$'+inc10):(t.name.toUpperCase()+' '+rate);
+      c.font=isMin?'600 9px system-ui,sans-serif':'700 9.5px system-ui,sans-serif';
+      bw=Math.max(isMin?82:106,Math.ceil(c.measureText(lbl).width)+(isMin&&!T?22:30));bh=isMin&&!T?18:20;
+      bx=Math.round(p.x-bw/2);by=Math.round(p.y-bh-(isMin?5:8));
+      if(isMin&&!boxFree(bx,by,bx+bw,by+bh)){c.restore();continue;}
+      if(isMin&&!T)c.globalAlpha=Math.max(.38,Math.min(.92,(1350-cam.dist)/260));
+      _tcvGlass(c,bx,by,bw,bh,isMin?9:10,t.owner<0?(isMin?'rgba(216,184,138,.48)':'rgba(242,201,76,.55)'):col,null);
+      if(T)_tcvMiniFlag(c,T,bx+6,by+(bh-11)/2,16,11);
+      else{c.fillStyle=col;c.beginPath();c.arc(bx+9,by+bh/2,isMin?2.8:3.5,0,Math.PI*2);c.fill();}
+      c.textAlign='left';c.textBaseline='middle';c.fillStyle=isMin&&!T?'#efeae0':'#f4f7f2';c.fillText(lbl,bx+(T?26:17),by+bh/2+.5);
     }else{
       const upgPct=t.upgTarget>0?Math.min(100,Math.round((t.upgBp||0)/100)):0;
       let stTxt='',stCol='#f2d06b',fillPct=0,fillCol=CT?CT.color:(T?T.color:'#f2c94c');
@@ -27673,12 +27887,12 @@ function _tcvDrawHUD(){
         stTxt=(t.upgTarget>=3?'BUILDING STRONGHOLD ':'UPGRADING T2 ')+upgPct+'%'+(t.dzBoost?' · DOZER 2×':'');
         stCol=t.dzBoost?'#ffe484':'#8ce6ff';fillPct=upgPct/100;fillCol=t.dzBoost?'#f2c94c':'#4cb8ff';
       }else if(T&&t.capP<1&&CT){
-        stTxt='NEUTRALIZING · '+Math.round((1-t.capP)*100)+'%';stCol=CT.color;fillPct=1-t.capP;fillCol=CT.color;
+        stTxt='NEUTRALIZING · '+Math.round((1-t.capP)*100)+'%'+spdTag;stCol=CT.color;fillPct=1-t.capP;fillCol=CT.color;
       }else if(!T&&t.capP>0&&CT){
-        stTxt='CAPTURING · '+Math.round(t.capP*100)+'%';stCol=CT.color;fillPct=t.capP;fillCol=CT.color;
+        stTxt='CAPTURING · '+Math.round(t.capP*100)+'%'+spdTag;stCol=CT.color;fillPct=t.capP;fillCol=CT.color;
       }else if(t.damaged){stTxt='DAMAGED (-50%) · SEND DOZER';stCol='#ff9a6a';}
       else if(t.cut&&T){stTxt='SUPPLY CUT · REOPEN ROAD';stCol='#ffaa55';}
-      else if(!T){stTxt='NEUTRAL · INFANTRY CAP ('+capT+'s)';stCol='#f2d06b';}
+      else if(!T){stTxt='NEUTRAL · CAP ('+capT+'s · VEH FASTER)';stCol='#f2d06b';}
       else{stTxt='HELD BY '+T.F.name.toUpperCase()+(nt==='town'&&t.owner===ME?' · CLICK TO DEVELOP':'');stCol=T.color;}
 
       c.font='800 11px system-ui,sans-serif';const w1=c.measureText(nm).width;
@@ -27696,7 +27910,7 @@ function _tcvDrawHUD(){
 
       if(T)_tcvMiniFlag(c,T,bx+9,by+7,20,13);
       else if(CT&&t.capP>.5)_tcvMiniFlag(c,CT,bx+9,by+7,20,13);
-      else _tcvBadgeIcon(c,nt==='outpost'?'village':nt==='town'?'city':nt==='industrial_hub'?'quarry':'plant',bx+19,by+14,TM.col);
+      else _tcvBadgeIcon(c,(nt==='outpost'||nt==='village'||nt==='hamlet')?'village':nt==='town'?'city':nt==='industrial_hub'?'quarry':'plant',bx+19,by+14,TM.col);
 
       c.textAlign='left';c.textBaseline='middle';
       c.font='800 11px system-ui,sans-serif';c.fillStyle='#f6f8f4';c.fillText(nm,bx+34,by+11.5);
@@ -27718,7 +27932,7 @@ function _tcvDrawHUD(){
     addBox(bx,by,bx+bw,by+bh+6);
 
     if(typeof mouse!=='undefined'&&mouse&&mouse.in){
-      const hit=(mouse.x>=bx-8&&mouse.x<=bx+bw+8&&mouse.y>=by-8&&mouse.y<=by+bh+22)||Math.hypot(mouse.x-p.x,mouse.y-(p.y+26))<68;
+      const hit=(mouse.x>=bx-8&&mouse.x<=bx+bw+8&&mouse.y>=by-8&&mouse.y<=by+bh+(isMin?8:22))||Math.hypot(mouse.x-p.x,mouse.y-(p.y+(isMin?14:26)))<(isMin?36:68);
       if(hit){hovIdx=i;hovT=t;hovBox={bx,by,bw,bh,p,col,R,TM,T,effInc:inc10,req:1,capT,curPow,curTm};}
     }
     c.restore();
@@ -27824,6 +28038,7 @@ function _tcvDrawHUD(){
       c.save();c.textAlign='center';c.textBaseline='bottom';c.lineJoin='round';
       for(let i=0;i<M.microPlaces.length;i++){
         const mp=M.microPlaces[i],isV=mp.kind==='v';
+        if(mp._capTi>=0)continue;
         if(isV&&cam.dist>=1300)continue;
         const h0=groundH(mp.x,mp.y),p=toScreen0(mp.x,h0+12,mp.y,TCV.p3);
         if(p.z>1||p.x<-80||p.x>VW+80||p.y<-30||p.y>VH+30)continue;
@@ -27868,8 +28083,8 @@ function _tcvDrawHUD(){
       geoTag=[elTxt,dTxt].filter(Boolean).join(' · ');
     }
     const noteLn=[hovT.note||'',geoTag].filter(Boolean).join('  ·  ');
-    const owLine=T?('Held by '+T.F.name+' · '+(hovT.cont?'Contested (Income Paused)':hovT.cut?'Supply Cut':'Connected to HQ')+' · +$'+effInc+'/10s'):'Neutral — Infantry claim sectors; Recon neutralizes.';
-    const reqLine='Capture ('+capT+'s): Infantry capture/neutralize · Recon neutralizes (Western Coalition claims Outposts) · Heavy Armor contests only.';
+    const owLine=T?('Held by '+T.F.name+' · '+(hovT.cont?'Contested (Income Paused)':hovT.cut?'Supply Cut':'Connected to HQ')+' · +$'+effInc+'/10s'):'Neutral — Move vehicles or infantry inside ring to capture (vehicles faster).';
+    const reqLine='Capture ('+capT+'s inf): APC 1.75× (loaded up to 2.2×) · Tank 1.6× · Recon 1.45× · Combined arms +20% (max 2.75×).';
     c.font='11px system-ui,sans-serif';
     const reqWrapped=_tcvWrapLines(c,reqLine,315);
     const descLn=_tcvWrapLines(c,(TM.blur?TM.blur+' ':'')+R.desc,315);
@@ -27878,6 +28093,7 @@ function _tcvDrawHUD(){
     else if(hovT.damaged)tip='Damaged: Send a Dozer/Engineer here to repair structures and cut upgrade time in half.';
     else if(hovT.nodeType==='town'&&hovT.townTier>=3)tip='Tier 3 Stronghold — Plunder if neutralized: +$300 (+$50 disruption), downgrades to Tier 2.';
     else if(hovT.nodeType==='town'&&hovT.townTier===2)tip='Tier 2 Town — Plunder if neutralized: +$150 (+$50 disruption), downgrades to Tier 1.';
+    else if(hovT.nodeType==='village'||hovT.nodeType==='hamlet')tip='Minor settlement — Neutralizing pays +$25 disruption cash. Vehicles capture faster than infantry.';
     else if(!hovT.firstCap&&(hovT.nodeType==='town'||hovT.nodeType==='industrial_hub'))tip='First capture pays an instant +$100 bounty.';
     const tipLn=_tcvWrapLines(c,tip,315);
 
@@ -27984,8 +28200,8 @@ function tcvDrawMini(c,sx,sy){
     if(tx==null)continue;
     const T=G.teams[t.owner];
     c.strokeStyle=t.cut?'#ff8a3c':(T&&T.color)||'#f2c94c';
-    c.lineWidth=1.1;
-    c.globalAlpha=t.cut?.72:.36;
+    c.lineWidth=t.isMinor?0.7:1.1;
+    c.globalAlpha=t.cut?.72:(t.isMinor?.25:.36);
     if(t.cut)c.setLineDash([3,3]);else c.setLineDash([]);
     c.beginPath();c.moveTo(t.x*sx,t.y*sy);c.lineTo(tx*sx,ty*sy);c.stroke();
   }
@@ -27993,14 +28209,20 @@ function tcvDrawMini(c,sx,sy){
   // Distinct minimap icons by nodeType with Town Tier pips
   for(let i=0;i<G.tcap.length;i++){
     const t=G.tcap[i],x=t.x*sx,y=t.y*sy,T=t.owner>=0&&G.teams[t.owner];
-    const nt=t.nodeType||'town',tier=t.townTier||1,isSel=TCV.sel===i;
-    const fill=T?T.color:'#dfe4dc',ink=T?'#ffffff':'#18201c';
-    const rad=nt==='town'?(tier>=3?7.0:tier===2?6.2:5.4):nt==='outpost'?4.6:5.6;
+    const nt=t.nodeType||'town',tier=t.townTier||1,isSel=TCV.sel===i,isMin=!!t.isMinor;
+    const fill=T?T.color:(isMin?'#d8d2c2':'#dfe4dc'),ink=T?'#ffffff':'#18201c';
+    const rad=nt==='town'?(tier>=3?7.0:tier===2?6.2:5.4):nt==='outpost'?4.6:(nt==='village'&&!isMin)?4.4:isMin?2.6:5.6;
     if(isSel){c.strokeStyle='#ffe484';c.lineWidth=1.8;c.beginPath();c.arc(x,y,rad+3.4,0,6.2832);c.stroke();}
-    if(t.cont){c.strokeStyle='#ff5a40';c.lineWidth=1.6;c.beginPath();c.arc(x,y,rad+2.4,0,6.2832);c.stroke();}
-    else if(t.capP>0&&t.capP<1){c.strokeStyle=t.capTeam>=0&&G.teams[t.capTeam]?G.teams[t.capTeam].color:'#fff';c.lineWidth=1.7;c.beginPath();c.arc(x,y,rad+2.3,-1.5708,-1.5708+6.2832*Math.min(1,t.capP));c.stroke();}
-    c.fillStyle=fill;c.strokeStyle=(nt==='town'&&tier>=3)||nt==='landmark'?'#ffe07a':'#090e0c';c.lineWidth=1.5;
-    if(nt==='outpost'){
+    if(t.cont){c.strokeStyle='#ff5a40';c.lineWidth=isMin?1.3:1.6;c.beginPath();c.arc(x,y,rad+2.4,0,6.2832);c.stroke();}
+    else if(t.capP>0&&t.capP<1){c.strokeStyle=t.capTeam>=0&&G.teams[t.capTeam]?G.teams[t.capTeam].color:'#fff';c.lineWidth=isMin?1.4:1.7;c.beginPath();c.arc(x,y,rad+2.3,-1.5708,-1.5708+6.2832*Math.min(1,t.capP));c.stroke();}
+    c.fillStyle=fill;c.strokeStyle=(nt==='town'&&tier>=3)||nt==='landmark'?'#ffe07a':'#090e0c';c.lineWidth=isMin?1.0:1.5;
+    if(isMin){
+      c.beginPath();c.arc(x,y,rad,0,6.2832);c.fill();c.stroke();
+    }else if(nt==='village'){
+      // Pentagon house dot: primary Village (e.g., Arab Salim, Qana, Khiam)
+      c.beginPath();c.moveTo(x,y-rad);c.lineTo(x+rad,y-rad*.15);c.lineTo(x+rad*.72,y+rad);c.lineTo(x-rad*.72,y+rad);c.lineTo(x-rad,y-rad*.15);c.closePath();
+      c.fill();c.stroke();
+    }else if(nt==='outpost'){
       // Diamond: Crossroads Outpost
       c.beginPath();c.moveTo(x,y-rad);c.lineTo(x+rad,y);c.lineTo(x,y+rad);c.lineTo(x-rad,y);c.closePath();
       c.fill();c.stroke();
@@ -28030,7 +28252,7 @@ function tcvDrawMini(c,sx,sy){
         }
       }
     }
-    if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=1.3;c.setLineDash([2.5,2]);c.beginPath();c.arc(x,y,rad+2.2,0,6.2832);c.stroke();c.setLineDash([]);}
+    if(t.cut){c.strokeStyle='#ff4828';c.lineWidth=isMin?1.0:1.3;c.setLineDash([2.5,2]);c.beginPath();c.arc(x,y,rad+2.2,0,6.2832);c.stroke();c.setLineDash([]);}
   }
   // Compact real-world Google Maps scale bar bottom-left of minimap (opposite bottom-right GRID / CONTACTS readout)
   if(G.map&&G.map.gmTopo&&typeof mm!=='undefined'&&mm){
@@ -30357,9 +30579,9 @@ function cursorIntent(){HOVE=null;if(!G||G.over)return '';const lo=leftOrders(),
   if(!w)return '';
   return t?'move':groundIntent(units,w);}
 // empty ground (or a city building / derrick / supply field) under the cursor with units selected
-function groundIntent(units,w){const ac=cacheAt(w);if(ac){if(ally(ac.team,ME))return 'resup';return units.some(u=>isInf(u.s)&&!u.s.noAttack)?'capture':(units.some(u=>!u.s||!u.s.noAttack)?'attack':'nogo');}
+function groundIntent(units,w){const ac=cacheAt(w);if(ac){if(ally(ac.team,ME))return 'resup';return units.some(u=>typeof tcUnitCapBps==='function'?tcUnitCapBps(u)>0:(isInf(u.s)&&!u.s.noAttack))?'capture':(units.some(u=>!u.s||!u.s.noAttack)?'attack':'nogo');}
   const c=civUnder(mouse.x,mouse.y,w);if(c&&!c.dead&&(!c.g||ally(c.g.team,ME))){if(units.some(u=>canGarrison(u)))return 'enter';if(!c.g&&units.some(u=>u.kind!=='harv'&&u.kind!=='dozer'&&u.kind!=='hacker'))return 'attack';}
-  const oi=oilAt(w,true);if(oi>=0){const o=G.oil[oi];if(o.owner<0&&units.some(u=>isInf(u.s)||u.kind==='dozer'))return 'capture';if(o.owner>=0)return units.some(u=>!u.s||!u.s.noAttack)?'attack':(units.some(u=>u.kind==='dozer')?'capture':'nogo');}
+  const oi=oilAt(w,true);if(oi>=0){const o=G.oil[oi];if(o.owner<0&&units.some(u=>u.kind==='dozer'||(typeof tcUnitCapBps==='function'?tcUnitCapBps(u)>0:isInf(u.s))))return 'capture';if(o.owner>=0)return units.some(u=>!u.s||!u.s.noAttack)?'attack':(units.some(u=>u.kind==='dozer')?'capture':'nogo');}
   if(fieldAt(w)>=0&&units.some(u=>u.kind==='harv'))return 'move';
   if(G.rubN&&rubAt(w.x,w.y)&&units.some(u=>u.kind==='dozer'))return 'repair';
   return noGo(units,w)?'nogo':'move';}
@@ -30835,7 +31057,7 @@ const LOAD_TIPS=['Armor is thickest at the front: hits on a vehicle\'s side do 2
   'Infantry under heavy fire get suppressed: they shoot and move slower until it wears off.',
   'Moving targets are harder to hit. Keep your vehicles moving under fire.',
   'Capture oil derricks with infantry or vehicles for extra income.',
-  'Quarries and mines pay income, a captured Field Hospital heals your infantry nearby, and a power plant adds power: move infantry next to them to capture them. Hover one to read what it does.',
+  'Quarries and mines pay income, a captured Field Hospital heals your infantry nearby, and a power plant adds power: move vehicles or infantry next to them to capture them (vehicles capture faster). Hover one to read what it does.',
   'Only your Construction Vehicle builds: select it, open Build, place a Barracks, then a War Factory. Shift queues more.',
   'Pull damaged units back instead of losing them. Survivors gain rank and fight better.',
   'Infantry can garrison city buildings and turn them into strongholds.',
@@ -37384,13 +37606,14 @@ function _teEconTipRender(show){
     TEUI.tip.hidden=true;return;
   }
   const T=G.teams[ME],ec={
-    stipend:T.teStipend|0,outposts:T.teOutposts|0,towns:T.teTowns|0,hubs:T.teHubs|0,landmarks:T.teLandmarks|0,
+    stipend:T.teStipend|0,outposts:T.teOutposts|0,villages:T.teVillages|0,towns:T.teTowns|0,hubs:T.teHubs|0,landmarks:T.teLandmarks|0,
     gross:T.teGross|0,upkeep:T.teUpkeep|0,net:T.teNet|0,pct:T.teUpkeepPct|0,pop:T.tePop|0
   };
   TEUI.tip.innerHTML=
     '<div class="teHdr">TERRITORIAL ECONOMY (PER 10s)</div>'+
     '<div class="teRow"><span class="teDim">HQ Stipend</span><span class="tePos">+$'+ec.stipend+'</span></div>'+
     '<div class="teRow"><span class="teDim">Outposts</span><span class="tePos">+$'+ec.outposts+'</span></div>'+
+    '<div class="teRow"><span class="teDim">Villages &amp; Hamlets</span><span class="tePos">+$'+ec.villages+'</span></div>'+
     '<div class="teRow"><span class="teDim">Towns</span><span class="tePos">+$'+ec.towns+'</span></div>'+
     '<div class="teRow"><span class="teDim">Industrial Hubs</span><span class="tePos">+$'+ec.hubs+'</span></div>'+
     '<div class="teRow"><span class="teDim">Landmarks</span><span class="tePos">+$'+ec.landmarks+'</span></div>'+
@@ -37432,10 +37655,10 @@ function teTownUiSync(force){
   if(!force&&sig===TEUI.sig&&!pan.hidden)return;
   TEUI.sig=sig;
 
-  const tierTxt=nt==='outpost'?'CROSSROADS OUTPOST':nt==='industrial_hub'?'INDUSTRIAL HUB':nt==='landmark'?'STRATEGIC LANDMARK':
+  const tierTxt=nt==='outpost'?'CROSSROADS OUTPOST':nt==='village'?'VILLAGE':nt==='hamlet'?'HAMLET':nt==='industrial_hub'?'INDUSTRIAL HUB':nt==='landmark'?'STRATEGIC LANDMARK':
     ('TOWN · TIER '+(t.townTier||1)+(t.townTier>=3?' STRONGHOLD':t.townSpec==='logistics'?' LOGISTICS HUB':t.townSpec==='firebase'?' FORWARD FIREBASE':''));
   const status=t.cont?'Contested (Paused)':t.damaged?'Damaged (-50%)':t.cut?'Supply Cut':ownT?ownT.F.name:'Neutral';
-  const plunder=nt==='town'?(t.townTier>=3?'$300 (+$50)':t.townTier===2?'$150 (+$50)':'$50'):'$50';
+  const plunder=nt==='town'?(t.townTier>=3?'$300 (+$50)':t.townTier===2?'$150 (+$50)':'$50'):(nt==='village'||nt==='hamlet'?'$25':'$50');
 
   let html='<div class="tpTop"><div><div class="tpTitle">'+_teEsc(t.name)+'</div><div class="tpMeta">'+_teEsc(tierTxt)+'</div></div>'+
     '<button type="button" class="tpClose" data-teop="close" title="Close">✕</button></div>'+

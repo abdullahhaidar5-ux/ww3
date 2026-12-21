@@ -52,14 +52,44 @@
       "gxpBonusPct": 15,
       "sightBonusPct": 10,
       "col": "#ffd460"
+    },
+    "village": {
+      "label": "Village",
+      "short": "VILLAGE",
+      "income10s": 50,
+      "capSec": 7,
+      "capRadius": 90,
+      "firstCapBounty": 0,
+      "col": "#d8b88a"
+    },
+    "hamlet": {
+      "label": "Hamlet",
+      "short": "HAMLET",
+      "income10s": 35,
+      "capSec": 5,
+      "capRadius": 78,
+      "firstCapBounty": 0,
+      "col": "#c8b496"
     }
   },
   "capture": {
     "infMultiBonusBps": 2500,
-    "maxSpeedBps": 20000,
+    "infBps": 10000,
+    "artyBps": 12000,
+    "reconBps": 14500,
+    "tankBps": 16000,
+    "apcBps": 17500,
+    "apcCargoInfBps": 1500,
+    "apcCargoCapBps": 4500,
+    "bossBps": 20000,
+    "combinedArmsBonusBps": 2000,
+    "westernOutpostBonusBps": 1500,
+    "multiUnitShareBps": 2500,
+    "maxSpeedBps": 27500,
     "neutralizeBpsMul": 10000,
     "decayPerSecBp": 400,
     "disruptionBonus": 50,
+    "minorDisruptionBonus": 25,
     "firstCaptureBounty": 100,
     "westernOutpostBlocs": ["WST"],
     "westernOutpostFactions": ["US", "IL", "UA", "IN", "GB", "FR", "DE"]

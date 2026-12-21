@@ -1984,7 +1984,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
       T.ai.lt={id:t.id,t:G.t};if(fl.length)T.ai.flanks=(T.ai.flanks||0)+1;T.ai.wave=Math.min(T.ai.wave+Math.round(2*(G.bs||1)),Math.round(DIFF[T.ai.d??1].maxWave*(G.bs||1)));log(en,'Enemy attack force spotted moving out.','w');}}
   aiNavyAct(T,mine);aiLanding(T,mine,anchor,pb,launched);
   if(T.ai.t%6===0&&pb.length)for(let i=0;i<mine.length;i++){const u=mine[i];if(u.kind==='jet'&&u.state==='park'&&u.ammo>=u.s.ammo){const t=aiAirTarget(T,u,pb)||pb[Math.floor(simRand()*pb.length)];u.order={type:'attack',target:t};u.state='fly';u.landed=false;}}
-  if(T.ai.t%4===0){let free=null,bd=1700*1700;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;free=o;}}if(free){for(let i=0;i<mine.length;i++){const u=mine[i];if(!u.isB&&u.kind==='inf'&&!u.order&&!u.target&&!u.amb){setMove(u,free.x,free.y,'move');break;}}}}
+  if(T.ai.t%4===0){let free=null,bd=1700*1700;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;free=o;}}if(free){let pick=null,bestB=-1;for(let i=0;i<mine.length;i++){const u=mine[i];if(u.isB||u.order||u.target||u.amb)continue;const bp=typeof tcUnitCapBps==='function'?tcUnitCapBps(u):(u.kind==='inf'?10000:0);if(bp>bestB&&bp>0){bestB=bp;pick=u;}}if(pick)setMove(pick,free.x,free.y,'move');}}
   if(T.ai.t%7===3){let mineB=null;for(let i=0;i<G.oil.length&&!mineB;i++){const o=G.oil[i];if(!o.tb||o.owner!==id||o.dead)continue;const nn=nearbyN(o.x,o.y,220,_AI_N);for(let j=0;j<nn;j++){const e=_AI_N[j];if(!e.dead&&!e.isB&&e.team>=0&&e.team!==G.reb&&!ally(e.team,id)&&e.s.dom==='ground'&&(e.x-o.x)*(e.x-o.x)+(e.y-o.y)*(e.y-o.y)<48400){mineB=o;break;}}}
     if(mineB){let sent=0;for(let i=0;i<army.length&&sent<5;i++){const u=army[i];if(!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&u.s.cls==='inf'&&(u.x-mineB.x)*(u.x-mineB.x)+(u.y-mineB.y)*(u.y-mineB.y)<1440000&&(!G.map.amphib||aiSameLand(u.x,u.y,mineB.x,mineB.y))){setMove(u,mineB.x,mineB.y,'amove');sent++;}}}}
   if(T.ai.t%9===0){let tgt=null,bd=1500*1500;for(let i=0;i<G.oil.length;i++){const o=G.oil[i];if(o.dead||o.owner<0||ally(o.owner,id))continue;const d=(o.x-anchor.x)*(o.x-anchor.x)+(o.y-anchor.y)*(o.y-anchor.y);if(d<bd&&(!G.map.amphib||aiSameLand(anchor.x,anchor.y,o.x,o.y))){bd=d;tgt=o;}}if(tgt){let sent=0;for(let i=0;i<army.length&&sent<4;i++){const u=army[i];if(!u.order&&!u.target&&!u.amb&&u.s.dom==='ground'&&canTarget(u.s,tgt.tg)){u.order={type:'attack',target:tgt.tg};u.path=null;sent++;}}}}
@@ -2377,12 +2377,12 @@ function updAmmo(st){if(!ammoOn())return;const E=G.ents,en=E.length,TS=G.teams,N
     // Stealth detection for RES camouflaged caches
     if(c.stealth){let det=0;const dn=G.hash?nearbyN(c.x,c.y,340,_AM_NB):en,da=G.hash?_AM_NB:E;
       for(let j=0;j<dn;j++){const u=da[j];if(u.dead||u.isB||u.team<0||ally(u.team,c.team))continue;const d2=(u.x-c.x)*(u.x-c.x)+(u.y-c.y)*(u.y-c.y);const rec=u.kind==='recon'||u.kind==='uav'||u.kind==='drone'||u.kind==='cbr';if(d2<(rec?115600:25600))det|=1<<u.team;}c.det=det;}
-    // Enemy infantry capture (3 s uncontested)
-    let def=false,capTeam=-1,capMix=false;const cn=G.hash?nearbyN(c.x,c.y,95,_AM_NB):en,ca=G.hash?_AM_NB:E;
+    // Enemy ground combat capture (3 s inf baseline; vehicles capture faster)
+    let def=false,capTeam=-1,capMix=false,cMaxB=0,cSumB=0,cHInf=0,cHVeh=0;const cn=G.hash?nearbyN(c.x,c.y,95,_AM_NB):en,ca=G.hash?_AM_NB:E;
     for(let j=0;j<cn;j++){const u=ca[j];if(u.dead||u.isB||u.team<0||u.s.dom!=='ground')continue;const d2=(u.x-c.x)*(u.x-c.x)+(u.y-c.y)*(u.y-c.y);
       if(ally(u.team,c.team)){if(d2<=9025)def=true;}
-      else if(d2<=3600&&isInf(u.s)&&!u.s.noAttack){if(capTeam<0)capTeam=u.team;else if(!ally(capTeam,u.team))capMix=true;}}
-    if(!def&&capTeam>=0&&!capMix){c.capT=capTeam;c.cap=(c.cap||0)+st/3;if(c.cap>=1){const old=c.team;c.team=capTeam;c.cap=0;c.capT=-1;c.stealth=_amBloc(capTeam)==='RES'?1:0;c.det=0;FXE('txt',[c.x|0,c.y|0,'AMMO CAPTURED!',capTeam,old]);log(capTeam,'Captured an enemy ammo pile!','g',c.x,c.y);log(old,'Enemy infantry captured our ammo pile!','bad',c.x,c.y);}}
+      else if(d2<=4900){const bp=typeof tcUnitCapBps==='function'?tcUnitCapBps(u):(isInf(u.s)&&!u.s.noAttack?10000:0);if(bp>0){if(capTeam<0)capTeam=u.team;else if(!ally(capTeam,u.team))capMix=true;if(bp>cMaxB)cMaxB=bp;cSumB+=bp;if(isInf(u.s))cHInf=1;else cHVeh=1;}}}
+    if(!def&&capTeam>=0&&!capMix&&cMaxB>0){const sp=typeof tcGroupCapBps==='function'?tcGroupCapBps(cMaxB,cSumB,cHInf,cHVeh,0,26000)/10000:1;c.capT=capTeam;c.cap=(c.cap||0)+(st/3)*sp;if(c.cap>=1){const old=c.team;c.team=capTeam;c.cap=0;c.capT=-1;c.stealth=_amBloc(capTeam)==='RES'?1:0;c.det=0;FXE('txt',[c.x|0,c.y|0,'AMMO CAPTURED!',capTeam,old]);log(capTeam,'Captured an enemy ammo pile!','g',c.x,c.y);log(old,'Enemy forces captured our ammo pile!','bad',c.x,c.y);}}
     else c.cap=Math.max(0,(c.cap||0)-st*.3);
     // Serve nearby allied units + Hot-Loaded bonus
     _amFeedGroup(c.x,c.y,c.team,c.r,.26,st,c,_amBloc(c.team)==='WST'?.82:.85);
@@ -2402,16 +2402,22 @@ function damageOil(o,d,team){if(o.dead||d<=0)return;if(team!=null&&ally(team,o.o
 function destroyOil(o,team){const prev=o.owner;o.dead=true;o.hp=0;o.owner=-1;o.cp.fill(0);o.burn=9;o.rep=0;
   FXE('boom',[o.x|0,o.y|0,30,1]);FXE('boom',[(o.x+14)|0,(o.y-6)|0,18,0]);
   if(team!=null&&team>=0)log(team,o.tb?TB[o.tb].name+' destroyed.':o.pw?'Power plant destroyed.':'Oil derrick destroyed.','g');if(prev>=0&&prev!==team)log(prev,o.tb?'Our '+TB[o.tb].name+' was destroyed! Repair it with the Construction Vehicle.':o.pw?'One of our power plants was destroyed! Repair it with the Construction Vehicle.':'One of our oil derricks was destroyed!','w');}
-const OILNB=[],OIL_PRES=[];let OIL_HERE=[];
+const OILNB=[],OIL_PRES=[];let OIL_HERE=[],OIL_MAX=new Int32Array(16),OIL_SUM=new Int32Array(16),OIL_INF=new Uint8Array(16),OIL_VEH=new Uint8Array(16);
 function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT=0;const N=G.teams.length,OL=G.oil;
   const here=OIL_HERE.length===N?OIL_HERE:(OIL_HERE=new Array(N).fill(0));
+  if(N>OIL_MAX.length){OIL_MAX=new Int32Array(N);OIL_SUM=new Int32Array(N);OIL_INF=new Uint8Array(N);OIL_VEH=new Uint8Array(N);}
   for(let oi=0;oi<OL.length;oi++){const o=OL[oi];if(o.cp.length!==N)o.cp=new Array(N).fill(0);
     for(let t=0;t<N;t++)here[t]=0;
-    const nn=G.hash?nearbyN(o.x,o.y,o.sea?135:70,OILNB):G.ents.length,arr=G.hash?OILNB:G.ents;
+    OIL_MAX.fill(0,0,N);OIL_SUM.fill(0,0,N);OIL_INF.fill(0,0,N);OIL_VEH.fill(0,0,N);
+    const nn=G.hash?nearbyN(o.x,o.y,o.sea?135:85,OILNB):G.ents.length,arr=G.hash?OILNB:G.ents;
     for(let i=0;i<nn;i++){const e=arr[i];if(e.dead||e.isB||e.inTun||e.kind==='harv'||e.kind==='ammot'||e.team===G.reb||e.team<0||e.team>=N)continue;const dx=e.x-o.x,dy=e.y-o.y;
-      if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;here[e.team]++;continue;}
+      if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;
+        const bp=(e.s.cls==='ship'||e.s.carrier)?16000:13500,tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;OIL_VEH[tm]=1;continue;}
       if(e.kind==='dozer'&&!o.dead)continue;
-      if(dx>-60&&dx<60&&dy>-60&&dy<60&&dx*dx+dy*dy<3600)here[e.team]+=(o.dead&&e.kind==='dozer')?1:(typeof tcUnitPower==='function'?tcUnitPower(e):1);}
+      if(dx>-75&&dx<75&&dy>-75&&dy<75&&dx*dx+dy*dy<5625){
+        const bp=(o.dead&&e.kind==='dozer')?10000:(typeof tcUnitCapBps==='function'?tcUnitCapBps(e):10000);
+        if(bp<=0)continue;const tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;
+        if(isInf(e.s)||e.kind==='dozer')OIL_INF[tm]=1;else OIL_VEH[tm]=1;}}
     let np=0;for(let t=0;t<N;t++)if(here[t])OIL_PRES[np++]=t;
     let allA=np>0;if(allA){const p0=OIL_PRES[0];for(let i=1;i<np;i++)if(!ally(OIL_PRES[i],p0)){allA=false;break;}}
     o.cont=(np>1&&!allA)?1:0;
@@ -2425,9 +2431,9 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
     if(!o.cont){
       if(allA&&np>0){
         let t=OIL_PRES[0],bestP=here[t];for(let i=1;i<np;i++){const tm=OIL_PRES[i];if(here[tm]>bestP){bestP=here[tm];t=tm;}}
-        let totPow=0;for(let i=0;i<np;i++)if(ally(OIL_PRES[i],t))totPow+=here[OIL_PRES[i]];
-        if(!ally(o.owner,t)&&totPow>=1){
-          const sp=Math.min(1.8,1+Math.max(0,totPow-1)*.2);
+        let mB=0,sB=0,hI=0,hV=0;for(let i=0;i<np;i++){const tm=OIL_PRES[i];if(ally(tm,t)){if(OIL_MAX[tm]>mB)mB=OIL_MAX[tm];sB+=OIL_SUM[tm];if(OIL_INF[tm])hI=1;if(OIL_VEH[tm])hV=1;}}
+        if(!ally(o.owner,t)&&mB>0){
+          const sp=typeof tcGroupCapBps==='function'?tcGroupCapBps(mB,sB,hI,hV,0,26000)/10000:1;
           o.cp[t]+=odt*sp;
           if(o.cp[t]>=6){const prev=o.owner;o.owner=t;o.cp.fill(0);
             const nm=o.tb?TB[o.tb].name:o.pw?'Power plant':'Oil derrick';

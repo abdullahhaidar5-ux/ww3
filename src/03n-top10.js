@@ -731,18 +731,27 @@ function t10Tick(dt) {
       const lm = LM[i];
       if (!lm.cp || lm.cp.length !== N) lm.cp = new Array(N).fill(0);
       const here = [];
-      const nn = nearbyN(lm.x, lm.y, 82, _T10_NB);
+      let mB = 0, sB = 0, hI = 0, hV = 0;
+      const nn = nearbyN(lm.x, lm.y, 92, _T10_NB);
       for (let j = 0; j < nn; j++) {
         const o = _T10_NB[j];
         if (o.dead || o.isB || !o.s || o.s.dom !== 'ground' || o.team < 0 || G.teams[o.team].reb) continue;
-        if (isInf(o.s) && (o.x - lm.x) ** 2 + (o.y - lm.y) ** 2 <= 75 * 75) {
+        const bp = typeof tcUnitCapBps === 'function' ? tcUnitCapBps(o) : (isInf(o.s) && !o.s.noAttack ? 10000 : 0);
+        if (bp > 0 && (o.x - lm.x) ** 2 + (o.y - lm.y) ** 2 <= 85 * 85) {
           if (!here.includes(o.team)) here.push(o.team);
+          if (lm.owner < 0 || !ally(o.team, lm.owner)) {
+            if (bp > mB) mB = bp;
+            sB += bp;
+            if (isInf(o.s)) hI = 1; else hV = 1;
+          }
         }
       }
-      if (here.length === 1) {
+      const allA = here.length > 0 && here.every(t => ally(t, here[0]));
+      if (allA) {
         const tm = here[0];
-        if (lm.owner !== tm) {
-          lm.cp[tm] = (lm.cp[tm] || 0) + st;
+        if (!ally(lm.owner, tm)) {
+          const sp = (typeof tcGroupCapBps === 'function' && mB > 0) ? tcGroupCapBps(mB, sB, hI, hV, 0, 26000) / 10000 : 1;
+          lm.cp[tm] = (lm.cp[tm] || 0) + st * sp;
           if (lm.cp[tm] >= 8) {
             const prev = lm.owner;
             lm.owner = tm;
