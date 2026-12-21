@@ -1,0 +1,56 @@
+artifact page written: orch/out/artifact/index.html (7751010 bytes, game 6904614 chars), 160 audio files + 82 model files (14.7 MB); publish arguments in orch/out/artifact/publish.json
+claude.ai artifact edition (shared rooms; no game servers)
+[3s] three pages loaded
+[4s] host lobby open, code 143un5
+[25s] battle: US vs RU vs CN on bm_sixroads; client A is slot 1, client B slot 2
+    [net battle start] host: {"t":0,"loading":true,"paused":true,"fp":{"tx":30,"rx":6,"txB":2259,"rxB":100,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"slots":[{"k":1,"peer":"f3oa5c6e","seenAgo":355,"disc":0,"ai":false,"aiTook":false,"buf":null},{"k":2,"peer":"nnnniboa","seenAgo":222,"disc":0,"ai":false,"aiTook":false,"buf":null}],"sb":null,"ckOut":false}
+    [net battle start] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"f3oa5c6e","hostPeer":"bdbqf4u1","sb":false,"ck":false,"ents":0,"fp":{"tx":3,"rx":31,"txB":50,"rxB":2223,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net battle start] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":0,"snapT":0,"rxAgo":null,"recon":false,"myPeer":"nnnniboa","hostPeer":"bdbqf4u1","sb":false,"ck":false,"ents":0,"fp":{"tx":3,"rx":24,"txB":50,"rxB":1795,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=5s] host: {"t":5,"loading":true,"paused":true,"fp":{"tx":106,"rx":6,"txB":74279,"rxB":100,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{"0":{"n":16,"snap":6,"team":6,"pong":4},"1":{"n":16,"snap":6,"pong":2,"team":8},"2":{"n":14,"evt":1,"snap":5,"team":6,"pong":2},"3":{"n":11,"snap":5,"team":6},"4":{"n":19,"team":8,"snap":5,"ck":5,"pong":1}},"peakRate":19,"peakAt":4,"peakMix":{"n":19,"team":8,"snap":5,"ck":5,"pong":1}},"slots":[{"k":1,"peer":"f3oa5c6e","seenAgo":2,"disc":0,"ai":false,"aiTook":false,"buf":null},{"k":2,"peer":"nnnniboa","seenAgo":2,"disc":0,"ai":false,"aiTook":false,"buf":null}],"sb":1,"ckOut":false}
+    [net t=5s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":4.7,"snapT":5,"rxAgo":116,"recon":false,"myPeer":"f3oa5c6e","hostPeer":"bdbqf4u1","sb":true,"ck":true,"ents":10,"fp":{"tx":3,"rx":107,"txB":50,"rxB":74243,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=5s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":4.7,"snapT":5,"rxAgo":127,"recon":false,"myPeer":"nnnniboa","hostPeer":"bdbqf4u1","sb":false,"ck":false,"ents":10,"fp":{"tx":3,"rx":100,"txB":50,"rxB":73815,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=10s] host: {"t":10,"loading":true,"paused":true,"fp":{"tx":195,"rx":6,"txB":132128,"rxB":100,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{"0":{"n":16,"snap":6,"team":6,"pong":4},"1":{"n":16,"snap":6,"pong":2,"team":8},"2":{"n":14,"evt":1,"snap":5,"team":6,"pong":2},"3":{"n":11,"snap":5,"team":6},"4":{"n":19,"team":8,"snap":5,"ck":5,"pong":1},"5":{"n":19,"evt":1,"snap":10,"team":6,"pong":2},"6":{"n":15,"snap":9,"team":6},"7":{"n":21,"team":8,"snap":10,"evt":1,"pong":2},"8":{"n":14,"snap":7,"team":6,"evt":1},"9":{"n":18,"snap":10,"team":6,"evt":2},"10":{"n":2,"snap":2}},"peakRate":21,"peakAt":7,"peakMix":{"n":21,"team":8,"snap":10,"evt":1,"pong":2}},"slots":[{"k":1,"peer":"f3oa5c6e","seenAgo":65,"disc":0,"ai":false,"aiTook":false,"buf":null},{"k":2,"peer":"nnnniboa","seenAgo":65,"disc":0,"ai":false,"aiTook":false,"buf":null}],"sb":1,"ckOut":false}
+    [net t=10s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":22,"recon":false,"myPeer":"f3oa5c6e","hostPeer":"bdbqf4u1","sb":true,"ck":true,"ents":12,"fp":{"tx":3,"rx":196,"txB":50,"rxB":132092,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=10s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":9.8,"snapT":10,"rxAgo":24,"recon":false,"myPeer":"nnnniboa","hostPeer":"bdbqf4u1","sb":false,"ck":false,"ents":13,"fp":{"tx":3,"rx":189,"txB":50,"rxB":131664,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=30s] host: {"t":30,"loading":true,"paused":true,"fp":{"tx":541,"rx":6,"txB":434936,"rxB":100,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{"0":{"n":16,"snap":6,"team":6,"pong":4},"1":{"n":16,"snap":6,"pong":2,"team":8},"2":{"n":14,"evt":1,"snap":5,"team":6,"pong":2},"3":{"n":11,"snap":5,"team":6},"4":{"n":19,"team":8,"snap":5,"ck":5,"pong":1},"5":{"n":19,"evt":1,"snap":10,"team":6,"pong":2},"6":{"n":15,"snap":9,"team":6},"7":{"n":21,"team":8,"snap":10,"evt":1,"pong":2},"8":{"n":14,"snap":7,"team":6,"evt":1},"9":{"n":18,"snap":10,"team":6,"evt":2},"10":{"n":15,"snap":9,"team":6},"11":{"n":19,"snap":10,"team":8,"evt":1},"12":{"n":19,"snap":9,"team":6,"ck":4},"13":{"n":21,"snap":10,"ck":2,"evt":3,"team":6},"14":{"n":15,"snap":6,"team":8,"evt":1},"15":{"n":13,"snap":5,"evt":2,"team":6},"16":{"n":13,"snap":5,"pong":2,"team":6},"17":{"n":18,"snap":9,"team":8,"evt":1},"18":{"n":17,"snap":9,"evt":2,"team":6},"19":{"n":17,"snap":10,"evt":1,"team":6},"20":{"n":25,"snap":10,"team":8,"pong":2,"ck":4,"evt":1},"21":{"n":19,"snap":9,"ck":2,"team":6,"evt":2},"22":{"n":20,"snap":12,"team":8},"23":{"n":15,"snap":9,"team":6},"24":{"n":16,"snap":10,"team":6},"25":{"n":18,"team":8,"snap":9,"evt":1},"26":{"n":16,"snap":10,"team":6},"27":{"n":15,"snap":9,"team":6},"28":{"n":23,"team":8,"snap":10,"ck":5},"29":{"n":14,"ck":2,"snap":6,"team":6}},"peakRate":25,"peakAt":20,"peakMix":{"n":25,"snap":10,"team":8,"pong":2,"ck":4,"evt":1}},"slots":[{"k":1,"peer":"f3oa5c6e","seenAgo":2,"disc":0,"ai":false,"aiTook":false,"buf":null},{"k":2,"peer":"nnnniboa","seenAgo":2,"disc":0,"ai":false,"aiTook":false,"buf":null}],"sb":1,"ckOut":false}
+    [net t=30s] client A: {"me":1,"mode":"client","loading":true,"paused":true,"t":29.7,"snapT":30,"rxAgo":5,"recon":false,"myPeer":"f3oa5c6e","hostPeer":"bdbqf4u1","sb":true,"ck":true,"ents":16,"fp":{"tx":3,"rx":542,"txB":50,"rxB":434900,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+    [net t=30s] client B: {"me":2,"mode":"client","loading":true,"paused":true,"t":29.7,"snapT":30,"rxAgo":6,"recon":false,"myPeer":"nnnniboa","hostPeer":"bdbqf4u1","sb":false,"ck":false,"ents":17,"fp":{"tx":3,"rx":535,"txB":50,"rxB":434472,"dropped":0,"big":{},"denied":{},"bigPres":0,"perSec":{},"peakRate":0,"peakAt":0},"trace":[]}
+[55s] before: client A @1 min t=60s: host 57 entities, slot 1 sees 19 (own 19); its screen has 19; missing 0, extra 0, off-position 0, mismatched 0; credits host 45 client 45
+[60s] before: client B @1 min t=60s: host 57 entities, slot 2 sees 21 (own 21); its screen has 21; missing 0, extra 0, off-position 0, mismatched 0; credits host 45 client 45
+    trace client A (screenshot stall):  || now: client via=undefined ws=false rxAgo=843
+    trace client B (screenshot stall):  || now: client via=undefined ws=false rxAgo=877
+[73s] host leaves at t=120.8s; standby checkpoint from t=116.5s (26 KB, 75 entities); armies US 22, RU 25, CN 28
+[76s] --dual-claim: client A holds the checkpoint from t=108.4s, client B the newer one from t=116.5s; for 3 s in the takeover room neither sees the other's claim
+    +2.1s client A: client reconnecting room=bdbqf4u1 gen=0
+[76s] client A noticed the host was gone after 2.1 s
+    +2.1s client B: client reconnecting room=bdbqf4u1 gen=0
+    +14.7s client A: client reconnecting room=143un5-m1 gen=0 (no room)
+    +14.7s client B: client reconnecting room=143un5-m1 gen=0 (no room)
+    +23.1s client A: client reconnecting room=bdbqf4u1 gen=0 (no room)
+    +23.4s client A: client reconnecting room=? gen=0
+    +24.2s client B: host room=143un5-m1 gen=1
+    +24.4s client A: client reconnecting room=nnnniboa gen=1
+[98s] client B is the new host after 24.4 s (room 143un5-m1, battle resumed from t=116.8s)
+    +28.0s client A: client room=nnnniboa gen=1
+[102s] client A reconnected to the new host 28.0 s after the host left
+    trace client A: 0.7 clientReconnect | 1.0 join tc-143un5 | 2.7 joined tc-143un5 via undefined | 15.2 promoteToHost | 15.2 join tc-143un5-m1 | 15.3 joined tc-143un5-m1 via undefined | 23.5 promoteToHost -> false | 23.9 join tc-143un5-m1 | 24.0 joined tc-143un5-m1 via undefined | 24.9 snapshot t=116.6 while reconnecting | 25.0 snapshot t=116.7 while reconnecting | 25.2 snapshot t=116.9 while reconnecting | 28.4 clientReconnect done, mode client
+    trace client B: 0.1 clientReconnect | 0.3 join tc-143un5 | 2.1 joined tc-143un5 via undefined | 14.7 promoteToHost | 14.7 join tc-143un5-m1 | 14.7 joined tc-143un5-m1 via undefined | 24.2 promoteToHost -> true | 24.2 clientReconnect done, mode host
+    takeover notes clientA: +22.8s takeover: another player is taking over
+[107s] --dual-claim: now A is client, B is host; both were hosting at once for 0.0 s at most; A never hosted
+[107s]   US (slot 0): 22/22 of its pre-takeover entities are on the new host, 22 in all; AI-run (took over)
+[107s]   RU (slot 1): 25/25 of its pre-takeover entities are on the new host, 26 in all; player-run
+[107s]   CN (slot 2): 28/28 of its pre-takeover entities are on the new host, 28 in all; player-run
+[108s] after: client A right after the takeover t=122s: host 76 entities, slot 1 sees 26 (own 26); its screen has 26; missing 0, extra 0, off-position 0, mismatched 0; credits host 140 client 140
+[110s] client A order after the takeover: 20/20 of its units moved on the new host
+[111s] old host's side after 45 game-s under the AI: build step 2 -> 4, 1 new entities, 0 in production, $340 -> $340
+[112s] after: client A 45 game-s after the takeover t=167s: host 68 entities, slot 1 sees 29 (own 29); its screen has 29; missing 0, extra 0, off-position 0, mismatched 0; credits host 234 client 234
+peak memory (node + browser, summed RSS): 4430 MB
+  warn: host console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientA console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: clientB console (ignored, offline/headless): Failed to load resource: net::ERR_FAILED
+  warn: host console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+  warn: clientA console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+  warn: clientB console (ignored, offline/headless): Failed to load resource: the server responded with a status of 404 (Not Found)
+  warn: --dual-claim: client A never hosted, so the step-down was not exercised (it saw B's claim in time)
+
+MIGRATE PASS (two standbys claimed at once, blind for 3 s), artifact edition (117s) — screenshots orch/out/mig-before-host.png, orch/out/mig-after-newhost.png, orch/out/mig-after-client.png (this run: orch/out/runs/20261221-025514-migrate-dual/)
