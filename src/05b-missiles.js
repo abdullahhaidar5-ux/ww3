@@ -227,8 +227,8 @@ const _MB_DW=[.86,.9,.95],_MB_DH=[.62,.61,.58],_MB_DS=[.66,.68,.72],_MB_DG=[.5,.
   _MB_SM0=[2.1,.88,.24],_MB_SMW=[.8,.83,.86],_MB_SM1=[.14,.11,.09],_MB_FR1=[1,.3,.1],_MB_ASH=[3.6,1.8,.45],
   _MSH_C0=[.5,.28,.12],_MSH_C1=[.3,.27,.24],_MSH_C2=[.52,.5,.47],_MSH_C3=[.4,.37,.33],_MSH_C4=[.55,.53,.5],_MSH_C5=[.34,.31,.28],_MSH_C6=[.5,.48,.45];
 let _mbT=0,_mbN=0,_mbGT=-1;
-function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now(),_mgt=G?G.t:-1;if((!G||_mgt!==_mbGT)&&now-_mbT>60){_mbT=now;_mbGT=_mgt;_mbN=0;}const burst=++_mbN;if(typeof FJ!=='undefined')FJ.n++;
-  const SF=typeof impactSurf==='function'?impactSurf(x,y):'desert',wet=SF==='water',ph=fxPH(),S=big?s*1.12:s*1.5,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y),k=(ph?.55:1)*(burst>1?.45:1),th=G&&G.map&&G.map.theme==='snow',wf=wet?.45:1,
+function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now(),_mgt=G?G.t:-1;if((!G||_mgt!==_mbGT)&&now-_mbT>260){_mbT=now;_mbGT=_mgt;_mbN=0;}const burst=++_mbN;if(typeof FJ!=='undefined')FJ.n++;
+  const SF=typeof impactSurf==='function'?impactSurf(x,y):'desert',wet=SF==='water',ph=fxPH(),S=big?s*1.12:s*1.5,g=wet&&typeof WL==='number'?WL+.5:groundH(x,y),k=(ph?.55:1)*(burst>3?.25:burst>1?.45:1),th=G&&G.map&&G.map.theme==='snow',wf=wet?.45:1,
     // the wall thrown outward is what the blast hit: white water, grey road dust, snow, or the map's own soil
     dust=wet?_MB_DW:SF==='hard'?_MB_DH:th?_MB_DS:SF==='green'?_MB_DG:_MB_DD,dust2=wet?_MB_W2:SF==='hard'?_MB_H2:th?_MB_S2:SF==='green'?_MB_G2:_MB_D2;
   sfxMega(x,y,S);
@@ -252,7 +252,7 @@ function megaBoom(x,y,s,big){if(!inView(x,y,.5))return;const now=performance.now
     // glowing fragments + rising ash embers arcing out, then rocks
     for(let i=0;i<Math.round(24*k*wf);i++){const a=rnd(0,6.28),v=rnd(35,S*3.4);part({x,y,h:g+4,vx:Math.cos(a)*v,vy:Math.sin(a)*v,vh:rnd(S*2.2,S*6.2),f:.5,grav:1,add:true,c:_MB_F0,c2:_MB_FR1,ck:.6,s:rnd(2.2,4.2),d:rnd(.95,1.9),a:.92,nv:1,prio:2});}
     for(let i=0;i<Math.round(14*k*wf);i++)part({x:x+rnd(-S*.25,S*.25),y:y+rnd(-S*.25,S*.25),h:g+rnd(6,S*.6),vx:rnd(-18,18),vy:rnd(-18,18),vh:rnd(S*.9,S*2.4),rise:rnd(14,28),add:true,c:_MB_ASH,s:rnd(2.4,4.5),d:rnd(1.2,2.4),a:.92,nv:1,prio:2});
-    if(wet){}else if(!ph)chunks(x,y,S*1.05,SF==='hard'?'#5a5955':'#4a4034',big?15:10);else chunks(x,y,S*.9,'#4a4034',big?7:5);
+    if(wet||burst>3){}else if(!ph)chunks(x,y,S*1.05,SF==='hard'?'#5a5955':'#4a4034',big?15:10);else chunks(x,y,S*.9,'#4a4034',big?7:5);
     // lingering mushroom column (only a few at a time so a whole salvo stays cheap)
     if(!wet&&MUSH.length<6)MUSH.push({x,y,g,S,t:0,acc:0,cap:0});};
   if(burst===1)emitBody();else fxLater(()=>{if(G&&G===gRef&&!G.headless)emitBody();},Math.min(180,(burst-1)*38));}

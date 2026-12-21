@@ -134,6 +134,7 @@ html body #side #zhTop #fuiMom{margin:0!important;width:46px!important;height:7p
 #zhPow{position:fixed;right:12px;z-index:40;width:clamp(320px,24vw,430px);max-height:62vh;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;color:#e6eef2;
  background:linear-gradient(180deg,rgba(18,24,29,.96),rgba(10,14,18,.97));backdrop-filter:blur(10px);border:1px solid rgba(195,212,224,.22);border-top:3px solid var(--tc,#e8c252);box-shadow:0 14px 36px rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.07)}
 #zhPow[hidden]{display:none}
+body.inSandbox:not(.sbFolded) #zhPow{right:calc(min(300px,100vw - 16px) + 20px)}
 #zhPow .zph{display:flex;align-items:center;gap:8px;padding:10px 14px;background:rgba(255,255,255,.04);border-bottom:1px solid rgba(255,255,255,.1);color:#f4efe2;font:700 13px/1 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
 #zhPow .zph span{flex:1}#zhPow .zph button{border:0;background:transparent;width:26px;height:26px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font:700 15px/1 system-ui;cursor:pointer;color:#b8c5ce;transition:background .12s,color .12s}
 #zhPow .zph button:hover{background:rgba(255,255,255,.1);color:#fff}
@@ -195,7 +196,7 @@ function zhWant(){if(!G)return null;const s=(G.sel||[]).filter(e=>e&&!e.dead&&e.
   if(s.some(u=>u.kind==='dozer'))return 'build';const b=s.find(e=>e.isB);if(b){if(typeof CATS!=='undefined'&&CATS.includes(b.kind))return 'units';return 'upg';}return 'none';}
 function zhFilterUnits(){if(typeof G==='undefined'||!G||!G.teams)return;const pnF=$('panel'),sb=(G.sel||[]).find(e=>e&&!e.dead&&e.isB&&e.team===ME),T=G.teams[ME];
   if(!pnF||!sb||!T||typeof CATS==='undefined'||!CATS.includes(sb.kind))return;
-  const noHarv=G.battle&&!G.camp&&typeof ECON_TERR!=='undefined'&&!ECON_TERR.startingFob.harvestersEnabled;
+  const noHarv=G.battle&&!G.camp&&!G.noTe&&typeof ECON_TERR!=='undefined'&&!ECON_TERR.startingFob.harvestersEnabled;
   if(sb.ofac&&sb.ofac!==T.fac){
     for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]:not(.capu)'))if(!u.hidden)u.hidden=true;
     const list=(roster(sb.ofac)[sb.kind]||[]);
@@ -279,7 +280,7 @@ function zhCtx(){if(!G)return;const sd=$('side');if(!sd)return;ZH_R.inCtx=true;t
   {let pw=$('zhPw');if(G.battle&&typeof pwView==='function'){if(!pw){pw=document.createElement('div');pw.id='zhPw';pw.innerHTML='<span></span><span class="zb"><i></i></span>';sd.append(pw);}const v=pwView(),k=v.make+'|'+v.use;if(pw.dataset.k!==k){pw.dataset.k=k;pw.classList.toggle('low',!!v.low);pw.firstChild.textContent='⚡ POWER '+v.use+' / '+v.make;pw.querySelector('i').style.width=Math.round(100*Math.min(1,v.use/Math.max(1,v.make)))+'%';pw.title=v.low?'LOW POWER: build a Generator - powered buildings are offline':'Power used / produced';}}else if(pw)pw.remove();}
   {let tp=$('zhTop');if(!tp){tp=document.createElement('div');tp.id='zhTop';sd.append(tp);}const cr=$('credits'),pw=$('zhPw'),pc=$('popCap');if(pw&&pw.parentNode!==tp)tp.prepend(pw);if(cr&&cr.parentNode!==tp){if(pw&&pw.parentNode===tp)pw.after(cr);else tp.prepend(cr);}if(pc&&pc.parentNode!==tp)tp.append(pc);
     if(pw&&pw.firstChild){const v=pw.dataset.k;if(v&&pw.dataset.k2!==v){pw.dataset.k2=v;const [mk,us]=v.split('|');pw.firstChild.textContent='⚡ '+us+' / '+mk;}}
-    if(pc&&!/^\d/.test(pc.textContent))pc.textContent=pc.textContent.replace(/^units\s*/,'');
+    if(pc&&pc.textContent.startsWith('units '))pc.textContent=pc.textContent.slice(6);
     {const mr=$('fuiMomRow'),mb=$('fuiMom');let mbox=$('fuiMomBox');
       if(innerWidth>=900){if(mr&&mb){if(!mbox){mbox=document.createElement('div');mbox.id='fuiMomBox';}let mv=false;if(mbox.parentNode!==tp){tp.append(mbox);mv=true;}if(mr.parentNode!==mbox){mbox.append(mr);mv=true;}if(mb.parentNode!==mbox){mbox.append(mb);mv=true;}if(mv){ZH_R.pn=null;ZH_R.fitKey='';}}}
       else if(mbox){if(mr&&mr.parentNode!==sd)sd.append(mr);if(mb&&mb.parentNode!==sd)sd.append(mb);mbox.remove();ZH_R.pn=null;ZH_R.fitKey='';}}}
@@ -501,7 +502,7 @@ function zhHolo(){if(innerWidth<900)return;const im=document.querySelector('#sid
   const isLdr=!!e&&e.kind==='cleric',fac=isLdr?(e.ofac||(G.teams&&G.teams[e.team]&&G.teams[e.team].fac)||''):'';
   const hasPort=isLdr&&typeof CAMEO_IMG==='object'&&!!CAMEO_IMG.pick('ayatollah',false,fac);
   const portRdy=hasPort&&CAMEO_IMG.ready();
-  const cl=portRdy?'CMD':(e&&e.s?String((e.s.uav?'uav':e.s.cls)||e.s.dom||'unit').toUpperCase():''),hp=e&&e.s?Math.round(100*Math.max(0,e.hp)/(e.max||1))+'%':'';
+  const cl=portRdy?'CMD':(e&&e.isB?'BLD':(e&&e.s?String((e.s.uav?'uav':e.s.cls)||e.s.dom||'unit').toUpperCase():'')),hp=e&&e.s?Math.round(100*Math.max(0,e.hp)/(e.max||1))+'%':'';
   const sig=im.src+'|'+(foe?1:0)+'|'+cl+'|'+hp+'|'+(portRdy?fac:'');if(h._sig===sig)return;h._sig=sig;
   if(hasPort&&!portRdy)CAMEO_IMG.defer(h,()=>{h._sig='';zhHolo();});
   if(h.classList.contains('ldr')!==portRdy)h.classList.toggle('ldr',portRdy);
