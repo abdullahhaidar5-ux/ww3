@@ -52,7 +52,7 @@ try {
     out.btn = !!document.getElementById('b_gen') && !document.getElementById('b_gen').hidden;
     const hq = G.ents.find(e => e.isB && e.team === ME && e.kind === 'hq');
     const p0 = pwrOf(ME); out.p0 = [p0.make, p0.use];
-    const bar = addBld(ME, 'barracks', hq.x + 200, hq.y + 100, true), fac = addBld(ME, 'factory', hq.x + 200, hq.y - 100, true), ua = addBld(ME, 'uplink', hq.x - 200, hq.y - 100, true), tu = addBld(ME, 'sam', hq.x - 200, hq.y + 100, true), gun = addBld(ME, 'turret', hq.x - 260, hq.y + 160, true);
+    const bar = addBld(ME, 'barracks', hq.x + 200, hq.y + 100, true), fac = addBld(ME, 'factory', hq.x + 200, hq.y - 100, true), ua = addBld(ME, 'uplink', hq.x - 200, hq.y - 100, true), af = addBld(ME, 'airfield', hq.x - 280, hq.y - 180, true), tu = addBld(ME, 'sam', hq.x - 200, hq.y + 100, true), tu2 = addBld(ME, 'sam', hq.x - 240, hq.y + 100, true), gun = addBld(ME, 'turret', hq.x - 260, hq.y + 160, true);
     const p1 = pwrOf(ME); out.p1 = [p1.make, p1.use];
     // low power: slower production, defenses offline
     for (let i = 0; i < 6; i++) battlePower(.5); out.low = !!T.pwLow; out.slow = false; { bar.q = [{ kind: 'inf', t: 0, c: 0 }]; const t0 = bar.q[0].t; production(1); out.slow = bar.q.length ? bar.q[0].t - t0 < 0.99 : false; bar.q = []; out.gunOn = !(koLeft(gun) > 0); }

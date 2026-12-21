@@ -479,6 +479,7 @@ function applyTeam(d){if(!G||!d)return;if(d.ct!==undefined)ctApply(d.ct);if(Arra
   if(Array.isArray(d.rds))G.radScans=d.rds.map(([team,x,y,r,a,arc,t])=>({team,x,y,r,a,arc,t:G.t+t}));
   if(Array.isArray(d.amc))G.amCaches=d.amc.map(([id,team,x,y,am,amx,hp,max,r,kk,st,cap,capT,det])=>({id,team,x,y,am,amx,hp,max,r,kind:kk===0?'cache':kk===1?'air':'salvage',stealth:st?1:0,cap:+cap||0,capT,det:det|0}));
   if(Array.isArray(d.tc)&&typeof tcApply==='function')tcApply(d.tc);
+  if(Array.isArray(d.te)){T.teGross=d.te[0]|0;T.teUpkeep=d.te[1]|0;T.teNet=d.te[2]|0;T.teUpkeepPct=d.te[3]|0;T.teRallyTi=d.te[4]!=null?d.te[4]:-1;}
   if(Array.isArray(d.fa))d.fa.forEach((a,i)=>{if(G.fields[i])G.fields[i].amt=a;});if(Array.isArray(d.gd))d.gd.forEach((k,i)=>{const O=G.teams[i];if(O&&i!==ME&&O.gdoc!==k){O.gdoc=GDOC[k]?k:'';}});}
 
 

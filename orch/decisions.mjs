@@ -753,8 +753,8 @@ try {
     console.log('rally flag', JSON.stringify(rf)); ck(!rf.away && rf.sel && !rf.gone, 'rally flag must show only while a production building is selected: ' + JSON.stringify(rf));
   }
   ck(bt.battle && !bt.towns, 'Battle game did not start in Battle mode (or has towns)');
-  ck(bt.blds.join() === 'hq' && bt.kinds.includes('dozer') && bt.kinds.includes('harv'), 'Battle must start with a Command Center + dozer + supply truck only, got ' + bt.blds.join() + ' / ' + bt.kinds.join());
-  ck(bt.c1 > bt.c0, 'Battle: supply trucks brought no income (' + bt.c0 + ' -> ' + bt.c1 + ')'); ck(bt.name === 'Battle', 'mode name in HUD/end screen is "' + bt.name + '"');
+  ck(bt.blds.includes('hq') && bt.blds.includes('gen') && bt.blds.includes('barracks') && bt.blds.includes('factory') && bt.kinds.includes('dozer') && !bt.kinds.includes('harv') && bt.kinds.filter(k => k === 'inf').length >= 3, 'Battle must start with ready-to-fight FOB (hq,gen,barracks,factory + 3 inf + dozer, no harv), got ' + bt.blds.join() + ' / ' + bt.kinds.join());
+  ck(bt.c1 > bt.c0, 'Battle: territorial HQ stipend / income brought no cash (' + bt.c0 + ' -> ' + bt.c1 + ')'); ck(bt.name === 'Battle', 'mode name in HUD/end screen is "' + bt.name + '"');
   await shot('battle-us');
   // ---- all drones build from the War Factory, not the Airfield (Abdullah 2026-12-12)
   { const d = await ev(() => ['TR', 'UA', 'IR', 'RS'].map(f => [f, stats(f, 'drone').from, roster(f).airfield.includes('drone'), roster(f).factory.includes('drone'), stats(f, 'uav').from, roster(f).airfield.includes('uav'), roster(f).factory.includes('uav'), !!FACTIONS[f].noAir]));

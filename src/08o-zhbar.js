@@ -161,7 +161,7 @@ html body #side #zhTop{position:absolute;top:-21px;left:50%;transform:translateX
  background:linear-gradient(180deg,#1b232a,#0b0f13);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),0 0 0 2px #c9d2da,0 0 0 3px #4a535c,0 3px 8px rgba(0,0,0,.55)}
 html body #side #zhTop>*{position:static!important;transform:none!important;margin:0!important;box-shadow:none!important;border-radius:0!important;background:none!important;display:flex!important;align-items:center;gap:7px;padding:0 14px!important;white-space:nowrap}
 html body #side #zhTop>*+*{border-left:1px solid #3a444d!important}
-html body #side #zhTop #credits{min-width:150px;justify-content:center;font:700 18px "IBM Plex Mono",ui-monospace,monospace!important;color:#ffd75e!important;text-shadow:0 0 8px rgba(255,215,94,.35)!important;padding:0 18px!important}
+html body #side #zhTop #credits{min-width:215px;justify-content:center;font:700 16px "IBM Plex Mono",ui-monospace,monospace!important;color:#ffd75e!important;text-shadow:0 0 8px rgba(255,215,94,.35)!important;padding:0 16px!important}
 html body #side #zhTop #zhPw{width:auto!important;height:auto!important;font:700 12px system-ui,sans-serif!important;letter-spacing:.04em;color:#bff2a8}
 html body #side #zhTop #zhPw .zb{flex:none;width:70px;height:7px}
 html body #side #zhTop #zhPw.low{color:#ff8a78}
@@ -195,6 +195,7 @@ function zhWant(){if(!G)return null;const s=(G.sel||[]).filter(e=>e&&!e.dead&&e.
   if(s.some(u=>u.kind==='dozer'))return 'build';const b=s.find(e=>e.isB);if(b){if(typeof CATS!=='undefined'&&CATS.includes(b.kind))return 'units';return 'upg';}return 'none';}
 function zhFilterUnits(){if(typeof G==='undefined'||!G||!G.teams)return;const pnF=$('panel'),sb=(G.sel||[]).find(e=>e&&!e.dead&&e.isB&&e.team===ME),T=G.teams[ME];
   if(!pnF||!sb||!T||typeof CATS==='undefined'||!CATS.includes(sb.kind))return;
+  const noHarv=G.battle&&!G.camp&&typeof ECON_TERR!=='undefined'&&!ECON_TERR.startingFob.harvestersEnabled;
   if(sb.ofac&&sb.ofac!==T.fac){
     for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]:not(.capu)'))if(!u.hidden)u.hidden=true;
     const list=(roster(sb.ofac)[sb.kind]||[]);
@@ -203,7 +204,7 @@ function zhFilterUnits(){if(typeof G==='undefined'||!G||!G.teams)return;const pn
       pnF.dataset.capSig=capSig;
       pnF.querySelectorAll(':scope>.capu').forEach(x=>x.remove());
       const sl=$('zhSell');
-      for(const k of list){const s=stats(sb.ofac,k);if(!s)continue;
+      for(const k of list){if(noHarv&&k==='harv')continue;const s=stats(sb.ofac,k);if(!s)continue;
         const b=document.createElement('button');b.type='button';b.className='btn hasic capu';b.dataset.tab='units';b.dataset.k=k;
         b.innerHTML='<span class="n"></span><span class="c"></span><span class="capf"></span><span class="q"></span><span class="p"></span><span class="qx" title="Left-click: cancel one (full refund) · Shift+click: cancel 5">✕</span>';
         b.querySelector('.n').textContent=s.fake?'Decoy '+s.name:s.name;
@@ -231,8 +232,8 @@ function zhFilterUnits(){if(typeof G==='undefined'||!G||!G.teams)return;const pn
     return;
   }
   if(pnF.dataset.capSig){delete pnF.dataset.capSig;pnF.querySelectorAll(':scope>.capu').forEach(x=>x.remove());pnF._zhUK='';}
-  const uk=T.fac+'|'+sb.kind+'|'+pnF.childElementCount+'|'+TAB;if(pnF._zhUK===uk)return;pnF._zhUK=uk;
-  for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]')){if(u.classList.contains('sub')){if(!u.hidden)u.hidden=true;continue;}const k=u.id.slice(2);let ok=false;try{ok=stats(T.fac,k).from===sb.kind;}catch(e){}if(u.hidden===ok)u.hidden=!ok;}}
+  const uk=T.fac+'|'+sb.kind+'|'+pnF.childElementCount+'|'+TAB+'|'+(noHarv?1:0);if(pnF._zhUK===uk)return;pnF._zhUK=uk;
+  for(const u of pnF.querySelectorAll(':scope>[data-tab="units"]')){if(u.classList.contains('sub')){if(!u.hidden)u.hidden=true;continue;}const k=u.id.slice(2);let ok=false;if(!(noHarv&&k==='harv')){try{ok=stats(T.fac,k).from===sb.kind;}catch(e){}}if(u.hidden===ok)u.hidden=!ok;}}
 function zhSelB(){return(G.sel||[]).filter(e=>e&&!e.dead&&e.isB&&e.team===ME&&e.built>=1&&!e.civ&&e.kind!=='garrison'&&!e.sell);}
 function zhIsRep(b){return !!b.rep;}
 /* Sell asks for a confirm click (Abdullah 2026-11-14 21:22 "Confirm sell"): the first click turns the button red "Confirm?" for 3 s, the second sells */

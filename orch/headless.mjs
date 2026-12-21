@@ -58,7 +58,7 @@ const PORTABLE = ['sin', 'cos', 'atan2', 'exp', 'pow'];
 
 // ------------------------------------------------------------------------------------------------ loading the sim
 // Modules that ARE the simulation (loaded whole).
-export const SIM_FILES = ['01-data.js', '01c-jp.js', '01c-modern.js', '01d-signatures.js', '01e-ob.js', '01f-irbm.js', '01g-top10data.js', '01h-asymdata.js', '02-map.js', '02b-realmaps.js', '02c-memaps.js', '02d-battlemaps.js', '02e-mapatlas.js', '03-sim.js', '03b-tactics.js', '03c-heroes.js', '03c-logistics.js', '03d-command.js', '03d-navy2.js', '03e-politics.js', '03f-battlefield.js', '03g-battlefeel.js', '03g-modern.js', '03i-leaders.js', '03k-factionmech.js', '03l-factionflavor.js', '03m-towncap.js', '03n-top10.js', '03o-asym.js'];   // redfixE: every 01-03 file the page loads (the battle servers are built from this list - guard in orch/decisions.mjs)
+export const SIM_FILES = ['01-data.js', '01c-jp.js', '01c-modern.js', '01d-signatures.js', '01e-ob.js', '01f-irbm.js', '01g-top10data.js', '01h-asymdata.js', '01i-econdata.js', '02-map.js', '02b-realmaps.js', '02c-memaps.js', '02d-battlemaps.js', '02e-mapatlas.js', '03-sim.js', '03b-tactics.js', '03c-heroes.js', '03c-logistics.js', '03d-command.js', '03d-navy2.js', '03e-politics.js', '03f-battlefield.js', '03g-battlefeel.js', '03g-modern.js', '03i-leaders.js', '03k-factionmech.js', '03l-factionflavor.js', '03m-towncap.js', '03n-top10.js', '03o-asym.js', '03p-tectraits.js'];   // redfixE: every 01-03 file the page loads (the battle servers are built from this list - guard in orch/decisions.mjs)
 // The host netcode a server adds on top (--hostsnap): snapshots/events/team panels, and battle checkpoints. Loaded whole
 // and verbatim, with no window in scope (they must not need one).
 export const HOST_FILES = ['07a-hostsnap.js', '07b-ckpt.js'];
@@ -399,8 +399,10 @@ function DRIVER() {
   W.hash = () => {
     const { n, s, out } = H();
     n(G.t); n(G.nid); n(G.over); s(G.wx ? G.wx.k : ''); n(G.wx ? G.wx.next : 0);
+    n(G.teIncMs || 0); n(G.teTickN || 0);
     for (const T of G.teams) {
       s(T.fac); s(T.color); n(T.credits); n(T.charge); n(T.gxp); n(T.rank); n(T.built); n(T.lost); n(T.kills); n(T.out); n(T.tun.length);
+      n(T.teGross || 0); n(T.teUpkeep || 0); n(T.teNet || 0);
       for (const k of Object.keys(T.upg).sort()) s(k);
       for (const c in T.q) { s(c); for (const it of T.q[c]) { s(it.kind); n(it.t); } }
       for (const c in T.rq) if (T.rq[c]) { s(c); s(T.rq[c].key); n(T.rq[c].t); }
@@ -413,7 +415,9 @@ function DRIVER() {
     n(G.proj.length); for (const p of G.proj) { n(p.x); n(p.y); n(p.tx); n(p.ty); n(p.dmg); }
     n(G.strikes.length); for (const q of G.strikes) { n(q.x); n(q.y); n(q.t); }
     for (const o of G.oil) { n(o.hp); n(o.owner); for (const v of o.cp) n(v); }
+    for (const t of (G.tcap || [])) { s(t.nodeType || ''); n(t.owner); n(t.capBp || 0); n(t.townTier || 1); s(t.townSpec || ''); s(t.stronghold || ''); n(t.upgTarget || 0); s(t.upgSpec || ''); n(t.upgBp || 0); n(t.cont || 0); n(t.damaged || 0); n(t.firstCap || 0); n(t.scorchedDeny || 0); n((t.qanatQ && t.qanatQ.length) || 0); n(t.bermOn || 0); }
     for (const c of (G.civ || [])) { n(c.hp); n(c.dead); n(c.occ ? c.occ.length : 0); }
+    n((G.teMudZones || []).length); n((G.teRubblePits || []).length);
     n(G.timers.length); n((G.mines || []).length);
     return out();
   };

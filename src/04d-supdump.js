@@ -149,5 +149,5 @@ function sdDump(f,fi){const R=mulberry(fi*131+17),k=sdKit(),tint=(h,v)=>SDC(h).c
   {const CC=['#8a4a2c','#a89270','#3f5a6e','#7a3a30'],x=f.r*.1,z=-f.r*.8;k.item(-1).at(x,Y(x,z)-.2,z,.03).box(26,10.5,10,.35,{s:5,t:5,x:6,e:11},tint(CC[(R()*CC.length)|0],.12),SDC('#6d6a62'));}
   const B=k.build([0,.55,2,3,1e9]),m=new THREE.Mesh(B.g,sdMat());m.castShadow=true;m.receiveShadow=true;m.position.set(f.x,gy,f.y);m.rotation.y=rot;m.userData.sdStage=B.stage;m.name='supplyDump';return m;}
 // depletion: full / 3 tiers / 2 tiers / half the bottom tier / empty pallets, matching the field's supply number against what the map started it with
-function sdDumpTick(){if(!G||!G.fieldObj)return;for(let i=0;i<G.fields.length;i++){const v=G.fieldObj[i],f=G.fields[i];if(!v||!v.m)continue;const a0=Math.max(1,v.a0||9000),q=Math.max(0,f.amt)/a0,st=f.amt<=0?0:Math.min(4,Math.ceil(q*4-1e-6));
+function sdDumpTick(){if(!G||!G.fieldObj)return;for(let i=0;i<G.fields.length;i++){const v=G.fieldObj[i],f=G.fields[i];if(!v||!v.m||!f||f.migrated)continue;const a0=Math.max(1,v.a0||9000),q=Math.max(0,f.amt)/a0,st=f.amt<=0?0:Math.min(4,Math.ceil(q*4-1e-6));
     if(st!==v.st){v.st=st;v.m.geometry.setDrawRange(0,v.m.userData.sdStage[st]);}}}

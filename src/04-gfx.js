@@ -637,7 +637,7 @@ function buildWorld(tc){
     base.castShadow=true;base.receiveShadow=true;
     grp.position.set(w.x,groundH(w.x,w.y),w.y);WORLD.add(grp);return{grp,lamp};});
   // supply dumps (src/04d-supdump.js): one merged mesh each, shrinks in steps as the field is used up
-  G.fieldObj=G.fields.map((f,fi)=>{let m=null;try{m=sdDump(f,fi);WORLD.add(m);}catch(e){console.warn('sdDump',e);}return{m,a0:(G.map.fields[fi]&&G.map.fields[fi].amt)||f.amt||9000,st:-1};});
+  G.fieldObj=G.fields.map((f,fi)=>{if(f&&f.migrated)return{m:null,a0:f.amt||9000,st:0};let m=null;try{m=sdDump(f,fi);WORLD.add(m);}catch(e){console.warn('sdDump',e);}return{m,a0:(G.map.fields[fi]&&G.map.fields[fi].amt)||f.amt||9000,st:-1};});
   try{chunkInst(WORLD);}catch(e){console.warn('chunkInst',e);}
   // fog of war overlay
   {const fk=Math.min(1.4,Math.max(1,WK*.65));FOGC=document.createElement('canvas');FOGC.width=Math.round(480*fk);FOGC.height=Math.round(330*fk);FOGC.b=FOGC;}FOGT=new THREE.CanvasTexture(FOGC);FOGT.magFilter=THREE.LinearFilter;FOGT.minFilter=THREE.LinearFilter;FOGT.generateMipmaps=false;

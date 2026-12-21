@@ -549,6 +549,19 @@ const FXH={
   amdrop(x,y){if(G.headless||typeof part!=='function'||!inView(x,y,.35))return;const g=groundH(x,y);
     for(let i=0;i<6;i++)part({x:x+rnd(-7,7),y:y+rnd(-7,7),h:g+68+rnd(-4,4),vx:rnd(-8,8),vy:rnd(-8,8),vh:-18,f:.25,c:[.96,.95,.9],s:rnd(8,13),d:rnd(1.1,1.5),a:.78});
     for(let i=0;i<8;i++){const a=i/8*6.283;part({x:x+Math.cos(a)*10,y:y+Math.sin(a)*10,h:g+2,vx:Math.cos(a)*34,vy:Math.sin(a)*34,rise:8,c:C_DUST,s:rnd(6,10),g:8,d:rnd(.6,.95),a:.48});}},
+  tevt(code,ti,x,y,team,val,extra){if(G&&G.headless)return;const now=performance.now();
+    if(code==='TOWN_UPGRADED'){
+      if(typeof PINGS!=='undefined')PINGS.push({x,y,r:135,t:0,d:1.3,c:0xffd84a});
+      if(typeof FLOATS!=='undefined'&&team===ME){FLOATS.push({x,y,s:val>=3?'STRONGHOLD ONLINE!':'TOWN TIER '+val+'!',t0:now,c:'#ffe27a',sz:16,dur:1700});if(FLOATS.length>18)FLOATS.shift();}
+      if(team===ME&&typeof sfxFanfare==='function')try{sfxFanfare(1);}catch(_){}
+    }else if(code==='TOWN_CONTESTED'){
+      if(team===ME){if(typeof mmPing==='function')mmPing(x,y,'a');if(typeof sfxUI==='function')try{sfxUI(360);}catch(_){}}
+    }else if(code==='PLUNDER_CLAIMED'){
+      if(typeof FLOATS!=='undefined'&&(team===ME||val>=150)){FLOATS.push({x,y,s:'+$'+val+(extra==='PLUNDER'?' PLUNDER':extra==='FIRST_CAPTURE'?' BOUNTY':''),t0:now,c:'#7ef59a',sz:val>=300?18:16,dur:1650});if(FLOATS.length>18)FLOATS.shift();}
+      if(team===ME&&typeof sfxUI==='function')try{sfxUI(880);}catch(_){}
+    }else if(code==='AMBUSH_SHOT'){
+      if(typeof part==='function'&&inView(x,y,.28)){const g=groundH(x,y)+10;part({x,y,h:g,vx:0,vy:0,vh:14,add:true,c:[2.8,1.8,.6],s:8,d:.28,a:.9});}
+    }},
 };
 const _AMC_MAP=new Map(),_AMC_POOL=[];let _AMC_GEO=null;
 function _amCrate(B,w,h,d,x,y,z,ry,body,lid,stripe){

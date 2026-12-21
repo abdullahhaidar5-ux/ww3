@@ -673,7 +673,7 @@ function drawHUD(){const c=hx;c.setTransform(hdpr,0,0,hdpr,0,0);c.clearRect(0,0,
   if(G.fields&&cam.dist<=1650){
     const hiSup=G.sel.some(u=>u.team===ME&&(u.kind==='harv'||u.kind==='dozer'));
     for(let fi=0;fi<G.fields.length;fi++){
-      const f=G.fields[fi];if(!f||!inView(f.x,f.y,.12))continue;
+      const f=G.fields[fi];if(!f||f.migrated||!inView(f.x,f.y,.12))continue;
       const a0=(G.fieldObj&&G.fieldObj[fi]&&G.fieldObj[fi].a0)||9000,amt=Math.max(0,Math.round(f.amt||0)),frac=Math.max(0,Math.min(1,amt/Math.max(1,a0)));
       if(amt>0&&cam.dist<=1000){c.save();c.lineWidth=hiSup?2:1.4;c.setLineDash([7,5]);ringOn(c,f.x,f.y,(f.r||46)+4,hiSup?'rgba(255,226,122,.82)':'rgba(242,201,76,.48)');c.restore();}
       const fh=f._gh??(f._gh=groundH(f.x,f.y)),p=toScreen0(f.x,fh+26,f.y,_hudP);
@@ -851,7 +851,7 @@ function _mmHoverTip(c,W,H,sx,sy){const hv=window._mmHov;if(!hv||!G)return;const
     chk(o.x,o.y,nm+' · '+ow,o.dead?'#ea5a40':o.owner>=0&&G.teams[o.owner]?G.teams[o.owner].color:o.tb==='hosp'?'#f4f7f5':o.pw||o.tb==='plant'?'#ffe45e':'#f2b840',-8);}
   if(G.tcap)for(let i=0;i<G.tcap.length;i++){const t=G.tcap[i],T=t.owner>=0&&G.teams[t.owner],R=typeof TC_ROLE!=='undefined'&&TC_ROLE[t.role];const tLbl=t.tier==='city'?'BIG CITY':t.tier==='suburb'?'SUBURB':t.tier==='village'?'VILLAGE':'TOWN';
     chk(t.x,t.y,tLbl+(R?' · '+R.name:'')+' · '+(T?T.F.name:'Neutral'),T?T.color:'#dfe4dc',-4);}
-  if(G.fields)for(let i=0;i<G.fields.length;i++){const f=G.fields[i];if(f.amt>0)chk(f.x,f.y,'SUPPLY PILE · Cash','#ffd84a',0);}
+  if(G.fields)for(let i=0;i<G.fields.length;i++){const f=G.fields[i];if(!f.migrated&&f.amt>0)chk(f.x,f.y,'SUPPLY PILE · Cash','#ffd84a',0);}
   for(let i=0;i<G.ents.length;i++){const e=G.ents[i];if(e.dead||!vis(e))continue;
     if(e.isB&&e.kind==='hq')chk(e.x,e.y,'COMMAND CENTER · '+G.teams[e.team].F.name,G.teams[e.team].color,-6);
     else if(!e.isB&&e.kind==='cleric')chk(e.x,e.y,'LEADER · '+(e.s&&e.s.name||G.teams[e.team].F.name),G.teams[e.team].color,-5);
@@ -900,7 +900,7 @@ function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=perform
     c.save();c.globalCompositeOperation='multiply';c.globalAlpha=.56;c.drawImage(G.mmFog,0,0);c.restore();}
   // resources: bright gold coin with dark $ (cash/supply piles)
   if(G.fields&&G.fields.length){c.font='900 8px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';
-    for(let i=0;i<G.fields.length;i++){const f=G.fields[i];if(f.amt<=0)continue;const fx=f.x*sx,fy=f.y*sy;
+    for(let i=0;i<G.fields.length;i++){const f=G.fields[i];if(f.migrated||f.amt<=0)continue;const fx=f.x*sx,fy=f.y*sy;
       c.fillStyle='#ffd84a';c.strokeStyle='#090d0b';c.lineWidth=1.5;c.beginPath();c.arc(fx,fy,5.2,0,6.2832);c.fill();c.stroke();
       c.fillStyle='#1d1504';c.fillText('$',fx,fy+.6);}
     c.textAlign='left';c.textBaseline='alphabetic';}

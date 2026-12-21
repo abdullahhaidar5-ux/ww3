@@ -127,8 +127,8 @@ function asymInit(theaterByTeam) {
     if (!T || T.reb || T.neutral) continue;
     const A = asymMkTeam(T);
     const E = ASYM_ECON[A.bloc] || ASYM_ECON.WST;
-    // Set Battle starting cash to bloc economy (preserve sandbox / campaign setups)
-    if (G.battle && !G.sandbox && !G.camp) {
+    // Set Battle starting cash to bloc economy (preserve territorial overhaul / sandbox / campaign setups)
+    if (G.battle && !G.sandbox && !G.camp && typeof ECON_TERR === 'undefined') {
       const sc = Math.round(E.start * (G.bs || 1) / 100) * 100;
       T.credits = sc;
       if (typeof stOf === 'function') stOf(T).c0 = sc;
@@ -175,7 +175,7 @@ function asymPassiveRate(T) {
   if (!T || T.reb || T.neutral || T.out || !T.asym) return 0;
   const A = T.asym;
   const E = ASYM_ECON[A.bloc] || ASYM_ECON.WST;
-  let r = E.passive;
+  let r = (G && G.battle && !G.camp && typeof ECON_TERR !== 'undefined') ? 0 : E.passive;
   // Living commander income perks (Section 4)
   const ld = typeof ldAlive === 'function' && ldAlive(T.id);
   if (ld) {

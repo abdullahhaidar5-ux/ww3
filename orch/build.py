@@ -26,6 +26,29 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HTML = os.path.join(ROOT, 'index.html')
 SRC = os.path.join(ROOT, 'src')
 START = '/* ================= DATA ================= */'
+ECON_JSON = os.path.join(ROOT, 'data', 'economy_territorial.json')
+ECON_JS = os.path.join(SRC, '01i-econdata.js')
+
+
+def sync_econ_data(check=False):
+    if not os.path.isfile(ECON_JSON):
+        if check and os.path.isfile(ECON_JS):
+            return False
+        return True
+    data = json.load(open(ECON_JSON, encoding='utf-8'))
+    js = ('/* GENERATED from data/economy_territorial.json by orch/build.py — do not edit by hand. */\n'
+          'const ECON_TERR = Object.freeze(' + json.dumps(data, indent=2) + ');\n')
+    old = open(ECON_JS, encoding='utf-8', newline='').read() if os.path.isfile(ECON_JS) else None
+    if check:
+        if old != js:
+            print('src/01i-econdata.js is OUT OF DATE with data/economy_territorial.json — run python3 orch/build.py')
+            return False
+        return True
+    if old != js:
+        with open(ECON_JS, 'w', encoding='utf-8', newline='') as f:
+            f.write(js)
+        print(f'src/01i-econdata.js synced from data/economy_territorial.json ({len(js)} bytes)')
+    return True
 
 # Module boundaries, in order: the first line each src file starts with.
 MODULES = [
@@ -457,6 +480,8 @@ def refuse_conflicts(what):
 
 def build(check=False):
     refuse_conflicts('Nothing checked.' if check else 'index.html NOT written.')
+    if not sync_econ_data(check=check):
+        sys.exit(1)
     html = open(HTML, encoding='utf-8', newline='').read()
     i, j = game_span(html)
     game, tfiles = externalize_terrain(concat('main'))
@@ -525,6 +550,7 @@ def build(check=False):
 
 def single():
     """One-file edition: everything inline, no lazy bundle (orch/out/index-single.html; what the artifact is built from)."""
+    sync_econ_data(check=False)
     html = open(HTML, encoding='utf-8', newline='').read()
     i, j = game_span(html)
     out = with_grand(html[:i] + concat('all') + html[j:], '')
@@ -580,6 +606,7 @@ def scripts(html):
 
 def artifact():
     refuse_conflicts('Artifact NOT written.')
+    sync_econ_data(check=False)
     html = open(HTML, encoding='utf-8', newline='').read()
     i, j = game_span(html)
     game = concat('all')
