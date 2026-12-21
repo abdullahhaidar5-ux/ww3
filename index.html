@@ -11374,8 +11374,9 @@ function _gmWave(isR,dx,dy,fx,fy,a,b,c){
   return Math.sin(fx*a+c)*Math.cos(fy*b+c*0.5);
 }
 function _gmRidgeW(isR,dx,dy,fx,fy,a,b,c){
-  if(isR)return 1-Math.abs(Math.sin(dx*a+dy*b))*0.65-Math.abs(Math.sin(dx*a-dy*b))*0.35;
-  return 1-Math.abs(Math.sin(fx*a+fy*b+c));
+  if(isR){const c1=Math.cos(dx*a+dy*b),c2=Math.cos(dx*a-dy*b);return c1*c1*0.65+c2*c2*0.35;}
+  const s=Math.cos(fx*a+fy*b+c);
+  return s*s;
 }
 
 // Pure symmetry-invariant geomorphology height for open ground (keeps bases, oil, supply, plazas, and roads smooth & buildable)
@@ -11507,17 +11508,16 @@ function gmTopoHeight(M,x,y,ed,far,bf,onR){
   }
 
   let h=far*bf*(baseH+relief);
-  // Subtle mesa/ridge benches on open ground away from bases/oil/supply/roads (respects sym!)
+  // Broad, gentle, symmetry-invariant upland swells on open ground (uInv-scaled; avoids hollow crescent rings)
   const fv=far*bf*mask*detK;
   if(fv>0.48&&tp.topo!=='alluvial_delta'&&tp.topo!=='coral_atoll'){
-    const n1=isR?Math.cos(dx*0.0028+dy*0.0016)*Math.cos(dy*0.0034-dx*0.0012):Math.sin(fx*0.0031+fy*0.0017+0.7)*Math.cos(fy*0.0041-fx*0.0012+1.9);
-    const mMask=_gmSm(-0.18,0.48,n1);
-    if(mMask>0){
-      const gate=_gmSm(0.48,0.82,fv)*mMask;
-      const e=Math.pow(_gmRidgeW(isR,dx,dy,fx,fy,0.0046,0.0028,n1*1.4),1.45);
-      const amp=(tp.topo==='dune_erg'?5.5:tp.topo==='basalt_plateau'?12.0:tp.topo==='alpine_range'?17.5:13.5)*rg;
-      const bench=(_gmSm(0.22,0.88,e)*amp)+Math.sin(e*11)*0.55*_gmSm(0.3,0.8,e);
-      h+=gate*bench;
+    const n1=_gmWave(isR,dx,dy,fx,fy,0.0031*uInv,0.0037*uInv,0.85);
+    const n2=_gmWave(isR,dx,dy,fx,fy,0.0059*uInv,-0.0047*uInv,1.75);
+    const swell=_gmSm(-0.15,0.85,n1*0.68+n2*0.32);
+    if(swell>0){
+      const gate=_gmSm(0.48,0.86,fv);
+      const amp=(tp.topo==='dune_erg'?3.5:tp.topo==='basalt_plateau'?7.5:tp.topo==='alpine_range'?11.0:7.0)*rg;
+      h+=gate*swell*swell*amp;
     }
   }
   return h;
