@@ -1008,7 +1008,7 @@ try{if(matchMedia('(hover:none) and (pointer:coarse)').matches)touchUI();}catch(
 //                            retreat, deselect
 //   building or power ...... tap to choose the spot (one finger still scrolls), then ✓ to build / fire or ✕ to cancel
 //   first battle ........... a 3-step guide shows once (remembered on this device); ☰ > Touch controls shows it again
-const TC={ids:new Map(),g:null,pinch:null,vel:{x:0,y:0},glide:false,lastTap:null,pick:null,lineArm:false,lpT:0,last:performance.now(),
+const TC={ids:new Map(),g:null,pinch:null,vel:{x:0,y:0},glide:false,lastTap:null,pick:null,lineArm:false,boxArm:false,lpT:0,last:performance.now(),
   touch:false,stripK:'',stripT:0,marks:0,seen:{}};
 try{TC.touch=matchMedia('(hover:none) and (pointer:coarse)').matches;}catch(e){}
 const TC_LP=380,TC_SLOP=10,TC_DBL=420;
@@ -1053,7 +1053,7 @@ function tcUse(t,own){if(!t||t.team!==ME||t.dead)return false;
 function tcProd(){return G.sel.some(b=>b.isB&&b.team===ME&&!b.dead&&CATS.includes(b.kind)&&b.built>=1);}
 function tcSelSound(){if(G.sel.some(u=>!u.isB&&u.team===ME))speak(0);else if(G.sel.length)sfxUI(660);}
 function tcAbort(){clearTimeout(TC.lpT);tcHold();const g=TC.g;TC.g=null;if(!g)return;if(drag&&drag.id===g.id)drag=null;if(RDRAG&&RDRAG.id===g.id)RDRAG=null;}
-function tcTap(x,y,ts){if(ts==null)ts=performance.now();mouse.x=x;mouse.y=y;const w=screenToWorld(x,y);if(!w)return;
+function tcTap(x,y,ts){if(ts==null)ts=performance.now();if(TC.boxArm){TC.boxArm=false;if(typeof mobPadSync==='function')mobPadSync();}mouse.x=x;mouse.y=y;const w=screenToWorld(x,y);if(!w)return;
   if(G.aim&&!G.place){placeOrAim(w,false);tcMark(x,y,'am');TC.pick=null;return;}
   if(G.place||G.aim){TC.pick=w;sfxUI(520);updateUI();return;}
   const own=tcOwn();
@@ -1071,13 +1071,14 @@ function tcTap(x,y,ts){if(ts==null)ts=performance.now();mouse.x=x;mouse.y=y;cons
     if(issueCmdD(w,t,false)){tcMark(x,y,t&&!ally(t.team,ME)?'atk':'mv');updateUI();return;}}
   if(!t&&!own.length&&tcProd()){issueCmd(w,null,true);tcMark(x,y,'rl');updateUI();return;}
   selectClick(t,false);if(t)tcMark(x,y,'sel');tcSelSound();updateUI();}
-function tcBox(g){const x0=Math.min(g.x0,g.x),x1=Math.max(g.x0,g.x),y0=Math.min(g.y0,g.y),y1=Math.max(g.y0,g.y);
+function tcBox(g){TC.boxArm=false;if(typeof mobPadSync==='function')mobPadSync();const x0=Math.min(g.x0,g.x),x1=Math.max(g.x0,g.x),y0=Math.min(g.y0,g.y),y1=Math.max(g.y0,g.y);
   G.sel=G.ents.filter(u=>u.team===ME&&!u.isB&&!u.dead&&(()=>{const p=toScreen(u.x,unitH(u)+4,u.y);return p.x>=x0&&p.x<=x1&&p.y>=y0&&p.y<=y1;})());tcSelSound();updateUI();}
 function tcLine(g){const w0=g.w0,w1=screenToWorld(g.x,g.y),ids=tcOwn().map(u=>u.id);TC.lineArm=false;if(!w0||!w1||!ids.length)return;
   doAct({t:'line',ids,x:w0.x,y:w0.y,x2:w1.x,y2:w1.y,mode:G.amove?'amove':'move'});G.amove=false;speak(1);ordMark('ln',w0.x,w0.y,null,{x2:w1.x,y2:w1.y});
   tcMark(g.x0,g.y0,'ln');tcMark(g.x,g.y,'ln');ordDone(false);updateUI();}
 function tcStartDrag(g,ts){const own=tcOwn();
-  if(own.length&&!G.place&&!G.aim&&(g.mode==='hold'||TC.lineArm)){g.mode='line';g.w0=screenToWorld(g.x0,g.y0);RDRAG={x0:g.x0,y0:g.y0,w0:g.w0,id:g.id,am:G.amove,moved:true,line:true,tc:1};}
+  if(TC.boxArm&&!G.place&&!G.aim){g.mode='box';drag={x0:g.x0,y0:g.y0,box:true,shift:false,id:g.id,pt:'touch',tc:1};TC.boxArm=false;if(typeof mobPadSync==='function')mobPadSync();}
+  else if(own.length&&!G.place&&!G.aim&&(g.mode==='hold'||TC.lineArm)){g.mode='line';g.w0=screenToWorld(g.x0,g.y0);RDRAG={x0:g.x0,y0:g.y0,w0:g.w0,id:g.id,am:G.amove,moved:true,line:true,tc:1};}
   else if(g.mode==='hold'&&!G.place&&!G.aim){g.mode='box';drag={x0:g.x0,y0:g.y0,box:true,shift:false,id:g.id,pt:'touch',tc:1};}
   else{g.mode='pan';g.lt=ts;TC.vel={x:0,y:0};}
   tcHold();}
@@ -1087,7 +1088,7 @@ window.addEventListener('pointerdown',e=>{const wasT=TC.touch;TC.touch=e.pointer
   e.stopPropagation();e.preventDefault();if(!G||G.over)return;
   LASTPT='touch';if(!TOUCHUI)touchUI();else hintDev('touch');PICKMIN=20;mouse.in=false;try{cv.setPointerCapture(e.pointerId);}catch(_){}
   TC.glide=false;const p=tcXY(e);TC.ids.set(e.pointerId,p);
-  if(TC.ids.size>=2){tcAbort();if(!TC.pinch&&TC.ids.size===2)TC.pinch=tcMid();return;}
+  if(TC.ids.size>=2){TC.boxArm=false;if(typeof mobPadSync==='function')mobPadSync();tcAbort();if(!TC.pinch&&TC.ids.size===2)TC.pinch=tcMid();return;}
   TC.g={id:e.pointerId,x0:p.x,y0:p.y,x:p.x,y:p.y,mode:'tap',t0:e.timeStamp};clearTimeout(TC.lpT);TC.lpT=setTimeout(tcLong,TC_LP);},true);
 window.addEventListener('pointermove',e=>{if(e.pointerType==='touch')TC.nm=(TC.nm||0)+1;if(e.pointerType!=='touch'||!TC.ids.has(e.pointerId))return;e.stopPropagation();if(!G)return;
   const p=tcXY(e),q=TC.ids.get(e.pointerId);TC.ids.set(e.pointerId,p);
@@ -1107,6 +1108,7 @@ window.addEventListener('pointermove',e=>{if(e.pointerType==='touch')TC.nm=(TC.n
 function tcEnd(e,cancel){if(e.pointerType!=='touch'||!TC.ids.has(e.pointerId))return;e.stopPropagation();TC.ids.delete(e.pointerId);if(TC.ids.size<2)TC.pinch=null;
   const g=TC.g;if(!g||g.id!==e.pointerId)return;clearTimeout(TC.lpT);tcHold();TC.g=null;TC.endLog={mode:g.mode,ms:Math.round(e.timeStamp-g.t0),d:Math.round(Math.hypot(g.x-g.x0,g.y-g.y0))};
   if(g.mode==='line'&&RDRAG&&RDRAG.id===g.id)RDRAG=null;if(g.mode==='box'&&drag&&drag.id===g.id)drag=null;
+  if(g.mode==='box'&&typeof mobPadSync==='function')mobPadSync();
   if(cancel||!G||G.over)return;
   if(g.mode==='tap'||g.mode==='hold')tcTap(g.x0,g.y0,e.timeStamp);
   else if(g.mode==='box')tcBox(g);
@@ -1135,7 +1137,7 @@ function tcCmd(k){if(!G||G.over)return;const own=tcOwn(),ids=own.map(u=>u.id);
   TC.stripK='';updateUI();tcStrip(true);}
 function tcNeedSup(){return false;}
 function tcStrip(force){const now=performance.now();if(!force&&now-TC.stripT<120)return;TC.stripT=now;
-  let s=$('tstrip');if(!s){s=document.createElement('div');s.id='tstrip';s.hidden=true;s.addEventListener('click',e=>{const b=e.target.closest('button');if(b&&!b.disabled)tcCmd(b.dataset.k);});document.body.append(s);}
+  let s=$('tstrip');if(!s){s=document.createElement('div');s.id='tstrip';s.hidden=true;s.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const b=e.target.closest('button');if(!b||b.disabled)return;e.preventDefault();e.stopPropagation();s._pdt=performance.now();s._pda=1;if(typeof mobPulseBtn==='function')mobPulseBtn(b);tcCmd(b.dataset.k);});s.addEventListener('touchend',e=>{if(s._pda){s._pda=0;e.preventDefault();}},{passive:false});s.addEventListener('click',e=>{if(e.pointerType==='touch'||(s._pdt&&performance.now()-s._pdt<1500))return;const b=e.target.closest('button');if(b&&!b.disabled){if(typeof mobPulseBtn==='function')mobPulseBtn(b);tcCmd(b.dataset.k);}});document.body.append(s);}
   const on=TOUCHUI&&TC.touch&&G&&!G.over&&!window.LOADING&&$('menu').hidden;const own=on?tcOwn():[];
   const cnl=on&&!G.place&&!G.aim&&!!cancelInfo();const mode=!on?'':(G.place||G.aim)?'conf':own.length?'cmd':cnl?'cn':'';
   const ok=mode==='conf'&&!!TC.pick&&(G.aim||!!validSpot(ME,G.place,TC.pick.x,TC.pick.y));
@@ -1153,18 +1155,20 @@ const TC_GUIDE=[['☝','Move the map','Drag one finger to scroll the battlefield
   ['▭','Hold, then drag','Hold a finger still for a moment, then drag to box-select a group. With units selected, hold and drag to draw a battle line. The buttons above the bar give attack-move, guard, stop and more.']];
 let _tcSeen=null;
 function tcGuideSeen(){if(_tcSeen===null){_tcSeen=false;try{_tcSeen=localStorage.getItem('ww3_touchGuide')==='1';}catch(e){}}return _tcSeen;}
-function tcGuide(show){let o=$('tguide');if(show===false){if(o)o.hidden=true;return;}
+function tcGuide(show){if(show===false){if(typeof dtutClose==='function'){dtutClose(true);return;}let o=$('tguide');if(o)o.hidden=true;return;}
+  if(typeof dtutOpen==='function'){dtutOpen('mobile');return;}
+  let o=$('tguide');
   if(!o){o=document.createElement('div');o.id='tguide';o.setAttribute('role','dialog');o.setAttribute('aria-label','Touch controls');o.innerHTML='<div class="tgc"><div class="tgn"></div><div class="tgi"></div><b></b><p></p><div class="tgb"><button type="button" class="tgs">Skip</button><button type="button" class="tgx">Next</button></div></div>';document.body.append(o);
     o.querySelector('.tgs').onclick=()=>tcGuide(false);o.querySelector('.tgx').onclick=()=>{if(o.dataset.i>=TC_GUIDE.length-1)tcGuide(false);else tcGuideStep(+o.dataset.i+1);};}
   _tcSeen=true;try{localStorage.setItem('ww3_touchGuide','1');}catch(e){}TC.guideShown=(TC.guideShown||0)+1;o.hidden=false;tcGuideStep(0);}
 function tcGuideStep(i){const o=$('tguide'),[ic,h,p]=TC_GUIDE[i];o.dataset.i=i;o.querySelector('.tgn').textContent=`${i+1} / ${TC_GUIDE.length}`;o.querySelector('.tgi').textContent=ic;o.querySelector('b').textContent=h;o.querySelector('p').textContent=p;o.querySelector('.tgx').textContent=i===TC_GUIDE.length-1?'Got it':'Next';}
-{const m=$('amenu'),s=$('aSet');if(m&&s&&!$('aGuide')){const b=document.createElement('button');b.id='aGuide';b.className='on';b.setAttribute('role','menuitem');b.textContent='☝ Touch controls';b.title='Show the touch controls guide';b.onclick=()=>{menuOpen(false);tcGuide(true);};s.after(b);}}
+{const m=$('amenu'),s=$('aSet');if(m&&s&&!$('aGuide')){const b=document.createElement('button');b.id='aGuide';b.className='on';b.setAttribute('role','menuitem');b.textContent='How to Play';b.title='Show the interactive controls tutorial';b.onclick=()=>{menuOpen(false);if(typeof openDeviceTutorial==='function')openDeviceTutorial();else tcGuide(true);};s.after(b);}}
 /* ---- every frame: flick glide, the build / fire marker stays on its spot while the map scrolls, strip, guide ---- */
 function tcTick(dt){if(!G)return;TC.frames=(TC.frames||0)+1;
   try{if(TC.glide){if(!tcCam(TC.vel.x*dt,TC.vel.y*dt))TC.glide=false;const k=Math.exp(-dt*4.2);TC.vel.x*=k;TC.vel.y*=k;if(Math.hypot(TC.vel.x,TC.vel.y)<cam.dist*.04)TC.glide=false;}
     if((G.place||G.aim)&&TC.touch&&!G.over){if(!TC.pick)TC.pick=screenToWorld(VW/2,VH*.42);if(TC.pick){const p=toScreen(TC.pick.x,0,TC.pick.y);mouse.x=p.x;mouse.y=p.y;}}else TC.pick=null;
     tcStrip(false);
-    if(TOUCHUI&&TC.touch&&!G.over&&!window.LOADING&&$('menu').hidden&&!tcGuideSeen())tcGuide(true);}catch(e){TC.err=String(e&&e.stack||e).slice(0,300);}}
+    if(TOUCHUI&&TC.touch&&!G.over&&!window.LOADING&&$('menu').hidden&&!G.tut&&!TC.guideAuto&&!(typeof dtutActive==='function'&&dtutActive())&&!tcGuideSeen()){TC.guideAuto=1;tcGuide(true);}}catch(e){TC.err=String(e&&e.stack||e).slice(0,300);}}
 {const st=document.createElement('style');st.id='touchCss';st.textContent=`
 .tmark{position:fixed;z-index:7;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:3px solid #7be08f;box-shadow:0 0 0 2px rgba(0,0,0,.55),inset 0 0 0 2px rgba(0,0,0,.4);pointer-events:none;animation:tmk .7s ease-out forwards}
 .tmark::after{content:"";position:absolute;left:50%;top:50%;width:8px;height:8px;margin:-4px;border-radius:50%;background:currentColor;color:inherit}
@@ -1207,7 +1211,6 @@ body.tstripOn #info .orddock{display:none!important}
 #tguide .tgb{display:flex;gap:8px;justify-content:flex-end}
 #tguide .tgb button{min-height:44px;min-width:88px;padding:0 14px;background:var(--panel2,#1d2622);border:1px solid #3d4d44;color:var(--fg,#e9f5ec);font:600 14px var(--display,system-ui);cursor:pointer}
 #tguide .tgx{border-color:var(--accent,#7be08f)!important;color:var(--accent,#7be08f)!important}
-body:not(.touchui) #aGuide{display:none}
 @media (max-height:520px){#tguide .tgi{font-size:26px}#tguide .tgc{padding:10px 14px 8px}#tguide p{margin-bottom:8px}}`;document.body.append(st);}
 setTimeout(setHint,0);
 function scroll(dt){camTarget();const sp=cam.td*1.1*dt*(SET.scr||100)/100,gk=genKeys();let rx=0,dn=0;/* screen-space pan (right / down), turned by the view rotation (camVec) */if(keys.ArrowLeft||(keys.a&&!gk))rx-=sp;if(keys.ArrowRight||keys.d)rx+=sp;if(keys.ArrowUp||keys.w)dn-=sp;if(keys.ArrowDown||(keys.s&&!gk))dn+=sp;
@@ -2037,7 +2040,7 @@ let last=performance.now();
 const FT=new Float32Array(900),_ftTmp=new Float32Array(900);let FT_N=0,FT_I=0;function lowPct(){if(FT_N<120)return 0;const s=_ftTmp.subarray(0,FT_N);s.set(FT.subarray(0,FT_N));s.sort();const n=Math.max(1,Math.floor(FT_N*.01));let t=0;for(let i=FT_N-n;i<FT_N;i++)t+=s[i];return n/t;}/* 1% low FPS: average of the slowest 1% of the last ~900 frames */
 let _fpsT=0,_visResume=false,_fpsOn=false,_fpsOnT=-1e9;function fpsHud(){const now=performance.now();if(now-_fpsT<500)return;_fpsT=now;const el=$('fpsHud');if(!el)return;if(now-_fpsOnT>2000){_fpsOnT=now;let on=false;try{on=localStorage.getItem('ww3_fpsShow')==='1';}catch(e){}_fpsOn=on;}const hid=!_fpsOn||!G;if(el.hidden!==hid)el.hidden=hid;if(hid)return;
   const lp=lowPct(),tx=Math.round(QUAL.fps)+' FPS'+(lp?' · 1% low '+Math.round(lp):'')+(fxLv()?' · detail −'+fxLv():'')+(typeof QDRS!=='undefined'&&QDRS.s<1?' · res '+Math.round(QDRS.s*100)+'%':'')+(MODE==='client'&&NET.ping?' · ping '+Math.round(NET.ping)+' ms':MODE==='host'&&NET.pings&&Object.keys(NET.pings).length?' · ping '+Object.values(NET.pings).map(v=>Math.round(v)).join('/')+' ms':'');if(el.textContent!==tx)el.textContent=tx;}
-function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=FJ.hold?(FJ.hold--,1):0;const rawDt=Math.max(0,(now-last)/1000);const dt=Math.min(.05,rawDt);last=now;const vr=_visResume;_visResume=false;if(G&&!window.LOADING&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
+function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=FJ.hold?(FJ.hold--,1):0;const ts=(typeof now==='number'&&now>0)?now:performance.now();if(_visResume||!(last>0)||ts<last)last=ts;const rawDt=Math.max(0,(ts-last)/1000);const dt=Math.min(.05,rawDt);last=ts;const vr=_visResume;_visResume=false;if(G&&!window.LOADING&&!document.hidden&&!vr){const qdt=rawDt<.5?rawDt:Math.min(rawDt,.25);qualTick(qdt);FT[FT_I]=qdt;FT_I=(FT_I+1)%900;if(FT_N<900)FT_N++;}
   try{if(G&&!G.over&&!G.paused){if(MODE==='client'){if(RP.on)rpTick(dt);else{clientTick(dt);if(NET.spec)specTick(dt);}}else{let sdt=dt;if(Math.abs(rawDt-1/60)<.0012)sdt=1/60;else if(Math.abs(rawDt-1/75)<.001)sdt=1/75;else if(Math.abs(rawDt-1/90)<.0009)sdt=1/90;else if(Math.abs(rawDt-1/120)<.0008)sdt=1/120;else if(Math.abs(rawDt-1/144)<.0007)sdt=1/144;else if(Math.abs(rawDt-1/165)<.0006)sdt=1/165;else if(Math.abs(rawDt-1/240)<.0005)sdt=1/240;const sd=sdt*GSPD;
     // fixed 60 Hz simulation decoupled from rendering: bounded accumulator prevents spiral of death while interpolating smoothly
     const ST=1/60;
@@ -2046,6 +2049,7 @@ function loop(now){if(window.__stopLoop)return;const _w0=performance.now();FJ.n=
     if(G&&!G.over&&!RP.on)kcRec();
     if(G&&!G.over)try{rpRecTick();}catch(e){}
     if(G&&(TC.glide||TC.touch))tcTick(dt);
+    if(G&&typeof mobRafTick==='function')mobRafTick(Math.min(.1,rawDt));
     if(G){if(KC.on)kcFrame(dt);else if(window.PHX&&PHX.on)PHX.frame(dt);else{scroll(Math.min(.25,rawDt));/* camera pan runs on real time (not the 0.05 s sim cap): slow frames no longer crawl the camera */renderFrame(dt);}}}catch(err){console.error(err);}
   if(!window.LOADING)QUAL.cost+=((performance.now()-_w0)/1000-QUAL.cost)*.05;fpsHud();
   try{if(typeof pqTick==='function'&&typeof pqLast==='number'&&now-pqLast>=120&&performance.now()-_w0<18&&(!FJ.n||now-pqLast>400)){FJ.n++;pqTick(now);}

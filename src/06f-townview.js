@@ -775,7 +775,7 @@ function _tcvDrawHUD(){
     const sd=(typeof document!=='undefined'&&document.getElementById('side'))||null;
     const gbH=(sd&&sd.classList.contains('min'))?26:Math.min(226,Math.max(176,VH*0.20));
     const py=Math.round(VH-gbH-34);
-    if(py>50){
+    if(py>50&&!(VW<=760||VH<=520||(typeof TOUCHUI!=='undefined'&&TOUCHUI))){
       let wx=cam.x,wy=cam.y;
       if(typeof mouse!=='undefined'&&mouse&&mouse.in){
         const mw=screenToWorld(mouse.x,mouse.y);
