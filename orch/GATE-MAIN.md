@@ -87,3 +87,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-21 02:53Z 1c9cd37e **RED** (28 gates) failing: decisions — Realistic vehicle-faster capture and capturable villages/hamlets incl.
 - 2026-12-21 03:11Z 7ac56bbc **RED** (28 gates) failing: decisions — Fix circular terrain ridge rings in gmTopoHeight
 - 2026-12-21 03:43Z 516e1ada **RED** (28 gates) failing: decisions — Fix highland base crater rings, smooth terrain cutouts, and bump SW ca
+- 2026-12-21 06:18Z 3819a39c **GREEN** (28 gates) — chore: The Grand Audit — zero-overlap UI, global 8P, performance, AI, 
