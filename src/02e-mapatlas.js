@@ -2705,10 +2705,50 @@ function _gmRidgeW(isR,dx,dy,fx,fy,a,b,c){
   return s*s;
 }
 
+// Smooth regional elevation without local relief ripples (used to keep highland base pads at natural elevation)
+function _gmMacroBaseH(M,tp,sym,isR,hw,hh,wk,uInv,x,y,ed){
+  const dx=x-hw,dy=y-hh;
+  let fx,fy;
+  if(sym==='q'){fx=Math.abs(dx);fy=Math.abs(dy);}
+  else if(sym==='x'){fx=Math.abs(dx);fy=dy;}
+  else if(sym==='y'){fx=dx;fy=Math.abs(dy);}
+  else{fx=dx;fy=dy;}
+  const gx=(sym==='none'&&tp.dir)?tp.dir[0]:0;
+  const gy=(sym==='none'&&tp.dir)?tp.dir[1]:0;
+  const hasDir=(gx!==0||gy!==0);
+  if(tp.topo==='coastal_climb'){
+    const climb=hasDir?_gmSm(-0.85,0.95,(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy))):_gmSm(80,980*wk,ed);
+    const valleyDip=M.hasWater?_gmSm(60,340,ed):1;
+    return 3+climb*28*(0.35+0.65*valleyDip);
+  }
+  if(tp.topo==='rift_gorge')return 2+_gmSm(120,860*wk,ed)*24;
+  if(tp.topo==='basalt_plateau'){
+    let pFrac;
+    if(hasDir)pFrac=_gmSm(-0.55,0.12,(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy)));
+    else if(M.hasWater)pFrac=_gmSm(140,680*wk,ed);
+    else pFrac=1-_gmSm(0.45,0.88,Math.hypot(fx/hw,fy/hh))*0.55;
+    return 2+pFrac*20;
+  }
+  if(tp.topo==='crater_caldera'){
+    const rn=Math.hypot(dx/hw,dy/hh);
+    return 2+_gmSm(0.32,0.72,rn)*(1-_gmSm(0.84,1.18,rn)*0.35)*22;
+  }
+  if(tp.topo==='alluvial_delta')return 2.0+(M.hasWater?_gmSm(75,180,ed)*(1-_gmSm(180,360,ed))*2.4:0);
+  if(tp.topo==='dune_erg')return 3.5;
+  if(tp.topo==='alpine_range'){
+    const edgeLift=Math.pow(Math.min(1,Math.hypot(dx/hw,dy/hh)*0.92),1.5)*14;
+    const valley=M.hasWater?_gmSm(90,520*wk,ed):1;
+    const w1m=_gmWave(isR,dx,dy,fx,fy,0.0021*uInv,0.0026*uInv,1.1);
+    return 3+(edgeLift*0.75+w1m*3.5)*valley;
+  }
+  if(tp.topo==='coral_atoll')return 1.8+(M.hasWater?_gmSm(120,420*wk,ed)*8.5:4);
+  return 4.5;
+}
+
 // Pure symmetry-invariant geomorphology height for open ground (keeps bases, oil, supply, plazas, and roads smooth & buildable)
-function gmTopoHeight(M,x,y,ed,far,bf,onR){
+function gmTopoHeight(M,x,y,ed,far,bf,onR,basePt){
   const tp=M.gmTopo;
-  if(!tp||far<=0||bf<=0)return 0;
+  if(!tp||far<=0)return 0;
   const sym=M.gmSym||'none';
   const hw=MAPW*0.5,hh=MAPH*0.5;
   const dx=x-hw,dy=y-hh;
@@ -2726,18 +2766,18 @@ function gmTopoHeight(M,x,y,ed,far,bf,onR){
   const SS=M.settlements;
   if(SS&&SS.length){
     for(let i=0;i<SS.length;i++){
-      const s=SS[i],sx=x-s.x,sy=y-s.y,lim=(s.r||80)*1.18;
+      const s=SS[i],sx=x-s.x,sy=y-s.y,lim=(s.r||80)*1.65;
       if(sx>-lim&&sx<lim&&sy>-lim&&sy<lim){
         const d2=sx*sx+sy*sy;
         if(d2<lim*lim){
-          const d=Math.sqrt(d2),r0=(s.r||80)*0.48;
-          const v=d<=r0?0.24:0.24+0.76*((d-r0)/(lim-r0));
+          const r0=(s.r||80)*0.55;
+          const v=0.35+0.65*_gmSm(r0,lim,Math.sqrt(d2));
           if(v<sFlat)sFlat=v;
         }
       }
     }
   }
-  const rdFlat=1-Math.min(1,onR||0)*0.72;
+  const rdFlat=1-Math.min(1,onR||0)*0.22;
   const detK=rdFlat*sFlat;
 
   // Preserve oil derrick & supply field pad flatness
@@ -2745,18 +2785,18 @@ function gmTopoHeight(M,x,y,ed,far,bf,onR){
   const oils=M.oil;
   if(oils)for(let oi=0;oi<oils.length;oi++){
     const q=oils[oi],ox=x-q.x,oy=y-q.y;
-    if(ox>-160&&ox<160&&oy>-160&&oy<160){
+    if(ox>-210&&ox<210&&oy>-210&&oy<210){
       const d2=ox*ox+oy*oy;
-      if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}
+      if(d2<44100){const v=_gmSm(70,210,Math.sqrt(d2));if(v<=0){mask=0;break;}mask*=v;}
     }
   }
   if(mask>0){
     const flds=M.fields;
     if(flds)for(let fi=0;fi<flds.length;fi++){
-      const q=flds[fi],lim=q.r+140,ox=x-q.x,oy=y-q.y;
+      const q=flds[fi],lim=q.r+200,ox=x-q.x,oy=y-q.y;
       if(ox>-lim&&ox<lim&&oy>-lim&&oy<lim){
         const d2=ox*ox+oy*oy;
-        if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}
+        if(d2<lim*lim){const v=_gmSm(q.r+50,lim,Math.sqrt(d2));if(v<=0){mask=0;break;}mask*=v;}
       }
     }
   }
@@ -2767,81 +2807,56 @@ function gmTopoHeight(M,x,y,ed,far,bf,onR){
   const w1=_gmWave(isR,dx,dy,fx,fy,0.0021*uInv,0.0026*uInv,1.1);
   const w2=_gmWave(isR,dx,dy,fx,fy,0.0044*uInv,-0.0033*uInv,0.7);
   const w3=_gmWave(isR,dx,dy,fx,fy,0.0082*uInv,0.0061*uInv,2.0);
-  let baseH=0;
+  const baseH=_gmMacroBaseH(M,tp,sym,isR,hw,hh,wk,uInv,x,y,ed);
   let relief=0;
   const gx=(sym==='none'&&tp.dir)?tp.dir[0]:0;
   const gy=(sym==='none'&&tp.dir)?tp.dir[1]:0;
   const hasDir=(gx!==0||gy!==0);
 
   if(tp.topo==='coastal_climb'){
-    let climb;
-    if(hasDir){
-      const proj=(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy));
-      climb=_gmSm(-0.85,0.95,proj);
-    }else{
-      climb=_gmSm(80,980*wk,ed);
-    }
-    const valleyDip=M.hasWater?_gmSm(60,340,ed):1;
-    baseH=(3+climb*28*(0.35+0.65*valleyDip)+Math.sin(climb*16.0)*0.85*detK);
-    relief=(w1*5.8+w2*3.0+w3*1.2)*rg*detK*(0.45+0.55*climb);
+    const climb=hasDir?_gmSm(-0.85,0.95,(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy))):_gmSm(80,980*wk,ed);
+    relief=Math.sin(climb*16.0)*0.85*detK+(w1*5.8+w2*3.0+w3*1.2)*rg*detK*(0.45+0.55*climb);
   }else if(tp.topo==='rift_gorge'){
     const wall=_gmSm(120,860*wk,ed);
-    const terrace=Math.sin(wall*9.4)*0.8;
-    baseH=2+wall*24+terrace*detK;
-    relief=(w1*4.5+w2*2.4)*rg*detK*(0.35+0.65*wall);
+    relief=Math.sin(wall*9.4)*0.8*detK+(w1*4.5+w2*2.4)*rg*detK*(0.35+0.65*wall);
   }else if(tp.topo==='basalt_plateau'){
-    let pFrac;
-    if(hasDir){
-      const proj=(dx*gx+dy*gy)/Math.max(1,Math.hypot(hw*gx,hh*gy));
-      pFrac=_gmSm(-0.55,0.12,proj);
-    }else if(M.hasWater){
-      pFrac=_gmSm(140,680*wk,ed);
-    }else{
-      const rn=Math.hypot(fx/hw,fy/hh);
-      pFrac=1-_gmSm(0.45,0.88,rn)*0.55;
-    }
-    baseH=2+pFrac*20;
     const dome=Math.max(0,_gmWave(isR,dx,dy,fx,fy,0.0032*uInv,0.0029*uInv,0.4));
     relief=(w1*3.2+dome*dome*4.5*rg)*detK;
   }else if(tp.topo==='crater_caldera'){
-    const rn=Math.hypot(dx/hw,dy/hh);
-    const rim=_gmSm(0.32,0.72,rn)*(1-_gmSm(0.84,1.18,rn)*0.35);
-    baseH=2+rim*22;
     relief=(w1*3.8+w2*2.1)*rg*detK;
   }else if(tp.topo==='alluvial_delta'){
-    const levee=M.hasWater?_gmSm(75,180,ed)*(1-_gmSm(180,360,ed))*2.4:0;
-    baseH=2.0+levee;
     relief=(w1*2.4+w2*1.1)*detK;
   }else if(tp.topo==='dune_erg'){
     const d1=isR?0.5+0.5*Math.cos(dx*0.0046*uInv+dy*0.0022*uInv):0.5+0.5*Math.sin(fx*0.0046*uInv+fy*0.0018*uInv+0.6);
     const d2=isR?0.5+0.5*Math.cos(dx*0.0024*uInv-dy*0.0052*uInv):0.5+0.5*Math.cos(fx*0.0028*uInv-fy*0.0042*uInv);
     const dune=Math.pow(d1,1.35)*6.2+Math.pow(d2,1.25)*3.4;
-    baseH=3.5+dune*detK;
-    relief=w2*1.6*detK;
+    relief=(dune+w2*1.6)*detK;
   }else if(tp.topo==='alpine_range'){
-    const edgeLift=Math.pow(Math.min(1,Math.hypot(dx/hw,dy/hh)*0.92),1.5)*14;
-    const valley=M.hasWater?_gmSm(90,520*wk,ed):1;
-    baseH=3+(edgeLift*0.75+w1*3.5)*valley;
     relief=(w1*5.2+w2*3.0+_gmRidgeW(isR,dx,dy,fx,fy,0.0048*uInv,0.0036*uInv,1.3)*5.5)*rg*detK*0.72;
   }else if(tp.topo==='coral_atoll'){
-    const crown=M.hasWater?_gmSm(120,420*wk,ed)*8.5:4;
-    baseH=1.8+crown;
     relief=(w1*2.2+w2*1.2)*detK;
   }else{
     // rolling_hills
-    baseH=4.5;
     relief=(w1*7.2+w2*3.8+w3*1.4)*rg*detK;
   }
 
-  let h=far*bf*(baseH+relief);
+  let effBaseH=baseH;
+  if(bf<1&&basePt){
+    const bEd=-M.edge(basePt[0],basePt[1]);
+    const bMacro=_gmMacroBaseH(M,tp,sym,isR,hw,hh,wk,uInv,basePt[0],basePt[1],bEd);
+    effBaseH=bMacro+(baseH-bMacro)*bf;
+  }else if(bf<1){
+    effBaseH=baseH*bf;
+  }
+  let h=far*(effBaseH+bf*relief);
   // Broad, gentle, symmetry-invariant upland swells on open ground (uInv-scaled; avoids hollow crescent rings)
   const fv=far*bf*mask*detK;
-  if(fv>0.48&&tp.topo!=='alluvial_delta'&&tp.topo!=='coral_atoll'){
+  if(fv>0.15&&tp.topo!=='alluvial_delta'&&tp.topo!=='coral_atoll'){
     const n1=_gmWave(isR,dx,dy,fx,fy,0.0031*uInv,0.0037*uInv,0.85);
     const n2=_gmWave(isR,dx,dy,fx,fy,0.0059*uInv,-0.0047*uInv,1.75);
     const swell=_gmSm(-0.15,0.85,n1*0.68+n2*0.32);
     if(swell>0){
-      const gate=_gmSm(0.48,0.86,fv);
+      const gate=_gmSm(0.15,0.90,fv);
       const amp=(tp.topo==='dune_erg'?3.5:tp.topo==='basalt_plateau'?7.5:tp.topo==='alpine_range'?11.0:7.0)*rg;
       h+=gate*swell*swell*amp;
     }

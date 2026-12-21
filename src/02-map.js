@@ -852,21 +852,20 @@ function groundH(x,y){const H=G&&G.hgrid;if(!H)return groundH0(x,y);const fx=Mat
 function buildHGrid(){const R=10,w=Math.ceil(MAPW/R)+2,h=Math.ceil(MAPH/R)+2,a=new Float32Array(w*h);G.hgrid=null;for(let j=0;j<h;j++)for(let i=0;i<w;i++)a[j*w+i]=groundH0(i*R,j*R);G.hgrid={a,w,h,R};}
 function groundH0(x,y){if(!G||!G.map)return 0;const M=G.map,ed=-M.edge(x,y);
   let h=0;if(ed<50){const k=Math.max(0,Math.min(1,(ed+30)/80));h=-18+18*k*k*(3-2*k);}
-  const far=Math.max(0,Math.min(1,(ed-90)/260));let bf=1;
-  if(far>0){for(let bi=0;bi<BASES.length;bi++){const b=BASES[bi],dx=x-b[0],dy=y-b[1];if(dx>-580&&dx<580&&dy>-580&&dy<580){const d2=dx*dx+dy*dy;if(d2<336400){const v=(Math.sqrt(d2)-330)/250;if(v<=0){bf=0;break;}if(v<bf)bf=v;}}}
-  if(bf>0){
-    let onR=0;const rm=G&&G.roadMask;
-    if(rm&&rm.f){const rx=(x/rm.C)|0,ry=(y/rm.C)|0;if(rx>=0&&ry>=0&&rx<rm.w&&ry<rm.h)onR=rm.f[ry*rm.w+rx]||0;}
-    if(M.gmTopo&&typeof gmTopoHeight==='function'){h+=gmTopoHeight(M,x,y,ed,far,bf,onR);}
-    else{h+=far*bf*(6+9.5*Math.sin(x*.0024+1.1)*Math.cos(y*.0028+.5)+5*Math.sin(x*.0052-y*.0037+.8)+2.4*Math.sin(x*.0105+y*.0074));
-    if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
-    if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
-    if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
-    const fv=far*bf*mask;if(fv>.45){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.45,.8,fv);
-    const rr1=1-Math.pow(Math.abs(Math.sin(x*.0068+y*.0032+n1*2.6)),1.55),rr2=1-Math.pow(Math.abs(Math.sin(x*.0145-y*.0098+n1*1.9)),1.7),e=rr1*(.68+.32*rr2);
-    const rawH=(sm(.18,.92,e)*23+sm(.50,1.0,e)*13)*(M.rough||1),terrStep=Math.sin(rawH*.48)*.85*sm(.22,.75,e);
-    const cap=sm(.42,.82,e)*(Math.sin(x*.042+y*.031)*1.4+Math.sin(x*.085-y*.061)*.75);
-    h+=gate*(1-onR)*(rawH+terrStep+cap+sm(.28,.52,e)*5);}}}}}}}
+  const far=Math.max(0,Math.min(1,(ed-90)/260));let bf=1,nearB=null,nbD2=384400;
+  if(far>0){for(let bi=0;bi<BASES.length;bi++){const b=BASES[bi],dx=x-b[0],dy=y-b[1];if(dx>-620&&dx<620&&dy>-620&&dy<620){const d2=dx*dx+dy*dy;if(d2<384400){if(d2<nbD2){nbD2=d2;nearB=b;}const t=(Math.sqrt(d2)-330)/290,v=t<=0?0:t*t*(3-2*t);if(v<=0){bf=0;break;}if(v<bf)bf=v;}}}
+  let onR=0;const rm=G&&G.roadMask;
+  if(rm&&rm.f){const rx=(x/rm.C)|0,ry=(y/rm.C)|0;if(rx>=0&&ry>=0&&rx<rm.w&&ry<rm.h)onR=rm.f[ry*rm.w+rx]||0;}
+  if(M.gmTopo&&typeof gmTopoHeight==='function'){h+=gmTopoHeight(M,x,y,ed,far,bf,onR,nearB);}
+  else if(bf>0){h+=far*bf*(6+9.5*Math.sin(x*.0024+1.1)*Math.cos(y*.0028+.5)+5*Math.sin(x*.0052-y*.0037+.8)+2.4*Math.sin(x*.0105+y*.0074));
+  if(onR<1){const n1=Math.sin(x*.0031+y*.0017+.7)*Math.cos(y*.0043-x*.0012+2.1);let mask=Math.max(0,Math.min(1,(n1+.25)*2.4));
+  if(mask>0){const oils=M.oil;if(oils)for(let oi=0;oi<oils.length;oi++){const q=oils[oi],dx=x-q.x,dy=y-q.y;if(dx>-160&&dx<160&&dy>-160&&dy<160){const d2=dx*dx+dy*dy;if(d2<25600){const v=(Math.sqrt(d2)-70)/90;if(v<=0){mask=0;break;}mask*=v;}}}
+  if(mask>0){const flds=M.fields;if(flds)for(let fi=0;fi<flds.length;fi++){const q=flds[fi],lim=q.r+140,dx=x-q.x,dy=y-q.y;if(dx>-lim&&dx<lim&&dy>-lim&&dy<lim){const d2=dx*dx+dy*dy;if(d2<lim*lim){const v=(Math.sqrt(d2)-q.r-50)/90;if(v<=0){mask=0;break;}mask*=v;}}}
+  const fv=far*bf*mask;if(fv>.45){const sm=(a,b,v)=>{const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t);};const gate=sm(.45,.8,fv);
+  const rr1=1-Math.pow(Math.abs(Math.sin(x*.0068+y*.0032+n1*2.6)),1.55),rr2=1-Math.pow(Math.abs(Math.sin(x*.0145-y*.0098+n1*1.9)),1.7),e=rr1*(.68+.32*rr2);
+  const rawH=(sm(.18,.92,e)*23+sm(.50,1.0,e)*13)*(M.rough||1),terrStep=Math.sin(rawH*.48)*.85*sm(.22,.75,e);
+  const cap=sm(.42,.82,e)*(Math.sin(x*.042+y*.031)*1.4+Math.sin(x*.085-y*.061)*.75);
+  h+=gate*(1-onR)*(rawH+terrStep+cap+sm(.28,.52,e)*5);}}}}}}
   if(ed>=50)h=Math.max(h,-1);if(M.hasMtn){const m=M.mf(x,y);if(m>-110){const k=Math.max(0,Math.min(1,(m+110)/145)),sk=k*k*(3-2*k),ms=typeof gmMtnScale==='function'?gmMtnScale(M.gmTopo):1;const nn=.84+.11*Math.sin(x*.019+y*.015)+.07*Math.sin(x*.051-y*.043);const cr1=Math.pow(1-Math.abs(Math.sin(x*.026+Math.sin(y*.018)*2.4)),1.6),cr2=Math.pow(1-Math.abs(Math.sin(y*.041+Math.sin(x*.024)*1.9)),1.8),gully=Math.abs(Math.sin(x*.019-y*.023+Math.sin(x*.007)*2.2));h+=(sk*(64+.68*Math.min(Math.max(m,0),240))*nn+sk*(cr1*24+cr2*13-(1-gully)*7)+Math.max(0,m)*.08*Math.abs(Math.sin(x*.075+y*.062)))*ms;}}return h;}
 function terrTexMax(){let m=3072;try{const s=typeof SET!=='undefined'&&SET?SET.gfx:'auto';if(s==='low'||s==='med'||(s!=='high'&&matchMedia('(pointer:coarse)').matches))m=2048;}catch(e){}
   return Math.min(m,(typeof R3!=='undefined'&&R3&&R3.capabilities)?R3.capabilities.maxTextureSize:4096);}
