@@ -1,0 +1,49 @@
+[0s] pc: launching browser
+[0s] ctx
+[0s] guarded
+[1s] page
+[1s] pc: loading page
+[3s] pc: page loaded
+[3s] pc: menu ready
+[26s] pc: LOADING {"tok":1,"tipI":7,"tipT":113,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",12286],["Loading 3D models…",1094
+[46s] pc: LOADING {"tok":1,"tipI":11,"tipT":113,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",12286],["Loading 3D models…",109
+[66s] pc: LOADING {"tok":1,"tipI":16,"tipT":113,"cv":{},"el":{},"qf":"IR","times":[["Generating terrain…",12286],["Loading 3D models…",109
+[78s] pc: battle loaded in 75s
+[86s] pc: army in place
+[86s] pc: measuring 150 frames
+[86s] pc: warm-up done, 168 shaders
+[88s] pc: frame 10
+[89s] pc: frame 20
+[90s] pc: frame 30
+[90s] pc: frame 40
+[91s] pc: frame 50
+[92s] pc: frame 60
+[92s] pc: frame 70
+[93s] pc: frame 80
+[94s] pc: frame 90
+[94s] pc: frame 100
+[95s] pc: frame 110
+[95s] pc: frame 120
+[96s] pc: frame 130
+[97s] pc: frame 140
+[97s] pc: frame 150
+[99s] pc attempt 1: ok
+
+                       pc        
+units on screen        139       
+load time s            75.27     
+median frame ms        21        
+p95 frame ms           32.8      
+p99 frame ms           38.7      
+worst 1% FPS           23.15     
+frames >50 ms          0         
+first boom x median    1.45      
+2nd boom x median      1.18      
+weather/night x median 1.11      
+sim step p95 ms        6.4       
+draw calls             233       
+k triangles            1183      
+heap MB/min            -194.18   
+runtime 1.6 min
+
+SMOOTH PASS
