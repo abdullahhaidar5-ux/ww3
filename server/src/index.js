@@ -585,7 +585,7 @@ export class Budget extends DurableObject {
 // so the battle stays in memory; the object is awake (billed GB-s) from the first player to the room closing, and
 // that whole time is counted in the daily budget. New battles are refused at 70% of the free allowance.
 const BENCH_FACS = ['US', 'RU', 'IR', 'CN', 'TR', 'IL', 'GB', 'PK'];
-const MAX_BATTLE_SOCKETS_PER_IP = 8;
+const MAX_BATTLE_SOCKETS_PER_IP = 12;
 const LIST_REFRESH_MS = 60000;
 const RESUME_MAX_MS = 5 * 60000;
 const BENCH_EVERY_MS = 60 * 60000;      // without a BENCH_KEY: one bench an hour        // a kept checkpoint older than this is not picked up again

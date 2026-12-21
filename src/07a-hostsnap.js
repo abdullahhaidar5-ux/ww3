@@ -216,7 +216,20 @@ function teamMsg(T,pre,withTo,tgKey){let q,hc,ucd,fn,fk;if(pre){q=pre.qs[T.id]||
   const mn=[];if(G.mines&&G.mines.length){const gm=G.mines;for(let i=0;i<gm.length;i++){const mi=gm[i];if(mi.team===T.id||ally(mi.team,T.id)||(mi.dt&&mi.dt[T.id]>G.t))mn.push([mi.x,mi.y,mi.team,mi.nav?1:0,mi.team!==T.id&&!ally(mi.team,T.id)?1:0]);}}
   const dcg=[];if(G.lgd&&G.lgd.ch&&G.lgd.ch.length){const ch=G.lgd.ch;for(let i=0;i<ch.length;i++){const c=ch[i];if(!c.dead&&(c.team===T.id||ally(c.team,T.id)||(c.dt&&c.dt[T.id]>G.t)))dcg.push([c.id,c.x,c.y,c.team,c.bi!=null?c.bi:-1,c.team!==T.id&&!ally(c.team,T.id)?1:0]);}}
   const rv=[];for(let i=0;i<T.reveals.length;i++){const r=T.reveals[i];rv.push([r.x|0,r.y|0,r.r,+r.t.toFixed(1)]);}
-  const m={au:bfAuPack(T),sn:T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0,mo:(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0,rb:T.ldDead?-1:((T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0),hb:(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0,ld:T.ld?[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))]:null,hc,ucd,c:Math.floor(T.credits),te:[T.teGross|0,T.teUpkeep|0,T.teNet|0,T.teUpkeepPct|0,T.teRallyTi!=null?T.teRallyTi:-1],q,rq,u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,dc:T.gdoc||'',dp:Object.keys(T.gperk||{}).join(','),pw,rv,rl:T.rally?[T.rally.x|0,T.rally.y|0]:null,ct:ctPack(T.id),tn:T.tun.length,tk:tunKinds(T),fn,fk,ac,wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,ew:ewPack(T.id),mn,dcg,gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
+  const m={au:bfAuPack(T),c:Math.floor(T.credits),te:[T.teGross|0,T.teUpkeep|0,T.teNet|0,T.teUpkeepPct|0,T.teRallyTi!=null?T.teRallyTi:-1],u:Object.keys(T.upg),ch:+T.charge.toFixed(1),gx:T.gxp,rk:T.rank,sp:T.spent,pw,ct:ctPack(T.id),wx:G.wx?G.wx.k:'clear',mg:NET.gen||0,sb:NET.sbSlot===T.id?1:0,gt:+G.t.toFixed(2),ak:NET.cseq&&NET.peers[T.id]?Math.min((NET.cseq[NET.peers[T.id]]||0),NET.ckAk?(NET.ckAk[T.id]||0):0):0};
+  const sn=T.sanc>G.t?+(T.sanc-G.t).toFixed(1):0;if(sn)m.sn=sn;
+  const mo=(T.mart||0)>G.t?+(T.mart-G.t).toFixed(1):0;if(mo)m.mo=mo;
+  const rb=T.ldDead?-1:((T.rebuy||0)>G.t?+(T.rebuy-G.t).toFixed(1):0);if(rb)m.rb=rb;
+  const hb=(T.hrb||0)>G.t?+(T.hrb-G.t).toFixed(1):0;if(hb)m.hb=hb;
+  if(T.ld)m.ld=[Math.max(0,+(T.ld.c1-G.t).toFixed(1)),Math.max(0,+(T.ld.c2-G.t).toFixed(1)),Math.max(0,+((T.ld.mm||0)-G.t).toFixed(1))];
+  if(hc.length)m.hc=hc;if(ucd.length)m.ucd=ucd;
+  if(Object.keys(q).length)m.q=q;if(Object.keys(rq).length)m.rq=rq;
+  if(T.gdoc)m.dc=T.gdoc;const dp=T.gperk?Object.keys(T.gperk).join(','):'';if(dp)m.dp=dp;
+  if(rv.length)m.rv=rv;if(T.rally)m.rl=[T.rally.x|0,T.rally.y|0];
+  if(T.tun.length){m.tn=T.tun.length;const tk=tunKinds(T);if(Object.keys(tk).length)m.tk=tk;}
+  if(fn){m.fn=fn;if(fk&&Object.keys(fk).length)m.fk=fk;}
+  if(ac.length)m.ac=ac;const ew=ewPack(T.id);if(ew)m.ew=ew;
+  if(mn.length)m.mn=mn;if(dcg.length)m.dcg=dcg;
   const tg=teamGlobals(tgKey!=null?tgKey:T.id);if(tg)Object.assign(m,tg);
   const dg=dgPack(T);if(dg)Object.assign(m,dg);const wd=wdPack(T);if(wd)Object.assign(m,wd);const dm=damPack(T);if(dm)Object.assign(m,dm);if(typeof t10Pack==='function'){const t10=t10Pack(T.id);if(t10)m.t10=t10;}if(typeof asymPack==='function'){const as=asymPack(T.id);if(as)m.as=as;}
   if(withTo!==false)m.to=NET.peers[T.id];return m;}

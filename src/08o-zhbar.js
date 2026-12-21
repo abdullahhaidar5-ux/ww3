@@ -40,10 +40,10 @@ html body #side #credits{position:absolute!important;top:-12px;left:50%;transfor
  font:700 16px "IBM Plex Mono",ui-monospace,monospace!important;color:#e9eef2!important;text-shadow:none!important;background:linear-gradient(180deg,#0e1216,#1d242a)!important;border-radius:4px;box-shadow:inset 0 0 0 1px #000,0 0 0 2px #aeb8c1,0 2px 4px rgba(0,0,0,.5)!important}
 html body #side #popCap{position:absolute!important;top:-9px;left:calc(50% + 100px);z-index:3;margin:0!important;font:700 11px system-ui,sans-serif!important;padding:2px 7px;border-radius:3px;background:rgba(10,13,16,.85)}
 /* the picture panel */
-html body #side #panel{grid-column:3!important;grid-row:1!important;display:grid!important;grid-template-columns:repeat(auto-fill,var(--zbw,var(--zb)))!important;grid-template-rows:none!important;grid-auto-rows:var(--zbh,calc(var(--zb)*.86))!important;
+html body #side #panel{grid-column:3!important;grid-row:1!important;min-width:0!important;max-width:100%!important;display:grid!important;grid-template-columns:repeat(auto-fill,var(--zbw,var(--zb)))!important;grid-template-rows:none!important;grid-auto-rows:var(--zbh,calc(var(--zb)*.86))!important;
  gap:var(--zbg,4px)!important;padding:6px!important;box-sizing:border-box!important;align-content:start!important;justify-content:start!important;overflow:hidden!important;border-radius:4px!important;
  background:linear-gradient(180deg,#0c2522,#06140f)!important;box-shadow:inset 0 0 0 1px #000,inset 0 0 0 3px #39434c,0 0 0 2px #cfd7de!important}
-html body.gbat #side #panel{overflow-y:auto!important}
+html body.gbat #side #panel{overflow-y:auto!important;overflow-x:hidden!important}
 html body #side #panel .btn{position:relative!important;padding:0!important;margin:0!important;width:auto!important;height:auto!important;min-height:0!important;border-radius:1px!important;overflow:hidden;
  border:1px solid color-mix(in srgb,var(--tc) 75%,#fff)!important;background-color:#1b2a22!important;background-size:auto 60%!important;background-repeat:no-repeat!important;background-position:center 14%!important;box-shadow:inset 0 0 0 1px #000!important;transform:none!important}
 html body #side #panel .btn>*:not(.q):not(.p):not(.n):not(.ic):not(.zhIc):not(.qx){display:none!important}
@@ -357,7 +357,7 @@ function zhFitPanel(pn,sd,od,w){
     return;
   }
   const z=+(pn.currentCSSZoom||(sd&&sd.currentCSSZoom))||1;
-  if(!ZH_R.pn||ZH_R.z!==z){ZH_R.pn=pn.getBoundingClientRect();ZH_R.z=z;}
+  if(!ZH_R.pn||ZH_R.z!==z||ZH_R.vw!==innerWidth||ZH_R.vh!==innerHeight){ZH_R.pn=pn.getBoundingClientRect();ZH_R.sd=sd?sd.getBoundingClientRect():null;ZH_R.z=z;ZH_R.vw=innerWidth;ZH_R.vh=innerHeight;ZH_R.fitKey='';}
   const r=ZH_R.pn,PW=r.width/z,PH=r.height/z;
   if(PW<40||PH<40)return;
   let visN=0;for(let i=0;i<ZH_R.btns.length;i++){const b=ZH_R.btns[i];if(!b.hidden&&!b.classList.contains('pqx')&&b.style.display!=='none')visN++;}
@@ -414,7 +414,7 @@ function zhFitPanel(pn,sd,od,w){
 function zhPowWin(){let w=$('zhPow');if(!ZH.star||!G){if(w&&!w.hidden)w.hidden=true;return;}const sd=$('side');zhObs();
   if(!w){w=document.createElement('div');w.id='zhPow';w.innerHTML='<div class="zph"><span>General</span><button type="button" title="Close (Esc)">✕</button></div><div class="zpb"></div>';document.body.append(w);
     w.querySelector('.zph button').onclick=()=>{ZH.star=false;zhPowWin();zhCtx();};addEventListener('keydown',e=>{if(e.key==='Escape'&&ZH.star){ZH.star=false;zhPowWin();zhCtx();}},true);}
-  if(w.hidden)w.hidden=false;if(sd){if(!ZH_R.sd)ZH_R.sd=sd.getBoundingClientRect();const bot=(innerHeight-ZH_R.sd.top+34)+'px';if(w.style.bottom!==bot)w.style.bottom=bot;const tc=sd.dataset.tc||sd.style.getPropertyValue('--tc')||getComputedStyle(sd).getPropertyValue('--tc');if(tc&&ZH_R.tc!==tc){ZH_R.tc=tc;w.style.setProperty('--tc',tc);}}
+  if(w.hidden)w.hidden=false;if(sd){if(!ZH_R.sd||ZH_R.vh!==innerHeight){ZH_R.sd=sd.getBoundingClientRect();ZH_R.vh=innerHeight;}const bot=(innerHeight-ZH_R.sd.top+34)+'px';if(w.style.bottom!==bot)w.style.bottom=bot;const tc=sd.dataset.tc||sd.style.getPropertyValue('--tc')||getComputedStyle(sd).getPropertyValue('--tc');if(tc&&ZH_R.tc!==tc){ZH_R.tc=tc;w.style.setProperty('--tc',tc);}}
   const body=w.querySelector('.zpb'),rk=document.querySelector('#side .sup.rk .lbl'),src=[...document.querySelectorAll('#panel>[data-tab="pow"]')];
   const sig=src.map(b=>(b.className.includes('sub')?'s':'')+b.id+(b.disabled?1:0)+(b.style.display==='none'?1:0)+(b.textContent||'').length).join('|')+'|'+(rk?rk.textContent:'')+'|'+(($('supt')||{}).textContent||'')+(($('supbtn')||{}).disabled?1:0);if(w.dataset.sig===sig)return;w.dataset.sig=sig;
   body.innerHTML='';if(rk){const d=document.createElement('div');d.className='zrk';d.textContent=[...rk.children].length?[...rk.children].map(c=>c.textContent.trim()).filter(Boolean).join(' · '):rk.textContent.trim();body.append(d);}

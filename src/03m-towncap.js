@@ -150,7 +150,7 @@ function _tePlaceBld(t,kind,bx,by,fx,fy,rx,ry,df,dr){
 // Ready-to-Fight FOB opening: HQ, Power Generator, Barracks, War Factory (all operational)
 // + 3x Line Infantry, 1x Recon/Light Vehicle, 1x Core Armor/IFV, 1x Dozer. Zero harvesters.
 function teSpawnStartingFOB(t){
-  const T=G.teams[t],[bx,by]=BASES[t],a=baseFacing(t),fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
+  const T=G.teams[t],b0=BASES[t]||BASES[t%Math.max(1,BASES.length)]||[MAPW/2,MAPH/2],bx=b0[0],by=b0[1],a=baseFacing(t),fx=Math.cos(a),fy=Math.sin(a),rx=-fy,ry=fx;
   const cfg=teCfg(),sf=cfg&&cfg.startingFob,unitsCfg=(sf&&sf.units)||{};
   const hq=addBld(t,'hq',bx,by,true);
   _tePlaceBld(t,'gen',bx,by,fx,fy,rx,ry,-105,-115);

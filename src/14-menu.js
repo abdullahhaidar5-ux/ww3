@@ -26,8 +26,8 @@ function mxCss(){const s=document.createElement('style');s.id='mxCss';s.textCont
 #mxcrumb button{font:inherit;letter-spacing:inherit;text-transform:inherit;background:none;border:0;color:var(--dim);padding:4px 2px;cursor:pointer}
 #mxcrumb button:hover{color:var(--fg)}#mxcrumb button.cur{color:var(--accent);cursor:default}
 #mxbody{position:absolute;left:0;right:0;top:64px;bottom:0;overflow:hidden}
-.ms{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:12px clamp(24px,5vw,72px) 96px;opacity:0;visibility:hidden;transform:translate3d(12px,0,0);transition:opacity .12s ease,transform .12s ease,visibility 0s .12s}
-.ms.on{opacity:1;visibility:visible;transform:none;transition:opacity .12s ease,transform .12s ease}
+.ms{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;padding:12px clamp(24px,5vw,72px) 96px;opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(12px,0,0);transition:opacity .12s ease,transform .12s ease,visibility 0s .12s}
+.ms.on{opacity:1;visibility:visible;pointer-events:auto;transform:none;transition:opacity .12s ease,transform .12s ease}
 .ms.left{transform:translate3d(-12px,0,0)}
 .ms::-webkit-scrollbar{width:8px}.ms::-webkit-scrollbar-thumb{background:#2c3833}
 .mxh{margin:4px 0 4px;font:700 clamp(34px,4.4vw,52px)/1 var(--display);letter-spacing:.03em;text-transform:uppercase}
@@ -114,6 +114,7 @@ function mxCss(){const s=document.createElement('style');s.id='mxCss';s.textCont
 #mxtop .mxback{position:absolute;left:clamp(24px,3vw,52px);bottom:clamp(22px,4vh,46px);pointer-events:auto;font:700 19px var(--display);letter-spacing:.14em;color:#e6e8dc;padding:10px 26px;background:linear-gradient(180deg,var(--st1),var(--st2) 55%,var(--st3));border:1px solid #11140f;border-top-color:var(--hi);box-shadow:0 2px 0 #0b0d0a,0 6px 18px rgba(0,0,0,.5)}
 #mxtop .mxback:hover{color:var(--gold);border-color:var(--gold)}
 #mxcrumb{position:absolute;right:0;top:0;width:var(--mxw);box-sizing:border-box;padding:16px 28px 0;pointer-events:auto;flex-wrap:wrap;font-size:14px;letter-spacing:.12em;z-index:3}
+#mxcrumb:empty{display:none!important}
 #mxcrumb b{color:var(--hi)}#mxcrumb button.cur{color:var(--gold)}
 .ms{padding:30px 28px 0;box-sizing:border-box}
 #mx.stp .ms{padding-top:52px}

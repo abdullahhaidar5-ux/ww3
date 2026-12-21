@@ -49,7 +49,7 @@ function initPost(){try{
         if(aoK>.005){vec4 oc4=texture2D(ao,buv);vec3 oc=oc4.rgb;depA=oc4.a;float aof=mix(1.,oc.r,aoK);c*=mix(vec3(.82,.88,.97),vec3(1.),aof)*aof*oc.g;
           float lf=dot(c,vec3(.2126,.7152,.0722));
           if(fogK>.005){float fgv=smoothstep(.05,.8,oc.b)*fogK;c=mix(c,mix(vec3(lf),c,.55)*vec3(.58,.57,.58),fgv*.9);}
-          vec3 vRay=normalize((cw*vec4((buv*2.-1.)*tanF,-1.,0.)).xyz);float sDot=max(dot(vRay,uSun),1e-4);float sH=pow(sDot,3.5)*.65+pow(sDot,16.)*.55;vec3 hzC=mix(hz,hz*vec3(1.26,1.06,.82)+vec3(.28,.16,.05),clamp(sH*.72,0.,1.));c=mix(c,hzC*(.78+.42*lf),smoothstep(.36,1.,depA)*.32*lkB.z);}
+          vec3 vRay=normalize((cw*vec4((buv*2.-1.)*tanF,-1.,0.)).xyz);float sDot=max(dot(vRay,uSun),1e-4);float sH=pow(sDot,3.5)*.65+pow(sDot,16.)*.55;vec3 hzC=mix(hz,hz*vec3(1.26,1.06,.82)+vec3(.28,.16,.05),clamp(sH*.72,0.,1.));c=mix(c,hzC*(.78+.42*lf),smoothstep(.32,1.,depA)*.34*lkB.z);}
         if(uSunUV.z>.01&&vm<.5){vec2 sd=(buv-uSunUV.xy)*vec2(asp,1.);float depK=.28+.72*smoothstep(.28,.95,depA);float sGlow=exp(-length(sd)*3.2)*depK;float anam=exp(-abs(buv.y-uSunUV.y)*46.)*exp(-abs(buv.x-uSunUV.x)*3.2)*(.4+.6*smoothstep(.2,1.,depA));c+=vec3(1.15,.84,.48)*(sGlow*.14+anam*.10)*uSunUV.z*lkB.y;}
         vec3 bl=lkB.w>.5?(okc(texture2D(b1,buv).rgb)*.75+okc(texture2D(b2,buv).rgb)*.9):(okc(texture2D(b1,buv).rgb)*1.65);bl=min(bl,vec3(8.));c+=bl*.38*lkB.y;
         c*=expo*gr*tg*(1.+min(flash,.12)*.55);float Lr=dot(c,vec3(.2126,.7152,.0722));
@@ -110,7 +110,7 @@ function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.flo
 // numbers: v = vignette x, g = extra grain, e = edge-scanline strength, sh = sharpen x, k = contrast, bl = bloom x, hz = distance haze x,
 // s/h = shadow/highlight tint. Same single post chain, same passes: one shader, a few multiplies.
 const LOOKP={a:{n:'Today',wx:null,v:.75,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
-  b:{n:'Cinematic',wx:{sun:'#ffebd2',si:2.92,off:[-920,820,-540],sky:'#9ec2eb',gnd:'#877258',hi:.90,fog:'#ccbba0',fn:1750,ff:6600,expo:1.17,sr:1.8,hor:[.94,.85,.70],zen:[.28,.49,.80],gr:[1.02,1,.96],sat:1,amb:[1.03,1.01,.97]},v:.36,g:.0035,e:0,sh:1.22,k:1.06,bl:.76,hz:.58,s:[.965,.985,1.03],h:[1.03,1.01,.965]},
+  b:{n:'Cinematic',wx:{sun:'#ffebd2',si:2.94,off:[-920,820,-540],sky:'#9ec2eb',gnd:'#877258',hi:.92,fog:'#ccbba0',fn:1750,ff:6600,expo:1.17,sr:1.8,hor:[.94,.85,.70],zen:[.28,.49,.80],gr:[1.02,1,.96],sat:1,amb:[1.03,1.01,.97]},v:.36,g:.0035,e:0,sh:1.25,k:1.07,bl:.76,hz:.62,s:[.965,.985,1.03],h:[1.03,1.01,.965]},
   c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:2.65,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#6e7278',hi:1.25,fog:'#b5bec8',fn:1700,ff:6400,expo:1.12,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.65,amb:[.96,1,1.06]},v:1.1,g:.032,e:.22,sh:2.2,k:1.12,bl:.65,hz:.5,s:[.95,1,1.05],h:[1,1.01,1.02]}};
 let LOOKK='b';try{const q=(new URLSearchParams(location.search).get('look')||'b').toLowerCase();if(LOOKP[q])LOOKK=q;}catch(e){}
 function lookW(w){const L=LOOKP[LOOKK];if(!L||!L.wx||(typeof WXI!=='undefined'&&WXI!==0)||(typeof G!=='undefined'&&G&&G.todM))return w;return Object.assign({},w,L.wx);}

@@ -794,12 +794,12 @@ function plFoot(c,w,ok){const s=bstats(G.teams[ME].fac,G.place),n=Math.max(2,Mat
 // are taking fire, strike warning rings, squad tags, a radar sweep and a bracketed camera box.
 const MMG={cols:8,rows:6};
 function mmBase(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH;const c=document.createElement('canvas');c.width=W;c.height=H;const q=c.getContext('2d');
-  q.drawImage(G.thumb,0,0,W,H);q.globalCompositeOperation='saturation';q.fillStyle='hsla(0,0%,50%,.66)';q.fillRect(0,0,W,H);q.globalCompositeOperation='multiply';q.fillStyle='#84a093';q.fillRect(0,0,W,H);q.globalCompositeOperation='source-over';
+  q.drawImage(G.thumb,0,0,W,H);q.globalCompositeOperation='saturation';q.fillStyle='hsla(0,0%,50%,.62)';q.fillRect(0,0,W,H);q.globalCompositeOperation='multiply';q.fillStyle='#89a698';q.fillRect(0,0,W,H);q.globalCompositeOperation='source-over';
   const id=q.getImageData(0,0,W,H),D=id.data;
   for(let j=0;j<H;j++)for(let i=0;i<W;i++){const wx=(i+.5)/sx,wy=(j+.5)/sy,k=(j*W+i)*4;const e=G.map.edge?G.map.edge(wx,wy):-99;
-    if(e>0){const d=Math.min(1,e/120);D[k]=Math.round(20+10*(1-d));D[k+1]=Math.round(60+22*(1-d));D[k+2]=Math.round(78+24*(1-d));continue;}
-    if(e>-8){D[k]=148;D[k+1]=174;D[k+2]=156;continue;}
-    const mt=G.map.mtn?G.map.mtn(wx,wy):0;if(mt>0){if(mt<5){D[k]=42;D[k+1]=48;D[k+2]=44;}else{const v=mt>44?.56:mt>22?.67:.78;D[k]=Math.round(D[k]*v);D[k+1]=Math.round(D[k+1]*v+3);D[k+2]=Math.round(D[k+2]*v+5);}}}
+    if(e>0){const d=Math.min(1,e/120);D[k]=Math.round(14+10*(1-d));D[k+1]=Math.round(52+26*(1-d));D[k+2]=Math.round(76+28*(1-d));continue;}
+    if(e>-10){D[k]=162;D[k+1]=186;D[k+2]=166;continue;}
+    const mt=G.map.mtn?G.map.mtn(wx,wy):0;if(mt>0){if(mt<5){D[k]=30;D[k+1]=36;D[k+2]=34;}else{const v=mt>44?.50:mt>22?.63:.75;D[k]=Math.round(D[k]*v);D[k+1]=Math.round(D[k+1]*v+4);D[k+2]=Math.round(D[k+2]*v+7);}}}
   q.putImageData(id,0,0);
   // Google Street Maps urban footprints, 3-tier road casings & roundabouts (baked once per battle)
   const _SS=G.map.settlements||[],_RN=G.map.roadNet||[],_JN=G.map.junctions||[];

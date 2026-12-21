@@ -143,7 +143,7 @@ class Unit{
     this.aband=undefined;this.landed=undefined;this.altK=undefined;this.smk=undefined;this.fl=undefined;this.am=undefined;this.amx=undefined;
     this.fear=undefined;this.rout=undefined;this.last=undefined;this.supp=undefined;this.mT=undefined;this.scT=undefined;this.bt=undefined;
     this.dgT=undefined;this.dfT=undefined;this.kx=undefined;this.ky=undefined;this.path=undefined;this.pgx=undefined;this.pgy=undefined;
-    this.prt=undefined;this.npW=undefined;this.npD=undefined;this.npT=undefined;this._pGv=undefined;this._pBv=undefined;this._pRv=undefined;
+    this.prt=undefined;this.npW=undefined;this.npD=undefined;this.npT=undefined;this.stckN=0;this._pGv=undefined;this._pBv=undefined;this._pRv=undefined;
     this._pSt=undefined;this._pFail=undefined;this.ffx=undefined;this.ffy=undefined;this.ffP=undefined;this.ffw=undefined;this.ffwT=undefined;
     this.so=undefined;this.sbD=undefined;this.sbT=undefined;this.srp=undefined;this._sl=undefined;this.avO=undefined;this.avT=undefined;
     this.stun=undefined;this.crit=undefined;this.vis=undefined;this.hid=undefined;this.detT=undefined;this.stlT=undefined;this.mod=undefined;
@@ -457,7 +457,7 @@ function stepTo(u,x,y,dt,fin,dPre){if(u.s.dom==='air'&&(u.fw!==undefined?u.fw:is
   let tr=M[0]*dt;if(whl){tr*=Math.min(1.25,.25+u.v/Math.max(20,u.s.spd*.45));if(u.v<6&&Math.abs(err0)>.6)u.v=Math.max(u.v,7);}
   const err=err0;u.hd+=Math.max(-tr,Math.min(tr,err));
   const ae=Math.abs(angDiff(u.hd,want)),foot=u._foot!==undefined?u._foot:(M[0]>=8);let f=foot?(ae<1.2?1:.35):Math.max(.14,Math.cos(Math.min(ae,1.42)));
-  if(whl)f=Math.max(.34,Math.cos(Math.min(ae,1.22)));if(!foot&&u.v>12&&ae>.22)f*=Math.max(.42,1-(ae/3.14)*(lveh?.26:.52));
+  if(whl)f=Math.max(.34,Math.cos(Math.min(ae,1.22)));if(!foot&&u.v>12&&ae>.22)f*=Math.max(.38,1-(ae/3.14)*(lveh?.28:.56))*(ae>1.0?.86:1);
   let ca=0,sa=0,trigOk=false,sl=1;
   if(d==='ground'){if(u._sl==null||((u.id+G.upN)&3)===0){ca=Math.cos(u.hd);sa=Math.sin(u.hd);trigOk=true;const g0=groundH(u.x,u.y),g1=groundH(u.x+ca*14,u.y+sa*14),gr=(g1-g0)/14;u._sl=Math.max(.45,Math.min(1.15,1-gr*(foot?.9:1.6)));}sl=u._sl;}
   const wx=wxNow(),T0=G.teams[u.team];let smk=1;if(G.smokes&&G.smokes.length){const SM=G.smokes;for(let i=0;i<SM.length;i++){const S=SM[i];if(S.t>G.t&&S.team===u.team){const dx=u.x-S.x,dy=u.y-S.y;if(dx*dx+dy*dy<S.r*S.r){smk=1.25;break;}}}}
@@ -652,10 +652,13 @@ function navTo0(u,x,y,dt,fin){const d=u.s.dom;if(d==='air'){stepTo(u,x,y,dt,fin)
   if(u.path.length===1&&!goalMoved&&!u._pFail){const lp=u.path[0],gdx=lp[0]-x,gdy=lp[1]-y,udx=lp[0]-u.x,udy=lp[1]-u.y;if(gdx*gdx+gdy*gdy>3600&&udx*udx+udy*udy<10000){u._pSt=1;u.prt=Math.min(u.prt,G.t);}}
   // unstick: no progress toward the next waypoint for 1.4s (jammed on a corner or in a crowd) -> sidestep, then re-plan
   const wp=u.path[0],wx=wp[0]-u.x,wy=wp[1]-u.y,dd=Math.sqrt(wx*wx+wy*wy);let hadOk=false;
-  if(u.npW!==wp){u.npW=wp;u.npD=dd;u.npT=G.t;}else if(dd<u.npD-3){u.npD=dd;u.npT=G.t;}
-   else if(G.t-u.npT>1.4&&dd>20){u.npT=G.t;const wasSt=!!u._pSt;u._pSt=1;const base=Math.atan2(wy,wx),sg=(u.id+(G.t|0))%2?1:-1;let ok=null;
-     for(let i=0;i<5;i++){const x2=u.x+Math.cos(base+_UST_DA[i]*sg)*_UST_R[i],y2=u.y+Math.sin(base+_UST_DA[i]*sg)*_UST_R[i];if(passXY(d,x2,y2)&&losB(d,u.x,u.y,x2,y2,0)){ok=[x2,y2];break;}}
-     if(ok){u.path.unshift(ok);u.npW=ok;u.npD=1e9;hadOk=true;}u.prt=wasSt?G.t:Math.min(u.prt,G.t+1.2);}
+  if(u.npW!==wp){u.npW=wp;u.npD=dd;u.npT=G.t;u.stckN=0;}else if(dd<u.npD-3){u.npD=dd;u.npT=G.t;u.stckN=0;}
+   else if(G.t-u.npT>1.4&&dd>20){u.npT=G.t;const sn=u.stckN=(u.stckN|0)+1,wasSt=!!u._pSt;u._pSt=1;const base=Math.atan2(wy,wx),sg=(u.id&1)?1:-1;let ok=null;
+     if(sn<=2){for(let i=0;i<5;i++){const x2=u.x+Math.cos(base+_UST_DA[i]*sg)*_UST_R[i],y2=u.y+Math.sin(base+_UST_DA[i]*sg)*_UST_R[i];if(passXY(d,x2,y2)&&losB(d,u.x,u.y,x2,y2,0)){ok=[x2,y2];break;}}
+       u.prt=wasSt?G.t:Math.min(u.prt,G.t+1.2);}
+     else if(sn===3){const np=nearestPassXY(d,u.x+Math.cos(base+1.57*sg)*96,u.y+Math.sin(base+1.57*sg)*96);if(np&&losB(d,u.x,u.y,np[0],np[1],0))ok=np;u.prt=G.t;}
+     else{if(u.path.length===1&&dd<=u.r+48){u.stckN=0;u._pSt=0;}else{const np=nearestPassXY(d,u.x+Math.cos(base)*24,u.y+Math.sin(base)*24);if(np&&passXY(d,np[0],np[1])&&(np[0]-u.x)*(np[0]-u.x)+(np[1]-u.y)*(np[1]-u.y)<=1296){u.x=np[0];u.y=np[1];u.npD=1e9;}u.stckN=0;u.prt=G.t;}}
+     if(ok){u.path.unshift(ok);u.npW=ok;u.npD=1e9;hadOk=true;}}
   stepTo(u,u.path[0][0],u.path[0][1],dt,u.path.length===1&&fin,hadOk?undefined:dd);}
 // Formations: a group moving together lines up facing its destination - armour in front, infantry behind it, support
 // (AA, artillery, builders) at the back. Squads (a.fm) also travel at the pace of their slowest member so they arrive together.
@@ -1850,9 +1853,9 @@ function aiProbeSide(T,anchor,t){const id=T.id;if(!DIFF[T.ai.d??1].probe)return 
   return Math.abs(w0-w1)>300?(w0<w1?1:-1):0;}
 const _AI_UC=Object.create(null),_AI_FOEA=[],_AI_ORDC=new Map(),_AI_CAT_A=['shipyard','factory','barracks','airfield'],_AI_CAT_B=['shipyard','barracks','factory','airfield'],_AI_CAT_R=['airfield','shipyard','factory','barracks'],
   _AI_PW0=['nat','barrage','bounty','repair','para','recon'],_AI_PW1=['nat','bounty','barrage','repair','para','recon'],_AI_PW2=['mil','smug'],_AI_PW3=['barrage','nat','repair'],_AI_PW4=['nat','barrage','repair'],
-  _AI_OPTS=[],_AI_OPTS2=[],_AI_W=[];
+  _AI_OPTS=[],_AI_OPTS2=[],_AI_W=[],_AI_MINE=[],_AI_FND=[],_AI_DZS=[],_AI_PB=[],_AI_ARMY=[],_AI_IDLE=[],_AI_HOME=[];
 function _aiOrd(T){const d2=(T.ai.d>=2)?1:0,bt=G.battle?1:0,k=T.fac+'|'+d2+'|'+bt+'|'+(T.ai.pers||'');let v=_AI_ORDC.get(k);if(v)return v;const po=aiPers(T).ord;let o=po?[...po,...AIORDER]:AIORDER;if(bt)o=[...o.filter(x=>x!=='uplink'),...(d2?['uplink']:[])];_AI_ORDC.set(k,o);return o;}
-function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
+function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=_AI_MINE;mine.length=0;
   let hq=null,anchor=null;for(const k in _AI_UC)_AI_UC[k]=0;
   for(let i=0;i<enL;i++){const e=E[i];if(!e.isB&&e.team===id)_AI_UC[e.kind]=(_AI_UC[e.kind]|0)+1;if(e.dead||e.team!==id)continue;mine.push(e);if(e.isB){if(!anchor)anchor=e;if(e.kind==='hq'&&!hq){hq=e;anchor=e;}}}
   if(!anchor)return;const en=aiFoe(T,anchor);
@@ -1863,7 +1866,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   const _teNoHarv=G&&G.battle&&!G.camp&&!G.noTe&&typeof ECON_TERR!=='undefined'&&!ECON_TERR.startingFob.harvestersEnabled;
   if(hq&&!qItems(T,'hq').length){if(_teNoHarv){if(!dzN)enqueue(id,'dozer');}else if(!harvs)enqueue(id,'harv');else if(!dzN)enqueue(id,'dozer');else if(harvs<3+(G.t>300?1:0))enqueue(id,'harv');}
   aiExpand(T,mine,hq);
-  {const fnd=[],dzs=[];for(let i=0;i<mine.length;i++){const e=mine[i];if(e.isB&&e.nd&&e.built<1)fnd.push(e);else if(e.kind==='dozer')dzs.push(e);}
+  {const fnd=_AI_FND,dzs=_AI_DZS;fnd.length=0;dzs.length=0;for(let i=0;i<mine.length;i++){const e=mine[i];if(e.isB&&e.nd&&e.built<1)fnd.push(e);else if(e.kind==='dozer')dzs.push(e);}
     for(let bi=0;bi<fnd.length;bi++){const b=fnd[bi];let busy=false,fr=null,bd=1e18;for(let di=0;di<dzs.length;di++){const u=dzs[di];if(u.order&&u.order.type==='build'&&u.order.target===b){busy=true;break;}if((!u.order||u.order.type!=='build')&&!(u.dzFlee>G.t)){const d=(u.x-b.x)*(u.x-b.x)+(u.y-b.y)*(u.y-b.y);if(d<bd){bd=d;fr=u;}}}if(!busy&&fr){fr.order={type:'build',target:b};fr.path=null;}}}
   // protect the builders: while an AI Construction Vehicle works on a foundation, up to 3 idle fighters stand guard at it; a dozer under fire backs off to the HQ (its building pauses) and returns when clear
   if(T.ai.t%3===1){for(let di=0;di<mine.length;di++){const d=mine[di];if(d.kind!=='dozer'||!d.order||d.order.type!=='build')continue;const b=d.order.target;if(!b||b.dead)continue;let foe=null,fd=260*260;const nn=nearbyN(d.x,d.y,260,_AI_N);for(let i=0;i<nn;i++){const e=_AI_N[i];if(e.dead||e.isB||e.team===id||ally(e.team,id)||e.team<0||!e.s||e.s.noAttack)continue;const q=(e.x-d.x)*(e.x-d.x)+(e.y-d.y)*(e.y-d.y);if(q<fd){fd=q;foe=e;}}
@@ -1892,7 +1895,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   aiNavyBuild(T,mine,anchor);aiCoastBuild(T,mine,anchor);
   const nk=T.ai.re?null:ORD[T.ai.bi];if(nk&&!reqMet(id,nk)){if(++T.ai.rq>45){T.ai.bi++;T.ai.rq=0;}}else T.ai.rq=0;if(!(G.map.amphib&&T.ai.nvW&&T.ai.bi>=1)&&nk&&reqMet(id,nk)&&!anyBuild){const s=bstats(T.fac,nk);if(T.credits>=s.cost){const p=aiFindSpot(id,nk,anchor);if(p){placeBld(id,nk,p[0],p[1]);T.ai.bi++;T.ai.nf=0;}else if(STRUCT[nk].shore||++T.ai.nf>8){T.ai.bi++;T.ai.nf=0;}}}
   let armyN=0,airN=0,vV=0,lV=0,enemyAir=0,ev=0,hasFoeFort=false,visFoeFort=null;
-  const pb=[];_AI_FOEA.length=0;
+  const pb=_AI_PB;pb.length=0;_AI_FOEA.length=0;
   for(let i=0;i<enL;i++){const e=E[i];if(e.dead)continue;const et=e.team;
     if(et===en){if(e.isB)pb.push(e);else{if(e.s.dom==='air')enemyAir++;if(!e.s.noAttack&&e.kind!=='harv'&&e.kind!=='dozer'){_AI_FOEA.push(e);if(e.s.dom!=='naval')ev+=e.s.cost||300;}}}
     if(e.kind==='fort'&&!ally(et,id)){hasFoeFort=true;if(!visFoeFort&&e.built>=1&&seenBy(id,e))visFoeFort=e;}}
@@ -1946,7 +1949,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
     else if(DC.barrage){if(T.ai.bw==null)T.ai.bw=G.t;const u=aiTroops(en,ok);if(u)usePower(id,'barrage',u.x,u.y);else if(c&&G.t-T.ai.bw>40)usePower(id,'barrage',c.x,c.y);if(T.pw.barrage.cd>0)T.ai.bw=null;}}
   aiHero(id,T,mine,en);ldAI(id,T,mine,en);
   if(T.pw.repair&&T.pw.repair.cd<=0){let hurtN=0,hx=0,hy=0;for(let i=0;i<mine.length;i++){const e=mine[i];if(!e.isB&&e.hp<e.max*.45){if(!hurtN){hx=e.x;hy=e.y;}hurtN++;if(hurtN>=4)break;}}if(hurtN>=4)usePower(id,'repair',hx,hy);}
-  const army=[];for(let i=0;i<mine.length;i++){const e=mine[i];if(!e.isB&&e.s.dom!=='naval'&&e.kind!=='harv'&&e.kind!=='hacker'&&e.kind!=='jet'&&e.kind!=='dozer'&&e.kind!=='ammot')army.push(e);}
+  const army=_AI_ARMY;army.length=0;for(let i=0;i<mine.length;i++){const e=mine[i];if(!e.isB&&e.s.dom!=='naval'&&e.kind!=='harv'&&e.kind!=='hacker'&&e.kind!=='jet'&&e.kind!=='dozer'&&e.kind!=='ammot')army.push(e);}
   let threat=null;for(let bi=0;bi<mine.length&&!threat;bi++){const b=mine[bi];if(!b.isB)continue;const nn=nearbyN(b.x,b.y,560,_AI_N);for(let i=0;i<nn;i++){const e=_AI_N[i];if(e.dead||e.isB||ally(e.team,id))continue;if((b.x-e.x)*(b.x-e.x)+(b.y-e.y)*(b.y-e.y)<313600){threat=e;break;}}}
   if(threat)for(let i=0;i<army.length;i++){const u=army[i];if(!u.order&&!u.amb&&(u.x-anchor.x)*(u.x-anchor.x)+(u.y-anchor.y)*(u.y-anchor.y)<1210000&&canTarget(u.s,threat))setMove(u,threat.x,threat.y,'amove');}
   if((T.ai.d??1)>=1&&T.ai.t%2===0)for(let i=0;i<army.length;i++){const u=army[i],w=u.amb?3:(!u.order&&!u.target&&(u.x-anchor.x)*(u.x-anchor.x)+(u.y-anchor.y)*(u.y-anchor.y)<250000&&!u.s.noAttack&&u.s.dom==='ground'?2:0);
@@ -1956,7 +1959,7 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   if(aiPers(T).raid)aiRaid(T,army,anchor);
   const HM=DIFF[T.ai.d??1].hm;if(HM){aiHmSmart(T,mine,anchor,army,en,pb);aiHmOp(T,pb);aiHmArms(T,army,anchor);}
   aiDugRelease(T,army);
-  const idle=[],home=[];let hasCritPb=false;if(HM)for(let i=0;i<pb.length;i++)if(HM_CRIT[pb[i].kind]){hasCritPb=true;break;}
+  const idle=_AI_IDLE,home=_AI_HOME;idle.length=0;home.length=0;let hasCritPb=false;if(HM)for(let i=0;i<pb.length;i++)if(HM_CRIT[pb[i].kind]){hasCritPb=true;break;}
   for(let i=0;i<army.length;i++){const u=army[i];if(u.order||u.target||u.amb||u.opW)continue;idle.push(u);
     if(u.flT&&!u.flT.dead&&G.t-u.flank<150){setMove(u,u.flT.x+simRnd(-60,60),u.flT.y+simRnd(-60,60),'amove');u.flT=null;aiStat(T.ai,'flankIn');continue;}
     const da=(u.x-anchor.x)*(u.x-anchor.x)+(u.y-anchor.y)*(u.y-anchor.y);
@@ -1965,9 +1968,13 @@ function aiThink(T){const id=T.id,E=G.ents,enL=E.length,mine=[];
   const SM=DIFF[T.ai.d??1].retreat>1;let go=home.length>=T.ai.wave;
   if(SM&&pb.length&&G.t>aiFirst(T)){let hv=0;for(let i=0;i<home.length;i++)hv+=home[i].s.cost||300;
     if(go&&hv<ev*.8&&home.length<T.ai.wave*1.6){go=false;if(T.ai.t%10===0)aiStat(T.ai,'hold');}else if(!go&&home.length>=Math.max(6,T.ai.wave*.6)&&hv>=ev*1.3){go=true;aiStat(T.ai,'early');}}
-  if(SM&&DIFF[T.ai.d??1].rg&&T.ai.t%2===0)for(let i=0;i<army.length;i++){const u=army[i];if(u.rt||u.inTun||!u.order||u.order.type!=='amove'||u.order.nv||(u.odds||0)<2.5||u.s.dom!=='ground')continue;const dh2=(u.x-anchor.x)*(u.x-anchor.x)+(u.y-anchor.y)*(u.y-anchor.y);if(dh2<1000000)continue;
+  if(SM&&T.ai.t%2===0)for(let i=0;i<army.length;i++){const u=army[i];if(fearlessT(T,u)||u.rt||u.inTun||u.s.dom!=='ground')continue;
+    const lowVeh=isVeh(u.s)&&u.hp<u.max*.28&&u.order&&u.order.type==='amove'&&!u.order.nv;
+    const rgOut=DIFF[T.ai.d??1].rg&&u.order&&u.order.type==='amove'&&!u.order.nv&&(u.odds||0)>=2.5;
+    if(!lowVeh&&!rgOut)continue;
+    const dh2=(u.x-anchor.x)*(u.x-anchor.x)+(u.y-anchor.y)*(u.y-anchor.y);if(dh2<(lowVeh?490000:1000000))continue;
     let inBase=false;for(let bi=0;bi<pb.length;bi++)if(Math.abs(pb[bi].x-u.x)<260&&Math.abs(pb[bi].y-u.y)<260){inBase=true;break;}if(inBase)continue;
-    const dh=Math.sqrt(dh2),a=Math.atan2(anchor.y-u.y,anchor.x-u.x),k=Math.min(dh-650,520);u.rt=G.t;u.flT=null;u.cvRes=undefined;setMove(u,u.x+Math.cos(a)*k,u.y+Math.sin(a)*k,'move');u.order.auto=1;aiStat(T.ai,'regroup');}
+    const dh=Math.sqrt(dh2),a=Math.atan2(anchor.y-u.y,anchor.x-u.x),k=Math.min(dh-(lowVeh?420:650),520);u.rt=G.t;u.flT=null;u.cvRes=undefined;setMove(u,u.x+Math.cos(a)*k,u.y+Math.sin(a)*k,'move');u.order.auto=1;aiStat(T.ai,lowVeh?'pullback':'regroup');}
   let launched=false;if(go&&pb.length&&G.t>aiFirst(T)&&!T.ai.op){let t=null,bd=1e18;if(hasCritPb)for(let bi=0;bi<pb.length;bi++){const b=pb[bi];if(!HM_CRIT[b.kind])continue;const d=(b.x-anchor.x)*(b.x-anchor.x)+(b.y-anchor.y)*(b.y-anchor.y);if(d<bd){bd=d;t=b;}}
       if(!t){for(let bi=0;bi<pb.length;bi++)if(pb[bi].kind==='hq'){t=pb[bi];break;}if(!t)t=pb[0];}
       const landOk=!G.map.amphib||aiSameLand(anchor.x,anchor.y,t.x,t.y);
@@ -2069,9 +2076,14 @@ function checkEnd(){if(G.sandbox||G.camp)return;_CE_FALL.length=0;const fall=_CE
 function specialTick(u,dt,o){const s=u.s;u.spT=(u.spT||0)-dt;if(u.spT>0)return;u.spT=1.2;if(s.minelay||s.sweep)navy2Special(u,o);
   if(s.markAura){const r2=s.markAura*s.markAura,nn=G.hash?nearbyN(u.x,u.y,s.markAura,_AI_N):G.ents.length,arr=G.hash?_AI_N:G.ents;for(let i=0;i<nn;i++){const e=arr[i];if(!e.dead&&!e.isB&&!ally(e.team,u.team)&&seenBy(u.team,e)&&(e.x-u.x)*(e.x-u.x)+(e.y-u.y)*(e.y-u.y)<r2)e.mark=G.t+3;}}
   if((s.mines||(isInf(s)&&gdHas(G.teams[u.team],'g3')))&&!o&&!u.target&&G.t-(u.mineT||-9)>5&&G.t-u.lastHit>3){let mc=0,near=false;const M=G.mines;for(let i=0;i<M.length;i++){const m=M[i];if(!m.nav&&m.team===u.team)mc++;const dx=m.x-u.x,dy=m.y-u.y;if(dx*dx+dy*dy<900)near=true;}if(mc<LG_MINE_CAP&&!near){u.mineT=G.t;M.push({x:u.x|0,y:u.y|0,team:u.team,arm:G.t+2,dt:{}});G.mineV=(G.mineV|0)+1;}}}
-function landMineDetect(){const hm=G.mines&&G.mines.some(m=>!m.nav),hc=G.lgd&&G.lgd.ch&&G.lgd.ch.length;if(!hm&&!hc)return;for(const e of G.ents){if(e.dead||e.isB||!e.s)continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'||e.kind==='sapper'?120:0);if(!R)continue;const R2=R*R;
-    if(hm)for(const m of G.mines)if(!m.nav&&!ally(m.team,e.team)&&(m.x-e.x)*(m.x-e.x)+(m.y-e.y)*(m.y-e.y)<R2)markMine(m,e.team);
-    if(hc)for(const c of G.lgd.ch)if(!c.dead&&!ally(c.team,e.team)&&(c.x-e.x)*(c.x-e.x)+(c.y-e.y)*(c.y-e.y)<R2)(c.dt=c.dt||{})[e.team]=G.t+4;}}
+function landMineDetect(){const ms=G.mines,cs=G.lgd&&G.lgd.ch,hm=ms&&ms.some(m=>!m.nav),hc=cs&&cs.length;if(!hm&&!hc)return;
+  if(G.hash){
+    if(hm)for(let mi=0;mi<ms.length;mi++){const m=ms[mi];if(m.nav)continue;const nn=nearbyN(m.x,m.y,230,_AI_N);for(let i=0;i<nn;i++){const e=_AI_N[i];if(e.dead||e.isB||!e.s||ally(m.team,e.team))continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'||e.kind==='sapper'?120:0);if(!R)continue;const dx=m.x-e.x,dy=m.y-e.y;if(dx*dx+dy*dy<R*R)markMine(m,e.team);}}
+    if(hc)for(let ci=0;ci<cs.length;ci++){const c=cs[ci];if(c.dead)continue;const nn=nearbyN(c.x,c.y,230,_AI_N);for(let i=0;i<nn;i++){const e=_AI_N[i];if(e.dead||e.isB||!e.s||ally(c.team,e.team))continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'||e.kind==='sapper'?120:0);if(!R)continue;const dx=c.x-e.x,dy=c.y-e.y;if(dx*dx+dy*dy<R*R)(c.dt=c.dt||{})[e.team]=G.t+4;}}
+    return;}
+  for(const e of G.ents){if(e.dead||e.isB||!e.s)continue;const R=e.s.mdet||(e.s.mines?190:e.kind==='recon'||e.s.recon?220:e.kind==='dozer'||e.kind==='sapper'?120:0);if(!R)continue;const R2=R*R;
+    if(hm)for(const m of ms)if(!m.nav&&!ally(m.team,e.team)&&(m.x-e.x)*(m.x-e.x)+(m.y-e.y)*(m.y-e.y)<R2)markMine(m,e.team);
+    if(hc)for(const c of cs)if(!c.dead&&!ally(c.team,e.team)&&(c.x-e.x)*(c.x-e.x)+(c.y-e.y)*(c.y-e.y)<R2)(c.dt=c.dt||{})[e.team]=G.t+4;}}
 function updMines(){if(G.t>=(G.n2T||0)){G.n2T=G.t+.5;navy2Detect();landMineDetect();}const M=G.mines;if(!M.length)return;let anyDone=false;for(let mi=0;mi<M.length;mi++){const m=M[mi];if(m.arm>G.t)continue;if(m.nav){navMineBlast(m);if(m.done)anyDone=true;continue;}const mn=nearbyN(m.x,m.y,22+(G.rmax||40),MN_N);for(let ei=0;ei<mn;ei++){const e=MN_N[ei];if(e.dead||e.isB||ally(e.team,m.team)||e.s.dom!=='ground'||!isVeh(e.s))continue;const dx=e.x-m.x,dy=e.y-m.y;if(dx>-22&&dx<22&&dy>-22&&dy<22&&dx*dx+dy*dy<484){m.done=true;anyDone=true;explode(m.x,m.y,40,260,m.team,'at');FXE('txt',[m.x,m.y,'MINE',m.team,e.team]);break;}}}if(anyDone){let w=0;for(let i=0;i<M.length;i++)if(!M[i].done)M[w++]=M[i];M.length=w;G.mineV=(G.mineV|0)+1;}}
 const TUN_CAP=12,FORT_CAP=20;const BUNKER_CAP=5;function tunCap(id){return TUN_CAP;}
 // Mountain Fortress: infantry waiting in the tunnel network slowly heal (3 HP/s) while the team has a finished fortress
@@ -2414,7 +2426,8 @@ function updOil(dt){G.oilT=(G.oilT||0)+dt;if(G.oilT>=.2){const odt=G.oilT;G.oilT
       if(e.s.dom!=='ground'){if(!(o.sea&&e.s.dom==='naval'&&!e.s.sub&&dx*dx+dy*dy<15625))continue;
         const bp=(e.s.cls==='ship'||e.s.carrier)?16000:13500,tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;OIL_VEH[tm]=1;continue;}
       if(e.kind==='dozer'&&!o.dead)continue;
-      if(dx>-75&&dx<75&&dy>-75&&dy<75&&dx*dx+dy*dy<5625){
+      const capR=o.dead?PW_R:75;
+      if(dx>-capR&&dx<capR&&dy>-capR&&dy<capR&&dx*dx+dy*dy<capR*capR){
         const bp=(o.dead&&e.kind==='dozer')?10000:(typeof tcUnitCapBps==='function'?tcUnitCapBps(e):10000);
         if(bp<=0)continue;const tm=e.team;here[tm]+=bp;OIL_SUM[tm]+=bp;if(bp>OIL_MAX[tm])OIL_MAX[tm]=bp;
         if(isInf(e.s)||e.kind==='dozer')OIL_INF[tm]=1;else OIL_VEH[tm]=1;}}
@@ -2516,3 +2529,4 @@ function aiTauntCheck(dt){if((G._tauntT||0)>G.t)return;G._tauntT=G.t+8;if(G.t<45
       if(_TA_PUSH[vi]>=6){aiTaunt(T,V.id,'push',hq.x,hq.y);break;}
       if(_TA_AIR[vi]>=4){aiTaunt(T,V.id,'air',hq.x,hq.y);break;}
       if(_TA_GAR[vi]>=2){aiTaunt(T,V.id,'gar',hq.x,hq.y);break;}}}}
+function simChecksum(){if(!G)return 0;let h=2166136261>>>0;const mix=v=>{h^=v|0;h=Math.imul(h,16777619)>>>0;};mix(Math.round(G.t*60));const E=G.ents;for(let i=0;i<E.length;i++){const e=E[i];if(e.dead)continue;mix(e.id);mix(e.team);mix(Math.round(e.x*4));mix(Math.round(e.y*4));mix(Math.round(e.hp));}const TS=G.teams;for(let i=0;i<TS.length;i++){const T=TS[i];mix(Math.floor(T.credits||0));mix(T.out?1:0);}return h>>>0;}
