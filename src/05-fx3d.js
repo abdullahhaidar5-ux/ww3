@@ -115,7 +115,7 @@ function initFX(){PN_=mkPoints(THREE.NormalBlending);PA_=mkPoints(THREE.Additive
   initWash();initWake();initRuts();
   {for(const m of [PROJ_MSL,PROJ_FLM,PROJ_SHL,CASINGS,RUIN_IM])if(m&&m.parent)m.parent.remove(m);
   PROJ_MSL=PROJ_FLM=PROJ_SHL=CASINGS=RUIN_IM=null;RUIN_N=0;CAS_L.length=0;_BL_L.length=0;
-  _MKPOOL.length=0;_PGPOOL.length=0;_FLGPOOL.length=0;_RUBPOOL.length=0;_CP.length=0;SCARQ.length=0;
+  _MKPOOL.length=0;_PGPOOL.length=0;_FLGPOOL.length=0;_RUBPOOL.length=0;_CP.length=0;SCARQ.length=0;FXQ.length=0;
   const PH=typeof gfxPhone==='function'&&gfxPhone();
   for(let i=0;i<(PH?2:5);i++){const l=new THREE.PointLight(0xffa860,0,320,2);l.position.set(-999,-999,-999);SCN.add(l);LIGHTS.push(l);}
   {const l=new THREE.PointLight(0xff8a3a,0,170,2);l.position.set(-999,-999,-999);SCN.add(l);WLIGHTS.push(l);}
@@ -356,7 +356,8 @@ function boomFX(x,y,s,big,h=0,noSfx=false){if(!noSfx)sfxBoom(x,y,s,big);const _b
   else if(inView(x,y,.3)){const kd=typeof cam!=='undefined'?Math.max(.2,1-Math.hypot(x-cam.x,y-cam.y)/(cam.dist*2.1)):1;if(s>14)shake=Math.min(3.8,shake+s/(big?16:34)*kd);if(big)flash=Math.min(.08,flash+.035);
     if((big||s>=18)&&typeof cam!=='undefined'){const dx=cam.x-x,dy=cam.y-y,dd=Math.max(1,Math.hypot(dx,dy));if(typeof camKick==='function')camKick(dx/dd,dy/dd,Math.min(3.6,s*(big?.09:.055)*kd));if(typeof postBlast==='function')postBlast(x,y,s*2.8,big?.52:.34);if((big||s>=26)&&typeof postConc==='function')postConc(big?.22:.12);}}}
 // timers for effects: ones started while the kill-cam replay runs are dropped if the replay has already ended
-function fxLater(fn,ms){const rp=typeof KC!=='undefined'&&KC.on&&KC.R?KC.R:null;return setTimeout(()=>{if(rp&&KC.R!==rp)return;fn();},ms);}
+const FXQ=[];
+function fxLater(fn,ms){if(FXQ.length>=64)return 0;const rp=typeof KC!=='undefined'&&KC.on&&KC.R?KC.R:null;FXQ.push({t:performance.now()+(ms||0),fn,rp,g:G});return 1;}
 let _dieT=0,_dieB=0,_dieD=0,_dieIsB=0,_dieGT=-1;
 const _MZ_SMK=[.62,.6,.56],_MZ_SMK2=[.55,.53,.5],_MZ_FL0=[3.6,2.6,1.35],_MZ_FL1=[3.1,1.65,.52],_MZ_FL2=[2.7,1.35,.4],_MZ_WTR=[.88,.92,.96];
 const _CK_W=[3.9,3.35,2.0],_CK_O=[3.6,1.65,.36],_CK_SP=[3.8,2.5,.85],_GAR_FL1=[3.8,2.9,1.35],_GAR_FL2=[3.2,1.6,.48],_GAR_SMK=[.6,.58,.55],_SUP_CONC=[.66,.65,.62],_SUP_CHIP=[.46,.45,.43];
@@ -914,6 +915,7 @@ function fxUpdate(dt){
   TRC.geometry.setDrawRange(0,n*6);if(n||TRC.lastN){const g=TRC.geometry.attributes;fxUpd(g.position,Math.max(n,1)*12);fxUpd(g.color,Math.max(n,1)*12);}TRC.lastN=n;
   bmTick(dt);mushTick(dt);debrisTick(dt);
   const nowMs=performance.now();
+  if(FXQ.length){let ran=0;for(let i=0;i<FXQ.length;){const q=FXQ[i];if(q.g!==G||(q.rp&&(typeof KC==='undefined'||!KC.on||KC.R!==q.rp))){FXQ.splice(i,1);continue;}if(q.t<=nowMs){FXQ.splice(i,1);try{q.fn();}catch(_){}if(++ran>=3||performance.now()-nowMs>5)break;}else i++;}}
   for(let i=MARKERS.length-1;i>=0;i--){const m=MARKERS[i];m.t-=dt;const fast=m.t<1.6,pu=.5+.5*Math.sin(nowMs/(fast?55:110));m.ring.material.opacity=.45+.4*pu;m.disc.material.opacity=.07+.1*pu;
     if(m.inner){const q=Math.max(0,Math.min(1,m.t/m.t0));m.inner.scale.setScalar(m.r*(.12+.88*q));m.inner.material.opacity=.35+.5*pu;}
     if(m.needArc&&m.t<=1.8&&!m.fall&&!(typeof BMIS!=='undefined'&&BMIS.some(b=>Math.hypot(b.tx-m.x,b.ty-m.y)<45))){m.needArc=0;if(typeof mslFallStart==='function')mslFallStart(m,'ball');}

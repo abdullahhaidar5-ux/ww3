@@ -89,8 +89,14 @@ function _fuiStyle(){
     body[data-fbloc="EUR"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(90,255,130,.28),rgba(90,255,130,0) 26%)}
     body[data-fbloc="RES"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(245,190,80,.26),rgba(245,190,80,0) 22%)}
     body[data-fbloc="MEC"] #fuiRadar>i{background:conic-gradient(from 0deg,rgba(80,235,215,.26),rgba(80,235,215,0) 24%)}
-    #fuiCompass{position:fixed;right:12px;bottom:224px;z-index:26;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;background:rgba(10,16,18,.72);border:1px solid var(--fui-rim,rgba(255,255,255,.18));font:600 10.5px/1.1 system-ui,sans-serif;color:#e6efe9;backdrop-filter:blur(6px)}
-    #fuiTicker{position:fixed;right:12px;top:76px;z-index:24;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:250px}
+    #fuiCompass{position:fixed;right:12px;bottom:calc(var(--barh,180px) + 32px);z-index:26;pointer-events:none;display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:99px;background:rgba(10,16,18,.72);border:1px solid var(--fui-rim,rgba(255,255,255,.18));font:600 10.5px/1.1 system-ui,sans-serif;color:#e6efe9;backdrop-filter:blur(6px)}
+    #info #fuiStance{position:fixed!important;right:max(12px,env(safe-area-inset-right,0px))!important;bottom:calc(var(--barh,180px) + 32px + env(safe-area-inset-bottom,0px))!important;width:auto!important;max-width:min(360px,calc(100vw - 24px))!important;z-index:25!important;margin:0!important}
+    #info #fuiStance button{flex:0 0 auto!important;min-height:28px!important;padding:4px 10px!important}
+    body:has(#fuiStance) #fuiCompass{bottom:calc(var(--barh,180px) + 72px)}
+    @media(max-width:960px){#info #fuiStance{bottom:calc(var(--barh,180px) + 68px + env(safe-area-inset-bottom,0px))!important}body:has(#fuiStance) #fuiCompass{bottom:calc(var(--barh,180px) + 108px)}}
+    #fuiTicker{position:fixed;right:14px;top:90px;z-index:24;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:250px}
+    body.inSandbox #fuiTicker{right:calc(min(300px,100vw - 16px) + 16px);top:86px}
+    body.inSandbox.sbFolded #fuiTicker{right:210px;top:86px}
     .fui-kt{background:rgba(12,18,22,.82);border-left:2px solid var(--fui-acc,#f2be54);padding:4px 8px;border-radius:4px;color:#edf2f0;font:600 11px/1.25 system-ui,sans-serif;animation:fuiFade 4.4s ease forwards}
     @keyframes fuiFade{0%{opacity:0;transform:translateX(12px)}10%,78%{opacity:1;transform:translateX(0)}100%{opacity:0}}
     .fui-mvp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
@@ -281,33 +287,36 @@ function _fuiUpdateSelectionUI(){
 function _fuiTick(){
   if(!G||typeof window==='undefined')return;
   if(FUI.G!==G){FUI.G=G;FUI.lastMomSig='';FUI.lastStSig='';FUI.lastCameoSig='';FUI.glide=null;FUI._stSwitches=0;}
-  const inPlay=!G.over&&document.body.classList.contains('playing');
-  const cp=document.getElementById('fuiCompass');
+  const inPlay=!G.over&&document.body.classList.contains('playing'),nowMs=performance.now();
+  const cp=(FUI._cp&&FUI._cp.isConnected)?FUI._cp:(FUI._cp=document.getElementById('fuiCompass'));
   if(cp){
-    cp.hidden=!inPlay;
+    if(cp.hidden!==!inPlay)cp.hidden=!inPlay;
     if(inPlay&&typeof bfWind==='function'){
-      const wd=bfWind(),dirs=['E','NE','N','NW','W','SW','S','SE'];
-      const dStr=dirs[((Math.round((wd.ang||0)/(Math.PI/4))%8)+8)%8];
-      const txt=dStr+' ↗ · '+Math.round(wd.spd||8)+' kt';
+      const wd=bfWind(),dirs=['E','NE','N','NW','W','SW','S','SE'],arrows=['→','↗','↑','↖','←','↙','↓','↘'];
+      const idx=((Math.round((wd.ang||0)/(Math.PI/4))%8)+8)%8;
+      const txt=dirs[idx]+' '+arrows[idx]+' · '+Math.round(wd.spd||8)+' kt';
       if(cp.textContent!==txt)cp.textContent=txt;
     }
   }
-  const rd=document.querySelector('#fuiRadar>i');
+  const rd=(FUI._rd&&FUI._rd.isConnected)?FUI._rd:(FUI._rd=document.querySelector('#fuiRadar>i'));
   if(rd&&inPlay){
-    const low=!!(G.battle&&typeof pwView==='function'&&pwView().low),bl=_fuiBloc();
-    const spd=bl==='RES'?3.4:bl==='EUR'?4.0:5.2;
-    FUI.radarDeg=(FUI.radarDeg+(low?(Math.sin(performance.now()*.02)>0?18:-12):spd))%360;
-    rd.style.transform='rotate('+FUI.radarDeg.toFixed(1)+'deg)';
-    rd.style.opacity=low?'0.35':'0.85';
+    if(nowMs-(FUI._rdT||0)>=66){
+      const dtR=FUI._rdT?Math.min(4,(nowMs-FUI._rdT)/16.67):1;FUI._rdT=nowMs;
+      const low=!!(G.battle&&typeof pwView==='function'&&pwView().low),bl=_fuiBloc();
+      const spd=bl==='RES'?3.4:bl==='EUR'?4.0:5.2;
+      FUI.radarDeg=(FUI.radarDeg+(low?(Math.sin(nowMs*.02)>0?18:-12):spd)*dtR)%360;
+      rd.style.transform='rotate('+FUI.radarDeg.toFixed(1)+'deg)';
+      const op=low?'0.35':'0.85';if(rd.style.opacity!==op)rd.style.opacity=op;
+    }
   }
   // Smooth camera glide when jumping to radio alerts
   if(FUI.glide&&typeof cam!=='undefined'&&cam){
-    const g=FUI.glide,u=Math.min(1,(performance.now()-g.t0)/220),e=1-(1-u)*(1-u);
+    const g=FUI.glide,u=Math.min(1,(nowMs-g.t0)/220),e=1-(1-u)*(1-u);
     cam.x=g.x0+(g.x1-g.x0)*e;cam.y=g.y0+(g.y1-g.y0)*e;
     if(u>=1)FUI.glide=null;
   }
   // Auto-Director toggle inside F8 Photo Mode
-  const pb=document.getElementById('photoBar');
+  const pb=(FUI._pb&&FUI._pb.isConnected)?FUI._pb:(FUI._pb=document.getElementById('photoBar'));
   if(pb&&!pb.hidden&&!document.getElementById('fuiAutoDir')){
     const b=document.createElement('button');b.id='fuiAutoDir';b.type='button';
     b.textContent=FUI.autoDir?'Auto-Director: ON':'Auto-Director';
@@ -315,15 +324,14 @@ function _fuiTick(){
     pb.append(b);
   }
   if(FUI.autoDir&&G&&!G.over&&typeof cam!=='undefined'&&cam){
-    const now=performance.now();
-    if(now-FUI.autoT>4500){
-      FUI.autoT=now;
-      if(typeof HL!=='undefined'&&HL.list&&HL.list.length){const h=HL.list[HL.list.length-1];FUI.glide={x0:cam.x,y0:cam.y,x1:h.cx,y1:h.cy,t0:now};}
-      else if(G.ents){const active=G.ents.filter(e=>!e.dead&&!e.isB&&e.target);if(active.length){const tg=active[Math.floor(Math.random()*active.length)];FUI.glide={x0:cam.x,y0:cam.y,x1:tg.x,y1:tg.y,t0:now};}}
+    if(nowMs-FUI.autoT>4500){
+      FUI.autoT=nowMs;
+      if(typeof HL!=='undefined'&&HL.list&&HL.list.length){const h=HL.list[HL.list.length-1];FUI.glide={x0:cam.x,y0:cam.y,x1:h.cx,y1:h.cy,t0:nowMs};}
+      else if(G.ents){const active=G.ents.filter(e=>!e.dead&&!e.isB&&e.target);if(active.length){const tg=active[Math.floor(Math.random()*active.length)];FUI.glide={x0:cam.x,y0:cam.y,x1:tg.x,y1:tg.y,t0:nowMs};}}
     }
   }
   // Loading screen Military Dossier tip
-  const ld=document.getElementById('loadTip')||document.querySelector('.load-tip');
+  const ld=(FUI._ld&&FUI._ld.isConnected)?FUI._ld:(FUI._ld=document.getElementById('loadTip')||document.querySelector('.load-tip'));
   if(ld&&!ld.dataset.fui){ld.dataset.fui='1';ld.textContent=FUI.tips[(Math.random()*FUI.tips.length)|0];}
 }
 

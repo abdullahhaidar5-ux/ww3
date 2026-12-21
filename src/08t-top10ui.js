@@ -25,7 +25,7 @@ function _t10UiStyle() {
   const st = document.createElement('style');
   st.id = 't10UiCss';
   st.textContent = `
-    #t10Bar{position:fixed;left:50%;bottom:calc(168px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:34;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:min(94vw,680px);pointer-events:auto}
+    #t10Bar{position:fixed;left:50%;bottom:calc(var(--barh,180px) + 32px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:34;display:flex;flex-wrap:wrap;justify-content:center;gap:5px;max-width:min(94vw,680px);pointer-events:auto}
     #t10Bar[hidden]{display:none!important}
     #t10Bar button{background:linear-gradient(180deg,rgba(36,44,48,.94),rgba(18,23,26,.95));color:#f2ead2;border:1px solid rgba(232,194,82,.55);border-radius:4px;padding:4px 9px;font:700 11px/1.2 system-ui,sans-serif;cursor:pointer;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.5)}
     #t10Bar button:hover{background:#2d3c42;border-color:#ffd86b}
@@ -35,8 +35,9 @@ function _t10UiStyle() {
     body.inSandbox.sbFolded #t10LmBtn{right:344px;top:46px}
     @media(max-width:680px){body.inSandbox #t10LmBtn,body.inSandbox.sbFolded #t10LmBtn{right:auto;left:142px;top:46px}}
     #t10LmBtn[hidden]{display:none!important}
-    #sbx{width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - 230px);overflow-y:auto;background:rgba(12,17,15,.94)!important;border:1px solid rgba(232,194,82,.55)!important;border-radius:7px;padding:8px 9px!important;gap:7px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;scrollbar-width:thin}
+    #sbx{width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - var(--barh,180px) - 86px);overflow-y:auto;background:rgba(12,17,15,.94)!important;border:1px solid rgba(232,194,82,.55)!important;border-radius:7px;padding:8px 9px!important;gap:7px!important;box-shadow:0 8px 24px rgba(0,0,0,.55)!important;scrollbar-width:thin}
     #sbx.fold{width:auto!important;min-width:170px;max-height:none;overflow:visible}
+    #sbx.fold>:not(#sbFold){display:none!important}
     #sbx #sbFold{display:flex;align-items:center;gap:5px;font:700 11.5px var(--mono,monospace);letter-spacing:.1em;color:#f2c94c}
     #sbx #sbFold>i.ic{width:15px!important;height:15px!important;margin:0!important;flex:none}
     #sbx .t10Tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px;background:rgba(255,255,255,.05);padding:2px;border-radius:5px;border:1px solid rgba(255,255,255,.08)}
@@ -83,7 +84,7 @@ function _t10UiStyle() {
     #sbx #sbCond{margin-top:4px;gap:3px}
     #sbx #sbCond button{flex:1 1 30%;padding:3px 2px;font-size:10px;min-height:24px}
     #sbx #sbCond button>i.ic{width:13px!important;height:13px!important;margin:0 auto 1px!important}
-    @media(max-width:720px){#t10Bar{bottom:12px}}
+    @media(max-width:720px){#t10Bar{bottom:calc(var(--barh,56px) + 12px)}}
   `;
   document.head.append(st);
 }
@@ -138,8 +139,9 @@ function t10FireAim(k, w) {
 function _t10UnitLabel(fac, k) {
   let s = null;
   try { s = stats(fac, k); } catch (_) { s = BASE[k]; }
-  const nm = (k === 'cleric' && typeof ldrName === 'function') ? ldrName(fac) : ((s && s.name) || k);
-  const cost = (s && s.cost > 0) ? ` ($${s.cost})` : '';
+  const rawNm = (k === 'cleric' && typeof ldrName === 'function') ? ldrName(fac) : ((s && s.name) || k);
+  const nm = (s && s.fake && !/^Decoy\b/i.test(rawNm)) ? ('Decoy ' + rawNm) : rawNm;
+  const cost = (s && s.cost > 0) ? ` ($${s.cost})` : (k === 'btrain' ? ' (Landmark)' : '');
   return { nm, cost, s: s || BASE[k] || {} };
 }
 

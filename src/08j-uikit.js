@@ -94,12 +94,11 @@ function iconClass(k,s){s=s||{};const nm=String(s.name||''),cl=s.cls||'';k=Strin
   if(/^d(tank|sam|arty)$/.test(k))k=k==='dsam'?'sam':k.slice(1);
   if(k==='ammot')return'ammo';
   if(k==='overlord'||k==='btrain')return'tank';if(k==='ac130')return'jet';if(k==='dcarrier')return'bmt';if(k==='c17')return'jet';
-  if(k==='jeep'||k==='raidlead'||/technical/i.test(nm))return'jeep';
-  if(k==='tank'||/tank|mbt/.test(k))return'tank';
+  if(k==='jeep'||k==='raidlead')return'jeep';
+  if(k==='tank'||/tank|mbt/.test(k))return /technical/i.test(nm)?'jeep':'tank';
   if(k==='sam'||k==='idome')return'samv';
   if(k==='atgm')return'atgmv';
   if(/^(ifv|apc)$/.test(k)||/^veh/.test(k))return'apc';
-  if(k==='jeep'||k==='raidlead'||/technical/i.test(nm))return'jeep';
   if(k==='bmt')return'bmt';
   if(k==='arty'||/arty|mlrs|how/.test(k))return(s.rocket||/rocket|launcher|mlrs|tos-|himars|phl|grad|fateh|smerch|uragan|bm-/i.test(nm))?'mlrs':'gun';
   if(k==='aa')return'spaa';
@@ -418,6 +417,9 @@ return {E,drawUnit,drawBld,iconBranch,icon,clearCache,tabs,chip,sec,card,seg,lin
 (function(){const $$=id=>document.getElementById(id);
   const st=document.createElement('style');st.textContent=`
 #pauseOv.ukP{display:flex;align-items:center;justify-content:center}#pauseOv[hidden]{display:none!important}
+#loadOv{z-index:110!important}#end{z-index:115!important}#pauseOv,#quitOv{z-index:120!important}
+body:has(#loadOv:not([hidden]),#menu:not([hidden])) :is(#sbx,#qpow,#t10Bar,#t10LmBtn,#asymToggleBtn,#asymDrawer,#asymBar,#zhPow,#fuiTicker,#fuiCompass){display:none!important}
+body:has(#pauseOv:not([hidden]),#quitOv:not([hidden])) :is(#t10Bar,#t10LmBtn,#asymToggleBtn,#asymDrawer,#asymBar,#zhPow){pointer-events:none!important}
 #pauseOv.ukP .card{width:min(380px,92vw);padding:26px 30px 22px;background:linear-gradient(180deg,rgba(24,31,27,.97),rgba(14,19,17,.97));border:1px solid #3d4d44;border-top:2px solid var(--accent,#e3b341);box-shadow:0 18px 50px rgba(0,0,0,.6);text-align:left;animation:ukIn .2s ease-out}
 #pauseOv.ukP h1{font:600 34px/1 var(--display,sans-serif);letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px;color:#f2ead2}
 #pauseOv.ukP #pauseSub{font:13px/1.45 var(--mono,monospace);color:var(--dim,#8a9a92);margin:0 0 16px}

@@ -405,11 +405,28 @@ function mkMap(seed,mk,ssn){
     if(M.bridgeAt&&!M.bridgeFrac)M.bridgeAt=M.bridgeAt.map(([ri,at])=>[ri,at*k]);M.bridgeAng=M.bridgeAng.map(([x,y,nx,ny])=>[x*k,y*k,nx,ny]);}
   // edge field
   const EF=new Float32Array(EF_W*EF_H).fill(-1000);
+  const _mkSegB=P=>{const n=P.length-1,ax=new Float64Array(n),ay=new Float64Array(n),dx=new Float64Array(n),dy=new Float64Array(n),L=new Float64Array(n),mnx=new Float64Array(n),mxx=new Float64Array(n),mny=new Float64Array(n),mxy=new Float64Array(n);
+    const ng=(n+7)>>3,gmnx=new Float64Array(ng),gmxx=new Float64Array(ng),gmny=new Float64Array(ng),gmxy=new Float64Array(ng);
+    for(let k=0;k<n;k++){const a=P[k],b=P[k+1],x0=a[0],y0=a[1],x1=b[0],y1=b[1],ex=x1-x0,ey=y1-y0;
+      ax[k]=x0;ay[k]=y0;dx[k]=ex;dy[k]=ey;L[k]=ex*ex+ey*ey||1;
+      mnx[k]=x0<x1?x0:x1;mxx[k]=x0>x1?x0:x1;mny[k]=y0<y1?y0:y1;mxy[k]=y0>y1?y0:y1;}
+    for(let g=0;g<ng;g++){const s=g<<3,e=Math.min(n,s+8);let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let k=s;k<e;k++){if(mnx[k]<x0)x0=mnx[k];if(mxx[k]>x1)x1=mxx[k];if(mny[k]<y0)y0=mny[k];if(mxy[k]>y1)y1=mxy[k];}
+      gmnx[g]=x0;gmxx[g]=x1;gmny[g]=y0;gmxy[g]=y1;}
+    return{n,ng,ax,ay,dx,dy,L,mnx,mxx,mny,mxy,gmnx,gmxx,gmny,gmxy};};
   for(const rv of M.rivers){const P=rv.pts;let acc=[0];for(let i=1;i<P.length;i++)acc.push(acc[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));rv.len=acc[acc.length-1];rv.acc=acc;
     let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const [x,y] of P){mnx=Math.min(mnx,x);mxx=Math.max(mxx,x);mny=Math.min(mny,y);mxy=Math.max(mxy,y);}let hmax=0;for(let q=0;q<=20;q++)hmax=Math.max(hmax,rv.hw(q/20,mnx+(mxx-mnx)*q/20));const pad=hmax+650;
-    for(let j=0;j<EF_H;j++){const y=j*EF_R;if(y<mny-pad||y>mxy+pad)continue;for(let i=0;i<EF_W;i++){const x=i*EF_R;if(x<mnx-pad||x>mxx+pad)continue;let bd=pad,bi=-1,bt=0;
-      for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];const lb=Math.max(Math.min(Math.abs(a[0]-x),Math.abs(b[0]-x)),Math.min(Math.abs(a[1]-y),Math.abs(b[1]-y)))-60;if(lb>bd)continue;const [d,t]=segDist(x,y,a[0],a[1],b[0],b[1]);if(d<bd){bd=d;bi=k;bt=t;}}
-      if(bi<0)continue;const qx=P[bi][0]+(P[bi+1][0]-P[bi][0])*bt;const e=rv.hw((acc[bi]+(acc[bi+1]-acc[bi])*bt)/rv.len,qx)-bd;const k2=j*EF_W+i;if(e>EF[k2])EF[k2]=e;}}}
+    const S=_mkSegB(P);if(S.n<=0)continue;const{n,ng,ax,ay,dx,dy,L,mnx:smnx,mxx:smxx,mny:smny,mxy:smxy,gmnx,gmxx,gmny,gmxy}=S;
+    const j0=Math.max(0,Math.floor((mny-pad)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((mxy+pad)/EF_R)),i0=Math.max(0,Math.floor((mnx-pad)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((mxx+pad)/EF_R));
+    let lastK=0;
+    for(let j=j0;j<=j1;j++){const y=j*EF_R;if(y<mny-pad||y>mxy+pad)continue;const row=j*EF_W;for(let i=i0;i<=i1;i++){const x=i*EF_R;if(x<mnx-pad||x>mxx+pad)continue;let bd=pad,bd2=pad*pad,bi=-1,bt=0;
+      if(lastK<n){const lk=lastK,tol0=bd+1e-6;if(x>=smnx[lk]-tol0&&x<=smxx[lk]+tol0&&y>=smny[lk]-tol0&&y<=smxy[lk]+tol0){let t=((x-ax[lk])*dx[lk]+(y-ay[lk])*dy[lk])/L[lk];if(t<0)t=0;else if(t>1)t=1;const ex=x-(ax[lk]+dx[lk]*t),ey=y-(ay[lk]+dy[lk]*t),d2=ex*ex+ey*ey;if(d2<=bd2*1.000001){const d=Math.hypot(ex,ey);if(d<bd){bd=d;bd2=d*d;bi=lk;bt=t;}}}}
+      for(let g=0;g<ng;g++){const tol=bd+1e-6;if(x<gmnx[g]-tol||x>gmxx[g]+tol||y<gmny[g]-tol||y>gmxy[g]+tol)continue;
+        const gs=g<<3,ge=gs+8<n?gs+8:n;
+        for(let k=gs;k<ge;k++){if(x<smnx[k]-tol||x>smxx[k]+tol||y<smny[k]-tol||y>smxy[k]+tol)continue;
+          let t=((x-ax[k])*dx[k]+(y-ay[k])*dy[k])/L[k];if(t<0)t=0;else if(t>1)t=1;const ex=x-(ax[k]+dx[k]*t),ey=y-(ay[k]+dy[k]*t),d2=ex*ex+ey*ey;
+          if(d2<=bd2*1.000001){const d=Math.hypot(ex,ey);if(d<bd||(bi>=0&&d===bd&&k<bi)){bd=d;bd2=d*d;bi=k;bt=t;}}}}
+      if(bi<0)continue;lastK=bi;const qx=ax[bi]+dx[bi]*bt;const e=rv.hw((acc[bi]+(acc[bi+1]-acc[bi])*bt)/rv.len,qx)-bd;const k2=row+i;if(e>EF[k2])EF[k2]=e;}}}
   for(const L of M.lakes){const rad=L.r*1.6+600,rx=Math.abs(L.rx||1),j0=Math.max(0,Math.floor((L.y-rad)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((L.y+rad)/EF_R)),i0=Math.max(0,Math.floor((L.x-rad*rx)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((L.x+rad*rx)/EF_R));
     for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R,dx=(x-L.x)/L.rx,dy=y-L.y,d=Math.hypot(dx,dy);if(d>rad)continue;const a=Math.atan2(dy,dx);const e=(L.r*(1+L.wob(a))-d)*Math.min(1,L.rx*.9);const k2=j*EF_W+i;if(e>EF[k2])EF[k2]=e;}}}
   for(const I of M.islands){const rad=I.r*1.6+400,bx=rad*Math.max(1,Math.abs(I.rx||1)),c=Math.cos(-I.rot),sn=Math.sin(-I.rot),j0=Math.max(0,Math.floor((I.y-bx)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((I.y+bx)/EF_R)),i0=Math.max(0,Math.floor((I.x-bx)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((I.x+bx)/EF_R));
@@ -421,10 +438,20 @@ function mkMap(seed,mk,ssn){
   M.EF=EF;
   // mountains: positive inside a ridge or peak (distance in from its foot)
   const MF=new Float32Array(EF_W*EF_H).fill(-1000);
-  for(const rv of M.ridges){const P=rv.pts;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const [x,y] of P){if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;}const j0=Math.max(0,Math.floor((mny-500)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((mxy+500)/EF_R)),i0=Math.max(0,Math.floor((mnx-500)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((mxx+500)/EF_R));
-    for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R;let bd=500;for(let k=0;k<P.length-1;k++){const a=P[k],b=P[k+1];const lb=Math.max(Math.min(Math.abs(a[0]-x),Math.abs(b[0]-x)),Math.min(Math.abs(a[1]-y),Math.abs(b[1]-y)))-60;if(lb>bd)continue;const [d]=segDist(x,y,a[0],a[1],b[0],b[1]);if(d<bd)bd=d;}
-      if(bd>=500)continue;const sx=rv.sfx?MAPW-x:x,sy=rv.sfy?MAPH-y:y,e=rv.hw()*(1+.18*Math.sin(sx*.013+sy*.009)+.1*Math.sin(sx*.031-sy*.027))-bd;const k2=j*EF_W+i;if(e>MF[k2])MF[k2]=e;}}}
-  for(const K of M.peaks){const c=Math.cos(-K.rot),sn=Math.sin(-K.rot);for(let j=0;j<EF_H;j++){const y=j*EF_R;for(let i=0;i<EF_W;i++){const x=i*EF_R,qx=x-K.x,qy=y-K.y,lx=(qx*c-qy*sn)/K.rx,ly=qx*sn+qy*c,d=Math.hypot(lx,ly);if(d>K.r+500)continue;const e=(K.r*(1+.15*Math.sin((K.am?K.am(Math.atan2(ly,lx)):Math.atan2(ly,lx))*4+(K.wx!=null?K.wx:K.x)))-d)*Math.min(1,K.rx);const k2=j*EF_W+i;if(e>MF[k2])MF[k2]=e;}}}
+  for(const rv of M.ridges){const P=rv.pts;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;for(const [x,y] of P){if(x<mnx)mnx=x;if(x>mxx)mxx=x;if(y<mny)mny=y;if(y>mxy)mxy=y;}
+    const S=_mkSegB(P);if(S.n<=0)continue;const{n,ng,ax,ay,dx,dy,L,mnx:smnx,mxx:smxx,mny:smny,mxy:smxy,gmnx,gmxx,gmny,gmxy}=S;
+    const j0=Math.max(0,Math.floor((mny-500)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((mxy+500)/EF_R)),i0=Math.max(0,Math.floor((mnx-500)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((mxx+500)/EF_R));
+    const hw=rv.hw(),sfx=rv.sfx,sfy=rv.sfy;let lastK=0;
+    for(let j=j0;j<=j1;j++){const y=j*EF_R,row=j*EF_W;for(let i=i0;i<=i1;i++){const x=i*EF_R;let bd=500,bd2=250000,bi=-1;
+      if(lastK<n){const lk=lastK,tol0=bd+1e-6;if(x>=smnx[lk]-tol0&&x<=smxx[lk]+tol0&&y>=smny[lk]-tol0&&y<=smxy[lk]+tol0){let t=((x-ax[lk])*dx[lk]+(y-ay[lk])*dy[lk])/L[lk];if(t<0)t=0;else if(t>1)t=1;const ex=x-(ax[lk]+dx[lk]*t),ey=y-(ay[lk]+dy[lk]*t),d2=ex*ex+ey*ey;if(d2<=bd2*1.000001){const d=Math.hypot(ex,ey);if(d<bd){bd=d;bd2=d*d;bi=lk;}}}}
+      for(let g=0;g<ng;g++){const tol=bd+1e-6;if(x<gmnx[g]-tol||x>gmxx[g]+tol||y<gmny[g]-tol||y>gmxy[g]+tol)continue;
+        const gs=g<<3,ge=gs+8<n?gs+8:n;
+        for(let k=gs;k<ge;k++){if(x<smnx[k]-tol||x>smxx[k]+tol||y<smny[k]-tol||y>smxy[k]+tol)continue;
+          let t=((x-ax[k])*dx[k]+(y-ay[k])*dy[k])/L[k];if(t<0)t=0;else if(t>1)t=1;const ex=x-(ax[k]+dx[k]*t),ey=y-(ay[k]+dy[k]*t),d2=ex*ex+ey*ey;
+          if(d2<=bd2*1.000001){const d=Math.hypot(ex,ey);if(d<bd){bd=d;bd2=d*d;bi=k;}}}}
+      if(bd>=500)continue;if(bi>=0)lastK=bi;const sx=sfx?MAPW-x:x,sy=sfy?MAPH-y:y,e=hw*(1+.18*Math.sin(sx*.013+sy*.009)+.1*Math.sin(sx*.031-sy*.027))-bd;const k2=row+i;if(e>MF[k2])MF[k2]=e;}}}
+  for(const K of M.peaks){const c=Math.cos(-K.rot),sn=Math.sin(-K.rot),rad=(K.r+500)*Math.max(1,Math.abs(K.rx||1)),j0=Math.max(0,Math.floor((K.y-rad)/EF_R)),j1=Math.min(EF_H-1,Math.ceil((K.y+rad)/EF_R)),i0=Math.max(0,Math.floor((K.x-rad)/EF_R)),i1=Math.min(EF_W-1,Math.ceil((K.x+rad)/EF_R));
+    for(let j=j0;j<=j1;j++){const y=j*EF_R;for(let i=i0;i<=i1;i++){const x=i*EF_R,qx=x-K.x,qy=y-K.y,lx=(qx*c-qy*sn)/K.rx,ly=qx*sn+qy*c,d=Math.hypot(lx,ly);if(d>K.r+500)continue;const e=(K.r*(1+.15*Math.sin((K.am?K.am(Math.atan2(ly,lx)):Math.atan2(ly,lx))*4+(K.wx!=null?K.wx:K.x)))-d)*Math.min(1,K.rx);const k2=j*EF_W+i;if(e>MF[k2])MF[k2]=e;}}}
   M.MF=MF;M.hasMtn=M.ridges.length+M.peaks.length>0;
   M.mf=(x,y)=>{const fx=Math.max(0,Math.min(EF_W-1.001,x/EF_R)),fy=Math.max(0,Math.min(EF_H-1.001,y/EF_R)),i=fx|0,j=fy|0,tx=fx-i,ty=fy-j,k=j*EF_W+i;return(MF[k]*(1-tx)+MF[k+1]*tx)*(1-ty)+(MF[k+EF_W]*(1-tx)+MF[k+EF_W+1]*tx)*ty;};
   M.edge=(x,y)=>{const fx=Math.max(0,Math.min(EF_W-1.001,x/EF_R)),fy=Math.max(0,Math.min(EF_H-1.001,y/EF_R)),i=fx|0,j=fy|0,tx=fx-i,ty=fy-j,k=j*EF_W+i;return(EF[k]*(1-tx)+EF[k+1]*tx)*(1-ty)+(EF[k+EF_W]*(1-tx)+EF[k+EF_W+1]*tx)*ty;};
@@ -516,11 +543,11 @@ function mkMap(seed,mk,ssn){
    // route or, where that ground is water (a river between them), a pair of spots, one on each side, each the other's
    // mirror in route length. A duel gets the centre and the two best flanking routes.
    const tw=(p,i,j)=>{for(let k=0;k<NB;k++)if(k!==i&&k!==j&&p.d[k]<Math.max(p.d[i],p.d[j]))return false;return true;};
-   const unit=(i,j,add,ok,sp)=>{const tol=Math.max(2*CELL,.03*E);
-     const b=best(p=>p.d[i]+p.d[j]+4*Math.abs(p.d[i]-p.d[j]),(p,rl)=>Math.abs(p.d[i]-p.d[j])<tol/rl&&tw(p,i,j)&&ok(p,rl,sp));if(b){add(b);return 1;}
-     for(const [rl,gm] of [[1,.3],[.8,.3],[1,.6],[.62,.6],[.5,.8]]){const L=[];for(const p of cand){if(!tw(p,i,j))continue;const g=p.d[j]-p.d[i];if(g<.04*E||g>gm*E)continue;L.push([p.d[i]+p.d[j]+2*g,p]);}L.sort((a,b)=>a[0]-b[0]);
-       for(let n=0,t=0;n<L.length&&t<30;n++){const p0=L[n][1];if(!ok(p0,rl,sp))continue;t++;let q0=null,qs=.04*E;
-         for(const q of cand){if(!tw(q,i,j))continue;const s=Math.abs(q.d[j]-p0.d[i])+Math.abs(q.d[i]-p0.d[j]);if(s<qs&&Math.hypot(q.x-p0.x,q.y-p0.y)>sp*rl&&ok(q,rl,sp)){qs=s;q0=q;}}
+   const unit=(i,j,add,ok,sp)=>{const tol=Math.max(2*CELL,.03*E),tc=[];for(let m=0;m<cand.length;m++){const p=cand[m];if(tw(p,i,j))tc.push(p);}
+     const b=(()=>{for(const rl of [1,.8,.62,.5]){let bp=null,bs=1e18;for(let m=0;m<tc.length;m++){const p=tc[m],s=p.d[i]+p.d[j]+4*Math.abs(p.d[i]-p.d[j]);if(s<bs&&Math.abs(p.d[i]-p.d[j])<tol/rl&&ok(p,rl,sp)){bs=s;bp=p;}}if(bp)return bp;}return null;})();if(b){add(b);return 1;}
+     for(const [rl,gm] of [[1,.3],[.8,.3],[1,.6],[.62,.6],[.5,.8]]){const L=[];for(let m=0;m<tc.length;m++){const p=tc[m],g=p.d[j]-p.d[i];if(g<.04*E||g>gm*E)continue;L.push([p.d[i]+p.d[j]+2*g,p]);}L.sort((a,b)=>a[0]-b[0]);
+       for(let n=0,t=0;n<L.length&&t<30;n++){const p0=L[n][1];if(!ok(p0,rl,sp))continue;t++;let q0=null,qs=.04*E;const p0dI=p0.d[i],p0dJ=p0.d[j];
+         for(let m=0;m<tc.length;m++){const q=tc[m],d1=Math.abs(q.d[j]-p0dI);if(d1>=qs)continue;const s=d1+Math.abs(q.d[i]-p0dJ);if(s<qs&&Math.hypot(q.x-p0.x,q.y-p0.y)>sp*rl&&ok(q,rl,sp)){qs=s;q0=q;}}
          if(q0){add(p0);add(q0);return 2;}}}
      return 0;};
    const oF=(p,rl,sp)=>okF(p,rl,sp),oO=(p,rl,sp)=>okO(p,rl,sp,.16*E);
