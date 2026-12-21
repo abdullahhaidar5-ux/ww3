@@ -82,3 +82,4 @@ One line per push to main: GREEN/RED, which gates failed. Written by .github/wor
 - 2026-12-20 22:38Z ea82b5ea **RED** (28 gates) failing: audio,cfclient,superfreeze — Google Street Maps realism: divided highways, urban blocks, street nam
 - 2026-12-21 00:21Z b694838a **GREEN** (28 gates) — Audit all 22 factions and upgrade unit PBR, APC, naval, and boss reali
 - 2026-12-21 01:06Z 36ff6dc9 **RED** (28 gates) failing: tutorial — Territorial control economy overhaul: FOB opening, 3-tier towns, 4 blo
+- 2026-12-21 01:58Z 5b9ab513 **GREEN** (28 gates) — Audit fixes: map-gen speed, superweapon/voice/reconnect gates, 3D APC,
