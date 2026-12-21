@@ -14129,13 +14129,13 @@ vsLists();const tn=G.teams.length,per=_EC_PER.length>=tn?_EC_PER:(_EC_PER=new Ui
 /* ---------- Test Range: unlimited money, everything unlocked and fast to build, and a passive target enemy ---------- */
 function sbSpot(team,kind,anchor,r0,r1){for(let k=0;k<160;k++){const a=simRnd(0,6.28),r=simRnd(r0,r1),x=anchor.x+Math.cos(a)*r,y=anchor.y+Math.sin(a)*r;if(validSpot(team,kind,x,y))return[x,y];}return null;}
 function sandboxSetup(){const P=G.teams[0],D=G.teams[1];P.credits=999999;P.gxp=RANKS[RANKS.length-1];promoteGeneral(P);D.dummy=true;D.fight=false;D.ai=null;D.sbDiff=1;D.sbMode='passive';
-  const dh=G.ents.find(e=>e.team===1&&e.kind==='hq');for(const k of ['barracks','factory','turret','sam']){const p=sbSpot(1,k,dh,170,380);if(p)addBld(1,k,p[0],p[1],true);}
+  const dh=G.ents.find(e=>e.team===1&&e.kind==='hq');for(const k of ['barracks','factory','turret','sam']){if(!STRUCT[k]||!bldAllowed(D.fac,k))continue;const p=sbSpot(1,k,dh,170,380);if(p)addBld(1,k,p[0],p[1],true);}
   /* Test range: all buildings and units available at once (Abdullah 2026-11-14 18:03 "in test range all buildings and units are available"): no tech requirements for you, and your production buildings + power stand ready */
   {const hq=G.ents.find(e=>e.team===0&&e.kind==='hq');if(hq)for(const k of ['gen','gen','barracks','factory','airfield','shipyard']){if(!STRUCT[k]||!bldAllowed(P.fac,k))continue;if(k==='shipyard'&&!G.map.hasWater)continue;const p=STRUCT[k].shore?sbSpot(0,k,hq,150,900):sbSpot(0,k,hq,170,440);if(p)addBld(0,k,p[0],p[1],true);}}
   sandboxTargets();P.reveals.push({x:MAPW/2,y:MAPH/2,r:Math.ceil(Math.hypot(MAPW,MAPH))+200,t:1e12});log(0,'TEST RANGE (God Mode): unlimited money, instant build, every unit & building open. Toggle God Mode cheats and Enemy AI (Passive / Defend / Easy-Brutal) in the top-right panel.','g');}
 function sandboxTargets(){G._sbNoAuto=0;const dh=G.ents.find(e=>e.team===1&&e.isB&&!e.dead)||{x:BASES[1][0],y:BASES[1][1]};const a=Math.atan2(MAPH/2-dh.y,MAPW/2-dh.x);
-  const cx=dh.x+Math.cos(a)*330,cy=dh.y+Math.sin(a)*330;const put=(k,n)=>{for(let i=0;i<n;i++){const p=nearestPassXY(stats(G.teams[1].fac,k).dom,cx+simRnd(-150,150),cy+simRnd(-150,150));if(p){const u=addUnit(1,k,p[0],p[1]);u.ang=u.va=u.hd=a+Math.PI;}}};
-  put('inf',6);put('at',2);put('tank',3);put('aa',1);put('arty',1);put('heli',1);if(G.map.hasWater){const w=nearestPassXY('naval',cx,cy);if(w){const u=addUnit(1,'boat',w[0],w[1]);}}
+  const cx=dh.x+Math.cos(a)*330,cy=dh.y+Math.sin(a)*330,dFac=G.teams[1].fac,dAvail=allUnits(dFac);const put=(k,n)=>{if(!dAvail.includes(k))return;for(let i=0;i<n;i++){const p=nearestPassXY(stats(dFac,k).dom,cx+simRnd(-150,150),cy+simRnd(-150,150));if(p){const u=addUnit(1,k,p[0],p[1]);u.ang=u.va=u.hd=a+Math.PI;}}};
+  put('inf',6);put('at',2);put(dAvail.includes('tank')?'tank':'apc',3);put('aa',1);put('arty',1);put('heli',1);if(G.map.hasWater&&dAvail.includes('boat')){const w=nearestPassXY('naval',cx,cy);if(w){const u=addUnit(1,'boat',w[0],w[1]);}}
   if(!G.ents.some(e=>e.team===1&&e.kind==='hq'&&!e.dead)){const p=sbSpot(1,'hq',{x:BASES[1][0],y:BASES[1][1]},0,200);if(p)addBld(1,'hq',p[0],p[1],true);}}
 function sandboxTick(dt){const P=G.teams[0];if(P.credits<900000)P.credits=999999;for(const k in P.pw)if(P.pw[k].cd>0)P.pw[k].cd=0;if(working(0,'uplink'))P.charge=P.sup.charge;
   const left=G.ents.filter(e=>e.team===1&&!e.dead&&!e.isB).length;if(left===0&&!G.teams[1].ai&&!G._sbNoAuto){G.sbT=(G.sbT||0)+dt;if(G.sbT>4){G.sbT=0;sandboxTargets();log(0,'New targets have arrived.','g');}}else G.sbT=0;}
@@ -18043,9 +18043,15 @@ function t10Act(team, a) {
       const cnt = Math.max(1, Math.min(10, a.n | 0));
       const tx = Math.max(40, Math.min(MAPW - 40, +a.x || MAPW / 2));
       const ty = Math.max(40, Math.min(MAPH - 40, +a.y || MAPH / 2));
+      const T = G.teams[tTm];
+      if (!T) break;
+      const fac = T.fac;
       if (a.k.startsWith('b:')) {
         const bk = a.k.slice(2);
-        if (!STRUCT[bk]) break;
+        if (!STRUCT[bk] || (typeof BUILD_ORDER !== 'undefined' && !BUILD_ORDER.includes(bk)) || (typeof bldAllowed === 'function' && !bldAllowed(fac, bk))) {
+          log(0, `${(T.F && T.F.name) || fac} cannot build ${(STRUCT[bk] && STRUCT[bk].name) || bk}.`, 'w');
+          break;
+        }
         const bCnt = Math.min(5, cnt), bCols = Math.ceil(Math.sqrt(bCnt));
         const sp = Math.max(70, (STRUCT[bk].size || 56) + 22);
         let placed = 0;
@@ -18064,7 +18070,11 @@ function t10Act(team, a) {
         if (placed && tTm === 1) G._sbNoAuto = 1;
         break;
       }
-      if (!BASE[a.k]) break;
+      const noHarv = G.battle && !G.camp && !G.noTe && typeof ECON_TERR !== 'undefined' && !ECON_TERR.startingFob.harvestersEnabled;
+      if (!BASE[a.k] || (noHarv && a.k === 'harv') || (typeof allUnits === 'function' && !allUnits(fac).includes(a.k))) {
+        log(0, `${(T.F && T.F.name) || fac} cannot spawn ${(BASE[a.k] && BASE[a.k].name) || a.k}.`, 'w');
+        break;
+      }
       const dom = BASE[a.k].dom || 'ground';
       if (dom === 'naval' && !nearestPassXY('naval', tx, ty)) {
         log(0, 'This map has no water for naval units.', 'w');
@@ -30017,7 +30027,7 @@ function teamPassiveInc(team){if(!G||!G.teams||!G.teams[team])return 0;const T=G
 function _objSig(o){let s='';if(o)for(const k in o)s+=k+':'+o[k]+';';return s;}
 function updateUI(){if(!G)return;if(CTIP.b&&(!CTIP.b.isConnected||CTIP.b.hidden||G.over||(CTIP.b.dataset.tab&&CTIP.b.dataset.tab!==TAB)))ctipHide();try{idTick();}catch(e){}qpUpdate();renderSquads();renderAllies();const T=G.teams[ME];dozerTab();sancBanner(T);mournBanner(T);sbPanel();{const fn=$('facname'),k=T.F.name+'|'+innerWidth+'|'+innerHeight;if(fn.dataset.k!==k){fn.dataset.k=k;plateHome(fn);fn.textContent=T.F.name;fn.title=T.F.name;fitText(fn,11);}if(fn.dataset.col!==T.color){fn.dataset.col=T.color;fn.style.color=T.color;}}{const isTe=!G.sandbox&&G.battle&&!G.camp&&!G.noTe&&typeof ECON_TERR!=='undefined';const inc=!G.sandbox&&!isTe?teamPassiveInc(ME):0;const cr=$('credits'),ct=G.sandbox&&ME===0?(innerWidth<561?'∞':'∞ Unlimited'):isTe?('$'+Math.floor(T.credits).toLocaleString()+' (+$'+(T.teNet|0)+'/10s)'):('$'+Math.floor(T.credits).toLocaleString()+(inc>0?' (+$'+inc+'/s)':''));if(cr.textContent!==ct)cr.textContent=ct;const cTip=G.sandbox&&ME===0?'Test range: unlimited funds.':isTe?('Gross +$'+(T.teGross|0)+'/10s · Upkeep -$'+(T.teUpkeep|0)+'/10s ('+(T.teUpkeepPct|0)+'%) · Net +$'+(T.teNet|0)+'/10s'):('Cash & passive income'+(inc>0?' (+$'+inc+'/s from towns, oil derricks, quarries, mines, revenue centers & hackers)':'')+'. Earn cash from Towns, Oil Derricks, Quarries, Mines & Revenue Centers.');if(cr.title!==cTip)cr.title=cTip;let pe=$('popCap');if(cr){if(!pe){pe=document.createElement('span');pe.id='popCap';pe.style.cssText='font-size:12px;margin-left:10px;font-weight:600;white-space:nowrap';cr.parentNode.insertBefore(pe,cr.nextSibling);}const u=popUsed(ME,1),c=popCap(),noCap=c===Infinity,pt=noCap?'units '+u:'units '+u+'/'+c,pc=noCap?'#cfd8dc':u>=c?'#ff8a78':u>=c*.9?'#ffd27a':'#cfd8dc',pTip=noCap?'Active units (no cap).':'Unit limit: infantry 1, light vehicles 2, tanks and heavy vehicles 3, aircraft 3. Supply trucks and construction vehicles are free.';if(pe.title!==pTip)pe.title=pTip;if(pe.dataset.pt!==pt){pe.dataset.pt=pt;pe.textContent=pt;}if(pe.dataset.col!==pc){pe.dataset.col=pc;pe.style.color=pc;}}}
   if(typeof vsLists==='function')vsLists();const _bList=G.vsB||G.ents;
-  for(const k of BUILD_ORDER){const s=bstats(T.fac,k),ok=reqMet(ME,k);if(!bldAllowed(T.fac,k)){if(k==='gen'||k==='radio'){const hb=$('b_'+k);if(hb&&!hb.hidden)hb.hidden=true;continue;}setBtn('b_'+k,{dis:true,cost:'Not available',title:k==='econ'?'Conquest: towns and hamlets pay the money - capture them and set their tax.':false?'The Mountain Fortress now lives on the grand map (pre-built for the defender).':'This faction has no air force'});continue;}let lim=false;if(s.limit){let cnt=0;for(let i=0;i<_bList.length;i++){const e=_bList[i];if(!e.dead&&e.isB&&e.team===ME&&e.kind===k&&++cnt>=s.limit){lim=true;break;}}}setBtn('b_'+k,{dis:!ok||T.credits<s.cost||lim,cost:lim?'Max '+s.limit:'$'+s.cost,on:G.place===k,title:(pwNeed(k)?(pwNeed(k)<0?`Gives power: ${-pwNeed(k)}. `:`Needs power: ${pwNeed(k)}. `):'')+(ok?(STRUCT[k].desc||(STRUCT[k].shore?'Place on the shore':'')):`Requires ${STRUCT[s.req||STRUCT[k].req].name}`)});}
+  for(const k of BUILD_ORDER){const s=bstats(T.fac,k),ok=reqMet(ME,k);if(!bldAllowed(T.fac,k)){if(k==='gen'||k==='radio'||G.sandbox){const hb=$('b_'+k);if(hb){if(!hb.hidden)hb.hidden=true;if(!hb.disabled)hb.disabled=true;if(G.sandbox&&hb.style.display!=='none')hb.style.display='none';}continue;}setBtn('b_'+k,{dis:true,cost:'Not available',title:k==='econ'?'Conquest: towns and hamlets pay the money - capture them and set their tax.':k==='tunnel'?'This faction does not use tunnels.':k==='fort'?'This faction cannot build a Mountain Fortress.':'This faction has no air force'});continue;}let lim=false;if(s.limit){let cnt=0;for(let i=0;i<_bList.length;i++){const e=_bList[i];if(!e.dead&&e.isB&&e.team===ME&&e.kind===k&&++cnt>=s.limit){lim=true;break;}}}setBtn('b_'+k,{dis:!ok||T.credits<s.cost||lim,cost:lim?'Max '+s.limit:'$'+s.cost,on:G.place===k,title:(pwNeed(k)?(pwNeed(k)<0?`Gives power: ${-pwNeed(k)}. `:`Needs power: ${pwNeed(k)}. `):'')+(ok?(STRUCT[k].desc||(STRUCT[k].shore?'Place on the shore':'')):`Requires ${STRUCT[s.req||STRUCT[k].req].name}`)});}
   const selProd=typeof pqSel==='function'?pqSel():[];
   for(const k of allUnits(T.fac)){if(k==='harv'&&G.battle&&!G.camp&&!G.noTe&&typeof ECON_TERR!=='undefined'&&!ECON_TERR.startingFob.harvestersEnabled){const hb=$('u_harv');if(hb){if(!hb.hidden)hb.hidden=true;hb.disabled=true;hb.style.display='none';}continue;}const s=stats(T.fac,k),selB=selProd.filter(b=>b.kind===s.from&&!(b.ofac&&b.ofac!==T.fac)),pool=selB.length?selB:prodBlds(ME,s.from),has=selB.length>0||done(ME,s.from);let n=0,first=0;for(const b of pool){if(!b.q||!b.q.length)continue;for(const x of b.q)if(x.kind===k)n++;const q=b.q[0];if(q&&q.kind===k)first=Math.max(first,q.p!=null&&MODE==='client'?q.p:q.t/prodTime(T,s));}
     const lk=specLock(T,k);const ldDead=k==='cleric'&&!!T.ldDead;const rbw=k==='cleric'&&(ldDead||(T.rebuy||0)>G.t)?(ldDead?-1:Math.ceil(T.rebuy-G.t)):0;const ldTip=k==='cleric'&&typeof LD_TIPS==='object'&&LD_TIPS[T.fac]?LD_TIPS[T.fac].p+' Only one per battle — losing him is permanent. ':'';setBtn('u_'+k,{dis:lk||!has||rbw!==0||(T.credits<s.cost&&!n),cost:ldDead?'Fallen':rbw>0?'Wait '+rebuyFmt(rbw):lk?`General rank ${k==='champ'?HERO_RANK:SPEC_RANK}`:k===T.F.special?'$'+s.cost+(T.rank>=6?' · Elite':T.rank>=4?' · Veteran':''):'$'+s.cost,q:n?'×'+n:'',p:first,title:(ldDead?`${s.name} has fallen and cannot be replaced this battle. `:rbw>0?`A new leader can be chosen in ${rebuyFmt(rbw)}. `:'')+(lk?(k==='champ'?`Unlocks at general rank ${HERO_RANK}. `:`Unlocks at general rank ${SPEC_RANK}; gets Veteran (+20%) at rank 4 and Elite (+40%) at rank 6. `):'')+(k==='champ'&&s.hab&&HAB[s.hab]?`Ability: ${HAB[s.hab].n} - ${HAB[s.hab].d} Cooldown ${HERO_CD} s; press E. `:'')+ldTip+(has?'':`Requires ${STRUCT[s.from].name}. `)+(k===T.F.special&&SPECIAL_TIP[k]?SPECIAL_TIP[k](s)+' ':'')+(UNOTE[k]||UNOTE[s.cls]||'')});}
@@ -36638,14 +36648,14 @@ function _t10RebuildUnitList(force) {
     veh: { label: 'Armor & Vehicles', items: [] },
     air: { label: 'Air & Drones', items: [] },
     nav: { label: 'Naval', items: [] },
-    other: { label: 'All-Faction Specials', items: [] },
     bld: { label: 'Buildings (Instant)', items: [] }
   };
 
+  const noHarv = G.battle && !G.camp && !G.noTe && typeof ECON_TERR !== 'undefined' && !ECON_TERR.startingFob.harvestersEnabled;
   const native = new Set();
   const rKeys = (typeof allUnits === 'function' ? allUnits(fac) : []);
   for (const k of rKeys) {
-    if (!BASE[k] || native.has(k)) continue;
+    if (!BASE[k] || native.has(k) || (noHarv && k === 'harv')) continue;
     native.add(k);
     const { nm, cost, s } = _t10UnitLabel(fac, k);
     if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
@@ -36656,17 +36666,12 @@ function _t10RebuildUnitList(force) {
       : 'veh';
     groups[g].items.push([k, nm + cost]);
   }
-  for (const k of Object.keys(BASE)) {
-    if (native.has(k) || !BASE[k]) continue;
-    const { nm, cost, s } = _t10UnitLabel(fac, k);
-    if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
-    const g = (s.boss || k === 'btrain') ? 'boss' : 'other';
-    groups[g].items.push([k, nm + cost]);
-  }
+  const bKeys = typeof BUILD_ORDER !== 'undefined' ? BUILD_ORDER : (typeof STRUCT === 'object' && STRUCT ? Object.keys(STRUCT) : []);
   if (typeof STRUCT === 'object' && STRUCT) {
-    for (const bk of Object.keys(STRUCT)) {
-      const S = STRUCT[bk];
-      if (!S || bk === 'garrison' || bk === 'civ') continue;
+    for (const bk of bKeys) {
+      if (bk === 'garrison' || bk === 'civ' || (typeof bldAllowed === 'function' && !bldAllowed(fac, bk))) continue;
+      const S = (typeof bstats === 'function' ? bstats(fac, bk) : STRUCT[bk]) || STRUCT[bk];
+      if (!S) continue;
       const nm = S.name || bk;
       const cost = S.cost > 0 ? ` ($${S.cost})` : '';
       if (flt && !(`${nm} ${bk} building`).toLowerCase().includes(flt)) continue;
@@ -36676,7 +36681,7 @@ function _t10RebuildUnitList(force) {
 
   sel.innerHTML = '';
   let found = false, firstVal = '';
-  for (const gk of ['boss', 'inf', 'veh', 'air', 'nav', 'other', 'bld']) {
+  for (const gk of ['boss', 'inf', 'veh', 'air', 'nav', 'bld']) {
     const gr = groups[gk];
     if (!gr.items.length) continue;
     const og = document.createElement('optgroup');
@@ -36691,9 +36696,9 @@ function _t10RebuildUnitList(force) {
     }
     sel.append(og);
   }
-  if (!found && firstVal) {
-    sel.value = firstVal;
-    T10UI.paintKind = firstVal;
+  if (!found) {
+    if (firstVal) sel.value = firstVal;
+    T10UI.paintKind = firstVal || '';
   }
 }
 

@@ -162,14 +162,14 @@ function _t10RebuildUnitList(force) {
     veh: { label: 'Armor & Vehicles', items: [] },
     air: { label: 'Air & Drones', items: [] },
     nav: { label: 'Naval', items: [] },
-    other: { label: 'All-Faction Specials', items: [] },
     bld: { label: 'Buildings (Instant)', items: [] }
   };
 
+  const noHarv = G.battle && !G.camp && !G.noTe && typeof ECON_TERR !== 'undefined' && !ECON_TERR.startingFob.harvestersEnabled;
   const native = new Set();
   const rKeys = (typeof allUnits === 'function' ? allUnits(fac) : []);
   for (const k of rKeys) {
-    if (!BASE[k] || native.has(k)) continue;
+    if (!BASE[k] || native.has(k) || (noHarv && k === 'harv')) continue;
     native.add(k);
     const { nm, cost, s } = _t10UnitLabel(fac, k);
     if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
@@ -180,17 +180,12 @@ function _t10RebuildUnitList(force) {
       : 'veh';
     groups[g].items.push([k, nm + cost]);
   }
-  for (const k of Object.keys(BASE)) {
-    if (native.has(k) || !BASE[k]) continue;
-    const { nm, cost, s } = _t10UnitLabel(fac, k);
-    if (flt && !(`${nm} ${k}`).toLowerCase().includes(flt)) continue;
-    const g = (s.boss || k === 'btrain') ? 'boss' : 'other';
-    groups[g].items.push([k, nm + cost]);
-  }
+  const bKeys = typeof BUILD_ORDER !== 'undefined' ? BUILD_ORDER : (typeof STRUCT === 'object' && STRUCT ? Object.keys(STRUCT) : []);
   if (typeof STRUCT === 'object' && STRUCT) {
-    for (const bk of Object.keys(STRUCT)) {
-      const S = STRUCT[bk];
-      if (!S || bk === 'garrison' || bk === 'civ') continue;
+    for (const bk of bKeys) {
+      if (bk === 'garrison' || bk === 'civ' || (typeof bldAllowed === 'function' && !bldAllowed(fac, bk))) continue;
+      const S = (typeof bstats === 'function' ? bstats(fac, bk) : STRUCT[bk]) || STRUCT[bk];
+      if (!S) continue;
       const nm = S.name || bk;
       const cost = S.cost > 0 ? ` ($${S.cost})` : '';
       if (flt && !(`${nm} ${bk} building`).toLowerCase().includes(flt)) continue;
@@ -200,7 +195,7 @@ function _t10RebuildUnitList(force) {
 
   sel.innerHTML = '';
   let found = false, firstVal = '';
-  for (const gk of ['boss', 'inf', 'veh', 'air', 'nav', 'other', 'bld']) {
+  for (const gk of ['boss', 'inf', 'veh', 'air', 'nav', 'bld']) {
     const gr = groups[gk];
     if (!gr.items.length) continue;
     const og = document.createElement('optgroup');
@@ -215,9 +210,9 @@ function _t10RebuildUnitList(force) {
     }
     sel.append(og);
   }
-  if (!found && firstVal) {
-    sel.value = firstVal;
-    T10UI.paintKind = firstVal;
+  if (!found) {
+    if (firstVal) sel.value = firstVal;
+    T10UI.paintKind = firstVal || '';
   }
 }
 

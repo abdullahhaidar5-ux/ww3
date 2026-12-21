@@ -1042,9 +1042,15 @@ function t10Act(team, a) {
       const cnt = Math.max(1, Math.min(10, a.n | 0));
       const tx = Math.max(40, Math.min(MAPW - 40, +a.x || MAPW / 2));
       const ty = Math.max(40, Math.min(MAPH - 40, +a.y || MAPH / 2));
+      const T = G.teams[tTm];
+      if (!T) break;
+      const fac = T.fac;
       if (a.k.startsWith('b:')) {
         const bk = a.k.slice(2);
-        if (!STRUCT[bk]) break;
+        if (!STRUCT[bk] || (typeof BUILD_ORDER !== 'undefined' && !BUILD_ORDER.includes(bk)) || (typeof bldAllowed === 'function' && !bldAllowed(fac, bk))) {
+          log(0, `${(T.F && T.F.name) || fac} cannot build ${(STRUCT[bk] && STRUCT[bk].name) || bk}.`, 'w');
+          break;
+        }
         const bCnt = Math.min(5, cnt), bCols = Math.ceil(Math.sqrt(bCnt));
         const sp = Math.max(70, (STRUCT[bk].size || 56) + 22);
         let placed = 0;
@@ -1063,7 +1069,11 @@ function t10Act(team, a) {
         if (placed && tTm === 1) G._sbNoAuto = 1;
         break;
       }
-      if (!BASE[a.k]) break;
+      const noHarv = G.battle && !G.camp && !G.noTe && typeof ECON_TERR !== 'undefined' && !ECON_TERR.startingFob.harvestersEnabled;
+      if (!BASE[a.k] || (noHarv && a.k === 'harv') || (typeof allUnits === 'function' && !allUnits(fac).includes(a.k))) {
+        log(0, `${(T.F && T.F.name) || fac} cannot spawn ${(BASE[a.k] && BASE[a.k].name) || a.k}.`, 'w');
+        break;
+      }
       const dom = BASE[a.k].dom || 'ground';
       if (dom === 'naval' && !nearestPassXY('naval', tx, ty)) {
         log(0, 'This map has no water for naval units.', 'w');
