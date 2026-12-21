@@ -4,7 +4,7 @@
    all T.* fields are plain JSON primitives auto-saved by ckEncode/ckRestore. */
 
 const FST_CD=60,MOM_DUR=20,MOM_MAX=100;
-const FFL_BLOC={IR:'RES',RS:'RES',DW:'RES',RV:'RES',OB:'RES',RU:'EUR',CN:'EUR',KP:'EUR',US:'WST',IL:'WST',UA:'WST',IN:'WST',TR:'MEC',SA:'MEC',PK:'MEC'};
+const FFL_BLOC={IR:'RES',RS:'RES',DW:'RES',RV:'RES',OB:'RES',RU:'EUR',CN:'EUR',KP:'EUR',US:'WST',GB:'WST',FR:'WST',DE:'WST',IL:'WST',UA:'WST',IN:'WST',JP:'WST',KR:'WST',TR:'MEC',SA:'MEC',AE:'MEC',EG:'MEC',PK:'MEC'};
 
 // Two balanced, trade-off HQ Command Stances per playable nation (22 nations)
 const FSTANCES={
