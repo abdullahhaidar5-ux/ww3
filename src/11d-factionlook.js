@@ -99,8 +99,14 @@ function _flkKitGeo(fac,cls,rank,mod,inv,col){
     if(cls==='tank'){
       for(const s of [-1,1]){B.box(2.2,.8,.22,2.5,8.4,s*6.6,tri);B.box(2.5,.28,.24,2.5,7.85,s*6.6,ins);}
       B.cyl(.52,.52,.45,8,12.5,9.1,0,rt>=3?'#d8b248':'#dad4c4',0,0,Math.PI/2);
+      // CoH3 veteran stowage: rear bustle canvas bedroll, strapped jerry cans & spare track bar
+      B.cyl(.65,.65,4.2,8,-9.2,8.4,0,'#7b7454',Math.PI/2,0,0);
+      B.box(.85,1.25,.55,-8.8,7.9,2.8,'#4f563e');B.box(.85,1.25,.55,-8.8,7.9,3.5,'#4a5039');
+      B.box(3.4,.55,.85,6.8,6.2,0,'#2e2f2b');
     }else{
       for(const s of [-1,1])B.box(2.0,.72,.22,-1.0,6.2,s*7.4,tri);
+      B.cyl(.55,.55,3.2,8,-7.4,6.4,0,'#756e50',Math.PI/2,0,0);
+      B.box(.75,1.15,.50,-7.0,5.8,2.2,'#4f563e');
     }
     any=true;
   }

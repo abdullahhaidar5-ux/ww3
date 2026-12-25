@@ -50,7 +50,28 @@ function resize(){const r=cv.getBoundingClientRect();CV_RECT=r;const rawDpr=wind
   /* nothing changed (a layout observer firing at the same size): keep the drawing buffers instead of reallocating them (one long frame each time) */
   if(R3&&_RSZ.r3===R3&&_RSZ.w===VW&&_RSZ.h===VH&&_RSZ.d===dpr&&_RSZ.lv===QUAL.lv&&_RSZ.g===_rg&&_RSZ.rt===POST.rt&&hud.width===Math.round(VW*hdpr)&&hud.height===Math.round(VH*hdpr))return;
   if(R3){R3.setPixelRatio(dpr);R3.setSize(VW,VH,false);if(POST.rt)sizePost();CAM.aspect=VW/VH;CAM.updateProjectionMatrix();_RSZ.r3=R3;_RSZ.w=VW;_RSZ.h=VH;_RSZ.d=dpr;_RSZ.lv=QUAL.lv;_RSZ.g=_rg;_RSZ.rt=POST.rt;}
-  {const hw=Math.round(VW*hdpr),hh=Math.round(VH*hdpr);if(hud.width!==hw)hud.width=hw;if(hud.height!==hh)hud.height=hh;}}
+  {const hw=Math.round(VW*hdpr),hh=Math.round(VH*hdpr);if(hud.width!==hw)hud.width=hw;if(hud.height!==hh)hud.height=hh;}
+  scaleBarTick(true);}
+const _SCB={el:null,bar:null,mid:null,end:null,key:''},_SCB_STEPS=[20,40,50,100,200,400,500,1000,2000];
+function scaleBarTick(force){
+  if(typeof document==='undefined'||!document.body)return;
+  if(!_SCB.el){
+    const el=document.createElement('div');el.id='mapScale';el.setAttribute('aria-hidden','true');
+    el.innerHTML='<div class="msLbl"><span>0</span><span class="msM">50m</span><span class="msE">100m</span></div><div class="msBar"><i></i><i></i></div>';
+    document.body.appendChild(el);
+    _SCB.el=el;_SCB.bar=el.querySelector('.msBar');_SCB.mid=el.querySelector('.msM');_SCB.end=el.querySelector('.msE');
+  }
+  const pxPerM=(PPU||1)*2;
+  if(!(pxPerM>0))return;
+  let fullM=200;
+  for(let i=0;i<_SCB_STEPS.length;i++){const w=_SCB_STEPS[i]*pxPerM;if(w>=84&&w<=184){fullM=_SCB_STEPS[i];break;}if(w>184){fullM=i?_SCB_STEPS[i-1]:_SCB_STEPS[0];break;}fullM=_SCB_STEPS[i];}
+  const barPx=Math.max(48,Math.min(200,Math.round(fullM*pxPerM)));
+  const k=barPx+'|'+fullM;
+  if(!force&&_SCB.key===k)return;
+  _SCB.key=k;_SCB.bar.style.width=barPx+'px';
+  const fmt=m=>m>=1000?(m%1000?((m/1000).toFixed(1)+'km'):(m/1000+'km')):(m+'m');
+  _SCB.mid.textContent=fmt(fullM/2);_SCB.end.textContent=fmt(fullM);
+}
 // the player can pull the camera higher (ZMAX) and tilt it (cam.tilt: Shift+wheel, Page Up/Down, two fingers up/down) - Abdullah 2026-10-29
 const ZMIN=90;const ZMAX=3400;function zmax(){try{return Math.max(ZMAX,Math.min(6200,Math.round(MAPW*.55)));}catch(e){return ZMAX;}}function tiltBy(v){cam.tilt=Math.max(-.75,Math.min(1.3,(cam.tilt||0)+v));}
 const CAMK={x:0,y:0,vx:0,vy:0};function camKick(dx,dy,s){if(!s)return;const len=Math.hypot(dx,dy);if(len<1e-4)return;const cs=Math.min(4.5,Math.abs(s))*(s<0?-1:1);CAMK.vx=Math.max(-24,Math.min(24,CAMK.vx+(dx/len)*cs*2.2));CAMK.vy=Math.max(-24,Math.min(24,CAMK.vy+(dy/len)*cs*2.2));}
@@ -84,10 +105,10 @@ function camTick(dt){if(CAMI.on){CAMI.t+=dt;const k=Math.min(1,CAMI.t/CAMI.d),e=
 const _swV=new THREE.Vector2(),_swO=new THREE.Vector3(),_hudP={x:0,y:0,z:0},_hudP2={x:0,y:0,z:0};
 function civUnder(sx,sy,w){if(!G.civ||!G.civ.length)return null;
   if(G.civAt&&CAM){_swV.set(sx/VW*2-1,-(sy/VH)*2+1);RAY.setFromCamera(_swV,CAM);const o=RAY.ray.origin,d=RAY.ray.direction;
-    if(d.y<-1e-4){const t0=Math.max(0,(150-o.y)/d.y),t1=Math.max(t0,(-20-o.y)/d.y),dt=(t1-t0)/18;
+    if(d.y<-1e-4){const t0=Math.max(0,(260-o.y)/d.y),t1=Math.max(t0,(-20-o.y)/d.y),dt=(t1-t0)/18;
       for(let i=0;i<=18;i++){const t=t0+dt*i,px=o.x+d.x*t,py=o.y+d.y*t,pz=o.z+d.z*t;
         if(px<0||pz<0||px>=MAPW||pz>=MAPH)continue;const c=civAtXY(px,pz);
-        if(c&&py<=groundH(c.x,c.y)+(c.h||18)+2&&Math.abs(px-c.x)<=c.w*.55+4&&Math.abs(pz-c.y)<=c.d*.55+4)return c;}}}
+        if(c&&py<=groundH(c.x,c.y)+Math.max(c.h||18,typeof tlVisH==='function'?tlVisH(c):(c.h||18)*2.25)+4&&Math.abs(px-c.x)<=c.w*.55+4&&Math.abs(pz-c.y)<=c.d*.55+4)return c;}}}
   return w?civAtXY(w.x,w.y):null;}
 // the ground point under a screen pixel. orderfeel 2026-11-13: it used to hit a flat plane at height 0, so on raised ground a
 // click (and its order marker) landed well beyond the cursor; now it walks the ray down onto the real terrain height
@@ -1002,7 +1023,7 @@ function drawMini(){const W=mm.width,H=mm.height,sx=W/MAPW,sy=H/MAPH,now=perform
   c.font='600 9px IBM Plex Mono, monospace';const txt=drawMini._grid+'CONTACTS '+vis2;const tw=drawMini._ltxt===txt?drawMini._ltw:(drawMini._ltxt=txt,drawMini._ltw=c.measureText(txt).width);c.fillStyle='rgba(5,8,7,.75)';c.fillRect(W-tw-10,H-15,tw+8,13);c.fillStyle='#bfe9cd';c.textBaseline='alphabetic';c.fillText(txt,W-tw-6,H-5);}
 let _wqSkip=0;
 function renderFrame(dt){if(!G||!G.terrain||!R3||window.GLLOST)return;const _rf0=performance.now();_rfStart=_rf0;try{tactFxTick(dt);}catch(_){}try{bfFxTick(dt);}catch(_){}try{lgTick3D(dt);}catch(_){}if(G.civDirty&&_rf0-(G.civRb||0)>80){G.civDirty=false;G.civRb=_rf0;try{buildCity(1);}catch(e){console.warn(e);}}try{droneAudio(dt);}catch(_){}if(window.SKY)SKY.material.uniforms.t.value=G.t;if(window.WINDU){WINDU.value=_rf0/1000;{const wk=(G.wx&&G.wx.k)||'clear',tg=wk==='sandstorm'||wk==='blizzard'?1.8:wk==='rain'?1.4:wk==='snow'?1.15:wk==='fog'?.8:1;WINDS.value+=(tg-WINDS.value)*Math.min(1,dt*.5);}}placeCam();syncScene(dt);fxUpdate(dt);try{realTick(dt);}catch(_){}WATER.material.uniforms.t.value=G.t;WATER.material.uniforms.cpos.value.copy(CAM.position);if(SCN.fog){const wu=WATER.material.uniforms;if(wu.fogC)wu.fogC.value.copy(SCN.fog.color);if(wu.fogNF)wu.fogNF.value.set(SCN.fog.near,SCN.fog.far);}
-  renderPost();const _rf1=performance.now(),_rfBusy=_rf1-_rf0>24;if(!FJ.n&&!_rfBusy){try{aarTick();}catch(_){}}if(WRECKQ.length){if((!FJ.n&&!_rfBusy)||_wqSkip>=2){_wqSkip=0;FJ.n++;wreckTick();}else _wqSkip++;}else _wqSkip=0;if(!FJ.n&&!_rfBusy&&typeof scarStep==='function'&&scarStep())FJ.n++;fogT-=dt;if(fogT<=0&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||fogT<-.35)){fogT=.22;FJ.n++;updateFog();}drawHUD();swBanner();{const ma=_rf1-(G.mmT||0),sd=$('side'),mmHid=!!(sd&&sd.classList.contains('min'));if(!mmHid&&ma>=70&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||ma>=180)){G.mmT=_rf1;FJ.n++;drawMini();}}}  // minimap at ~14 Hz, skipped when bar is minimized, staggered off AO frames and periodic jobs (FJ)
+  renderPost();const _rf1=performance.now(),_rfBusy=_rf1-_rf0>24;if(!FJ.n&&!_rfBusy){try{aarTick();}catch(_){}}if(WRECKQ.length){if((!FJ.n&&!_rfBusy)||_wqSkip>=2){_wqSkip=0;FJ.n++;wreckTick();}else _wqSkip++;}else _wqSkip=0;if(!FJ.n&&!_rfBusy&&typeof scarStep==='function'&&scarStep())FJ.n++;fogT-=dt;if(fogT<=0&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||fogT<-.35)){fogT=.22;FJ.n++;updateFog();}drawHUD();swBanner();scaleBarTick(false);{const ma=_rf1-(G.mmT||0),sd=$('side'),mmHid=!!(sd&&sd.classList.contains('min'));if(!mmHid&&ma>=70&&((!POST._aoRan&&!_rfBusy&&!FJ.n)||ma>=180)){G.mmT=_rf1;FJ.n++;drawMini();}}}  // minimap at ~14 Hz, skipped when bar is minimized, staggered off AO frames and periodic jobs (FJ)
 
 
 /* minimap icon of a capturable tech building (distinct unmistakable symbols: red/white medical cross, yellow lightning bolt, rock peak, gem diamond) */

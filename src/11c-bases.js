@@ -83,6 +83,9 @@ function baseYard(e,o,P,RR,gate,BP){
       if(k==='hq'||k==='factory'){B.cyl(.5,.78,16,7,-RR*.55,8,-RR+5,'#7d786a');B.sph(1.15,-RR*.55,16.5,-RR+5,'#ff8c24');}
     }
     B.box(gate*2+8,.26,10,0,.13,RR+3.5,isGulf?'#b8b0a0':isRV?'#6d6a62':'#9a8e76');
+    // CoH3 grounded sandbag fighting bay + ammo crate pallet beside gate
+    B.box(5.4,1.2,1.5,-gate-4.2,.6,RR+7.4,'#9c8c6c');B.box(4.6,1.0,1.25,-gate-4.2,1.65,RR+7.4,'#8a7c5e');
+    B.box(3.4,.35,2.4,gate+3.8,.18,RR+8.2,'#9c7a48');B.box(1.5,1.1,1.5,gate+3.0,.9,RR+8.2,'#5e6440');B.box(1.4,1.0,1.4,gate+4.6,.85,RR+8.2,'#6e6646');
     const m=mesh(B.geo());m.userData.pid=-1;P.add(m);return true;
   }
   if(BP.style==='soviet'){
@@ -156,6 +159,10 @@ function baseYard(e,o,P,RR,gate,BP){
       B.box(10,1.0,4,-RR*.5,6.2,-RR+4,'#284b6e',.24,0,0);
     }
     B.box(gate*2+10,.3,12,0,.15,RR+4,'#8d8e88');
+    // CoH3 concrete Jersey blocks + stacked olive ammo crates & fuel drums at gate apron
+    B.box(4.8,1.3,1.2,-gate-3.8,.65,RR+7.8,'#9d9e96');B.box(4.4,.45,.65,-gate-3.8,1.45,RR+7.8,'#b0b1a8');
+    B.box(3.2,.3,2.2,gate+3.8,.15,RR+8.4,'#6d654e');B.box(1.5,1.0,1.4,gate+3.1,.8,RR+8.4,'#4d583c');
+    B.cyl(.95,.95,2.2,8,gate+4.8,1.1,RR+8.2,'#4a5842');
     if(k==='factory'||k==='hq'){
       B.box(8,4.4,6,RR*.45,2.2,-RR+4,pan);
       B.box(8.8,isCN?.9:.6,6.8,RR*.45,4.6,-RR+4,isCN?'#2f523a':isIN?'#8c9296':jt);
@@ -235,6 +242,8 @@ function baseYard(e,o,P,RR,gate,BP){
     for(const [fx,fz] of [[-RR,-RR],[RR,-RR],[-RR,RR],[RR,RR],[0,-RR]]){B.cyl(.22,.35,16,6,fx,8,fz,'#8a9094');B.box(3.4,.5,1,fx,16.2,fz,'#3d4144');B.box(3,.2,.8,fx,15.9,fz,isIL?'#f8fbff':'#dceeff');}
     B.cyl(.18,.18,7,5,-gate-4,3.5,RR+3,post);B.box(1.3,.9,.9,-gate-4,7.2,RR+3,'#2c2f31');
     B.box(gate*2+22,.25,16,-gate*.2,.12,RR+11,'#7b7e80');for(let i=0;i<7;i++)B.box(.35,.1,8,-gate-10+i*5,.3,RR+13,isUS||isAs?'#e6c22e':'#f0f0ea');
+    B.box(4.8,1.1,1.5,-gate-7.2,.6,RR+1.5,'#8b846e');B.box(1.5,1.1,3.8,-gate-9.6,.6,RR+.2,'#827b66');B.box(4.2,1.0,1.4,-gate-7.2,1.5,RR+1.5,'#928b74');
+    B.box(3.4,.35,2.4,-gate-6.4,.18,RR-2.2,'#6b553a');B.box(1.4,1.1,1.4,-gate-7.2,.9,RR-2.2,'#4f5a3e');B.box(1.4,1.1,1.4,-gate-5.6,.9,RR-2.2,'#8c7d58');B.box(.7,.95,.45,-gate-6.6,.83,RR-3.1,'#6d3428');B.box(.7,.95,.45,-gate-5.7,.83,RR-3.1,'#4d5444');
     if(k==='factory'||k==='hq'){for(let i=0;i<3;i++)B.box(7,3.2,3,RR*.5+i*.2,1.6+i*3.2,-RR+2,isTR?['#4a4e52','#c81428','#cfc3ac'][i]:isIL?['#dfd6c0','#c9c0aa','#1e5cb3'][i]:isAs?['#cfd4d8','#3d5d7a','#98a2aa'][i]:['#7a8f6e','#8d6e52','#6f7f8d'][i]);}
   }
   const m=mesh(B.geo());m.userData.pid=-1;P.add(m);return true;}

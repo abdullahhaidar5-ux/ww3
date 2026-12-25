@@ -24,11 +24,18 @@ function tlShade(c,f){const o=new THREE.Color(c);o.multiplyScalar(f);return '#'+
 // stage-1 builder for one Middle Eastern town building. B = detail mesh, W = wall mesh (with the window shader), BT = shader attributes.
 // Returns true when handled. mosque = this building becomes the town's mosque.
 const TL_LEB_WALL=['#f0ece3','#e8e1d3','#e2dac9','#ece8de','#d9d0be'];
+function tlVisH(b){
+  const tier=b.tier||(b.ham?'village':b.h>=28?'city':'town');
+  if(tier==='city'&&(b.h>=24||b.core>.45))return Math.min(118,Math.max(62,b.h*2.25));
+  if(tier==='city'||tier==='town')return Math.min(62,Math.max(30,b.h*1.85));
+  if(tier==='suburb')return Math.max(14,b.h*1.45);
+  return Math.max(9.5,b.h*1.32);
+}
 function tlMEBuilding(B,W,BT,b,P,g,mosque,shia){
   const tier=b.tier||(b.ham?'village':b.h>=28?'city':'town');
   const isCity=tier==='city',isSub=tier==='suburb',isVil=tier==='village'||!!b.ham;
   const R=mulberry(((b.x*13)^(b.y*7))|0),low=b.h<14||isSub||isVil,small=b.w<22;
-  let w=b.w*.95,dd=b.d*.95,h=b.h;const f=(R()*4)|0,yaw=(R()-.5)*.16+f*Math.PI/2;
+  let w=b.w*.95,dd=b.d*.95,h=tlVisH(b);const f=(R()*4)|0,yaw=(R()-.5)*.16+f*Math.PI/2;
   let col=b.style==='lebanon'?TL_LEB_WALL[(R()*TL_LEB_WALL.length)|0]:P[Math.floor(b.v*P.length)%P.length];
   if(b.style!=='yemen'&&b.style!=='lebanon'&&R()<.6)col=TL_PLASTER[(R()*TL_PLASTER.length)|0];
   const cs=Math.cos(yaw),sn=Math.sin(yaw),X=(lx,lz)=>b.x+lx*cs+lz*sn,Z=(lx,lz)=>b.y-lx*sn+lz*cs;
@@ -116,11 +123,13 @@ function tlMEBuilding(B,W,BT,b,P,g,mosque,shia){
     for(const s of[-1,0,1])bx(.2,1.25,.2,bxx+s*(bw*.44),by+.68,dd/2+1.7,'#2c2e30');
     bx(2.4,3.4,.35,bxx,by+1.8,dd/2+.08,'#2c2e30');
   }else if(!isVil&&h>=15&&R()<.7){
-    const lvls=isCity&&h>=28?[10.2,20.2]:[h>=25&&R()<.5?20:10.2];
-    for(let li=0;li<lvls.length;li++){const by=g+lvls[li],bxx=(R()-.5)*w*.35;
+    const lvls=isCity&&h>=46?[10.2,22.2,34.2]:isCity&&h>=28?[10.2,20.2]:[h>=25&&R()<.5?20:10.2];
+    for(let li=0;li<lvls.length;li++){if(lvls[li]>h-6)continue;const by=g+lvls[li],bxx=(R()-.5)*w*.35;
       bx(7,.5,2.4,bxx,by,dd/2+1.2,tlShade(col,1.1));for(const s of[-1,0,1])bx(.3,1.2,.3,bxx+s*3.2,by+.9,dd/2+2.3,'#2c2c2a');bx(7,.25,.3,bxx,by+1.5,dd/2+2.3,'#2c2c2a');
       bx(3.2,4.4,.4,bxx,by+2.4,dd/2+.1,ac);}
   }
+  // street-level sandbag cover / low stone retaining trim on contested city/town front edges
+  if(!isVil&&R()<.35){const sx=(R()<.5?-1:1)*w*.24;bx(4.8,1.1,1.3,sx,g+1.4,dd/2+2.1,'#96886a');bx(3.8,.85,1.1,sx+(R()-.5)*.8,g+2.2,dd/2+2.1,'#84775c');}
   // wall-mounted AC units and a drain pipe on non-village buildings
   if(!isVil){const n=(R()*3)|0;for(let k=0;k<n;k++){const wy=g+5+((R()*Math.max(1,Math.floor(h/10)))|0)*10;bx(2.2,1.5,1.2,(R()<.5?-1:1)*(w/2-3-R()*6),wy,-dd/2-.6,'#cfcfca');}
     if(R()<.7)cy(.25,h,w/2+.35,g+h/2,-dd/2+2,'#6f6f69',false);}
@@ -270,6 +279,16 @@ function tlStreets(B,c){
       if(!ok(px,py))continue;
       drawCar(px,py,groundH(px,py),a+Math.PI/2,carPal[(R()*carPal.length)|0],true);
     }
+    if(isGreen){
+      const nh=2+(R()<.5?1:0);
+      for(let k=0;k<nh;k++){
+        const a=k*Math.PI*2/nh+.3+R()*.6,r=Math.max(30,c.r*(.56+R()*.28));
+        const hx=c.x+Math.cos(a)*r,hy=c.y+Math.sin(a)*r;
+        if(!ok(hx,hy))continue;const g=groundH(hx,hy),hl=12+R()*8,yw=a+Math.PI/2;
+        tlPut(B,TL.box,hl,1.1,1.6,hx,g+.55,hy,'#8c8578',yw);
+        tlPut(B,TL.box,hl-.6,2.1,2.2,hx,g+1.8,hy,'#364a28',yw);
+      }
+    }
     return;
   }
 
@@ -332,6 +351,20 @@ function tlStreets(B,c){
       tlPut(B,TL.box,9.5,1.4,1.3,jx,g+.9,jy,'#aaa69c',yaw);
       tlPut(B,TL.box,9.3,.5,.65,jx,g+1.7,jy,'#bcb8ae',yaw);
     }
+    // Sandbag fighting bays near boulevard crossroads approaches
+    for(const [dx,dy,yaw] of [[34,-42,.35],[-34,42,.35]]){
+      const bx=c.x+dx,by=c.y+dy;if(!okRaw(bx,by))continue;const g=groundH(bx,by),cs=Math.cos(yaw),sn=Math.sin(yaw);
+      tlPut(B,TL.box,5.2,1.1,1.3,bx,g+.9,by,'#9c8c6c',yaw);
+      tlPut(B,TL.box,4.4,.95,1.1,bx,g+1.8,by,'#8a7c5e',yaw);
+      tlPut(B,TL.box,1.3,1.1,2.8,bx+cs*2.6,g+.9,by-sn*2.6,'#9c8c6c',yaw);
+    }
+    // Burnt-out civilian car wrecks (up to 2)
+    for(let k=0;k<2;k++){
+      const wx=c.x+(k?-42:44)+(R()-.5)*18,wy=c.y+(k?26:-32)+(R()-.5)*16;if(!ok(wx,wy))continue;
+      const g=groundH(wx,wy),yw=R()*3.14,cc=k?'#3d2b22':'#242220',cs=Math.cos(yw),sn=Math.sin(yw);
+      tlPut(B,TL.box,4.6,1.1,2.0,wx,g+.8,wy,cc,yw,0,.08);
+      tlPut(B,TL.box,2.2,.85,1.8,wx-cs*.25,g+1.65,wy+sn*.25,tlShade(cc,.82),yw,0,.08);
+    }
     // Curb-aligned parallel-parked vehicles (up to 8) along 3*CELL avenue curbs
     let cars=0;
     for(let k=0;k<16&&cars<8;k++){
@@ -368,7 +401,21 @@ function tlStreets(B,c){
     if(!ok(x,y))continue;
     drawCar(x,y,groundH(x,y),a+Math.PI/2,carPal[(R()*carPal.length)|0],R()<.3);
   }
+  if(isGreen){
+    const nh=tier==='suburb'?4:3;
+    for(let k=0;k<nh;k++){
+      const a=k*Math.PI*2/nh+.5+R()*.4,r=Math.max(36,c.r*(.62+R()*.22));
+      const hx=c.x+Math.cos(a)*r,hy=c.y+Math.sin(a)*r;
+      if(!ok(hx,hy))continue;const g=groundH(hx,hy),hl=14+R()*10,yw=a+Math.PI/2;
+      tlPut(B,TL.box,hl,1.15,1.6,hx,g+.58,hy,'#8c8578',yw);
+      tlPut(B,TL.box,hl-.6,2.2,2.3,hx,g+1.9,hy,'#364a28',yw);
+    }
+  }
   if(tier==='town'){
+    // Sandbag fighting bay + 1 burnt car wreck near town approach
+    {const a=R()*6.28,r=Math.min(c.r*.58,42),bx=c.x+Math.cos(a)*r,by=c.y+Math.sin(a)*r;
+      if(okRaw(bx,by)){const g=groundH(bx,by),yw=a+1.57;tlPut(B,TL.box,5.0,1.1,1.3,bx,g+.9,by,'#9c8c6c',yw);tlPut(B,TL.box,4.0,.9,1.1,bx,g+1.8,by,'#8a7c5e',yw);}}
+    {const wx=c.x+(R()-.5)*46,wy=c.y+(R()-.5)*46;if(ok(wx,wy)){const g=groundH(wx,wy),yw=R()*3.14,cs=Math.cos(yw),sn=Math.sin(yw);tlPut(B,TL.box,4.5,1.1,2.0,wx,g+.8,wy,'#242220',yw,0,.08);tlPut(B,TL.box,2.1,.85,1.8,wx-cs*.25,g+1.65,wy+sn*.25,'#3d2b22',yw,0,.08);}}
     if(kind==='me'){
       for(let k=0;k<2;k++){
         const x=c.x+(R()-.5)*CELL*2.2,y=c.y+(R()-.5)*CELL*2.2;if(!ok(x,y))continue;const g=groundH(x,y),aw=TL_AWN[(R()*TL_AWN.length)|0];
@@ -403,7 +450,7 @@ function tlOtherBuilding(B,W,BT,b,P,g,church,kind){
   const k=TL_KIND[b.style],snow=b.style==='russia'||G.map.theme==='snow';
   const tier=b.tier||(b.ham?'village':b.h>=28?'city':'town');
   if(k==='eu'&&(b.h>24||(tier==='city'&&b.h>=24)))return false;                      // tall urban blocks use downtown towers
-  const R=mulberry(((b.x*13)^(b.y*7))|0),f=(R()*4)|0,yaw=(R()-.5)*.14+f*Math.PI/2,w=b.w*.94,dd=b.d*.94,h=b.h;
+  const R=mulberry(((b.x*13)^(b.y*7))|0),f=(R()*4)|0,yaw=(R()-.5)*.14+f*Math.PI/2,w=b.w*.94,dd=b.d*.94,h=typeof tlVisH==='function'?tlVisH(b):b.h;
   const cs=Math.cos(yaw),sn=Math.sin(yaw),X=(lx,lz)=>b.x+lx*cs+lz*sn,Z=(lx,lz)=>b.y-lx*sn+lz*cs;
   const pt=(g_,sx,sy,sz,lx,y,lz,c,tilt=0,roll=0,ry=0)=>tlPut(B,g_,sx,sy,sz,X(lx,lz),y,Z(lx,lz),c,yaw+ry,tilt,roll),bx=(sw,sh,sd,lx,y,lz,c,tilt=0)=>pt(TL.box,sw,sh,sd,lx,y,lz,c,tilt);
   let col=P[Math.floor(b.v*P.length)%P.length];if(k==='eu')col=TL_PLEU[(R()*TL_PLEU.length)|0];
@@ -426,6 +473,32 @@ function tlOtherBuilding(B,W,BT,b,P,g,church,kind){
     bx(3,3,.4,0,g+h+9,tz+4.1,'#f4f0e2');bx(3.6,5.5,.4,0,g+3.2,tz+4.1,'#3a2c20');return true;}
   const hasWing=(tier==='suburb'||tier==='village')&&Math.max(w,dd)>=14&&R()<.40;
   if(k==='eu'){
+    if((tier==='city'||tier==='town')&&(b.core||0)<.38&&R()<.34){      // CoH3 red-brick industrial / factory complex
+      const brickPal=['#8c4a3a','#7b3f32','#965442','#6e3a2f'];col=brickPal[(R()*brickPal.length)|0];
+      const fh=Math.min(28,Math.max(13,h*.72));
+      bx(w+4.2,.5,dd+4.2,0,g+1.25,0,'#6e6f6a');                        // concrete loading apron
+      wall(w,fh,dd,0,g,0,5.2);bx(w+.5,1.6,dd+.5,0,g+1.5,0,'#5d5952');
+      const bays=Math.max(2,Math.min(3,(w/9)|0));
+      for(let bi=0;bi<bays;bi++)bx(Math.min(5.2,w/(bays+1.1)),4.8,.45,-w*.3+bi*(w*.6/Math.max(1,bays-1)),g+3.4,dd/2+.22,'#2c3034');
+      tlGable(pt,w,dd,g+fh,Math.min(5.2,Math.min(w,dd)*.24),'#3b4147',col,snow);
+      const sh=fh*1.18+10,sx=-w*.34,sz=-dd*.34;
+      pt(TL.cyl,1.4,sh,1.4,sx,g+sh/2,sz,'#7a3e31');pt(TL.cyl,1.65,2.4,1.65,sx,g+sh-.8,sz,'#272625');
+      return true;}
+    if((tier==='city'||tier==='town')&&w>=20&&dd>=20){                 // CoH3 perimeter courtyard apartment block
+      const th=Math.max(4.6,Math.min(w,dd)*.28),fh=Math.min(34,Math.max(18,h*.78)),tile=snow?'#4f4440':TL_TILE[(R()*TL_TILE.length)|0];
+      bx(w-th*1.4,.45,dd-th*1.4,0,g+1.22,0,'#7d7b73');                 // paved inner courtyard
+      const sideD=Math.max(2,dd-th*2);
+      wall(w,fh,th,0,g,-(dd-th)/2,2);wall(w,fh,th,0,g,(dd-th)/2,2);
+      wall(th,fh,sideD,-(w-th)/2,g,0,2);wall(th,fh,sideD,(w-th)/2,g,0,2);
+      bx(w+.4,1.4,th+.4,0,g+1.4,-(dd-th)/2,tlShade(col,.62));bx(w+.4,1.4,th+.4,0,g+1.4,(dd-th)/2,tlShade(col,.62));
+      bx(th+.4,1.4,sideD,0-(w-th)/2,g+1.4,0,tlShade(col,.62));bx(th+.4,1.4,sideD,(w-th)/2,g+1.4,0,tlShade(col,.62));
+      const rh=Math.max(3.6,th*.52);
+      tlGable(pt,w,th,g+fh,rh,tile,col,snow);                          // pitched roofs along opposite wings
+      bx(w+.8,1.2,th+.8,0,g+fh+.5,-(dd-th)/2,tile);bx(w+.8,1.2,th+.8,0,g+fh+.5,(dd-th)/2,tile);
+      bx(th+.8,1.2,sideD,-(w-th)/2,g+fh+.5,0,tile);bx(th+.8,1.2,sideD,(w-th)/2,g+fh+.5,0,tile);
+      bx(1.8,rh*.7+3,1.8,(R()-.5)*w*.35,g+fh+rh*.35+1.5,(dd-th)/2,'#7b483a');
+      tlTree(B,X(0,0),Z(0,0),g+1.2,R,snow);
+      return true;}
     wall(w,h,dd,0,g,0,2);bx(w+.4,1.4,dd+.4,0,g+1.4,0,tlShade(col,.62));                     // stone plinth
     const rh=Math.max(tier==='village'?3.6:4.5,Math.min(w,dd)*(snow?.5:tier==='village'?.42:.38)),tile=snow?'#4f4440':TL_TILE[(R()*TL_TILE.length)|0];
     const rz=tlGable(pt,w,dd,g+h,rh,tile,col,snow);
@@ -440,7 +513,7 @@ function tlOtherBuilding(B,W,BT,b,P,g,church,kind){
     return true;}
   // Korea / East Asia: suburbs/villages get residential homes & yards (no signs); urban towers get roof clutter and shop signs
   wall(w,h,dd,0,g,0,0);bx(w+.4,1.4,dd+.4,0,g+1.3,0,tlShade(col,.62));
-  if(tier==='suburb'||tier==='village'||h<26){const sq=Math.abs(w-dd)<5,tile=b.style==='korea'||b.style==='japan'?'#46525c':'#544842';
+  if(tier==='suburb'||tier==='village'||b.h<26){const sq=Math.abs(w-dd)<5,tile=b.style==='korea'||b.style==='japan'?'#46525c':'#544842';
     if(sq){bx(w+2.4,.6,dd+2.4,0,g+h+.3,0,tile);pt(TL.cone4,(w+1.6)/1.414,Math.min(w,dd)*.34,(dd+1.6)/1.414,0,g+h+Math.min(w,dd)*.17+.6,0,tile,0,0,Math.PI/4);}
     else tlGable(pt,w,dd,g+h,Math.min(w,dd)*(tier==='village'?.36:.3),tile,col,snow);
     if(hasWing){const s=R()<.5?-1:1,ww=w*.46,wd=dd*.48,wh=Math.max(4.6,h*.72),wx=s*w*.35;bx(ww+1,6,wd+1,wx,g-1.8,0,'#8d887d');wall(ww,wh,wd,wx,g,0,0);tlGable(pt,ww,wd,g+wh,Math.min(ww,wd)*.30,tile,col,snow);}
@@ -590,6 +663,8 @@ function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;retu
     B.box(7,5,5,-26,4,26,'#5f6b4f');B.box(5,1,5,-26,6.8,26,dk);B.cyl(.6,.6,5,6,-24,8.8,27,'#55595c');B.cyl(2.8,2.8,2,10,-12,3,26,'#6d6f6c');   // generator and fuel drum
     for(let i=0;i<5;i++)B.box(2.6,1.8,2.6,26+i*3.2,2.5,24,'#7d8a6b');for(let i=0;i<3;i++)B.box(2.6,1.8,2.6,28+i*3.2,4.3,24,'#8b9677');   // supply crates
     for(const sx of [-34,34])B.box(.5,3,48,sx,2,0,'#6a6658');
+    B.box(5.4,1.1,1.4,18,2.1,21,'#8b846e');B.box(4.8,1.0,1.3,18,3.1,21,'#948d76');B.box(1.4,1.1,4.2,21.2,2.1,19.4,'#827b66'); // CoH3 entrance sandbags
+    B.cyl(.85,.85,1.8,8,-20,2.5,24,'#6d382a');B.cyl(.85,.85,1.8,8,-18,2.5,24,'#4a5343');
   }else if(k==='quarry'){
     B.box(84,1.4,70,0,.5,0,gv);                                                                                      // gravel floor
     for(let t=0;t<4;t++){const y=3.5+t*7,w=60-t*8,d=14-t*1.2;B.box(w,7,d,-4-t*3,y,-26+t*3,t%2?rk:rk2);B.box(w-2,.9,d+.6,-4-t*3,y+3.7,-26+t*3,'#b8b09a');}   // stepped cut rock faces (benches)
@@ -602,6 +677,8 @@ function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;retu
     B.box(10,2,5,-4,2.5,-6,'#c9a227');B.box(5,.8,.8,2,6,-6,'#55595c',0,0,.7);B.box(3,1.6,2,6,7.6,-6,'#55595c');       // excavator
     B.box(8,4,5,-34,3.8,24,'#8d8a80');B.box(8.6,.9,5.6,-34,6.2,24,'#6f6c63');                                          // site cabin
     B.box(1.4,20,1.4,-36,10,-30,'#55595c');
+    for(const bx_ of [-8,0,8])B.box(4.6,1.5,1.1,bx_,1.9,31,'#8f8d84');                                                // CoH3 concrete Jersey blocks
+    B.box(4.8,1.1,1.4,-27,1.7,21,'#8b846e');B.box(4.2,1.0,1.3,-27,2.7,21,'#948d76');B.cyl(.8,.8,1.8,8,-24,2.1,24,'#6d382a');B.cyl(.8,.8,1.8,8,-22,2.1,24,'#4d5444');
   }else{
     B.box(76,1.4,66,0,.5,0,'#6f6a5c');                                                                                // trampled spoil ground
     B.box(1.8,36,1.8,-8,18,-4,'#4b5056',0,0,.18);B.box(1.8,36,1.8,-2,18,-4,'#4b5056',0,0,-.18);B.box(1.8,36,1.8,-8,18,4,'#4b5056',0,0,.18);B.box(1.8,36,1.8,-2,18,4,'#4b5056',0,0,-.18);   // headframe legs
@@ -614,6 +691,8 @@ function techObj(o){const k=o.tb;if(k==='plant'){const r=plantObj(o);r.tb=1;retu
     B.box(5,2.4,3.2,4,3.2,21.5,'#8c4a2a');B.box(5,2.4,3.2,12,3.2,21.5,'#8c4a2a');B.box(5,2.4,3.2,20,3.2,21.5,'#7a3e22');                  // ore carts
     for(const x of [2,6,10,14,18,22])B.cyl(.7,.7,.5,8,x,1.9,19.3,dk,Math.PI/2);
     B.box(.6,18,.6,-36,9,-30,'#55595c');B.box(5,2.2,3.6,-30,3.2,24,'#6a6a5a');B.box(3,2,3,-26,3,28,'#7d8a6b');
+    B.box(5.0,1.1,1.4,-24,1.7,9.2,'#8b846e');B.box(4.4,1.0,1.3,-24,2.7,9.2,'#948d76');B.box(4.4,1.5,1.1,-16,1.9,9.2,'#8d8b82');
+    B.cyl(.8,.8,1.8,8,-19,2.1,12.2,'#6d382a');B.cyl(.8,.8,1.8,8,-17,2.1,12.2,'#4b5344');
   }
   B.cyl(.4,.4,26,6,-41,13,k==='quarry'?-26:-28,'#8a8a84');                                                            // baked flagpole (saves 2 draw calls per building)
   geo=TL_TECH_G[k]=_tlKeep(B.geo());}
@@ -632,6 +711,8 @@ function plantObj(o){const grp=new THREE.Group();
   for(const z of [14,19,24]){B.box(4,5,4,18+((z*7)%5),3.5,z-12,dk);B.box(.8,6,.8,22,6,z-12,'#55595c');}   // transformers
   for(const x of [26,-30]){B.box(1.2,30,1.2,x,15,22,'#55595c',0,0,.16);B.box(1.2,30,1.2,x,15,26,'#55595c',0,0,-.16);B.box(1.4,1.4,10,x,26,24,'#55595c');B.box(1.4,1.4,10,x,22,24,'#55595c');}
   for(const sx of [-31,31])B.box(.5,4,48,sx,2,0,'#44484b');for(const sz of [-24,24])B.box(62,4,.5,0,2,sz,'#44484b');   // fence
+  B.box(5.4,1.1,1.4,-10,2.55,20.5,'#8b846e');B.box(4.8,1.0,1.3,-10,3.55,20.5,'#948d76');B.box(1.4,1.1,3.6,-13,2.55,19,'#827b66'); // CoH3 gate cover
+  B.box(4.6,1.5,1.1,-2,2.75,21.2,'#8f8d84');B.box(4.6,1.5,1.1,3.2,2.75,21.2,'#88867d');B.cyl(.85,.85,1.8,8,7.4,2.9,20,'#6d382a');B.cyl(.85,.85,1.8,8,9.4,2.9,20,'#4d5444');
   B.cyl(.4,.4,24,6,-41,12,-28,'#8a8a84');                           // baked flagpole (saves 2 draw calls per plant)
   geo=TL_TECH_G.plant=_tlKeep(B.geo());}
   const base=mesh(geo);base.castShadow=true;base.receiveShadow=true;base.updateMatrix();base.matrixAutoUpdate=false;grp.add(base);

@@ -87,7 +87,7 @@ function initPost(){try{
         vec3 W3=(cw*vec4(P,1.)).xyz;vec2 fu=vec2(W3.x/mapS.x,1.-W3.z/mapS.y);float fg=(fu.x<0.||fu.x>1.||fu.y<0.||fu.y>1.)?1.:texture2D(fogT,fu).r;vec2 w=W3.xz*.00032+vec2(tt*.004,tt*.0016);float n=vn(w)*.75+vn(w*2.1+3.1)*.25;float cl=1.-.15*cloudK*smoothstep(.3,.95,n);
         gl_FragColor=vec4(ao,cl,fg,clamp((negZ/2500.)*(1.12-clamp(W3.y/260.,0.,.42)),0.,1.));}`});
   POST.ovr=new THREE.MeshBasicMaterial({colorWrite:false});
-  POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aaK={value:1};POST.mFinal.uniforms.aoK={value:.65};POST.mFinal.uniforms.fogK={value:0};
+  POST.mFinal.uniforms.ao={value:null};POST.mFinal.uniforms.aaK={value:1};POST.mFinal.uniforms.aoK={value:.72};POST.mFinal.uniforms.fogK={value:0};
   return true;}catch(e){POST.on=false;return false;}}
 const POST_FX={bx:.5,by:.5,br:0,bs:0,bt:0,bd:.65,conc:0,_lt:0};
 function postBlast(wx,wy,wr,str){if(typeof CAM==='undefined'||!CAM||typeof TMP==='undefined')return;const gh=typeof groundH==='function'?groundH(wx,wy):0;TMP.set(wx,gh,wy).project(CAM);if(TMP.z>1)return;const u=TMP.x*.5+.5,v=TMP.y*.5+.5;if(u<-.25||u>1.25||v<-.25||v>1.25)return;const s=Math.min(.65,Math.max(.1,str||.35)),cur=POST_FX.bs*Math.max(0,1-POST_FX.bt/Math.max(.1,POST_FX.bd));if(s>=cur*.55){POST_FX.bx=u;POST_FX.by=v;POST_FX.bt=0;POST_FX.bd=Math.max(.42,Math.min(.8,wr/280));POST_FX.bs=s;}}
@@ -110,7 +110,7 @@ function sizePost(){const w=Math.max(2,Math.floor(VW*dpr)),h=Math.max(2,Math.flo
 // numbers: v = vignette x, g = extra grain, e = edge-scanline strength, sh = sharpen x, k = contrast, bl = bloom x, hz = distance haze x,
 // s/h = shadow/highlight tint. Same single post chain, same passes: one shader, a few multiplies.
 const LOOKP={a:{n:'Today',wx:null,v:.75,g:0,e:0,sh:1,k:1,bl:1,hz:1,s:[1,1,1],h:[1,1,1]},
-  b:{n:'Cinematic',wx:{sun:'#ffebd2',si:2.94,off:[-920,820,-540],sky:'#9ec2eb',gnd:'#877258',hi:.92,fog:'#ccbba0',fn:1750,ff:6600,expo:1.17,sr:1.8,hor:[.94,.85,.70],zen:[.28,.49,.80],gr:[1.02,1,.96],sat:1,amb:[1.03,1.01,.97]},v:.36,g:.0035,e:0,sh:1.25,k:1.07,bl:.76,hz:.62,s:[.965,.985,1.03],h:[1.03,1.01,.965]},
+  b:{n:'Cinematic',wx:{sun:'#ffebd2',si:3.0,off:[-920,820,-540],sky:'#9ec2eb',gnd:'#877258',hi:.92,fog:'#ccbba0',fn:1750,ff:6600,expo:1.18,sr:1.8,hor:[.94,.85,.70],zen:[.28,.49,.80],gr:[1.02,1,.96],sat:1,amb:[1.03,1.01,.97]},v:.36,g:.0035,e:0,sh:1.35,k:1.09,bl:.76,hz:.56,s:[.955,.985,1.035],h:[1.035,1.01,.955]},
   c:{n:'Drone feed',wx:{sun:'#f4f7ff',si:2.65,off:[-650,1000,-450],sky:'#a2b8d6',gnd:'#6e7278',hi:1.25,fog:'#b5bec8',fn:1700,ff:6400,expo:1.12,sr:1.5,hor:[.7,.77,.85],zen:[.34,.5,.76],gr:[.95,1,1.06],sat:.65,amb:[.96,1,1.06]},v:1.1,g:.032,e:.22,sh:2.2,k:1.12,bl:.65,hz:.5,s:[.95,1,1.05],h:[1,1.01,1.02]}};
 let LOOKK='b';try{const q=(new URLSearchParams(location.search).get('look')||'b').toLowerCase();if(LOOKP[q])LOOKK=q;}catch(e){}
 function lookW(w){const L=LOOKP[LOOKK];if(!L||!L.wx||(typeof WXI!=='undefined'&&WXI!==0)||(typeof G!=='undefined'&&G&&G.todM))return w;return Object.assign({},w,L.wx);}
@@ -167,7 +167,7 @@ function renderPost0(){POST._aoRan=false;if(!POST.on||!POST.mFinal){softP(false)
       SCN.overrideMaterial=POST.ovr;R3.setRenderTarget(POST.dRT);R3.render(SCN,CAM);SCN.overrideMaterial=null;if(typeof solbAO==='function')solbAO();for(let i=0;i<_aoHid.length;i++)_aoHid[i].visible=true;_aoHid.length=0;
       const A=POST.mAO.uniforms;A.dep.value=POST.dRT.depthTexture;A.near.value=CAM.near;A.far.value=CAM.far;A.tanF.value.set(ty*CAM.aspect,ty);A.res.value.set(POST.dRT.width,POST.dRT.height);A.pm.value=POST.dRT.height/(2*ty);A.cw.value.copy(CAM.matrixWorld);A.tt.value=nowS;A.fogT.value=FOGT;A.cloudK.value=POST.cloud??1;A.mapS.value.set(MAPW,MAPH);if(A.aoN)A.aoN.value=isUltra&&lv===0?12:lv===0?8:6;
       pass(POST.mAO,POST.aA);_blur(POST.aA,POST.aB,POST.aA.width,POST.aA.height,1,0,1);_blur(POST.aB,POST.aA,POST.aB.width,POST.aB.height,0,1,1);}POST.mFinal.uniforms.fogK.value=postFog?1:0;
-    POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.65;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
+    POST.mFinal.uniforms.ao.value=POST.aA.texture;POST.mFinal.uniforms.aoK.value=.72;softP(true);}else if(POST.mFinal.uniforms.ao){softP(false);POST.mFinal.uniforms.aoK.value=0;POST.mFinal.uniforms.fogK.value=0;POST.mFinal.uniforms.ao.value=POST.bA.texture;}
   const shDue=shadowDue();if(shDue)shadowSnap();R3.setRenderTarget(POST.rt);R3.shadowMap.needsUpdate=shDue;R3.render(SCN,CAM);if(FOGM)FOGM.visible=fogWas;
   POST.mBright.uniforms.tex.value=POST.rt.texture;POST.mBright.uniforms.px.value.set(1/POST.w,1/POST.h);pass(POST.mBright,POST.bA);
   _blur(POST.bA,POST.bB,POST.bA.width,POST.bA.height,1,0);_blur(POST.bB,POST.bA,POST.bB.width,POST.bB.height,0,1);
